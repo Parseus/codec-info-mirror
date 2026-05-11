@@ -246,6 +246,14 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
             }
 
             types.forEachIndexed { index,  codecId ->
+                val codecName = mediaCodecInfo.name
+                val seenSet = if (isAudioCodec) seenAudioCodecs else seenVideoCodecs
+                val seenKey = "$codecId:$codecName"
+
+                if (seenKey in seenSet) {
+                    return@forEachIndexed
+                }
+
                 try {
                     mediaCodecInfo.getCapabilitiesForType(codecId)
                 } catch (_: Exception) {
@@ -259,7 +267,6 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
                     return@forEachIndexed
                 }
 
-                val codecName = mediaCodecInfo.name
                 val hasKnownProblem = knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
                     it.isAffected(context, codecName)
                 } ?: false
@@ -268,13 +275,8 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
                     isAudioCodec, mediaCodecInfo.isEncoder, isHardwareAccelerated, hasKnownProblem)
 
                 val targetList = if (isAudioCodec) audioList else videoList
-                val seenSet = if (isAudioCodec) seenAudioCodecs else seenVideoCodecs
-                val seenKey = "$codecId:$codecName"
-
-                if (seenKey !in seenSet) {
-                    targetList.add(codecSimpleInfo)
-                    seenSet.add(seenKey)
-                }
+                targetList.add(codecSimpleInfo)
+                seenSet.add(seenKey)
             }
         }
     }
@@ -287,8 +289,8 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
         else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
     }
 
-    val sortedAudioList = if (audioList.isNotEmpty()) audioList.sortedWith(comparator).distinct() else emptyList()
-    val sortedVideoList = if (videoList.isNotEmpty()) videoList.sortedWith(comparator).distinct() else emptyList()
+    val sortedAudioList = if (audioList.isNotEmpty()) audioList.sortedWith(comparator) else emptyList()
+    val sortedVideoList = if (videoList.isNotEmpty()) videoList.sortedWith(comparator) else emptyList()
 
     synchronized(codecListLock) {
         if (audioCodecList.isEmpty()) audioCodecList.addAll(sortedAudioList)
@@ -987,7 +989,7 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
     }
 
     val settings = context.settingsRepository.getSettingsSync()
-    val stringBuilder = StringBuilder()
+    val profileList = mutableListOf<String>()
     
     val sortedProfiles = profileLevels.sortedBy { it.profile }
     val uniqueProfiles = mutableSetOf<Int>()
@@ -1123,14 +1125,15 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
             }
         }
 
-        stringBuilder.insert(0, getFormattedProfileLevelString(settings, context,
-                profile, it.profile, level, it.level))
+        profileList.add(0, getFormattedProfileLevelString(settings, context,
+                profile, it.profile, level, it.level).trim())
     }
 
-    if (stringBuilder.isNotEmpty()) {
-        stringBuilder.setLength(stringBuilder.length - 1) // Remove the last \n
+    return if (profileList.isNotEmpty()) {
+        profileList.joinToString("\n")
+    } else {
+        null
     }
-    return stringBuilder.toString()
 }
 
 private fun getFormattedProfileLevelString(settings: Settings, context: Context,
