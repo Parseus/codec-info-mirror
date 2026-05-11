@@ -43,7 +43,7 @@ class WearAboutFragment : Fragment() {
             MoreAction(ID_CHANGELOG, R.string.about_changelog, R.drawable.ic_changelog),
             MoreAction(ID_LICENSES, R.string.about_licenses, R.drawable.ic_licenses),
             MoreAction(ID_BUG_REPORT, R.string.about_report_bugs, R.drawable.ic_report_bugs),
-            MoreAction(ID_GITHUB, R.string.source_code_link, R.drawable.ic_github)
+            MoreAction(ID_CODEBERG, R.string.source_code_link, R.drawable.ic_codeberg)
         )
 
         val adapter = WearMoreAdapter { action ->
@@ -55,7 +55,7 @@ class WearAboutFragment : Fragment() {
                     .replace(android.R.id.content, WearLicensesFragment())
                     .addToBackStack(null).commit()
                 ID_BUG_REPORT -> openUrl(ISSUE_PAGE)
-                ID_GITHUB -> openUrl(GITHUB_PAGE)
+                ID_CODEBERG -> openUrl(REPOSITORY_PAGE)
             }
         }
 
@@ -86,11 +86,11 @@ class WearAboutFragment : Fragment() {
     }
 
     companion object {
-        private const val GITHUB_PAGE = "https://github.com/Parseus/codecinfo"
-        private const val ISSUE_PAGE = "https://github.com/Parseus/codecinfo/issues"
+        private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
+        private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
         private const val ID_CHANGELOG = 1
         private const val ID_LICENSES = 2
         private const val ID_BUG_REPORT = 3
-        private const val ID_GITHUB = 4
+        private const val ID_CODEBERG = 4
     }
 }

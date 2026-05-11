@@ -73,7 +73,7 @@ class AboutFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        externalLinksViewModel.prefetchExternalLink.value = GITHUB_PAGE.toUri()
+        externalLinksViewModel.prefetchExternalLink.value = REPOSITORY_PAGE.toUri()
         externalLinksViewModel.prefetchExternalLink.value = ISSUE_PAGE.toUri()
 
         with (binding) {
@@ -91,7 +91,7 @@ class AboutFragment : Fragment() {
                 versionInfoContainer.isVisible = false
             }
             showLicenses.setOnClickListener { showLicensesDialog(requireActivity() as AppCompatActivity) }
-            goToGithub.setOnClickListener { goToAppsGitHubPage() }
+            gotoCodeberg.setOnClickListener { goToAppsCodebergPage() }
 
             if (SHOW_RATE_APP) {
                 rateApp.setOnClickListener { activity?.let { launchStoreIntent(it) } }
@@ -182,9 +182,9 @@ class AboutFragment : Fragment() {
         }
     }
 
-    private fun goToAppsGitHubPage() {
+    private fun goToAppsCodebergPage() {
         if (isAdded) {
-            externalLinksViewModel.launchExternalLink.value = GITHUB_PAGE.toUri()
+            externalLinksViewModel.launchExternalLink.value = REPOSITORY_PAGE.toUri()
         }
     }
 
@@ -210,8 +210,8 @@ class AboutFragment : Fragment() {
     }
 
     companion object {
-        private const val GITHUB_PAGE = "https://github.com/Parseus/codecinfo"
-        private const val ISSUE_PAGE = "https://github.com/Parseus/codecinfo/issues"
+        private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
+        private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
     }
 
 }

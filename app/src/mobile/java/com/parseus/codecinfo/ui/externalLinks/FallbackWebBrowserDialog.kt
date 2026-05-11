@@ -87,7 +87,7 @@ class FallbackWebBrowserDialog : DialogFragment() {
                 dismiss()
             }
         }
-        binding.webView.allowedHosts = arrayListOf(ANDROID_DOCS_HOST, GITHUB_HOST)
+        binding.webView.allowedHosts = arrayListOf(ANDROID_DOCS_HOST, GITHUB_HOST, CODEBERG_HOST)
         binding.webView.loadUrl(urlString)
     }
 
@@ -127,6 +127,7 @@ class FallbackWebBrowserDialog : DialogFragment() {
     companion object {
         private const val ANDROID_DOCS_HOST = "developer.android.com"
         private const val GITHUB_HOST = "github.com"
+        private const val CODEBERG_HOST = "codeberg.org"
 
         private const val EXTRA_URL = "EXTRA_URL"
 

@@ -4,5 +4,6 @@
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">developer.android.com</domain>
         <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">codeberg.org</domain>
     </domain-config>
 </network-security-config>

@@ -12,7 +12,7 @@ The terms used in this Privacy Policy have the same meanings as in our Terms and
 
 We value privacy of our Codec Info users, thus no data is collected by the app itself.
 
-The app, when installed from builds on GitHub, does not use any third party services known to collect information used to identify you.
+The app, when installed from builds on Codeberg, does not use any third party services known to collect information used to identify you.
 
 The app, when installed from Google Play Store, Amazon Appstore or Samsung Galaxy Store, does use third party services that may collect information used to identify you.
 

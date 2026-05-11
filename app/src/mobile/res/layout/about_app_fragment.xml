@@ -195,12 +195,12 @@
 
                 <LinearLayout
                     style="@style/Widget.CodecInfo.ItemLayout"
-                    android:id="@+id/goToGithub"
+                    android:id="@+id/gotoCodeberg"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:minHeight="48dp"
-                    android:contentDescription="@string/about_github">
+                    android:contentDescription="@string/about_codeberg">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         style="@style/Widget.CodecInfo.ItemLayout.ChildView"
@@ -209,7 +209,7 @@
                         android:layout_marginLeft="16dp"
                         android:layout_marginRight="16dp"
                         android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/ic_github" />
+                        app:srcCompat="@drawable/ic_codeberg" />
 
                     <TextView
                         style="@style/Widget.CodecInfo.ItemLayout.ChildView"
@@ -217,7 +217,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginLeft="16dp"
                         android:layout_marginRight="16dp"
-                        android:text="@string/about_github"
+                        android:text="@string/about_codeberg"
                         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"/>
 
                 </LinearLayout>

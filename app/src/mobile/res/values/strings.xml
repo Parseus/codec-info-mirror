@@ -10,7 +10,7 @@
 
     <string name="about_version_header">Version</string>
     <string name="about_version_content_description">Version: %s</string>
-    <string name="about_github">Visit the app\'s GitHub page</string>
+    <string name="about_codeberg">Visit the app\'s Codeberg page</string>
     <string name="about_support">Support</string>
     <string name="about_rate_app">Rate application</string>
 

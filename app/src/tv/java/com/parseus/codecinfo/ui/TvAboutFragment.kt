@@ -124,7 +124,7 @@ class TvAboutFragment : GuidedStepSupportFragment() {
     }
 
     companion object {
-        private const val ISSUE_PAGE = "https://github.com/Parseus/codecinfo/issues"
+        private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
 
         private const val ACTION_CHANGELOG_ID = 1L
         private const val ACTION_LICENSES_ID = 2L
