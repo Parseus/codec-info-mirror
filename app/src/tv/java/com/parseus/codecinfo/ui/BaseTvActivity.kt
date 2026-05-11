@@ -19,6 +19,9 @@ import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.utils.copyToClipboard
 import com.parseus.codecinfo.utils.canEnableMemoryLeakFixBackDispatcher
 import com.parseus.codecinfo.utils.getMemoryLeakFixBackDispatcher
+import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
+import com.parseus.codecinfo.data.drm.clearDrmCaches
+import com.parseus.codecinfo.utils.TextSizeCache
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -48,6 +51,15 @@ open class BaseTvActivity: FragmentActivity {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            clearCodecCaches()
+            clearDrmCaches()
+            TextSizeCache.clear()
+        }
+        super.onDestroy()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

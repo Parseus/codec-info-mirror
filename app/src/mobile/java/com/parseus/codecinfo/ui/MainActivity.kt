@@ -77,11 +77,8 @@ import com.kieronquinn.monetcompat.extensions.applyMonet
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.audioCodecList
-import com.parseus.codecinfo.data.codecinfo.detailedCodecInfos
-import com.parseus.codecinfo.data.codecinfo.videoCodecList
-import com.parseus.codecinfo.data.drm.detailedDrmInfo
-import com.parseus.codecinfo.data.drm.drmList
+import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
+import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.ActivityMainBinding
@@ -831,23 +828,23 @@ class MainActivity : MonetCompatActivity() {
     }
 
     private fun clearSavedLists() {
-        audioCodecList.clear()
-        videoCodecList.clear()
-        drmList.clear()
-        detailedCodecInfos.clear()
-        detailedDrmInfo.clear()
+        clearCodecCaches()
+        clearDrmCaches()
         TextSizeCache.clear()
     }
 
-    @Suppress("USELESS_CAST")
     override fun onDestroy() {
         window.exitTransition = null
         window.reenterTransition = null
 
+        @Suppress("USELESS_CAST")
         setExitSharedElementCallback(null as? SharedElementCallback)
+        @Suppress("USELESS_CAST")
         setEnterSharedElementCallback(null as? SharedElementCallback)
 
-        clearSavedLists()
+        if (isFinishing) {
+            clearSavedLists()
+        }
         cleanInAppUpdateReferences()
         super.onDestroy()
     }

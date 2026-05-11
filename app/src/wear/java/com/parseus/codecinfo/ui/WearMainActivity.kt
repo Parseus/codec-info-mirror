@@ -20,11 +20,8 @@ import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.widget.SwipeDismissFrameLayout
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.audioCodecList
-import com.parseus.codecinfo.data.codecinfo.detailedCodecInfos
-import com.parseus.codecinfo.data.codecinfo.videoCodecList
-import com.parseus.codecinfo.data.drm.detailedDrmInfo
-import com.parseus.codecinfo.data.drm.drmList
+import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
+import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.WearActivityMainBinding
 import com.parseus.codecinfo.ui.WearSearchActivity.Companion.EXTRA_QUERY
@@ -156,12 +153,11 @@ class WearMainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        audioCodecList.clear()
-        videoCodecList.clear()
-        drmList.clear()
-        detailedCodecInfos.clear()
-        detailedDrmInfo.clear()
-        TextSizeCache.clear()
+        if (isFinishing) {
+            clearCodecCaches()
+            clearDrmCaches()
+            TextSizeCache.clear()
+        }
         super.onDestroy()
     }
 
