@@ -26,6 +26,8 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import java.util.*
 import kotlin.math.min
@@ -133,171 +135,178 @@ private val knownVendorLowLatencyOptions = listOf(
 )
 
 private val codecListLock = Any()
-private var mediaCodecInfos: Array<MediaCodecInfo> = emptyArray()
-private var mediaCodecInfoMap: Map<String, MediaCodecInfo> = emptyMap()
-
-private var knownProblemsMap: Map<String, List<KnownProblem>>? = null
+@Volatile private var mediaCodecInfos: Array<MediaCodecInfo> = emptyArray()
+@Volatile private var mediaCodecInfoMap: Map<String, MediaCodecInfo> = emptyMap()
+@Volatile private var knownProblemsMap: Map<String, List<KnownProblem>>? = null
 
 val audioCodecList: MutableList<CodecSimpleInfo> = mutableListOf()
 val videoCodecList: MutableList<CodecSimpleInfo> = mutableListOf()
 
 val detailedCodecInfos: MutableMap<String, List<DetailsProperty>> = mutableMapOf()
 
+private val codecListMutex = Mutex()
+
 fun clearCodecCaches() {
     synchronized(codecListLock) {
         audioCodecList.clear()
         videoCodecList.clear()
-        detailedCodecInfos.clear()
         mediaCodecInfos = emptyArray()
         mediaCodecInfoMap = emptyMap()
         knownProblemsMap = null
+    }
+    synchronized(detailedCodecInfos) {
+        detailedCodecInfos.clear()
     }
 }
 
 suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableList<CodecSimpleInfo> {
     synchronized(codecListLock) {
-        if (isAudio && audioCodecList.isNotEmpty()) {
-            return audioCodecList
-        } else if (!isAudio && videoCodecList.isNotEmpty()) {
-            return videoCodecList
-        }
+        val list = if (isAudio) audioCodecList else videoCodecList
+        if (list.isNotEmpty()) return list.toMutableList()
     }
 
-    if (mediaCodecInfos.isEmpty()) {
+    return codecListMutex.withLock {
         synchronized(codecListLock) {
-            if (mediaCodecInfos.isEmpty()) {
-                mediaCodecInfos = try {
-                    MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
-                } catch (_: Exception) {
-                    // Some devices (like Xiaomi Redmi Note 4) seem to
-                    // throw an exception when trying to list codecs.
-                    // Return an empty list to inform the user abput it.
-                    return mutableListOf()
-                }
+            val list = if (isAudio) audioCodecList else videoCodecList
+            if (list.isNotEmpty()) return@withLock list.toMutableList()
+        }
 
-                if (SDK_INT == 23 && mediaCodecInfos.find { it.name.endsWith("secure") } == null) {
-                    // Some devices may not list secure decoders on API 23 with a newer way of querying codecs.
-                    // In that case try the old way.
-                    try {
-                        @Suppress("DEPRECATION")
-                        val oldCodecInfos = Array(MediaCodecList.getCodecCount())
-                        { i -> MediaCodecList.getCodecInfoAt(i) }.filter { it.name.endsWith("secure") }
-                        mediaCodecInfos += oldCodecInfos
-                    } catch (_: Exception) {}
-                }
+        if (mediaCodecInfos.isEmpty()) {
+            synchronized(codecListLock) {
+                if (mediaCodecInfos.isEmpty()) {
+                    mediaCodecInfos = try {
+                        MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+                    } catch (_: Exception) {
+                        // Some devices (like Xiaomi Redmi Note 4) seem to
+                        // throw an exception when trying to list codecs.
+                        // Return an empty list to inform the user abput it.
+                        return mutableListOf()
+                    }
 
-                if (SDK_INT <= 25 && Build.DEVICE == "R9"
-                    && mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null
-                    && mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null) {
-                    // Oppo R9 does not list a generic raw audio decoder, yet it can be instantiated by name.
-                    try {
-                        val rawMediaCodec = MediaCodec.createByCodecName(GOOGLE_RAW_DECODER)
-                        //noinspection NewApi
-                        mediaCodecInfos += rawMediaCodec.codecInfo
-                    } catch (_: Exception) {}
-                }
+                    if (SDK_INT == 23 && mediaCodecInfos.find { it.name.endsWith("secure") } == null) {
+                        // Some devices may not list secure decoders on API 23 with a newer way of querying codecs.
+                        // In that case try the old way.
+                        try {
+                            @Suppress("DEPRECATION")
+                            val oldCodecInfos = Array(MediaCodecList.getCodecCount())
+                            { i -> MediaCodecList.getCodecInfoAt(i) }.filter { it.name.endsWith("secure") }
+                            mediaCodecInfos += oldCodecInfos
+                        } catch (_: Exception) {}
+                    }
 
-                mediaCodecInfoMap = mediaCodecInfos.associateBy { it.name }
+                    if (SDK_INT <= 25 && Build.DEVICE == "R9"
+                        && mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null
+                        && mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null) {
+                        // Oppo R9 does not list a generic raw audio decoder, yet it can be instantiated by name.
+                        try {
+                            val rawMediaCodec = MediaCodec.createByCodecName(GOOGLE_RAW_DECODER)
+                            //noinspection NewApi
+                            mediaCodecInfos += rawMediaCodec.codecInfo
+                        } catch (_: Exception) {}
+                    }
+
+                    mediaCodecInfoMap = mediaCodecInfos.associateBy { it.name }
+                }
             }
         }
-    }
 
-    loadDatabases(context)
+        loadDatabases(context)
 
-    val settings = context.settingsRepository.getSettingsSync()
-    val showHwCodecsOnly = settings.showHwCodecsOnly
-    val showAliases = settings.showAliases
-    val filteringOption = settings.filterType.toInt()
-    val audioList = ArrayList<CodecSimpleInfo>()
-    val videoList = ArrayList<CodecSimpleInfo>()
+        val settings = context.settingsRepository.getSettingsSync()
+        val showHwCodecsOnly = settings.showHwCodecsOnly
+        val showAliases = settings.showAliases
+        val filteringOption = settings.filterType.toInt()
+        val audioList = ArrayList<CodecSimpleInfo>()
+        val videoList = ArrayList<CodecSimpleInfo>()
 
-    if (knownProblemsMap == null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-        synchronized(codecListLock) {
-            if (knownProblemsMap == null) {
-                knownProblemsMap = KNOWN_PROBLEMS_DB
-                    .filter { it.codecName != null }
-                    .groupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+        if (knownProblemsMap == null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
+            synchronized(codecListLock) {
+                if (knownProblemsMap == null) {
+                    knownProblemsMap = KNOWN_PROBLEMS_DB
+                        .filter { it.codecName != null }
+                        .groupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+                }
             }
         }
-    }
 
-    val seenAudioCodecs = HashSet<String>()
-    val seenVideoCodecs = HashSet<String>()
+        val seenAudioCodecs = HashSet<String>()
+        val seenVideoCodecs = HashSet<String>()
 
-    trace("iterateAndQueryCodecs") {
-        for ((codecIndex, mediaCodecInfo) in mediaCodecInfos.withIndex()) {
-            val types = mediaCodecInfo.supportedTypes
-            // Code for extension function is copied here to reduce the number of array allocations.
-            val isAudioCodec = types.any { it.contains("audio", true) }
-            val isHardwareAccelerated = isHardwareAccelerated(mediaCodecInfo, isAudioCodec)
+        trace("iterateAndQueryCodecs") {
+            for ((codecIndex, mediaCodecInfo) in mediaCodecInfos.withIndex()) {
+                val types = mediaCodecInfo.supportedTypes
+                // Code for extension function is copied here to reduce the number of array allocations.
+                val isAudioCodec = types.any { it.contains("audio", true) }
+                val isHardwareAccelerated = isHardwareAccelerated(mediaCodecInfo, isAudioCodec)
 
-            if (showHwCodecsOnly && !isHardwareAccelerated) {
-                continue
-            }
-
-            if ((filteringOption == 0 && mediaCodecInfo.isEncoder) || (filteringOption == 1 && !mediaCodecInfo.isEncoder)) {
-                continue
-            }
-
-            if (SDK_INT >= 29) {
-                if (!showAliases && mediaCodecInfo.isAlias) {
+                if (showHwCodecsOnly && !isHardwareAccelerated) {
                     continue
                 }
-            }
 
-            types.forEachIndexed { index,  codecId ->
-                val codecName = mediaCodecInfo.name
-                val seenSet = if (isAudioCodec) seenAudioCodecs else seenVideoCodecs
-                val seenKey = "$codecId:$codecName"
-
-                if (seenKey in seenSet) {
-                    return@forEachIndexed
+                if ((filteringOption == 0 && mediaCodecInfo.isEncoder) || (filteringOption == 1 && !mediaCodecInfo.isEncoder)) {
+                    continue
                 }
 
-                try {
-                    mediaCodecInfo.getCapabilitiesForType(codecId)
-                } catch (_: Exception) {
-                    // Some devices (e.g. Kindle Fire HD) can report a codec in the supported list
-                    // but don't really implement it (or it's buggy). In this case just skip this.
-                    return@forEachIndexed
+                if (SDK_INT >= 29) {
+                    if (!showAliases && mediaCodecInfo.isAlias) {
+                        continue
+                    }
                 }
 
-                if (codecId.startsWith("wfd")) {
-                    // This type of video codecs can't be properly queried.
-                    return@forEachIndexed
+                types.forEachIndexed { index,  codecId ->
+                    val codecName = mediaCodecInfo.name
+                    val seenSet = if (isAudioCodec) seenAudioCodecs else seenVideoCodecs
+                    val seenKey = "$codecId:$codecName"
+
+                    if (seenKey in seenSet) {
+                        return@forEachIndexed
+                    }
+
+                    try {
+                        mediaCodecInfo.getCapabilitiesForType(codecId)
+                    } catch (_: Exception) {
+                        // Some devices (e.g. Kindle Fire HD) can report a codec in the supported list
+                        // but don't really implement it (or it's buggy). In this case just skip this.
+                        return@forEachIndexed
+                    }
+
+                    if (codecId.startsWith("wfd")) {
+                        // This type of video codecs can't be properly queried.
+                        return@forEachIndexed
+                    }
+
+                    val hasKnownProblem = knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
+                        it.isAffected(context, codecName)
+                    } ?: false
+
+                    val codecSimpleInfo = CodecSimpleInfo((codecIndex * 100 + index).toLong(), codecId, codecName,
+                        isAudioCodec, mediaCodecInfo.isEncoder, isHardwareAccelerated, hasKnownProblem)
+
+                    val targetList = if (isAudioCodec) audioList else videoList
+                    targetList.add(codecSimpleInfo)
+                    seenSet.add(seenKey)
                 }
-
-                val hasKnownProblem = knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
-                    it.isAffected(context, codecName)
-                } ?: false
-
-                val codecSimpleInfo = CodecSimpleInfo((codecIndex * 100 + index).toLong(), codecId, codecName,
-                    isAudioCodec, mediaCodecInfo.isEncoder, isHardwareAccelerated, hasKnownProblem)
-
-                val targetList = if (isAudioCodec) audioList else videoList
-                targetList.add(codecSimpleInfo)
-                seenSet.add(seenKey)
             }
         }
+
+        val sortType = settings.sortType.toInt()
+        val comparator: Comparator<CodecSimpleInfo> = when (sortType) {
+            0 -> compareBy({ it.codecId }, { it.codecName })
+            1 -> compareByDescending<CodecSimpleInfo> { it.codecId }.thenBy { it.codecName }
+            2 -> compareBy({ it.codecName }, { it.codecId })
+            else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
+        }
+
+        val sortedAudioList = if (audioList.isNotEmpty()) audioList.sortedWith(comparator) else emptyList()
+        val sortedVideoList = if (videoList.isNotEmpty()) videoList.sortedWith(comparator) else emptyList()
+
+        synchronized(codecListLock) {
+            if (audioCodecList.isEmpty()) audioCodecList.addAll(sortedAudioList)
+            if (videoCodecList.isEmpty()) videoCodecList.addAll(sortedVideoList)
+        }
+
+        (if (isAudio) sortedAudioList else sortedVideoList).toMutableList()
     }
-
-    val sortType = settings.sortType.toInt()
-    val comparator: Comparator<CodecSimpleInfo> = when (sortType) {
-        0 -> compareBy({ it.codecId }, { it.codecName })
-        1 -> compareByDescending<CodecSimpleInfo> { it.codecId }.thenBy { it.codecName }
-        2 -> compareBy({ it.codecName }, { it.codecId })
-        else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
-    }
-
-    val sortedAudioList = if (audioList.isNotEmpty()) audioList.sortedWith(comparator) else emptyList()
-    val sortedVideoList = if (videoList.isNotEmpty()) videoList.sortedWith(comparator) else emptyList()
-
-    synchronized(codecListLock) {
-        if (audioCodecList.isEmpty()) audioCodecList.addAll(sortedAudioList)
-        if (videoCodecList.isEmpty()) videoCodecList.addAll(sortedVideoList)
-    }
-
-    return (if (isAudio) sortedAudioList else sortedVideoList).toMutableList()
 }
 
 fun isDetailedCodecInfoCached(codecId: String, codecName: String): Boolean {
