@@ -16,6 +16,7 @@
         android:layout_gravity="top"
         android:gravity="center"
         android:accessibilityHeading="true"
+        android:foreground="?attr/selectableItemBackground"
         android:maxLines="1"
         android:textColor="?attr/colorPrimary"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"

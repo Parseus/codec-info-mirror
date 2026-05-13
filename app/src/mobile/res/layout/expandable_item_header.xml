@@ -2,15 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.CodecInfo.ItemLayout"
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="48dp"
-    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:clickable="true"
-    android:focusable="true"
-    android:descendantFocusability="blocksDescendants"
-    android:screenReaderFocusable="true"
     tools:ignore="UnusedAttribute">
 
     <TextView
