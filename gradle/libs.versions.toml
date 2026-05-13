@@ -9,6 +9,7 @@ appcompat = "1.8.0-alpha01"
 baselineprofile = "1.5.0-alpha06"
 benchmark-macro-junit4 = "1.5.0-alpha06"
 browser = "1.10.0"
+collection = "1.6.0"
 constraintlayout = "2.2.1"
 core = "1.19.0-alpha02"
 core-splashscreen = "1.2.0"
@@ -48,6 +49,7 @@ androidx-activity = { module = "androidx.activity:activity", version.ref = "acti
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
+androidx-collection = { group = "androidx.collection", name = "collection", version.ref = "collection" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "core-splashscreen" }

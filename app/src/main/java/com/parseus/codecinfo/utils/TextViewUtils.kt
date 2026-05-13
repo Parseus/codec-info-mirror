@@ -2,13 +2,17 @@ package com.parseus.codecinfo.utils
 
 import android.util.TypedValue
 import android.widget.TextView
+import androidx.collection.mutableObjectFloatMapOf
 import androidx.core.view.doOnLayout
 import androidx.core.widget.TextViewCompat
 
 object TextSizeCache {
-    private val cache = mutableMapOf<String, Float>()
+    private val cache = mutableObjectFloatMapOf<String>()
 
-    fun get(text: String, width: Int): Float? = cache["$text|$width"]
+    fun get(text: String, width: Int): Float? {
+        val key = "$text|$width"
+        return if (cache.containsKey(key)) cache[key] else null
+    }
     fun put(text: String, width: Int, size: Float) {
         cache["$text|$width"] = size
     }

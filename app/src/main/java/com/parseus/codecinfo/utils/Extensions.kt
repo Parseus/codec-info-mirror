@@ -20,6 +20,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.annotation.AttrRes
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
+import androidx.collection.mutableObjectListOf
 import androidx.tracing.trace
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
@@ -158,7 +159,7 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
     }
 
     val spannable = SpannableStringBuilder(fullText)
-    val matches = mutableListOf<IntRange>()
+    val matches = mutableObjectListOf<IntRange>()
 
     for (word in words) {
         var start = fullText.indexOf(word, ignoreCase = true)
@@ -170,11 +171,12 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
 
     // Sort and merge overlapping matches
     if (matches.isNotEmpty()) {
-        matches.sortBy { it.first }
-        val mergedMatches = mutableListOf<IntRange>()
-        var current = matches[0]
-        for (i in 1 until matches.size) {
-            val next = matches[i]
+        val matchesList = matches.asMutableList()
+        matchesList.sortBy { it.first }
+        val mergedMatches = mutableObjectListOf<IntRange>()
+        var current = matchesList[0]
+        for (i in 1 until matchesList.size) {
+            val next = matchesList[i]
             if (next.first <= current.last + 1) {
                 current = current.first..maxOf(current.last, next.last)
             } else {
@@ -184,7 +186,8 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
         }
         mergedMatches.add(current)
 
-        for (range in mergedMatches) {
+        val mergedMatchesList = mergedMatches.asMutableList()
+        for (range in mergedMatchesList) {
             val end = minOf(range.last + 1, fullText.length)
             if (range.first < end) {
                 spannable.setSpan(ForegroundColorSpan(highlightColor), range.first, end,

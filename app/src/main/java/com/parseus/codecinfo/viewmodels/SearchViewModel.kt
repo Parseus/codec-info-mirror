@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.viewmodels
 
 import android.content.Context
+import androidx.collection.mutableObjectListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
@@ -70,10 +71,13 @@ class SearchViewModel : ViewModel() {
                         } else {
                             trace("Search:filter") {
                                 val queryWords = query.trim().split(Regex("\\s+"))
-                                val filteredAudio = allAudio.filter { it.matches(queryWords) }
-                                val filteredVideo = allVideo.filter { it.matches(queryWords) }
-                                val filteredDrms = allDrms.filter { it.matches(queryWords) }
-                                SearchResultState(filteredAudio, filteredVideo, filteredDrms, false, query)
+                                val filteredAudio = mutableObjectListOf<CodecSimpleInfo>()
+                                allAudio.forEach { if (it.matches(queryWords)) filteredAudio.add(it) }
+                                val filteredVideo = mutableObjectListOf<CodecSimpleInfo>()
+                                allVideo.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
+                                val filteredDrms = mutableObjectListOf<DrmSimpleInfo>()
+                                allDrms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
+                                SearchResultState(filteredAudio.asMutableList(), filteredVideo.asMutableList(), filteredDrms.asMutableList(), false, query)
                             }
                         }
                     }

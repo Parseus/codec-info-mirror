@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaDrm
 import android.os.Build
 import android.util.Log
+import androidx.collection.*
 import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
@@ -11,8 +12,8 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.toHexString
 import java.util.*
 
-val drmList: MutableList<DrmSimpleInfo> = arrayListOf()
-val detailedDrmInfo: MutableMap<UUID, List<DetailsProperty>> = mutableMapOf()
+private val drmList = mutableObjectListOf<DrmSimpleInfo>()
+private val detailedDrmInfo = mutableScatterMapOf<UUID, List<DetailsProperty>>()
 
 private val drmListLock = Any()
 
@@ -28,11 +29,11 @@ fun clearDrmCaches() {
 fun getSimpleDrmInfoList(context: Context): List<DrmSimpleInfo> = trace("getSimpleDrmInfoList") {
     synchronized(drmListLock) {
         if (drmList.isNotEmpty()) {
-            return drmList
+            return drmList.asMutableList().toMutableList()
         }
     }
 
-    val list = mutableListOf<DrmSimpleInfo>()
+    val list = mutableObjectListOf<DrmSimpleInfo>()
     if (Build.VERSION.SDK_INT >= 30) {
         val supported = MediaDrm.getSupportedCryptoSchemes()
         for (uuid in supported) {
@@ -56,7 +57,7 @@ fun getSimpleDrmInfoList(context: Context): List<DrmSimpleInfo> = trace("getSimp
         }
     }
 
-    val sortedList = list.sortedBy { it.drmName }
+    val sortedList = list.asMutableList().sortedBy { it.drmName }
 
     synchronized(drmListLock) {
         if (drmList.isEmpty()) {
@@ -73,7 +74,7 @@ fun isDetailedDrmInfoCached(uuid: UUID): Boolean {
     }
 }
 
-suspend fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): List<DetailsProperty> {
+fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): List<DetailsProperty> {
     synchronized(detailedDrmInfo) {
         if (detailedDrmInfo[uuid] != null) {
             return detailedDrmInfo[uuid]!!.also {
@@ -88,7 +89,7 @@ suspend fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendo
         return emptyList()
     }
 
-    val drmPropertyList = mutableListOf<DetailsProperty>()
+    val drmPropertyList = mutableObjectListOf<DetailsProperty>()
     drmPropertyList.add(DetailsProperty(0L, context.getString(R.string.drm_property_uuid), uuid.toString()))
 
     trace("addStandardDrmProperties") {
@@ -137,12 +138,12 @@ suspend fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendo
             0
         }
         if (maxSessionCount > 0) {
-            val maxSessionsEntry = drmPropertyList.find {
+            val maxSessionsEntry = drmPropertyList.asMutableList().find {
                 it.name == context.getString(R.string.drm_property_max_sessions)
             }
             if (maxSessionsEntry != null) {
                 val index = drmPropertyList.indexOf(maxSessionsEntry)
-                drmPropertyList.remove(maxSessionsEntry)
+                drmPropertyList.removeAt(index)
                 maxSessionsEntry.value = maxSessionCount.toString()
                 drmPropertyList.add(index, maxSessionsEntry)
             } else {
@@ -154,17 +155,19 @@ suspend fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendo
 
     mediaDrm.closeDrmInstance()
 
+    val finalDrmPropertyList = drmPropertyList.asMutableList()
+
     synchronized(detailedDrmInfo) {
-        detailedDrmInfo[uuid] = drmPropertyList
+        detailedDrmInfo[uuid] = finalDrmPropertyList
     }
 
-    return drmPropertyList.also {
+    return finalDrmPropertyList.also {
         saveToLogcat(context, uuid, drmVendor, it)
     }
 }
 
 private fun addReadableHdcpLevel(context: Context, hdcpLevel: Int, key: String,
-                                 propertyList: MutableList<DetailsProperty>) {
+                                 propertyList: MutableObjectList<DetailsProperty>) {
     val stringResId = when (hdcpLevel) {
         MediaDrm.HDCP_NONE              -> R.string.hdcp_level_none
         MediaDrm.HDCP_V1                -> R.string.hdcp_level_v1
@@ -177,10 +180,10 @@ private fun addReadableHdcpLevel(context: Context, hdcpLevel: Int, key: String,
     }
 
     // Prefer the framework property value over the vendor one.
-    val existingEntry = propertyList.find { it.name == key }
+    val existingEntry = propertyList.asMutableList().find { it.name == key }
     if (existingEntry != null) {
         val index = propertyList.indexOf(existingEntry)
-        propertyList.remove(existingEntry)
+        propertyList.removeAt(index)
         existingEntry.value = context.getString(stringResId)
         propertyList.add(index, existingEntry)
     } else {
@@ -207,10 +210,10 @@ private fun getDrmDescriptionFromUuid(uuid: UUID, context: Context) = try {
     context.getString(R.string.unknown)
 }
 
-private fun MutableList<DetailsProperty>.addStringProperties(context: Context,
+private fun MutableObjectList<DetailsProperty>.addStringProperties(context: Context,
                                                             mediaDrm: MediaDrm,
-                                                            vendorProperties: Map<Int, String>?) {
-    vendorProperties?.forEach { (key, value) ->
+                                                            vendorProperties: IntObjectMap<String>?) {
+    vendorProperties?.forEach { key, value ->
         try {
             val propertyValue = mediaDrm.getPropertyString(value)
             if (propertyValue.isNotEmpty()) {
@@ -223,10 +226,10 @@ private fun MutableList<DetailsProperty>.addStringProperties(context: Context,
     }
 }
 
-private fun MutableList<DetailsProperty>.addByteArrayProperties(context: Context,
+private fun MutableObjectList<DetailsProperty>.addByteArrayProperties(context: Context,
                                                             mediaDrm: MediaDrm,
-                                                            vendorProperties: Map<Int, String>?) {
-    vendorProperties?.forEach { (key, value) ->
+                                                            vendorProperties: IntObjectMap<String>?) {
+    vendorProperties?.forEach { key, value ->
         try {
             val propertyValue = mediaDrm.getPropertyByteArray(value).toHexString()
             if (propertyValue.isNotEmpty()) {

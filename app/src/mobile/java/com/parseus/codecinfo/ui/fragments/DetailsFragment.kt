@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.TypedValue
 import android.view.*
 import android.widget.TextView
+import androidx.collection.mutableObjectListOf
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
@@ -252,7 +253,7 @@ class DetailsFragment : MonetFragment() {
     }
 
     private fun updateFullDetailsList() {
-        val flatList = mutableListOf<DetailItem>()
+        val flatList = mutableObjectListOf<DetailItem>()
         if (knownProblems.isNotEmpty()) {
             flatList.add(DetailItem.Header(0L, R.string.known_issue_warning, isKnownProblemsExpanded))
             if (isKnownProblemsExpanded) {
@@ -269,9 +270,9 @@ class DetailsFragment : MonetFragment() {
         val isMultiColumn = resources.displayMetrics.widthPixels >= multiColumnBreakpoint
 
         val finalList = if (isMultiColumn) {
-            groupPropertiesIntoBlocks(flatList)
+            groupPropertiesIntoBlocks(flatList.asMutableList())
         } else {
-            flatList
+            flatList.asMutableList()
         }
 
         binding.itemDetailsRecyclerView.layoutManager = if (isMultiColumn) {
@@ -284,21 +285,21 @@ class DetailsFragment : MonetFragment() {
     }
 
     private fun groupPropertiesIntoBlocks(flatList: List<DetailItem>): List<DetailItem> {
-        val groupedList = mutableListOf<DetailItem>()
-        val propertiesToGroup = mutableListOf<DetailsProperty>()
+        val groupedList = mutableObjectListOf<DetailItem>()
+        val propertiesToGroup = mutableObjectListOf<DetailsProperty>()
 
         flatList.forEach { item ->
             when (item) {
                 is DetailItem.Header, is DetailItem.KnownProblemItem -> {
                     if (propertiesToGroup.isNotEmpty()) {
-                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.toList()))
+                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
                         propertiesToGroup.clear()
                     }
                     groupedList.add(item)
                 }
                 is DetailItem.PropertyItem -> {
                     if (item.property.name.isNotEmpty() && propertiesToGroup.isNotEmpty()) {
-                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.toList()))
+                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
                         propertiesToGroup.clear()
                     }
                     propertiesToGroup.add(item.property)
@@ -308,10 +309,10 @@ class DetailsFragment : MonetFragment() {
         }
 
         if (propertiesToGroup.isNotEmpty()) {
-            groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.toList()))
+            groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
         }
 
-        return groupedList
+        return groupedList.asMutableList()
     }
 
     private fun addFullyDrawnReporter() {

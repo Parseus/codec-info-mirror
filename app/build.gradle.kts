@@ -139,6 +139,7 @@ dependencies {
 
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.collection)
     implementation(libs.androidx.core)
     implementation(libs.androidx.datastore.okio)
     implementation(libs.androidx.datastore.preferences)

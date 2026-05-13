@@ -14,6 +14,7 @@ import android.util.Log
 import android.util.Range
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
+import androidx.collection.*
 import androidx.tracing.trace
 import com.parseus.codecinfo.*
 import com.parseus.codecinfo.data.DetailsProperty
@@ -59,7 +60,7 @@ private const val MEDIATEK_RAW_DECODER = "OMX.MTK.AUDIO.DECODER.RAW"
 // https://android.googlesource.com/platform/frameworks/base/+/master/media/java/android/media/MediaCodecInfo.java#1883
 private const val SECURITY_MODEL_TRUSTED_CONTENT_ONLY = 2
 
-private val incorrectMpeg4ResolutionModelList = listOf(
+private val incorrectMpeg4ResolutionModelList = objectListOf(
     "Nokia 1",
     "moto c",
     "infinix x650",
@@ -106,7 +107,7 @@ private val framerateClasses = arrayOf(
         "8K"
 )
 
-private val knownVendorLowLatencyOptions = listOf(
+private val knownVendorLowLatencyOptions = objectListOf(
     // Qualcomm
     // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/vdec/src/omx_vdec_extensions.hpp
     "vendor.qti-ext-dec-picture-order.enable",
@@ -136,13 +137,13 @@ private val knownVendorLowLatencyOptions = listOf(
 
 private val codecListLock = Any()
 @Volatile private var mediaCodecInfos: Array<MediaCodecInfo> = emptyArray()
-@Volatile private var mediaCodecInfoMap: Map<String, MediaCodecInfo> = emptyMap()
-@Volatile private var knownProblemsMap: Map<String, List<KnownProblem>>? = null
+@Volatile private var mediaCodecInfoMap: ScatterMap<String, MediaCodecInfo> = emptyScatterMap()
+@Volatile private var knownProblemsMap: ScatterMap<String, List<KnownProblem>>? = null
 
-val audioCodecList: MutableList<CodecSimpleInfo> = mutableListOf()
-val videoCodecList: MutableList<CodecSimpleInfo> = mutableListOf()
+private val audioCodecList = mutableObjectListOf<CodecSimpleInfo>()
+private val videoCodecList = mutableObjectListOf<CodecSimpleInfo>()
 
-val detailedCodecInfos: MutableMap<String, List<DetailsProperty>> = mutableMapOf()
+private val detailedCodecInfos = mutableScatterMapOf<String, List<DetailsProperty>>()
 
 private val codecListMutex = Mutex()
 
@@ -150,8 +151,6 @@ fun clearCodecCaches() {
     synchronized(codecListLock) {
         audioCodecList.clear()
         videoCodecList.clear()
-        mediaCodecInfos = emptyArray()
-        mediaCodecInfoMap = emptyMap()
         knownProblemsMap = null
     }
     synchronized(detailedCodecInfos) {
@@ -162,13 +161,13 @@ fun clearCodecCaches() {
 suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableList<CodecSimpleInfo> {
     synchronized(codecListLock) {
         val list = if (isAudio) audioCodecList else videoCodecList
-        if (list.isNotEmpty()) return list.toMutableList()
+        if (list.isNotEmpty()) return list.asMutableList().toMutableList()
     }
 
     return codecListMutex.withLock {
         synchronized(codecListLock) {
             val list = if (isAudio) audioCodecList else videoCodecList
-            if (list.isNotEmpty()) return@withLock list.toMutableList()
+            if (list.isNotEmpty()) return@withLock list.asMutableList().toMutableList()
         }
 
         if (mediaCodecInfos.isEmpty()) {
@@ -205,7 +204,9 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
                         } catch (_: Exception) {}
                     }
 
-                    mediaCodecInfoMap = mediaCodecInfos.associateBy { it.name }
+                    mediaCodecInfoMap = mutableScatterMapOf<String, MediaCodecInfo>().apply {
+                        mediaCodecInfos.forEach { put(it.name, it) }
+                    }
                 }
             }
         }
@@ -216,21 +217,24 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
         val showHwCodecsOnly = settings.showHwCodecsOnly
         val showAliases = settings.showAliases
         val filteringOption = settings.filterType.toInt()
-        val audioList = ArrayList<CodecSimpleInfo>()
-        val videoList = ArrayList<CodecSimpleInfo>()
+        val audioList = mutableObjectListOf<CodecSimpleInfo>()
+        val videoList = mutableObjectListOf<CodecSimpleInfo>()
 
         if (knownProblemsMap == null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
             synchronized(codecListLock) {
                 if (knownProblemsMap == null) {
-                    knownProblemsMap = KNOWN_PROBLEMS_DB
-                        .filter { it.codecName != null }
-                        .groupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+                    knownProblemsMap = mutableScatterMapOf<String, List<KnownProblem>>().apply {
+                        KNOWN_PROBLEMS_DB
+                            .filter { it.codecName != null }
+                            .groupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+                            .forEach { (name, list) -> put(name, list) }
+                    }
                 }
             }
         }
 
-        val seenAudioCodecs = HashSet<String>()
-        val seenVideoCodecs = HashSet<String>()
+        val seenAudioCodecs = mutableScatterSetOf<String>()
+        val seenVideoCodecs = mutableScatterSetOf<String>()
 
         trace("iterateAndQueryCodecs") {
             for ((codecIndex, mediaCodecInfo) in mediaCodecInfos.withIndex()) {
@@ -297,8 +301,11 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
             else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
         }
 
-        val sortedAudioList = if (audioList.isNotEmpty()) audioList.sortedWith(comparator) else emptyList()
-        val sortedVideoList = if (videoList.isNotEmpty()) videoList.sortedWith(comparator) else emptyList()
+        if (!audioList.isEmpty()) audioList.asMutableList().sortWith(comparator)
+        if (!videoList.isEmpty()) videoList.asMutableList().sortWith(comparator)
+
+        val sortedAudioList = audioList.asMutableList()
+        val sortedVideoList = videoList.asMutableList()
 
         synchronized(codecListLock) {
             if (audioCodecList.isEmpty()) audioCodecList.addAll(sortedAudioList)
@@ -343,7 +350,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
     val isAudio = mediaCodecInfo.isAudioCodec()
     val isEncoder = mediaCodecInfo.isEncoder
 
-    val propertyList = arrayListOf<DetailsProperty>()
+    val propertyList = mutableObjectListOf<DetailsProperty>()
 
     if (SDK_INT >= 29 && mediaCodecInfo.isAlias) {
         propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.alias_for),
@@ -517,11 +524,13 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
         codec?.release()
     }
 
+    val finalPropertyList = propertyList.asMutableList()
+
     synchronized(detailedCodecInfos) {
-        detailedCodecInfos[combinedCodecName] = propertyList
+        detailedCodecInfos[combinedCodecName] = finalPropertyList
     }
 
-    return propertyList.also {
+    return finalPropertyList.also {
         saveToLogcat(context, codecId, codecName, it)
     }
 }
@@ -531,7 +540,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
 @SuppressLint("SwitchIntDef")
 @RequiresApi(37)
 private fun addSecurityModel(context: Context, codecInfo: MediaCodecInfo,
-                             propertyList: MutableList<DetailsProperty>) {
+                             propertyList: MutableObjectList<DetailsProperty>) {
     val securityModelString = when (val securityModel = codecInfo.securityModel) {
         MediaCodecInfo.SECURITY_MODEL_SANDBOXED -> context.getString(R.string.security_model_sandboxed)
         MediaCodecInfo.SECURITY_MODEL_MEMORY_SAFE -> context.getString(R.string.security_model_memory_safe)
@@ -544,7 +553,7 @@ private fun addSecurityModel(context: Context, codecInfo: MediaCodecInfo,
 
 private fun handleQualityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
                                defaultMediaFormat: MediaFormat,
-                               propertyList: MutableList<DetailsProperty>,
+                               propertyList: MutableObjectList<DetailsProperty>,
                                context: Context) {
     @Suppress("UNCHECKED_CAST")
     val qualityRange = if (SDK_INT >= 28) {
@@ -582,7 +591,7 @@ private fun handleQualityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabi
 private fun handleComplexityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
                                   defaultMediaFormat: MediaFormat,
                                   context: Context,
-                                  propertyList: MutableList<DetailsProperty>) {
+                                  propertyList: MutableObjectList<DetailsProperty>) {
     val complexityLower = encoderCapabilities.complexityRange.lower
     val complexityUpper = encoderCapabilities.complexityRange.upper
 
@@ -602,7 +611,7 @@ private fun handleComplexityRange(encoderCapabilities: MediaCodecInfo.EncoderCap
 
 private fun getAudioCapabilities(context: Context, codecId: String, codecName: String,
                                  capabilities: MediaCodecInfo.CodecCapabilities,
-                                 propertyList: MutableList<DetailsProperty>) {
+                                 propertyList: MutableObjectList<DetailsProperty>) {
     val audioCapabilities = capabilities.audioCapabilities ?: return
 
     var minChannelCount = 1
@@ -787,7 +796,7 @@ private fun adjustMaxInputChannelCount(codecId: String, codecName: String, maxCh
 
 private fun getVideoCapabilities(context: Context, codecId: String, codecName: String,
                                  capabilities: MediaCodecInfo.CodecCapabilities,
-                                 propertyList: MutableList<DetailsProperty>) {
+                                 propertyList: MutableObjectList<DetailsProperty>) {
     val videoCapabilities = capabilities.videoCapabilities ?: return
 
     val maxResolution = getMaxResolution(codecId, videoCapabilities)
@@ -827,7 +836,7 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
 }
 
 private fun addColorFormats(capabilities: MediaCodecInfo.CodecCapabilities, codecName: String,
-                            context: Context, propertyList: MutableList<DetailsProperty>) {
+                            context: Context, propertyList: MutableObjectList<DetailsProperty>) {
     val settings = context.settingsRepository.getSettingsSync()
     val colorFormats = capabilities.colorFormats
     val unknownString = context.getString(R.string.unknown)
@@ -998,10 +1007,10 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
     }
 
     val settings = context.settingsRepository.getSettingsSync()
-    val profileList = mutableListOf<String>()
+    val profileList = mutableObjectListOf<String>()
     
     val sortedProfiles = profileLevels.sortedBy { it.profile }
-    val uniqueProfiles = mutableSetOf<Int>()
+    val uniqueProfiles = mutableIntSetOf()
     
     // Process unique profiles in reverse to keep the highest level for each profile
     for (it in sortedProfiles.reversed()) {
@@ -1138,8 +1147,8 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
                 profile, it.profile, level, it.level).trim())
     }
 
-    return if (profileList.isNotEmpty()) {
-        profileList.joinToString("\n")
+    return if (!profileList.isEmpty()) {
+        profileList.asMutableList().joinToString("\n")
     } else {
         null
     }
@@ -1172,7 +1181,7 @@ private fun getFormattedProfileLevelString(settings: Settings, context: Context,
     }
 }
 
-private fun MutableList<DetailsProperty>.addFeature(context: Context,
+private fun MutableObjectList<DetailsProperty>.addFeature(context: Context,
                                                       capabilities: MediaCodecInfo.CodecCapabilities,
                                                       capability: String,
                                                       @StringRes featureResId: Int) {
@@ -1295,7 +1304,7 @@ private fun needsHevc10BitProfileExcluded(codecId: String, profile: Int): Boolea
 
 private fun needsMaxResolutionFixForMPEG4(codecId: String) = "video/mp4v-es" == codecId && Build.MODEL in incorrectMpeg4ResolutionModelList
 
-private fun MutableList<DetailsProperty>.addMultiLineProperty(name: String, value: String?) {
+private fun MutableObjectList<DetailsProperty>.addMultiLineProperty(name: String, value: String?) {
     if (value.isNullOrBlank()) return
     val lines = value.split("\n").filter { it.isNotBlank() }
     lines.forEachIndexed { index, line ->
