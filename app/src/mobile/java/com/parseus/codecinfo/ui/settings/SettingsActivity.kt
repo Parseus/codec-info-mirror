@@ -448,17 +448,18 @@ class SettingsActivity : MonetCompatActivity() {
         }
 
         private fun showKeyboardShortcutsDialog() {
-            val dialogView = layoutInflater.inflate(R.layout.keyboard_shortcuts_dialog, null)
             val dialogBuilder = MaterialAlertDialogBuilder(requireContext())
+            val dialogView = LayoutInflater.from(dialogBuilder.context).inflate(R.layout.keyboard_shortcuts_dialog, null)
+            dialogBuilder.setIcon(R.drawable.ic_keyboard)
                 .setTitle(R.string.keyboard_shortcuts)
                 .setView(dialogView)
                 .setPositiveButton(android.R.string.ok, null)
-            val dialog = dialogBuilder.updateBackgroundColor(requireContext()).create()
+            val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
             dialog.show()
             if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
                 dialog.applyMonet()
             }
-            dialog.updateButtonColors(requireContext())
+            dialog.updateButtonColors(dialogBuilder.context)
         }
 
     }

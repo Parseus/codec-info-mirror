@@ -163,6 +163,9 @@
     <string name="known_issue_content_description">Known issue %1$d: %2$s Sources: %3$s</string>
 
     <string name="keyboard_shortcuts">Keyboard shortcuts</string>
+    <string name="keyboard_shortcut_audio_tab">Switch to Audio tab</string>
+    <string name="keyboard_shortcut_video_tab">Switch to Video tab</string>
+    <string name="keyboard_shortcut_drm_tab">Switch to DRM tab</string>
     <string name="keyboard_shortcut_search">Search</string>
     <string name="keyboard_shortcut_share">Share</string>
     <string name="keyboard_shortcut_settings">Settings</string>
@@ -172,6 +175,9 @@
 
     <string name="copied_to_clipboard">Copied to clipboard</string>
 
+    <string name="keyboard_key_ctrl_1" translatable="false">Ctrl + 1</string>
+    <string name="keyboard_key_ctrl_2" translatable="false">Ctrl + 2</string>
+    <string name="keyboard_key_ctrl_3" translatable="false">Ctrl + 3</string>
     <string name="keyboard_key_ctrl_f" translatable="false">Ctrl + F</string>
     <string name="keyboard_key_ctrl_s" translatable="false">Ctrl + S</string>
     <string name="keyboard_key_ctrl_c" translatable="false">Ctrl + C</string>

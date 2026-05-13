@@ -17,6 +17,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.PointerIcon
@@ -325,17 +326,18 @@ class MainActivity : MonetCompatActivity() {
     }
 
     fun showKeyboardShortcutsDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.keyboard_shortcuts_dialog, null)
         val dialogBuilder = MaterialAlertDialogBuilder(this)
+        val dialogView = LayoutInflater.from(dialogBuilder.context).inflate(R.layout.keyboard_shortcuts_dialog, null)
+        dialogBuilder.setIcon(R.drawable.ic_keyboard)
             .setTitle(R.string.keyboard_shortcuts)
             .setView(dialogView)
             .setPositiveButton(android.R.string.ok, null)
-        val dialog = dialogBuilder.updateBackgroundColor(this).create()
+        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
         dialog.show()
         if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
             dialog.applyMonet()
         }
-        dialog.updateButtonColors(this)
+        dialog.updateButtonColors(dialogBuilder.context)
     }
 
     private fun selectTab(position: Int) {
