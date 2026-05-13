@@ -5,22 +5,28 @@ import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.activityViewModels
 import androidx.leanback.app.BrowseSupportFragment
-import androidx.leanback.widget.*
+import androidx.leanback.widget.ArrayObjectAdapter
+import androidx.leanback.widget.DiffCallback
+import androidx.leanback.widget.HeaderItem
+import androidx.leanback.widget.ListRow
+import androidx.leanback.widget.ListRowPresenter
+import androidx.leanback.widget.OnItemViewClickedListener
+import androidx.leanback.widget.Presenter
+import androidx.leanback.widget.Row
+import androidx.leanback.widget.RowPresenter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.codecinfo.audioCodecList
-import com.parseus.codecinfo.data.codecinfo.detailedCodecInfos
-import com.parseus.codecinfo.data.codecinfo.videoCodecList
+import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
-import com.parseus.codecinfo.data.drm.detailedDrmInfo
-import com.parseus.codecinfo.data.drm.drmList
+import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.settings.SettingsContract
+import com.parseus.codecinfo.utils.TextSizeCache
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.launch
 
@@ -194,11 +200,9 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
     }
 
     private fun clearSavedLists() {
-        audioCodecList.clear()
-        videoCodecList.clear()
-        drmList.clear()
-        detailedCodecInfos.clear()
-        detailedDrmInfo.clear()
+        clearCodecCaches()
+        clearDrmCaches()
+        TextSizeCache.clear()
     }
 
     override fun onItemClicked(itemViewHolder: Presenter.ViewHolder?, item: Any?,
