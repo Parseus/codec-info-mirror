@@ -7,17 +7,99 @@
     android:padding="24dp"
     tools:ignore="UnusedAttribute">
 
+    <!-- Switching between tabs -->
+    <TextView
+        android:id="@+id/key_ctrl_1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:focusable="true"
+        android:text="@string/keyboard_key_ctrl_1"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="?attr/colorSecondary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/desc_switch_to_audio"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:importantForAccessibility="no"
+        android:labelFor="@id/key_ctrl_1"
+        android:text="@string/keyboard_shortcut_audio_tab"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintBottom_toBottomOf="@id/key_ctrl_1"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/barrier"
+        app:layout_constraintTop_toTopOf="@id/key_ctrl_1" />
+
+    <TextView
+        android:id="@+id/key_ctrl_2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:focusable="true"
+        android:text="@string/keyboard_key_ctrl_2"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="?attr/colorSecondary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/key_ctrl_1" />
+
+    <TextView
+        android:id="@+id/desc_switch_to_video"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:importantForAccessibility="no"
+        android:labelFor="@id/key_ctrl_2"
+        android:text="@string/keyboard_shortcut_video_tab"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintBottom_toBottomOf="@id/key_ctrl_2"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/barrier"
+        app:layout_constraintTop_toTopOf="@id/key_ctrl_2" />
+
+    <TextView
+        android:id="@+id/key_ctrl_3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:focusable="true"
+        android:text="@string/keyboard_key_ctrl_3"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="?attr/colorSecondary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/key_ctrl_2" />
+
+    <TextView
+        android:id="@+id/desc_switch_to_drm"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:importantForAccessibility="no"
+        android:labelFor="@id/key_ctrl_3"
+        android:text="@string/keyboard_shortcut_drm_tab"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintBottom_toBottomOf="@id/key_ctrl_3"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/barrier"
+        app:layout_constraintTop_toTopOf="@id/key_ctrl_3" />
+
     <!-- Search -->
     <TextView
         android:id="@+id/key_ctrl_f"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
         android:focusable="true"
         android:text="@string/keyboard_key_ctrl_f"
         android:textAppearance="?attr/textAppearanceLabelLarge"
         android:textColor="?attr/colorSecondary"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/key_ctrl_3" />
 
     <TextView
         android:id="@+id/desc_search"
@@ -174,6 +256,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:barrierDirection="end"
-        app:constraint_referenced_ids="key_ctrl_f,key_ctrl_s,key_ctrl_comma,key_ctrl_c,key_ctrl_v,key_esc" />
+        app:constraint_referenced_ids="key_ctrl_1,key_ctrl_2,key_ctrl_3,key_ctrl_f,key_ctrl_s,key_ctrl_comma,key_ctrl_c,key_ctrl_v,key_esc" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

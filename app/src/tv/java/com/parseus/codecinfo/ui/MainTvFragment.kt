@@ -199,6 +199,12 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
         super.onResume()
     }
 
+    fun selectRow(position: Int) {
+        if (::adapter.isInitialized && position >= 0 && position < adapter.size()) {
+            selectedPosition = position
+        }
+    }
+
     private fun clearSavedLists() {
         clearCodecCaches()
         clearDrmCaches()

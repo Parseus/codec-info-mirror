@@ -137,6 +137,23 @@ class MainFragment : Fragment() {
         }
     }
 
+    fun selectTab(position: Int) {
+        if (position < 0 || position >= InfoType.INFO_TYPE_COUNT) return
+
+        binding.pager?.currentItem = position
+
+        binding.navigationRail?.let { rail ->
+            val itemId = when (position) {
+                InfoType.Audio.tabPosition -> R.id.audio
+                InfoType.Video.tabPosition -> R.id.video
+                else -> R.id.drm
+            }
+            if (rail.selectedItemId != itemId) {
+                rail.selectedItemId = itemId
+            }
+        }
+    }
+
     override fun onDestroyView() {
         val container = (view?.parent as? ViewGroup)
             ?: activity?.findViewById(R.id.content_fragment)

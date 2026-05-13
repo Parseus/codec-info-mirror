@@ -88,6 +88,7 @@ import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
 import com.parseus.codecinfo.ui.adapters.DrmAdapter
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
+import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.utils.MaterialTooltipHelper
@@ -274,6 +275,18 @@ class MainActivity : MonetCompatActivity() {
                 handleDroppedText(clipboard.primaryClip?.getItemAt(0)?.text?.toString())
                 return true
             }
+            KeyEvent.KEYCODE_1 -> {
+                selectTab(InfoType.Audio.tabPosition)
+                return true
+            }
+            KeyEvent.KEYCODE_2 -> {
+                selectTab(InfoType.Video.tabPosition)
+                return true
+            }
+            KeyEvent.KEYCODE_3 -> {
+                selectTab(InfoType.DRM.tabPosition)
+                return true
+            }
         }
         return super.onKeyShortcut(keyCode, event)
     }
@@ -298,6 +311,9 @@ class MainActivity : MonetCompatActivity() {
         deviceId: Int
     ) {
         val group = KeyboardShortcutGroup(getString(R.string.keyboard_shortcuts)).apply {
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_audio_tab), KeyEvent.KEYCODE_1, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_video_tab), KeyEvent.KEYCODE_2, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_drm_tab), KeyEvent.KEYCODE_3, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_share), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
@@ -320,6 +336,11 @@ class MainActivity : MonetCompatActivity() {
             dialog.applyMonet()
         }
         dialog.updateButtonColors(this)
+    }
+
+    private fun selectTab(position: Int) {
+        val mainFragment = supportFragmentManager.findFragmentByTag("content_fragment") as? MainFragment
+        mainFragment?.selectTab(position)
     }
 
     private fun copyCurrentSelection() {

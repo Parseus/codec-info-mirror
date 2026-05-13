@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.utils.copyToClipboard
@@ -96,6 +97,18 @@ open class BaseTvActivity: FragmentActivity {
                 handlePaste()
                 return true
             }
+            KeyEvent.KEYCODE_1 -> {
+                selectTvRow(InfoType.Audio.tabPosition)
+                return true
+            }
+            KeyEvent.KEYCODE_2 -> {
+                selectTvRow(InfoType.Video.tabPosition)
+                return true
+            }
+            KeyEvent.KEYCODE_3 -> {
+                selectTvRow(InfoType.DRM.tabPosition)
+                return true
+            }
         }
         return super.onKeyShortcut(keyCode, event)
     }
@@ -114,6 +127,11 @@ open class BaseTvActivity: FragmentActivity {
         }
     }
 
+    private fun selectTvRow(position: Int) {
+        val fragment = supportFragmentManager.findFragmentById(R.id.main_tv_fragment) as? MainTvFragment
+        fragment?.selectRow(position)
+    }
+
     @RequiresApi(24)
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
@@ -121,6 +139,9 @@ open class BaseTvActivity: FragmentActivity {
         deviceId: Int
     ) {
         val group = KeyboardShortcutGroup(getString(R.string.keyboard_shortcuts)).apply {
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_audio_tab), KeyEvent.KEYCODE_1, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_video_tab), KeyEvent.KEYCODE_2, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_drm_tab), KeyEvent.KEYCODE_3, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_share), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
