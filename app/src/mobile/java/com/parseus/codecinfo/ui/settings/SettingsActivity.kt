@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.*
 import android.view.animation.AnimationUtils
-import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -59,6 +58,8 @@ class SettingsActivity : MonetCompatActivity() {
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
 
+    private val memoryLeakFixBackDispatcher = getMemoryLeakFixBackDispatcher()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val startingFromAlias = intent?.component?.className?.startsWith("alias.SettingsActivity") == true
         if (startingFromAlias) {
@@ -83,28 +84,30 @@ class SettingsActivity : MonetCompatActivity() {
             }
         }
 
-        val emphasizedInterpolator = MotionUtils.resolveThemeInterpolator(
-            this,
-            com.google.android.material.R.attr.motionEasingEmphasizedInterpolator,
-            AnimationUtils.loadInterpolator(this, androidx.appcompat.R.interpolator.fast_out_slow_in)
-        )
-        val enter = MaterialSharedAxis(MaterialSharedAxis.X, true).apply {
-            duration = 500
-            interpolator = emphasizedInterpolator
-            excludeTarget(android.R.id.statusBarBackground, true)
-            excludeTarget(android.R.id.navigationBarBackground, true)
-        }
-        val returnTrans = MaterialSharedAxis(MaterialSharedAxis.X, false).apply {
-            duration = 500
-            interpolator = emphasizedInterpolator
-            excludeTarget(android.R.id.statusBarBackground, true)
-            excludeTarget(android.R.id.navigationBarBackground, true)
-        }
-        window.apply {
-            enterTransition = enter
-            returnTransition = returnTrans
-            allowEnterTransitionOverlap = true
-            allowReturnTransitionOverlap = true
+        if (Build.VERSION.SDK_INT < 34) {
+            val emphasizedInterpolator = MotionUtils.resolveThemeInterpolator(
+                this,
+                com.google.android.material.R.attr.motionEasingEmphasizedInterpolator,
+                AnimationUtils.loadInterpolator(this, androidx.appcompat.R.interpolator.fast_out_slow_in)
+            )
+            val enter = MaterialSharedAxis(MaterialSharedAxis.X, true).apply {
+                duration = 500
+                interpolator = emphasizedInterpolator
+                excludeTarget(android.R.id.statusBarBackground, true)
+                excludeTarget(android.R.id.navigationBarBackground, true)
+            }
+            val returnTrans = MaterialSharedAxis(MaterialSharedAxis.X, false).apply {
+                duration = 500
+                interpolator = emphasizedInterpolator
+                excludeTarget(android.R.id.statusBarBackground, true)
+                excludeTarget(android.R.id.navigationBarBackground, true)
+            }
+            window.apply {
+                enterTransition = enter
+                returnTransition = returnTrans
+                allowEnterTransitionOverlap = true
+                allowReturnTransitionOverlap = true
+            }
         }
 
         if (!isNativeMonetAvailable()) {
@@ -121,14 +124,15 @@ class SettingsActivity : MonetCompatActivity() {
             startPostponedEnterTransition()
         }
 
-        onBackPressedDispatcher.addCallback(this) {
-            if (supportFragmentManager.findFragmentByTag("about_fragment") != null) {
+        supportFragmentManager.addOnBackStackChangedListener {
+            memoryLeakFixBackDispatcher.isEnabled = canEnableMemoryLeakFixBackDispatcher()
+
+            if (!isFinishing && supportFragmentManager.backStackEntryCount == 0) {
                 goBackToMainFragment()
-            } else {
-                // Needed both for a memory leak fix on Android 10 and to ensure proper transitions.
-                finishAfterTransition()
             }
         }
+
+        onBackPressedDispatcher.addCallback(memoryLeakFixBackDispatcher)
     }
 
     private fun initializeUI(savedInstanceState: Bundle?) {
@@ -163,16 +167,17 @@ class SettingsActivity : MonetCompatActivity() {
     private fun goBackToMainFragment() {
         supportActionBar!!.setDisplayHomeAsUpEnabled(!isChromebook(this))
         supportActionBar!!.title = getString(R.string.action_settings)
-        supportFragmentManager.popBackStack()
     }
 
     @Suppress("USELESS_CAST")
     override fun onDestroy() {
-        window.exitTransition = null
-        window.reenterTransition = null
+        if (Build.VERSION.SDK_INT < 34) {
+            window.exitTransition = null
+            window.reenterTransition = null
 
-        setExitSharedElementCallback(null as? SharedElementCallback)
-        setEnterSharedElementCallback(null as? SharedElementCallback)
+            setExitSharedElementCallback(null as? SharedElementCallback)
+            setEnterSharedElementCallback(null as? SharedElementCallback)
+        }
 
         super.onDestroy()
     }

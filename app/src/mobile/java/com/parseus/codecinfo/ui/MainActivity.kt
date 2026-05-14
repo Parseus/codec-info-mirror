@@ -970,7 +970,9 @@ class MainActivity : MonetCompatActivity() {
             }
 
             R.id.menu_item_settings -> {
-                val activityOptions = ActivityOptionsCompat.makeSceneTransitionAnimation(this)
+                val activityOptions = if (Build.VERSION.SDK_INT < 34) {
+                    ActivityOptionsCompat.makeSceneTransitionAnimation(this)
+                } else null
                 settingsContract.launch(null, activityOptions)
             }
         }
