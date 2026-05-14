@@ -192,11 +192,13 @@ class MainActivity : MonetCompatActivity() {
 
         disableApiBlacklistOnPie()
 
-        window.apply {
-            reenterTransition = null
-            exitTransition = null
-            allowEnterTransitionOverlap = true
-            allowReturnTransitionOverlap = true
+        if (Build.VERSION.SDK_INT < 34) {
+            window.apply {
+                reenterTransition = null
+                exitTransition = null
+                allowEnterTransitionOverlap = true
+                allowReturnTransitionOverlap = true
+            }
         }
 
         WindowCompat.enableEdgeToEdge(window)
@@ -856,13 +858,15 @@ class MainActivity : MonetCompatActivity() {
     }
 
     override fun onDestroy() {
-        window.exitTransition = null
-        window.reenterTransition = null
+        if (Build.VERSION.SDK_INT < 34) {
+            window.exitTransition = null
+            window.reenterTransition = null
 
-        @Suppress("USELESS_CAST")
-        setExitSharedElementCallback(null as? SharedElementCallback)
-        @Suppress("USELESS_CAST")
-        setEnterSharedElementCallback(null as? SharedElementCallback)
+            @Suppress("USELESS_CAST")
+            setExitSharedElementCallback(null as? SharedElementCallback)
+            @Suppress("USELESS_CAST")
+            setEnterSharedElementCallback(null as? SharedElementCallback)
+        }
 
         if (isFinishing) {
             clearSavedLists()
