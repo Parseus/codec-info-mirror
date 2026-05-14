@@ -15,16 +15,23 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityCompat
 import androidx.core.app.SharedElementCallback
 import androidx.core.view.ViewCompat
+import androidx.core.view.ViewGroupCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.commit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.preference.*
+import androidx.preference.CheckBoxPreference
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.motion.MotionUtils
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.transition.platform.MaterialSharedAxis
+import com.google.android.material.transition.MaterialSharedAxis
 import com.kieronquinn.monetcompat.app.MonetCompatActivity
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.extensions.applyMonet
@@ -34,17 +41,13 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.SettingsMainBinding
 import com.parseus.codecinfo.databinding.WallpaperColorPickerLayoutBinding
 import com.parseus.codecinfo.ui.CustomLinearLayoutManager
+import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.AboutFragment
 import com.parseus.codecinfo.utils.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.core.view.ViewGroupCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.updatePadding
-import com.google.android.material.motion.MotionUtils
-import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import kotlin.getValue
+import com.google.android.material.transition.platform.MaterialSharedAxis as MaterialSharedAxisPlatform
 
 class SettingsActivity : MonetCompatActivity() {
 
@@ -90,13 +93,13 @@ class SettingsActivity : MonetCompatActivity() {
                 com.google.android.material.R.attr.motionEasingEmphasizedInterpolator,
                 AnimationUtils.loadInterpolator(this, androidx.appcompat.R.interpolator.fast_out_slow_in)
             )
-            val enter = MaterialSharedAxis(MaterialSharedAxis.X, true).apply {
+            val enter = MaterialSharedAxisPlatform(MaterialSharedAxisPlatform.X, true).apply {
                 duration = 500
                 interpolator = emphasizedInterpolator
                 excludeTarget(android.R.id.statusBarBackground, true)
                 excludeTarget(android.R.id.navigationBarBackground, true)
             }
-            val returnTrans = MaterialSharedAxis(MaterialSharedAxis.X, false).apply {
+            val returnTrans = MaterialSharedAxisPlatform(MaterialSharedAxisPlatform.X, false).apply {
                 duration = 500
                 interpolator = emphasizedInterpolator
                 excludeTarget(android.R.id.statusBarBackground, true)
@@ -366,8 +369,18 @@ class SettingsActivity : MonetCompatActivity() {
 
                 "help" -> {
                     if (activity != null) {
+                        val aboutFragment = AboutFragment().apply {
+                            enterTransition = MaterialSharedAxis(MaterialSharedAxis.Z, true)
+                            returnTransition = MaterialSharedAxis(MaterialSharedAxis.Z, false)
+                        }
+                        this@SettingsFragment.apply {
+                            exitTransition = MaterialSharedAxis(MaterialSharedAxis.Z, true)
+                            reenterTransition = MaterialSharedAxis(MaterialSharedAxis.Z, false)
+                        }
+
                         parentFragmentManager.commit {
-                            replace(R.id.content, AboutFragment(), "about_fragment")
+                            setReorderingAllowed(true)
+                            replace(R.id.content, aboutFragment, "about_fragment")
                             addToBackStack(null)
                             (requireActivity() as AppCompatActivity).supportActionBar!!.apply {
                                 title = getString(R.string.about_app)
