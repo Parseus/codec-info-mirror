@@ -114,7 +114,6 @@ import com.parseus.codecinfo.utils.isDynamicThemingEnabled
 import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
 import com.parseus.codecinfo.utils.updateBackgroundColor
-import com.parseus.codecinfo.utils.updateButtonColors
 import com.parseus.codecinfo.utils.updateColors
 import com.parseus.codecinfo.utils.updateIconColors
 import com.parseus.codecinfo.utils.updateNavigationBarColor
@@ -337,7 +336,7 @@ class MainActivity : MonetCompatActivity() {
         if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
             dialog.applyMonet()
         }
-        dialog.updateButtonColors(dialogBuilder.context)
+        dialog.updateColors(dialogBuilder.context)
     }
 
     private fun selectTab(position: Int) {
@@ -914,7 +913,7 @@ class MainActivity : MonetCompatActivity() {
                 if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
                     dialog.applyMonet()
                 }
-                dialog.updateButtonColors(dialogBuilder.context)
+                dialog.updateColors(dialogBuilder.context)
             }
 
             R.id.menu_item_voice_search -> {
@@ -960,7 +959,7 @@ class MainActivity : MonetCompatActivity() {
                 if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
                     dialog.applyMonet()
                 }
-                dialog.updateButtonColors(dialogBuilder.context)
+                dialog.updateColors(dialogBuilder.context)
 
                 return true
             }

@@ -28,7 +28,7 @@
     <style name="Base.Theme.CodecInfo" parent="Platform.Theme.CodecInfo">
         <item name="materialSearchViewStyle">@style/Widget.Material3Expressive.SearchView.AppBarWithSearch</item>
         <item name="navigationRailStyle">@style/Widget.CodecInfo.NavigationRailView</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+        <item name="preferenceTheme">@style/Theme.CodecInfo.Preference</item>
         <item name="settingsIconColor">?android:attr/textColorSecondary</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
@@ -46,6 +46,10 @@
     <style name="ThemeOverlay.CodecInfo.NavigationRailView" parent="">
         <item name="colorOnSurface">@color/m3_ref_palette_neutral95</item>
         <item name="colorOnSurfaceVariant">@color/m3_ref_palette_neutral_variant70</item>
+    </style>
+
+    <style name="Theme.CodecInfo.Preference" parent="PreferenceThemeOverlay">
+        <item name="alertDialogTheme">@style/Theme.CodecInfo.Dialog.MinWidth</item>
     </style>
 
     <style name="Theme.CodecInfo.Dialog.MinWidth" parent="Theme.Material3Expressive.DayNight.Dialog.MinWidth">

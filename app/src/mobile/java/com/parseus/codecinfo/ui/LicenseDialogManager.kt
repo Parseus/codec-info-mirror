@@ -26,7 +26,7 @@ import com.parseus.codecinfo.databinding.LicenseGroupItemBinding
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.utils.isDynamicThemingEnabled
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.updateButtonColors
+import com.parseus.codecinfo.utils.updateColors
 
 class LicenseDialogManager(private val activity: FragmentActivity) {
 
@@ -72,7 +72,7 @@ class LicenseDialogManager(private val activity: FragmentActivity) {
             if (isDynamicThemingEnabled(activity) && !isNativeMonetAvailable()) {
                 applyMonet()
             }
-            updateButtonColors(alertDialogBuilder.context)
+            updateColors(alertDialogBuilder.context)
         }
     }
 

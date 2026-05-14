@@ -51,7 +51,7 @@ import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.showLicensesDialog
 import com.parseus.codecinfo.utils.updateBackgroundColor
-import com.parseus.codecinfo.utils.updateButtonColors
+import com.parseus.codecinfo.utils.updateColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,7 +174,7 @@ class AboutFragment : Fragment() {
                     if (isDynamicThemingEnabled(ctx) && !isNativeMonetAvailable()) {
                         dialog.applyMonet()
                     }
-                    dialog.updateButtonColors(dialogBuilder.context)
+                    dialog.updateColors(dialogBuilder.context)
                 } finally {
                     _binding?.showChangelog?.isEnabled = true
                 }

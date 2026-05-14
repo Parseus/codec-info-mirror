@@ -459,7 +459,35 @@ class SettingsActivity : MonetCompatActivity() {
             if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
                 dialog.applyMonet()
             }
-            dialog.updateButtonColors(dialogBuilder.context)
+            dialog.updateColors(dialogBuilder.context)
+        }
+
+        override fun onDisplayPreferenceDialog(preference: Preference) {
+            if (parentFragmentManager.findFragmentByTag("androidx.preference.PreferenceFragment.DIALOG") != null) {
+                return
+            }
+
+            if (preference is ListPreference) {
+                val dialogBuilder = MaterialAlertDialogBuilder(requireContext())
+                dialogBuilder.setTitle(preference.title)
+                    .setSingleChoiceItems(preference.entries, preference.findIndexOfValue(preference.value)) { dialog, which ->
+                        val value = preference.entryValues[which].toString()
+                        if (preference.callChangeListener(value)) {
+                            preference.value = value
+                        }
+                        dialog.dismiss()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .updateBackgroundColor(dialogBuilder.context)
+                val dialog = dialogBuilder.create()
+                dialog.show()
+                if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
+                    dialog.applyMonet()
+                }
+                dialog.updateColors(dialogBuilder.context)
+            } else {
+                super.onDisplayPreferenceDialog(preference)
+            }
         }
 
     }

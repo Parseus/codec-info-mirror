@@ -5,9 +5,11 @@ import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
-import android.util.TypedValue
 import android.view.Menu
+import android.view.View
+import android.view.ViewGroup
 import android.view.Window
+import android.widget.CheckedTextView
 import android.widget.CompoundButton
 import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
@@ -204,10 +206,40 @@ fun getColorOnSurfaceVariant(context: Context): Int {
     }
 }
 
-fun AlertDialog.updateButtonColors(context: Context) {
-    (getButton(DialogInterface.BUTTON_POSITIVE) as? MaterialButton)?.updateColors(context)
-    (getButton(DialogInterface.BUTTON_NEUTRAL) as? MaterialButton)?.updateColors(context)
-    (getButton(DialogInterface.BUTTON_NEGATIVE) as? MaterialButton)?.updateColors(context)
+fun AlertDialog.updateColors(context: Context) {
+    val primaryColor = getPrimaryColor(context)
+    val colorOnSurface = getColorOnSurface(context)
+
+    (getButton(DialogInterface.BUTTON_POSITIVE) as? MaterialButton)?.run {
+        setTextColor(primaryColor)
+        rippleColor = getRippleColorForMaterialButton(context)
+    }
+    (getButton(DialogInterface.BUTTON_NEUTRAL) as? MaterialButton)?.run {
+        setTextColor(primaryColor)
+        rippleColor = getRippleColorForMaterialButton(context)
+    }
+    (getButton(DialogInterface.BUTTON_NEGATIVE) as? MaterialButton)?.run {
+        setTextColor(primaryColor)
+        rippleColor = getRippleColorForMaterialButton(context)
+    }
+
+    findViewById<android.widget.TextView>(com.google.android.material.R.id.alertTitle)
+        ?.setTextColor(colorOnSurface)
+
+    listView?.let { listView ->
+        listView.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                (child as? CheckedTextView)?.let {
+                    val csl = ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(primaryColor, colorOnSurface)
+                    )
+                    it.checkMarkTintList = csl
+                }
+            }
+            override fun onChildViewRemoved(parent: View?, child: View?) {}
+        })
+    }
 }
 
 fun BaseProgressIndicator<*>.updateColors(context: Context) {
@@ -260,10 +292,6 @@ fun Menu.updateIconColors(context: Context, @ColorInt toolbarColor: Int) {
         it.icon?.run { mutate().colorFilter = BlendModeColorFilterCompat
             .createBlendModeColorFilterCompat(contentColor, BlendModeCompat.SRC_ATOP) }
     }
-}
-
-private fun MaterialButton.updateColors(context: Context) {
-    rippleColor = getRippleColorForMaterialButton(context)
 }
 
 fun AppBarLayout.updateBackgroundColor(context: Context) {
@@ -428,7 +456,7 @@ private fun getRippleColorForMaterialButton(context: Context): ColorStateList? {
                 adjustColorAlpha(colorPrimary, 0.12f),
                 adjustColorAlpha(colorOnSurface, 0.12f),
                 adjustColorAlpha(colorOnSurface, 0.08f),
-                colorOnSurface
+                Color.TRANSPARENT
             )
         )
     } else {
@@ -517,22 +545,25 @@ fun MaterialAlertDialogBuilder.updateBackgroundColor(context: Context): Material
     val materialShapeDrawable = MaterialShapeDrawable(
         context,
         null,
-        androidx.appcompat.R.attr.alertDialogStyle,
+        0,
         com.google.android.material.R.style.MaterialAlertDialog_Material3Expressive
     )
     materialShapeDrawable.initializeElevationOverlay(context)
-    materialShapeDrawable.fillColor = ColorStateList.valueOf(getSurfaceColor(context))
 
-    // dialogCornerRadius first appeared in Android Pie
-    if (Build.VERSION.SDK_INT >= 28) {
-        val dialogCornerRadiusValue = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.dialogCornerRadius, dialogCornerRadiusValue, true)
-        val dialogCornerRadius =
-            dialogCornerRadiusValue.getDimension(getContext().resources.displayMetrics)
-        if (dialogCornerRadiusValue.type == TypedValue.TYPE_DIMENSION && dialogCornerRadius >= 0) {
-            materialShapeDrawable.setCornerSize(dialogCornerRadius)
+    val backgroundColor = if (isDynamicThemingEnabled(context)) {
+        if (isNativeMonetAvailable()) {
+            MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                if (context.isNightMode()) context.getColor(android.R.color.system_neutral1_800)
+                else context.getColor(android.R.color.system_neutral1_10))
+        } else {
+            MonetCompat.getInstance().getBackgroundColor(context)
         }
+    } else {
+        MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh,
+            MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface, TAG))
     }
+
+    materialShapeDrawable.fillColor = ColorStateList.valueOf(backgroundColor)
 
     return setBackground(materialShapeDrawable)
 }
