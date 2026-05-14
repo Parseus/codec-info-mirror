@@ -25,6 +25,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -179,6 +180,27 @@ class MainActivity : MonetCompatActivity() {
             } else {
                 isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
+            }
+        }
+
+        override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+            val progress = backEvent.progress
+            // Scale down to 90% and fade out based on the swipe progress
+            val scale = 1f - (progress * 0.1f)
+            binding.searchView.run {
+                scaleX = scale
+                scaleY = scale
+                alpha = 1f - progress
+            }
+        }
+
+        override fun handleOnBackCancelled() {
+            // The user canceled the back swipe, restore the view's original state
+            binding.searchView.run {
+                scaleX = 1f
+                scaleY = 1f
+                alpha = 1f
+                animate().cancel()
             }
         }
     }
@@ -615,6 +637,13 @@ class MainActivity : MonetCompatActivity() {
                         setText("")
                         searchViewModel.setSearchQuery("")
                         updateUIState()
+
+                        // Reset properties in case it was hidden via a predictive back swipe
+                        binding.searchView.run {
+                            scaleX = 1f
+                            scaleY = 1f
+                            alpha = 1f
+                        }
                     }
                     else -> {}
                 }
