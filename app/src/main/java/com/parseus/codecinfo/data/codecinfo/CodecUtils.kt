@@ -618,17 +618,28 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
     val maxChannelCount = adjustMaxInputChannelCount(codecId, codecName,
         audioCapabilities.maxInputChannelCount, capabilities)
 
-    if (SDK_INT >= 31) {
-        minChannelCount = audioCapabilities.minInputChannelCount
-    }
+    val channelsString = if (SDK_INT >= 31 && audioCapabilities.inputChannelCountRanges.isNotEmpty()) {
+        audioCapabilities.inputChannelCountRanges.joinToString(", ") { range ->
+            if (range.lower == range.upper) {
+                range.lower.toString()
+            } else {
+                "${range.lower} \u2014 ${range.upper}"
+            }
+        }
+    } else {
+        if (SDK_INT >= 31) {
+            minChannelCount = audioCapabilities.minInputChannelCount
+        }
 
-    propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.input_channels),
         if (minChannelCount != maxChannelCount) {
             "$minChannelCount \u2014 $maxChannelCount"
         } else {
             maxChannelCount.toString()
         }
-    ))
+    }
+
+    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+        context.getString(R.string.input_channels), channelsString))
 
     val bitrateRangeString = when {
         codecId == "audio/amr-wb-plus" -> // Source: http://www.voiceage.com/AMR-WBplus.html
