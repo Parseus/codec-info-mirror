@@ -50,6 +50,7 @@
     <string name="max_bitrate">Max bitrate</string>
     <string name="frame_rate">Frame rate</string>
     <string name="max_frame_rate_per_resolution">Max frame rate per resolution</string>
+    <string name="achievable_frame_rate_format">(achievable: %s)</string>
     <string name="color_profiles">Color profiles</string>
 
     <string name="feature_support_format">%1$s (required: %2$s)</string>

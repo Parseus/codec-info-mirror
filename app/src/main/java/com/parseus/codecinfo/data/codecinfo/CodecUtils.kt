@@ -976,11 +976,25 @@ private fun getFrameRatePerResolutions(context: Context, codecId: String,
             if (isSizeSupported(videoCapabilities, resolution[0], resolution[1])) {
                 maxFrameRate = getSupportedFrameRatesFor(codecId, videoCapabilities, resolution[0], resolution[1]).upper
 
-                if (option == 0) {
-                    capabilities.append("${framerateClasses[index]}: ${"%.1f".format(maxFrameRate)} $fpsString\n")
+                var achievableString = ""
+                try {
+                    val achievableRates = videoCapabilities.getAchievableFrameRatesFor(resolution[0], resolution[1])
+                    achievableRates?.let {
+                        val achievableMax = it.upper
+                        achievableString = " " + context.getString(
+                            R.string.achievable_frame_rate_format,
+                            "${"%.1f".format(achievableMax)} $fpsString"
+                        )
+                    }
+                } catch (_: Throwable) {}
+
+                val resolutionPrefix = if (option == 0) {
+                    framerateClasses[index]
                 } else {
-                    capabilities.append("${resolution[0]}x${resolution[1]}: ${"%.1f".format(maxFrameRate)} $fpsString\n")
+                    "${resolution[0]}x${resolution[1]}"
                 }
+
+                capabilities.append("$resolutionPrefix: ${"%.1f".format(maxFrameRate)} $fpsString$achievableString\n")
             }
         } catch (_: Throwable) {}
     }
