@@ -2,6 +2,7 @@ package com.parseus.codecinfo.data.codecinfo
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.media.AudioFormat.*
 import android.media.CamcorderProfile
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -477,6 +478,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
             }
         }
 
+        val defaultMediaFormat = capabilities.defaultFormat
+
         if (isEncoder) {
             val encoderCapabilities = capabilities.encoderCapabilities!!
             var bitrateModesString =
@@ -492,10 +495,11 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
             }
             propertyList.addMultiLineProperty(context.getString(R.string.bitrate_modes), bitrateModesString)
 
-            val defaultMediaFormat = capabilities.defaultFormat
             handleComplexityRange(encoderCapabilities, defaultMediaFormat, context, propertyList)
             handleQualityRange(encoderCapabilities, defaultMediaFormat, propertyList, context)
         }
+
+        addDefaultFormatMetadata(context, defaultMediaFormat, propertyList)
 
         if (SDK_INT >= 31 && isVendor(mediaCodecInfo)) {
             val vendorCodec = getOrInitCodec()
@@ -535,7 +539,29 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
     }
 }
 
+private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
+                                     propertyList: MutableObjectList<DetailsProperty>) {
+    if (SDK_INT >= 24 && format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+        val encodingString = when (val encoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING)) {
+            ENCODING_PCM_8BIT -> context.getString(R.string.pcm_encoding_8bit)
+            ENCODING_PCM_16BIT -> context.getString(R.string.pcm_encoding_16bit)
+            ENCODING_PCM_FLOAT -> context.getString(R.string.pcm_encoding_float)
+            ENCODING_PCM_24BIT_PACKED -> context.getString(R.string.pcm_encoding_24bit)
+            ENCODING_PCM_32BIT -> context.getString(R.string.pcm_encoding_32bit)
+            else -> encoding.toString()
+        }
+        propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            context.getString(R.string.pcm_encoding), encodingString))
+    }
 
+    if (SDK_INT >= 26 && format.containsKey(MediaFormat.KEY_LATENCY)) {
+        val latency = format.getInteger(MediaFormat.KEY_LATENCY)
+        if (latency > 0) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                context.getString(R.string.latency), latency.toString()))
+        }
+    }
+}
 
 @SuppressLint("SwitchIntDef")
 @RequiresApi(37)

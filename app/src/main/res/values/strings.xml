@@ -205,4 +205,12 @@
 
     <string name="context_menu_copy_property_value">Copy property value</string>
     <string name="context_menu_copy_property_full">Copy property name and value</string>
+
+    <string name="pcm_encoding">PCM encoding</string>
+    <string name="pcm_encoding_8bit">8-bit</string>
+    <string name="pcm_encoding_16bit">16-bit</string>
+    <string name="pcm_encoding_24bit">24-bit</string>
+    <string name="pcm_encoding_32bit">32-bit</string>
+    <string name="pcm_encoding_float">Float</string>
+    <string name="latency">Latency (frames)</string>
 </resources>
