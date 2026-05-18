@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.service.chooser.ChooserAction
 import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.KeyEvent
@@ -94,6 +95,9 @@ import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.utils.MaterialTooltipHelper
+import com.parseus.codecinfo.utils.ACTION_SHARE_ALL
+import com.parseus.codecinfo.utils.ACTION_SHARE_DETAILS
+import com.parseus.codecinfo.utils.ACTION_SHARE_LIST
 import com.parseus.codecinfo.utils.ExternalLinksHelper
 import com.parseus.codecinfo.utils.TextSizeCache
 import com.parseus.codecinfo.utils.canEnableMemoryLeakFixBackDispatcher
@@ -101,6 +105,7 @@ import com.parseus.codecinfo.utils.checkForUpdate
 import com.parseus.codecinfo.utils.cleanInAppUpdateReferences
 import com.parseus.codecinfo.utils.copyToClipboard
 import com.parseus.codecinfo.utils.createInAppUpdateResultLauncher
+import com.parseus.codecinfo.utils.createShareAction
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.getAllInfoString
 import com.parseus.codecinfo.utils.getItemListString
@@ -857,13 +862,27 @@ class MainActivity : MonetCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
-        if (intent.action == Intent.ACTION_SEARCH) {
-            intent.getStringExtra(SearchManager.QUERY)?.also { query ->
-                searchViewModel.setSearchQuery(query)
-                binding.searchView.setText(query)
-                binding.searchView.show()
+        when (intent.action) {
+            Intent.ACTION_SEARCH -> {
+                intent.getStringExtra(SearchManager.QUERY)?.also { query ->
+                    searchViewModel.setSearchQuery(query)
+                    binding.searchView.setText(query)
+                    binding.searchView.show()
+                }
             }
+
+            ACTION_SHARE_LIST -> handleShareAction(0)
+            ACTION_SHARE_ALL -> handleShareAction(1)
+            ACTION_SHARE_DETAILS -> handleShareAction(2)
         }
+    }
+
+    private fun handleShareAction(option: Int) {
+        val detailsFragment = supportFragmentManager.findFragmentByTag(
+            getString(R.string.details_fragment_tag)) as? DetailsFragment
+
+        // Re-run the existing logic to generate new text and refresh the share sheet
+        launchShareIntent(option, detailsFragment)
     }
 
     override fun onResume() {
@@ -970,29 +989,7 @@ class MainActivity : MonetCompatActivity() {
             R.id.menu_item_share -> {
                 val detailsFragment = supportFragmentManager.findFragmentByTag(
                         getString(R.string.details_fragment_tag)) as? DetailsFragment
-                val isCodecShared = InfoType.currentInfoType != InfoType.DRM
-                val codecShareOptions = if (detailsFragment != null) {
-                    arrayOf(
-                            getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
-                            getString(R.string.codec_drm_all_info),
-                            getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected))
-                } else {
-                    arrayOf(
-                            getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
-                            getString(R.string.codec_drm_all_info))
-                }
-
-                val dialogBuilder = MaterialAlertDialogBuilder(this).setTitle(R.string.choose_share)
-                    .setSingleChoiceItems(codecShareOptions, -1) { dialog, option ->
-                        launchShareIntent(option, detailsFragment)
-                        dialog.dismiss()
-                    }
-                val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
-                dialog.show()
-                if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
-                    dialog.applyMonet()
-                }
-                dialog.updateColors(dialogBuilder.context)
+                launchShare(detailsFragment)
 
                 return true
             }
@@ -1036,6 +1033,41 @@ class MainActivity : MonetCompatActivity() {
         return super.onCreateOptionsMenu(menu)
     }
 
+    private fun launchShare(detailsFragment: DetailsFragment?) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val defaultOption = if (detailsFragment != null && detailsFragment.isVisible) 2 else 0
+            launchShareIntent(defaultOption, detailsFragment)
+        } else {
+            showShareAlertDialog(detailsFragment)
+        }
+    }
+
+    private fun showShareAlertDialog(detailsFragment: DetailsFragment?) {
+        val isCodecShared = InfoType.currentInfoType != InfoType.DRM
+        val codecShareOptions = if (detailsFragment != null) {
+            arrayOf(
+                getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
+                getString(R.string.codec_drm_all_info),
+                getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected))
+        } else {
+            arrayOf(
+                getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
+                getString(R.string.codec_drm_all_info))
+        }
+
+        val dialogBuilder = MaterialAlertDialogBuilder(this).setTitle(R.string.choose_share)
+            .setSingleChoiceItems(codecShareOptions, -1) { dialog, option ->
+                launchShareIntent(option, detailsFragment)
+                dialog.dismiss()
+            }
+        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
+        dialog.show()
+        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
+            dialog.applyMonet()
+        }
+        dialog.updateColors(dialogBuilder.context)
+    }
+
     private fun launchShareIntent(option: Int, detailsFragment: DetailsFragment?) {
         var codecId: String? = null
         var codecName: String? = null
@@ -1043,16 +1075,16 @@ class MainActivity : MonetCompatActivity() {
         var drmUuid: UUID? = null
 
         detailsFragment?.let { fragment ->
-            if (fragment.isVisible) {
-                codecId = fragment.codecId
-                codecName = fragment.codecName
-                drmName = fragment.drmName
-                drmUuid = fragment.drmUuid
-            }
+            codecId = fragment.codecId
+            codecName = fragment.codecName
+            drmName = fragment.drmName
+            drmUuid = fragment.drmUuid
         }
-        val isCodecShared = InfoType.currentInfoType != InfoType.DRM
-        if (option > 1 && ((isCodecShared && (codecId == null || codecName == null))
-                || (!isCodecShared && (drmName == null || drmUuid == null)))) {
+        val isCodecShared = codecId != null && codecName != null
+        val isDrmShared = drmName != null && drmUuid != null
+        val isCodecTab = InfoType.currentInfoType != InfoType.DRM
+
+        if (option == 2 && !isCodecShared && !isDrmShared) {
             return
         }
 
@@ -1064,22 +1096,20 @@ class MainActivity : MonetCompatActivity() {
                     2 -> if (isCodecShared) {
                         getSelectedCodecInfoString(this@MainActivity, codecId!!, codecName!!)
                     } else {
-                        //noinspection NewApi
                         getSelectedDrmInfoString(this@MainActivity, drmName!!, drmUuid!!)
                     }
                     else -> ""
                 }
             }
 
-            val shareIntent = Intent.createChooser(Intent().apply {
-                action = Intent.ACTION_SEND
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, textToShare)
 
-                val title = if (option != 2) {
-                    getString(if (isCodecShared) R.string.codec_list else R.string.drm_list)
-                } else {
-                    if (isCodecShared) {
+                val title = when (option) {
+                    0 -> getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
+                    1 -> getString(R.string.codec_drm_all_info)
+                    else -> if (isCodecShared) {
                         "${getString(R.string.codec_details)}: $codecName"
                     } else {
                         "${getString(R.string.drm_details)}: $drmName"
@@ -1094,9 +1124,30 @@ class MainActivity : MonetCompatActivity() {
                         flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     }
                 }
+            }
 
-            }, null)
-            startActivity(shareIntent)
+            val chooserIntent = Intent.createChooser(shareIntent, null)
+
+            if (Build.VERSION.SDK_INT >= 34) {
+                val customActions = mutableListOf<ChooserAction>()
+
+                if (option != 0) {
+                    val listLabel = getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
+                    customActions.add(createShareAction(this@MainActivity, listLabel, R.drawable.ic_sort, ACTION_SHARE_LIST, 0))
+                }
+                if (option != 1) {
+                    customActions.add(createShareAction(this@MainActivity,
+                        getString(R.string.codec_drm_all_info), R.drawable.ic_info, ACTION_SHARE_ALL, 1))
+                }
+                if (option != 2 && detailsFragment != null && detailsFragment.isVisible) {
+                    val detailLabel = getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected)
+                    customActions.add(createShareAction(this@MainActivity, detailLabel, R.drawable.ic_hardware, ACTION_SHARE_DETAILS, 2))
+                }
+
+                chooserIntent.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, customActions.toTypedArray())
+            }
+
+            startActivity(chooserIntent)
         }
     }
 

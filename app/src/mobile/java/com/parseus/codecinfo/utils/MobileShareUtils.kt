@@ -1,0 +1,43 @@
+package com.parseus.codecinfo.utils
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.service.chooser.ChooserAction
+import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
+
+const val ACTION_SHARE_LIST = "com.parseus.codecinfo.ACTION_SHARE_LIST"
+const val ACTION_SHARE_ALL = "com.parseus.codecinfo.ACTION_SHARE_ALL"
+const val ACTION_SHARE_DETAILS = "com.parseus.codecinfo.ACTION_SHARE_DETAILS"
+
+@RequiresApi(34)
+fun Activity.createShareAction(
+    targetActivity: Activity,
+    title: String,
+    @DrawableRes iconResId: Int,
+    action: String,
+    option: Int
+) : ChooserAction {
+    val intent = Intent(this, targetActivity::class.java).apply {
+        this.action = action
+        putExtra("share_option", option)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+
+    val pendingIntent = PendingIntent.getActivity(
+        this,
+        option,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    return ChooserAction.Builder(
+        Icon.createWithResource(this, iconResId),
+        title,
+        pendingIntent
+    ).build()
+}
