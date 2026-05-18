@@ -151,6 +151,33 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Lis
                     context.getString(R.string.drm_property_max_sessions), maxSessionCount.toString()))
             }
         }
+
+        try {
+            val metrics = mediaDrm.metrics
+            if (metrics != null && !metrics.isEmpty) {
+                val metricsString = StringBuilder()
+
+                metrics.keySet().forEach { key ->
+                    @Suppress("DEPRECATION")
+                    val valueString = when (val value = metrics.get(key)) {
+                        is IntArray -> value.joinToString()
+                        is LongArray -> value.joinToString()
+                        is DoubleArray -> value.joinToString()
+                        is Array<*> -> value.joinToString()
+                        else -> value.toString()
+                    }
+                    metricsString.append("$key: $valueString\n")
+                }
+
+                if (metricsString.isNotEmpty()) {
+                    drmPropertyList.add(DetailsProperty(
+                        drmPropertyList.size.toLong(),
+                        context.getString(R.string.drm_property_metrics),
+                        metricsString.toString().trim()
+                    ))
+                }
+            }
+        } catch (_: Throwable) {}
     }
 
     mediaDrm.closeDrmInstance()

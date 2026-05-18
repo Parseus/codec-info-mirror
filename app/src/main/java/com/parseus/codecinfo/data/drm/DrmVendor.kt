@@ -91,7 +91,6 @@ enum class DrmVendor(val uuid: UUID,
             put(R.string.drm_property_provisioning_id, "provisioningUniqueId")
             put(R.string.drm_property_service_certificate, "serviceCertificate")
             put(R.string.drm_property_provisioning_service_certificate, "provisioningServiceCertificate")
-            put(R.string.drm_property_metrics, "metrics")
         }
     }
 
