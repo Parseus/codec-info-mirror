@@ -111,7 +111,7 @@ baselineProfile {
 
 androidComponents {
     beforeVariants(selector().all()) { variantBuilder ->
-        if ("nonFreeTv" == variantBuilder.flavorName || "nonFreeWear" == variantBuilder.flavorName) {
+        if ("nonFreeWear" == variantBuilder.flavorName) {
             variantBuilder.enable = false
         }
     }
