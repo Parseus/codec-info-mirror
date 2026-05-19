@@ -2,6 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <item android:id="@+id/menu_item_voice_search"
+        android:title="@string/action_voice_search"
+        android:icon="@drawable/ic_voice_search"
+        app:showAsAction="ifRoom" />
+
     <item android:id="@+id/menu_item_warning"
         android:visible="false"
         app:showAsAction="always"
@@ -9,10 +14,11 @@
         android:contentDescription="@string/action_warning"
         android:icon="@drawable/ic_warning" />
 
-    <item android:id="@+id/menu_item_voice_search"
-        android:title="@string/action_voice_search"
-        android:icon="@drawable/ic_voice_search"
-        app:showAsAction="ifRoom" />
+    <item android:id="@+id/menu_item_device_info"
+        app:showAsAction="ifRoom"
+        android:title="@string/device_info"
+        android:contentDescription="@string/device_info"
+        android:icon="@drawable/ic_info" />
 
     <item android:id="@+id/menu_item_share"
         app:showAsAction="ifRoom"

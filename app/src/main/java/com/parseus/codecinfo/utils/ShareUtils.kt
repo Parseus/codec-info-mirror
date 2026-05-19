@@ -54,3 +54,8 @@ suspend fun getSelectedDrmInfoString(context: Context, drmName: String, drmUuid:
     appendLine("${context.getString(R.string.drm_details)}: $drmName\n")
     getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid)).forEach { appendLine(it) }
 }
+
+suspend fun getDeviceInfoString(context: Context): String = buildString {
+    appendLine("${context.getString(R.string.device_info)}:\n")
+    getDeviceInfoCapabilities(context).forEach { appendLine(it) }
+}

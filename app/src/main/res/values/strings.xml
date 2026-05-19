@@ -206,6 +206,20 @@
     <string name="context_menu_copy_property_value">Copy property value</string>
     <string name="context_menu_copy_property_full">Copy property name and value</string>
 
+    <string name="device_info">Device info</string>
+    <string name="general_info">General info</string>
+    <string name="media_performance_class">Media performance class</string>
+    <string name="display_hdr_capabilities">Display HDR capabilities</string>
+    <string name="spatializer_info">Spatial audio info</string>
+    <string name="spatializer_available">Available</string>
+    <string name="spatializer_enabled">Enabled</string>
+    <string name="spatializer_head_tracker_available">Head tracker available</string>
+    <string name="spatializer_channel_masks">Channel masks</string>
+    <string name="direct_playback_info">Direct playback (passthrough) support</string>
+    <string name="wide_color_gamut">Wide color gamut</string>
+    <string name="preferred_wide_color_gamut">Preferred wide color gamut</string>
+    <string name="display_modes">Supported display modes</string>
+
     <string name="pcm_encoding">PCM encoding</string>
     <string name="pcm_encoding_8bit">8-bit</string>
     <string name="pcm_encoding_16bit">16-bit</string>

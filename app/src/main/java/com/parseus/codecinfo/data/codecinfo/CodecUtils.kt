@@ -1355,14 +1355,6 @@ private fun needsHevc10BitProfileExcluded(codecId: String, profile: Int): Boolea
 
 private fun needsMaxResolutionFixForMPEG4(codecId: String) = "video/mp4v-es" == codecId && Build.MODEL in incorrectMpeg4ResolutionModelList
 
-private fun MutableObjectList<DetailsProperty>.addMultiLineProperty(name: String, value: String?) {
-    if (value.isNullOrBlank()) return
-    val lines = value.split("\n").filter { it.isNotBlank() }
-    lines.forEachIndexed { index, line ->
-        add(DetailsProperty(size.toLong(), if (index == 0) name else "", line))
-    }
-}
-
 private fun saveToLogcat(context: Context, codecId: String, codecName: String, detailsList: List<DetailsProperty>) {
     val settings = context.settingsRepository.getSettingsSync()
     val saveDetailsToLogcat = settings.saveDetailsToLogcat

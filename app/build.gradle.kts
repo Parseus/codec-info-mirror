@@ -133,6 +133,7 @@ kotlin {
 
 val nonFreeMobileImplementation: Configuration by configurations.creating
 val standardMobileImplementation: Configuration by configurations.creating
+val nonFreeTvImplementation: Configuration by configurations.creating
 
 dependencies {
     implementation(libs.coroutines)
@@ -141,6 +142,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.collection)
     implementation(libs.androidx.core)
+    implementation(libs.androidx.core.performance)
     implementation(libs.androidx.datastore.okio)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.fragment)
@@ -160,6 +162,7 @@ dependencies {
 
     "tvImplementation"(libs.androidx.leanback)
     "tvImplementation"(libs.androidx.leanback.preference)
+    nonFreeTvImplementation(libs.androidx.core.performance.play.services)
 
     standardMobileImplementation(libs.hiddenapibypass)
 
@@ -183,6 +186,7 @@ dependencies {
     "wearImplementation"(libs.androidx.wear.tiles)
     "wearImplementation"(libs.material)
 
+    nonFreeMobileImplementation(libs.androidx.core.performance.play.services)
     nonFreeMobileImplementation(libs.app.update)
     nonFreeMobileImplementation(libs.app.update.ktx)
     nonFreeMobileImplementation(libs.review)

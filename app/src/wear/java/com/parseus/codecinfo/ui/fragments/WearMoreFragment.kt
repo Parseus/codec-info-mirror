@@ -52,6 +52,7 @@ class WearMoreFragment : Fragment() {
             if (DEVICE_PROBLEMS_DB.any { it.isAffected(requireContext(), null) }) {
                 add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
             }
+            add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_info))
             add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
             add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
         }
@@ -69,6 +70,10 @@ class WearMoreFragment : Fragment() {
                 ID_ABOUT -> parentFragmentManager.beginTransaction()
                     .replace(android.R.id.content, WearAboutFragment())
                     .addToBackStack(null).commit()
+                ID_DEVICE_INFO ->
+                    parentFragmentManager.beginTransaction()
+                        .replace(android.R.id.content, WearDeviceInfoFragment())
+                        .addToBackStack(null).commit()
             }
         }
 
@@ -100,5 +105,6 @@ class WearMoreFragment : Fragment() {
         private const val ID_WARNINGS = 3
         private const val ID_SETTINGS = 4
         private const val ID_ABOUT = 5
+        private const val ID_DEVICE_INFO = 6
     }
 }

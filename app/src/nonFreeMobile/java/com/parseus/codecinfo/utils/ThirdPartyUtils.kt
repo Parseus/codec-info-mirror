@@ -2,7 +2,6 @@ package com.parseus.codecinfo.utils
 
 import android.app.Activity
 import android.content.Intent
-import android.os.Build
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,32 +49,24 @@ fun initializeAppRating(activity: AppCompatActivity) {
     rateManager.monitor()
 
     if (rateManager.shouldShowRateBottomSheet()) {
-        activity.run {
-            val installSourcePackage = if (Build.VERSION.SDK_INT >= 30) {
-                packageManager.getInstallSourceInfo(packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getInstallerPackageName(packageName)
-            }
-            if (installSourcePackage == InstallSource.PlayStore.installerPackageName) {
-                val manager = ReviewManagerFactory.create(activity)
-                val request = manager.requestReviewFlow()
-                request.addOnCompleteListener {
-                    if (it.isSuccessful && it.result != null) {
-                        val flow = manager.launchReviewFlow(activity, it.result!!)
-                        flow.addOnCompleteListener { rateManager.disableAgreeShowDialog() }
-                    }
+        val installSource = activity.getInstallSourceFromPackageManager()
+        if (installSource == InstallSource.PlayStore) {
+            val manager = ReviewManagerFactory.create(activity)
+            val request = manager.requestReviewFlow()
+            request.addOnCompleteListener {
+                if (it.isSuccessful && it.result != null) {
+                    val flow = manager.launchReviewFlow(activity, it.result!!)
+                    flow.addOnCompleteListener { rateManager.disableAgreeShowDialog() }
                 }
-            } else {
-                RateBottomSheet.showRateBottomSheetIfMeetsConditions(activity,
-                        InstallSource.fromInstallSource(installSourcePackage))
             }
+        } else {
+            RateBottomSheet.showRateBottomSheetIfMeetsConditions(activity, installSource)
         }
     }
 }
 
 fun checkForUpdate(activity: Activity, progressBar: LinearProgressIndicator?) {
-    if (getInstallSourceFromPackageManager(activity) != InstallSource.PlayStore) return
+    if (activity.getInstallSourceFromPackageManager() != InstallSource.PlayStore) return
 
     appUpdateManager = AppUpdateManagerFactory.create(activity)
     appUpdateManager?.appUpdateInfo?.addOnSuccessListener { info ->
@@ -160,21 +151,9 @@ private fun showSnackbarForDownloadedUpdate(activity: Activity) {
     }
 }
 
-private fun getInstallSourceFromPackageManager(activity: Activity): InstallSource? {
-    activity.run {
-        val installSourcePackage = if (Build.VERSION.SDK_INT >= 30) {
-            packageManager.getInstallSourceInfo(packageName).installingPackageName
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getInstallerPackageName(packageName)
-        }
-        return InstallSource.fromInstallSource(installSourcePackage)
-    }
-}
-
 fun launchStoreIntent(activity: Activity) {
     activity.run {
-        val installSource = getInstallSourceFromPackageManager(this)
+        val installSource = getInstallSourceFromPackageManager()
         installSource?.let { source ->
             val marketIntent = Intent(Intent.ACTION_VIEW, source.getMarketUri(packageName))
             marketIntent.addFlags(externalAppIntentFlags)

@@ -160,6 +160,14 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
         }
         otherPresenterAdapter.add(
             OtherActionDescriptor(
+                ACTION_DEVICE_INFO_ID,
+                R.drawable.ic_info,
+                R.string.device_info
+            )
+        )
+
+        otherPresenterAdapter.add(
+            OtherActionDescriptor(
                 ACTION_SHARE_ID,
                 R.drawable.ic_share,
                 R.string.action_share
@@ -235,6 +243,7 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
                     ACTION_DEVICE_ISSUES_ID -> startActivity(Intent(requireActivity(), TvDeviceIssuesActivity::class.java))
                     ACTION_SHARE_ID -> startActivity(Intent(requireActivity(), TvShareActivity::class.java))
                     ACTION_KEYBOARD_SHORTCUTS_ID -> startActivity(Intent(requireActivity(), TvKeyboardShortcutsActivity::class.java))
+                    ACTION_DEVICE_INFO_ID -> startActivity(Intent(requireActivity(), TvDeviceInfoActivity::class.java))
                 }
             }
         }
@@ -265,6 +274,7 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
         private const val ACTION_DEVICE_ISSUES_ID = 1002
         private const val ACTION_SHARE_ID = 1003
         private const val ACTION_KEYBOARD_SHORTCUTS_ID = 1004
+        private const val ACTION_DEVICE_INFO_ID = 1005
     }
 
 }

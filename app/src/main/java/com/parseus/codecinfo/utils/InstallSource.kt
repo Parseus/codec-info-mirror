@@ -1,5 +1,3 @@
-@file:Suppress("unused")
-
 package com.parseus.codecinfo.utils
 
 import android.net.Uri

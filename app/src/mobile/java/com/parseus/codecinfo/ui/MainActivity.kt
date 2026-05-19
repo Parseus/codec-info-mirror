@@ -87,8 +87,10 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.ActivityMainBinding
 import com.parseus.codecinfo.databinding.DeviceIssuesLayoutBinding
 import com.parseus.codecinfo.ui.adapters.CodecAdapter
+import com.parseus.codecinfo.ui.adapters.DetailItem
 import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
 import com.parseus.codecinfo.ui.adapters.DrmAdapter
+import com.parseus.codecinfo.ui.adapters.MobileDetailsAdapter
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import com.parseus.codecinfo.ui.fragments.MainFragment
@@ -114,6 +116,8 @@ import com.parseus.codecinfo.utils.getPrimaryColor
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import com.parseus.codecinfo.utils.getSurfaceColor
+import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.getDeviceInfoString
 import com.parseus.codecinfo.utils.handleAppUpdateOnResume
 import com.parseus.codecinfo.utils.initializeAppRating
 import com.parseus.codecinfo.utils.isDynamicThemingEnabled
@@ -954,6 +958,7 @@ class MainActivity : MonetCompatActivity() {
             android.R.id.home -> {
                 binding.searchBar.navigationIcon = null
                 onBackPressedDispatcher.onBackPressed()
+                return true
             }
 
             R.id.menu_item_warning -> {
@@ -966,6 +971,12 @@ class MainActivity : MonetCompatActivity() {
                     dialog.applyMonet()
                 }
                 dialog.updateColors(dialogBuilder.context)
+                return true
+            }
+
+            R.id.menu_item_device_info -> {
+                showDeviceInfoDialog()
+                return true
             }
 
             R.id.menu_item_voice_search -> {
@@ -984,6 +995,7 @@ class MainActivity : MonetCompatActivity() {
                         Snackbar.LENGTH_LONG
                     ).show()
                 }
+                return true
             }
 
             R.id.menu_item_share -> {
@@ -1004,10 +1016,42 @@ class MainActivity : MonetCompatActivity() {
                     ActivityOptionsCompat.makeSceneTransitionAnimation(this)
                 } else null
                 settingsContract.launch(null, activityOptions)
+                return true
             }
         }
 
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun showDeviceInfoDialog() {
+        val deviceInfoCapabilities = getDeviceInfoCapabilities(this)
+
+        val dialogViewBinding = DeviceIssuesLayoutBinding.inflate(layoutInflater)
+        val detailsAdapter = MobileDetailsAdapter {}
+
+        dialogViewBinding.root.apply {
+            adapter = detailsAdapter
+            layoutManager = LinearLayoutManager(this@MainActivity)
+        }
+
+        val detailItems = deviceInfoCapabilities.map { DetailItem.PropertyItem(it) }
+        detailsAdapter.submitList(detailItems)
+
+        val dialogBuilder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.device_info)
+            .setView(dialogViewBinding.root)
+            .setNeutralButton(R.string.action_share) { _, _ ->
+                launchShareIntent(3, null)
+            }
+            .setPositiveButton(android.R.string.ok, null)
+
+        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
+        dialog.show()
+
+        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
+            dialog.applyMonet()
+        }
+        dialog.updateColors(dialogBuilder.context)
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -1098,6 +1142,7 @@ class MainActivity : MonetCompatActivity() {
                     } else {
                         getSelectedDrmInfoString(this@MainActivity, drmName!!, drmUuid!!)
                     }
+                    3 -> getDeviceInfoString(this@MainActivity)
                     else -> ""
                 }
             }

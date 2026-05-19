@@ -18,10 +18,12 @@ import android.text.style.StyleSpan
 import android.util.TypedValue
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.AttrRes
+import androidx.collection.MutableObjectList
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import androidx.collection.mutableObjectListOf
 import androidx.tracing.trace
+import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import java.util.Locale
@@ -199,4 +201,22 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
     }
 
     return spannable
+}
+
+fun Context.getInstallSourceFromPackageManager(): InstallSource? {
+    val installSourcePackage = if (Build.VERSION.SDK_INT >= 30) {
+        packageManager.getInstallSourceInfo(packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getInstallerPackageName(packageName)
+    }
+    return InstallSource.fromInstallSource(installSourcePackage)
+}
+
+fun MutableObjectList<DetailsProperty>.addMultiLineProperty(name: String, value: String?) {
+    if (value.isNullOrBlank()) return
+    val lines = value.split("\n").filter { it.isNotBlank() }
+    lines.forEachIndexed { index, line ->
+        add(DetailsProperty(size.toLong(), if (index == 0) name else "", line))
+    }
 }
