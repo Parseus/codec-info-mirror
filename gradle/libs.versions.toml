@@ -10,6 +10,7 @@ baselineprofile = "1.5.0-alpha06"
 benchmark-macro-junit4 = "1.5.0-alpha06"
 browser = "1.10.0"
 collection = "1.6.0"
+compose-bom = "2026.05.01"
 constraintlayout = "2.2.1"
 core = "1.19.0-rc01"
 core-performance = "1.0.0"
@@ -47,10 +48,16 @@ window = "1.6.0-alpha03"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 androidx-collection = { group = "androidx.collection", name = "collection", version.ref = "collection" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom-alpha", version.ref = "compose-bom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
 androidx-core-performance = { group = "androidx.core", name = "core-performance", version.ref = "core-performance" }
@@ -97,4 +104,5 @@ serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-jso
 agp = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

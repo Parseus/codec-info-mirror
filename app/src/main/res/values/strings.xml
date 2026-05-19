@@ -227,4 +227,6 @@
     <string name="pcm_encoding_32bit">32-bit</string>
     <string name="pcm_encoding_float">Float</string>
     <string name="latency">Latency (frames)</string>
+
+    <string name="loading_changelog_content_description">Loading changelog</string>
 </resources>

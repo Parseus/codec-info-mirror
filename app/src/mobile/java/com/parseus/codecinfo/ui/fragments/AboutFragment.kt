@@ -1,182 +1,69 @@
 package com.parseus.codecinfo.ui.fragments
 
-import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Bundle
-import android.text.Spannable
-import android.text.SpannableStringBuilder
-import android.text.style.BulletSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.toDrawable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
-import androidx.core.text.PrecomputedTextCompat
-import androidx.core.text.parseAsHtml
-import androidx.core.view.isVisible
-import androidx.core.view.setPadding
-import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textview.MaterialTextView
-import com.kieronquinn.monetcompat.extensions.applyMonet
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.databinding.AboutAppFragmentBinding
-import com.parseus.codecinfo.ui.ImprovedBulletSpan
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.utils.SHOW_RATE_APP
-import com.parseus.codecinfo.utils.getAttributeDimension
-import com.parseus.codecinfo.utils.getAttributeResourceId
-import com.parseus.codecinfo.utils.getColorOnSurfaceVariant
-import com.parseus.codecinfo.utils.getOnPrimaryColor
-import com.parseus.codecinfo.utils.getPrimaryColor
-import com.parseus.codecinfo.utils.getSecondaryColor
-import com.parseus.codecinfo.utils.getSurfaceColor
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.isNightMode
-import com.parseus.codecinfo.utils.launchStoreIntent
-import com.parseus.codecinfo.utils.sendFeedbackEmail
-import com.parseus.codecinfo.utils.showLicensesDialog
-import com.parseus.codecinfo.utils.updateBackgroundColor
-import com.parseus.codecinfo.utils.updateColors
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.buffer
 import okio.source
 
-class AboutFragment : Fragment() {
+private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
+private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
 
-    private var _binding: AboutAppFragmentBinding? = null
-    private val binding get() = _binding!!
+class AboutFragment : Fragment() {
 
     private val externalLinksViewModel: ExternalLinksViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = AboutAppFragmentBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        externalLinksViewModel.prefetchExternalLink.value = REPOSITORY_PAGE.toUri()
-        externalLinksViewModel.prefetchExternalLink.value = ISSUE_PAGE.toUri()
-
-        with (binding) {
-            showChangelog.setOnClickListener { showChangelog() }
-            try {
-                val packageInfo = if (Build.VERSION.SDK_INT >= 33) {
-                    requireActivity().packageManager.getPackageInfo(requireActivity().packageName, PackageManager.PackageInfoFlags.of(0L))
-                } else {
-                    requireActivity().packageManager.getPackageInfo(requireActivity().packageName, 0)
-                }
-                val version = packageInfo.versionName
-                appVersion.text = getString(R.string.app_version, version)
-                versionInfoContainer.contentDescription = getString(R.string.about_version_content_description, version)
-            } catch (_: Exception) {
-                versionInfoContainer.isVisible = false
-            }
-            showLicenses.setOnClickListener { showLicensesDialog(requireActivity() as AppCompatActivity) }
-            gotoCodeberg.setOnClickListener { goToAppsCodebergPage() }
-
-            if (SHOW_RATE_APP) {
-                rateApp.setOnClickListener { activity?.let { launchStoreIntent(it) } }
-            } else {
-                rateApp.isVisible = false
-            }
-            reportBugs.setOnClickListener { goToIssuePage() }
-            sendFeedback.setOnClickListener { sendFeedbackEmail() }
-
-            supportHeaderText.setTextColor(getSecondaryColor(requireContext()))
-
-            var icon = AppCompatResources.getDrawable(requireContext(), R.mipmap.ic_launcher)
-            if (Build.VERSION.SDK_INT >= 26 && icon is AdaptiveIconDrawable && isDynamicThemingEnabled(requireContext())) {
-                if (requireContext().isNightMode()) {
-                    icon.background.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                        getSurfaceColor(requireContext()), BlendModeCompat.SRC_ATOP)
-                    icon.foreground.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                        getPrimaryColor(requireContext()), BlendModeCompat.SRC_ATOP)
-                } else {
-                    icon.background.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                        getPrimaryColor(requireContext()), BlendModeCompat.SRC_ATOP)
-                    icon.foreground.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                        getOnPrimaryColor(requireContext()), BlendModeCompat.SRC_ATOP)
-                }
-            } else if (icon is BitmapDrawable) {
-                try {
-                    val foregroundIcon = getAppVectorForegroundIcon().toDrawable(resources)
-                    val backgroundIcon = AppCompatResources.getDrawable(requireContext(),
-                        R.drawable.legacy_about_app_icon_background)!!
-                    backgroundIcon.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                        getPrimaryColor(requireContext()), BlendModeCompat.SRC_ATOP)
-                    icon = LayerDrawable((arrayOf(backgroundIcon, foregroundIcon)))
-                } catch (_: Throwable) {}
-            }
-            appIcon.setImageDrawable(icon)
-        }
-    }
-
-    private fun showChangelog() {
-        context?.let { ctx ->
-            binding.showChangelog.isEnabled = false
-
-            viewLifecycleOwner.lifecycleScope.launch {
-                try {
-                    val spannableBuilder = withContext(Dispatchers.IO) {
-                        val htmlText = ctx.assets.open("changelog.html").source().buffer().use { buffer ->
-                            buffer.readUtf8()
-                        }
-                        SpannableStringBuilder(htmlText.parseAsHtml()).apply {
-                            val bulletSpans = getSpans(0, length, BulletSpan::class.java)
-                            bulletSpans.forEach { span ->
-                                val start = getSpanStart(span)
-                                val end = getSpanEnd(span)
-                                removeSpan(span)
-                                setSpan(ImprovedBulletSpan(), start, end, Spannable.SPAN_INCLUSIVE_EXCLUSIVE)
-                            }
-                        }
-                    }
-
-                    if (!isAdded || activity?.isFinishing == true) return@launch
-
-                    val textView = MaterialTextView(ctx).apply {
-                        val padding = context.getAttributeDimension(androidx.appcompat.R.attr.dialogPreferredPadding)
-                        setPadding(padding)
-                        setTextAppearance(context.getAttributeResourceId(com.google.android.material.R.attr.textAppearanceBodyMedium))
-                        setTextColor(getColorOnSurfaceVariant(context))
-                        setTextFuture(
-                            PrecomputedTextCompat.getTextFuture(
-                                spannableBuilder, textMetricsParamsCompat, null
-                            ))
-                    }
-                    val scrollView = NestedScrollView(ctx).apply {
-                        addView(textView)
-                    }
-                    val dialogBuilder = MaterialAlertDialogBuilder(ctx)
-                        .setTitle(R.string.about_changelog)
-                        .setView(scrollView)
-                    val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context)
-                        .setPositiveButton(android.R.string.ok, null).show()
-                    if (isDynamicThemingEnabled(ctx) && !isNativeMonetAvailable()) {
-                        dialog.applyMonet()
-                    }
-                    dialog.updateColors(dialogBuilder.context)
-                } finally {
-                    _binding?.showChangelog?.isEnabled = true
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                CodecInfoTheme {
+                    AboutScreen(
+                        onLicensesClick = { showLicensesDialog(requireActivity() as AppCompatActivity) },
+                        onCodebergClick = { goToAppsCodebergPage() },
+                        onRateAppClick = { activity?.let { launchStoreIntent(it) } },
+                        onReportBugsClick = { goToIssuePage() },
+                        onSendFeedbackClick = { sendFeedbackEmail() },
+                        externalLinksViewModel = externalLinksViewModel
+                    )
                 }
             }
         }
@@ -193,25 +80,303 @@ class AboutFragment : Fragment() {
             externalLinksViewModel.launchExternalLink.value = ISSUE_PAGE.toUri()
         }
     }
+}
 
-    private fun getAppVectorForegroundIcon(): Bitmap {
-        val foregroundIcon = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_launcher_foreground)!!
-        val iconSize = resources.getDimensionPixelSize(R.dimen.about_dialog_app_icon_size)
-        val bitmap = createBitmap(iconSize, iconSize)
-        val canvas = Canvas(bitmap)
-        foregroundIcon.setBounds(0, 0, iconSize, iconSize)
-        foregroundIcon.draw(canvas)
-        return bitmap
+@Composable
+private fun AboutScreen(
+    onLicensesClick: () -> Unit,
+    onCodebergClick: () -> Unit,
+    onRateAppClick: () -> Unit,
+    onReportBugsClick: () -> Unit,
+    onSendFeedbackClick: () -> Unit,
+    externalLinksViewModel: ExternalLinksViewModel
+) {
+    val context = LocalContext.current
+    val appVersion = remember { context.getAppVersionString() }
+    val isChangelogVisible = remember { mutableStateOf(false) }
+
+    // Prefetch links
+    LaunchedEffect(Unit) {
+        externalLinksViewModel.prefetchExternalLink.value = REPOSITORY_PAGE.toUri()
+        externalLinksViewModel.prefetchExternalLink.value = ISSUE_PAGE.toUri()
     }
 
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(8.dp)
+    ) {
+        Card(modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)) {
+            Column {
+                AppInfoHeader()
+
+                appVersion?.let {
+                    val versionContentDescription = stringResource(R.string.about_version_content_description, it)
+                    AboutItem(
+                        modifier = Modifier.semantics {
+                            contentDescription = versionContentDescription
+                        },
+                        iconRes = R.drawable.ic_info,
+                        title = stringResource(R.string.about_version_header),
+                        subtitle = it,
+                        onClick = null
+                    )
+                }
+
+                AboutItem(
+                    iconRes = R.drawable.ic_changelog,
+                    title = stringResource(R.string.about_changelog),
+                    onClick = {
+                        isChangelogVisible.value = true
+                    }
+                )
+                AboutItem(
+                    iconRes = R.drawable.ic_licenses,
+                    title = stringResource(R.string.about_licenses),
+                    onClick = onLicensesClick
+                )
+                AboutItem(
+                    iconRes = R.drawable.ic_codeberg,
+                    title = stringResource(R.string.about_codeberg),
+                    onClick = onCodebergClick)
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Text(
+                    text = stringResource(R.string.about_support),
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
+                    color = MaterialTheme.colorScheme.secondary,
+                    style = MaterialTheme.typography.titleSmall
+                )
+
+                if (SHOW_RATE_APP) {
+                    AboutItem(
+                        iconRes = R.drawable.ic_rate_app,
+                        title = stringResource(R.string.about_rate_app),
+                        onClick = onRateAppClick
+                    )
+                }
+                AboutItem(
+                    iconRes = R.drawable.ic_report_bugs,
+                    title = stringResource(R.string.about_report_bugs),
+                    onClick = onReportBugsClick
+                )
+                AboutItem(
+                    iconRes = R.drawable.ic_email,
+                    title = stringResource(R.string.about_send_feedback),
+                    onClick = onSendFeedbackClick
+                )
+            }
+        }
     }
 
-    companion object {
-        private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
-        private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
+    if (isChangelogVisible.value) {
+        ChangelogBottomSheet(onDismissRequest = { isChangelogVisible.value = false })
+    }
+}
+
+@Composable
+private fun AppInfoHeader() {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val appIcon by produceState<Bitmap?>(initialValue = null) {
+        if (!isPreview) {
+            value = withContext(Dispatchers.IO) {
+                try {
+                    context.packageManager.getApplicationIcon(context.packageName).toBitmap()
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
     }
 
+    Row(
+        modifier = Modifier.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (appIcon != null) {
+            Image(
+                bitmap = appIcon!!.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp)
+            )
+        } else if (isPreview) {
+            Icon(
+                painter = painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Spacer(modifier = Modifier.size(64.dp))
+        }
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = stringResource(R.string.copyright),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutItem(
+    modifier: Modifier = Modifier,
+    iconRes: Int,
+    title: String,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)?
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .then(
+                if (onClick != null) Modifier.clickable(
+                    enabled = enabled,
+                    onClick = onClick
+                ) else Modifier
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f)
+        )
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            )
+            if (subtitle != null) {
+                Text(text = subtitle, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChangelogBottomSheet(onDismissRequest: () -> Unit) {
+    val context = LocalContext.current
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+
+    val changelogText by produceState<AnnotatedString?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                val html = context.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
+                AnnotatedString.fromHtml(html)
+            } catch (_: Exception) {
+                AnnotatedString("Error loading changelog")
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        contentWindowInsets = { WindowInsets.navigationBars }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.about_changelog),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                changelogText?.let { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } ?: run {
+                    val progressContentDescription = stringResource(R.string.loading_changelog_content_description)
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(32.dp)
+                            .semantics {
+                                contentDescription = progressContentDescription
+                            }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onDismissRequest,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, apiLevel = 36)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode", apiLevel = 36)
+@Composable
+private fun AboutScreenPreview() {
+    CodecInfoTheme {
+        Surface {
+            AboutScreen(
+                onLicensesClick = {},
+                onCodebergClick = {},
+                onRateAppClick = {},
+                onReportBugsClick = {},
+                onSendFeedbackClick = {},
+                externalLinksViewModel = ExternalLinksViewModel()
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, apiLevel = 36)
+@Composable
+private fun AboutItemPreview() {
+    CodecInfoTheme {
+        AboutItem(
+            iconRes = R.drawable.ic_info,
+            title = "Version",
+            subtitle = "3.0.0",
+            onClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, apiLevel = 36)
+@Composable
+private fun AppInfoHeaderPreview() {
+    CodecInfoTheme {
+        AppInfoHeader()
+    }
 }

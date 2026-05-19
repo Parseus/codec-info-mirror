@@ -1,5 +1,8 @@
+@file:SuppressLint("InlinedApi")
+
 package com.parseus.codecinfo.utils
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.DialogInterface
 import android.content.res.ColorStateList
@@ -22,7 +25,6 @@ import androidx.core.view.forEach
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.loadingindicator.LoadingIndicator
@@ -33,11 +35,42 @@ import com.google.android.material.tabs.TabLayout
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.extensions.toArgb
 import com.parseus.codecinfo.data.settingsRepository
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val TAG = "ThemeUtils"
 
-fun isNativeMonetAvailable(): Boolean = DynamicColors.isDynamicColorAvailable()
+fun isNativeMonetAvailable(): Boolean {
+    if (Build.VERSION.SDK_INT < 31) return false
+    if (Build.VERSION.SDK_INT >= 33) return true
+
+    val manufacturer = Build.MANUFACTURER.lowercase(Locale.ROOT)
+    val brand = Build.BRAND.lowercase(Locale.ROOT)
+
+    val supportedManufacturers = setOf(
+        "fcnt", "google", "hmd global", "infinix", "itel", "kyocera", "lenovo",
+        "lge", "meizu", "motorola", "nothing", "oneplus", "oppo", "realme",
+        "robolectric", "sharp", "shift", "sony", "tcl", "tecno", "vivo",
+        "wingtech", "xiaomi"
+    )
+
+    if (supportedManufacturers.contains(manufacturer)) return true
+
+    if (manufacturer == "samsung") {
+        return getSamsungOneUiVersion() >= 40100L
+    }
+
+    return setOf("asus", "jio").contains(brand)
+}
+
+@SuppressLint("PrivateApi")
+private fun getSamsungOneUiVersion(): Long {
+    return try {
+        val method = Build::class.java.getDeclaredMethod("getLong", String::class.java)
+        method.isAccessible = true
+        method.invoke(null, "ro.build.version.oneui") as Long
+    } catch (_: Exception) { -1L }
+}
 
 fun isDynamicThemingEnabled(context: Context): Boolean {
     return context.settingsRepository.getSettingsSync().dynamicTheme

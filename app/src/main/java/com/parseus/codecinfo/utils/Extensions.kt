@@ -220,3 +220,12 @@ fun MutableObjectList<DetailsProperty>.addMultiLineProperty(name: String, value:
         add(DetailsProperty(size.toLong(), if (index == 0) name else "", line))
     }
 }
+
+fun Context.getAppVersionString() = try {
+    val packageInfo = if (Build.VERSION.SDK_INT >= 33) {
+        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+    } else {
+        packageManager.getPackageInfo(packageName, 0)
+    }
+    packageInfo.versionName
+} catch (_: Exception) { null }
