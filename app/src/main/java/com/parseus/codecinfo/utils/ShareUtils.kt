@@ -1,7 +1,9 @@
 package com.parseus.codecinfo.utils
 
 import android.content.Context
+import androidx.collection.ObjectList
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
@@ -45,14 +47,18 @@ suspend fun getAllInfoString(context: Context): String = buildString {
     }
 }
 
-suspend fun getSelectedCodecInfoString(context: Context, codecId: String, codecName: String): String = buildString {
+suspend fun getSelectedCodecInfoString(context: Context, codecId: String, codecName: String,
+                                       propertyList: ObjectList<DetailsProperty>? = null): String = buildString {
     appendLine("${context.getString(R.string.codec_details)}: $codecName\n")
-    getDetailedCodecInfo(context, codecId, codecName).forEach { appendLine(it) }
+    val properties = propertyList ?: getDetailedCodecInfo(context, codecId, codecName)
+    properties.forEach { appendLine(it) }
 }
 
-suspend fun getSelectedDrmInfoString(context: Context, drmName: String, drmUuid: UUID): String = buildString {
+suspend fun getSelectedDrmInfoString(context: Context, drmName: String, drmUuid: UUID,
+                                     propertyList: ObjectList<DetailsProperty>? = null): String = buildString {
     appendLine("${context.getString(R.string.drm_details)}: $drmName\n")
-    getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid)).forEach { appendLine(it) }
+    val properties = propertyList ?: getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
+    properties.forEach { appendLine(it) }
 }
 
 suspend fun getDeviceInfoString(context: Context): String = buildString {

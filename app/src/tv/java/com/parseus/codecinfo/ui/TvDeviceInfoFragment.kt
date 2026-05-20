@@ -11,6 +11,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.databinding.TvDeviceInfoLayoutBinding
 import com.parseus.codecinfo.ui.adapters.DetailItem
 import com.parseus.codecinfo.ui.adapters.DetailsAdapter
+import com.parseus.codecinfo.utils.fastMap
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.getDeviceInfoString
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,7 @@ class TvDeviceInfoFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val deviceInfoCapabilities = getDeviceInfoCapabilities(requireContext())
-        val detailItems = deviceInfoCapabilities.map { DetailItem.PropertyItem(it) }
+        val detailItems = deviceInfoCapabilities.fastMap { DetailItem.PropertyItem(it) }.asList()
         binding.deviceIssuesList.root.adapter = DetailsAdapter {}.apply {
             submitList(detailItems)
         }

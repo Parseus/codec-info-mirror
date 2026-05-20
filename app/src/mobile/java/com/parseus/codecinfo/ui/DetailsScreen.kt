@@ -3,6 +3,10 @@ package com.parseus.codecinfo.ui
 import android.content.ClipData
 import android.content.res.Configuration
 import android.os.Build
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.text.style.URLSpan
+import android.text.style.UnderlineSpan
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
@@ -13,7 +17,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,7 +34,16 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
@@ -46,7 +58,7 @@ fun DetailsScreen(
     modifier: Modifier = Modifier,
     itemName: String,
     propertyList: ObjectList<DetailsProperty>,
-    knownProblems: List<KnownProblem>,
+    knownProblems: ObjectList<KnownProblem>,
     isLoading: Boolean = false
 ) {
     val configuration = LocalConfiguration.current
@@ -105,10 +117,14 @@ fun DetailsScreen(
                         )
                     }
                     if (isKnownProblemsExpanded) {
-                        items(knownProblems, key = { it.id }, span = { StaggeredGridItemSpan.FullLine }) { problem ->
+                        items(
+                            count = knownProblems.size,
+                            key = { index -> knownProblems[index].id },
+                            span = { StaggeredGridItemSpan.FullLine }
+                        ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
-                                problem = problem
+                                problem = knownProblems[index]
                             )
                         }
                     }
@@ -158,7 +174,8 @@ private fun ExpandableHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_arrow),
                 contentDescription = null,
-                modifier = Modifier.rotate(rotation)
+                modifier = Modifier.rotate(rotation),
+                tint = MaterialTheme.colorScheme.error
             )
         }
     }
@@ -175,20 +192,36 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             val description = remember(problem.description) {
-                HtmlCompat.fromHtml(problem.description, HtmlCompat.FROM_HTML_MODE_LEGACY)
+                val spanned = HtmlCompat.fromHtml(problem.description, HtmlCompat.FROM_HTML_MODE_LEGACY)
+                spanned.toAnnotatedString()
             }
             Text(
-                text = description.toString(),
+                text = description,
                 style = MaterialTheme.typography.bodyMedium
             )
 
             if (problem.urls.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                problem.urls.forEach { url ->
-                    Text(
-                        text = "• $url",
-                        style = MaterialTheme.typography.bodyMedium,
+                val linkStyles = TextLinkStyles(
+                    style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline
+                    )
+                )
+                problem.urls.forEach { url ->
+                    val bulletedUrl = remember(url, linkStyles) {
+                        buildAnnotatedString {
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append("\u2022 ")
+                            }
+                            withLink(LinkAnnotation.Url(url = url, styles = linkStyles)) {
+                                append(url)
+                            }
+                        }
+                    }
+                    Text(
+                        text = bulletedUrl,
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
@@ -231,6 +264,32 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
     }
 }
 
+private fun Spanned.toAnnotatedString(): AnnotatedString {
+    return buildAnnotatedString {
+        append(this@toAnnotatedString.toString())
+        getSpans(0, length, Any::class.java).forEach { span ->
+            val start = getSpanStart(span)
+            val end = getSpanEnd(span)
+            when (span) {
+                is StyleSpan -> when (span.style) {
+                    android.graphics.Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                    android.graphics.Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+                    android.graphics.Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
+                }
+                is UnderlineSpan -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+                is URLSpan -> addLink(
+                    url = LinkAnnotation.Url(
+                        url = span.url,
+                        styles = TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline))
+                    ),
+                    start = start,
+                    end = end
+                )
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
 @Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240", name = "Tablet")
@@ -246,12 +305,12 @@ private fun DetailsScreenPreview() {
                 DetailsProperty(4, "Max instances", "32"),
                 DetailsProperty(5, "Bitrate range", "1-40000000")
             ),
-            knownProblems = listOf(
+            knownProblems = objectListOf(
                 KnownProblem(
                     id = 1,
                     codecName = "c2.android.avc.decoder",
-                    description = "This codec has <b>known issues</b>.",
-                    urls = listOf("https://url.address")
+                    description = "This codec has <b>known issues</b> and a <a href=\"https://google.com\">link</a>.",
+                    urls = objectListOf("https://url.address")
                 )
             )
         )
@@ -282,8 +341,8 @@ private fun KnownProblemItemPreview() {
                 problem = KnownProblem(
                     id = 1,
                     codecName = "codec",
-                    description = "This is a known issue with this codec on certain devices.",
-                    urls = listOf("https://url.address")
+                    description = "This is a known issue with this codec on certain devices and a <a href=\"https://google.com\">link</a>.",
+                    urls = objectListOf("https://url.address")
                 )
             )
         }

@@ -139,7 +139,7 @@ private val knownVendorLowLatencyOptions = objectListOf(
 private val codecListLock = Any()
 @Volatile private var mediaCodecInfos: Array<MediaCodecInfo> = emptyArray()
 @Volatile private var mediaCodecInfoMap: ScatterMap<String, MediaCodecInfo> = emptyScatterMap()
-@Volatile private var knownProblemsMap: ScatterMap<String, List<KnownProblem>>? = null
+@Volatile private var knownProblemsMap: ScatterMap<String, ObjectList<KnownProblem>>? = null
 
 private val audioCodecList = mutableObjectListOf<CodecSimpleInfo>()
 private val videoCodecList = mutableObjectListOf<CodecSimpleInfo>()
@@ -224,10 +224,10 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
         if (knownProblemsMap == null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
             synchronized(codecListLock) {
                 if (knownProblemsMap == null) {
-                    knownProblemsMap = mutableScatterMapOf<String, List<KnownProblem>>().apply {
+                    knownProblemsMap = mutableScatterMapOf<String, ObjectList<KnownProblem>>().apply {
                         KNOWN_PROBLEMS_DB
-                            .filter { it.codecName != null }
-                            .groupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+                            .fastFilter { it.codecName != null }
+                            .fastGroupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
                             .forEach { (name, list) -> put(name, list) }
                     }
                 }

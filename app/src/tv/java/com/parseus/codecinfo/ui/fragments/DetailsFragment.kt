@@ -6,6 +6,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.SearchView
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.core.content.IntentCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -26,23 +28,24 @@ import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.databinding.ItemDetailsFragmentLayoutBinding
 import com.parseus.codecinfo.ui.CustomLinearLayoutManager
 import com.parseus.codecinfo.ui.adapters.DetailItem
-import com.parseus.codecinfo.ui.adapters.DetailsItemDecoration
 import com.parseus.codecinfo.ui.adapters.DetailsAdapter
+import com.parseus.codecinfo.ui.adapters.DetailsItemDecoration
 import com.parseus.codecinfo.ui.expandablelist.ExpandableItemAnimator
+import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.*
+import java.util.UUID
 
 class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
 
     private var _binding: ItemDetailsFragmentLayoutBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var propertyList: List<DetailsProperty>
-    private var knownProblems: List<KnownProblem> = emptyList()
+    private lateinit var propertyList: ObjectList<DetailsProperty>
+    private var knownProblems: ObjectList<KnownProblem> = emptyObjectList()
     private var isKnownProblemsExpanded = true
     private lateinit var detailsAdapter: DetailsAdapter
 
@@ -61,10 +64,10 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
                 val (textToShare, title) = withContext(Dispatchers.IO) {
                     when {
                         codecId != null && codecName != null -> {
-                            getSelectedCodecInfoString(requireContext(), codecId!!, codecName!!) to "${getString(R.string.codec_details)}: $codecName"
+                            getSelectedCodecInfoString(requireContext(), codecId!!, codecName!!, propertyList) to "${getString(R.string.codec_details)}: $codecName"
                         }
                         drmName != null && drmUuid != null -> {
-                            getSelectedDrmInfoString(requireContext(), drmName!!, drmUuid!!) to "${getString(R.string.drm_details)}: $drmName"
+                            getSelectedDrmInfoString(requireContext(), drmName!!, drmUuid!!, propertyList) to "${getString(R.string.drm_details)}: $drmName"
                         }
                         else -> "" to ""
                     }
@@ -132,7 +135,7 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
                                 drmName != null && drmUuid != null ->
                                     getDetailedDrmInfo(requireContext(), drmUuid!!, DrmVendor.getFromUuid(drmUuid!!))
 
-                                else -> emptyList()
+                                else -> emptyObjectList()
                             }
                         }
                     }
@@ -141,11 +144,11 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
                         loadDatabases(requireContext())
                     }
                     knownProblems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-                        KNOWN_PROBLEMS_DB.filter {
+                        KNOWN_PROBLEMS_DB.fastFilter {
                             it.isAffected(requireContext(), codecName!!)
                         }
                     } else {
-                        emptyList()
+                        emptyObjectList()
                     }
 
                     binding.loadingProgress.isVisible = false
@@ -161,7 +164,7 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
         removeFullyDrawnReporter()
     }
 
-    private fun updateFullDetailsList(filteredProperties: List<DetailsProperty>? = null) {
+    private fun updateFullDetailsList(filteredProperties: ObjectList<DetailsProperty>? = null) {
         val fullList = mutableListOf<DetailItem>()
         val currentProperties = filteredProperties ?: propertyList
         
@@ -169,14 +172,14 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
         if (knownProblems.isNotEmpty() && (filteredProperties == null || filteredProperties.size == propertyList.size)) {
             fullList.add(DetailItem.Header(0L, R.string.known_issue_warning, isKnownProblemsExpanded))
             if (isKnownProblemsExpanded) {
-                knownProblems.forEach {
-                    fullList.add(DetailItem.KnownProblemItem(it))
+                for (i in 0 until knownProblems.size) {
+                    fullList.add(DetailItem.KnownProblemItem(knownProblems[i]))
                 }
             }
         }
         
-        currentProperties.forEach {
-            fullList.add(DetailItem.PropertyItem(it))
+        for (i in 0 until currentProperties.size) {
+            fullList.add(DetailItem.PropertyItem(currentProperties[i]))
         }
         detailsAdapter.submitList(fullList)
     }
@@ -199,8 +202,8 @@ class DetailsFragment : Fragment(), SearchView.OnQueryTextListener {
         updateFullDetailsList(filterProperties(query))
     }
 
-    private fun filterProperties(query: String): List<DetailsProperty> {
-        return propertyList.filter { (_, name, value) ->
+    private fun filterProperties(query: String): ObjectList<DetailsProperty> {
+        return propertyList.fastFilter { (_, name, value) ->
             name.contains(query, true) || value.contains(query, true)
         }
     }

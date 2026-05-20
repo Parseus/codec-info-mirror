@@ -12,6 +12,7 @@ import androidx.leanback.widget.Presenter
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
+import com.parseus.codecinfo.utils.fastAny
 
 data class CodecSearchItem(
     val info: CodecSimpleInfo,
@@ -55,7 +56,7 @@ class CodecPresenter(@DrawableRes private val drawable: Int) : Presenter() {
             mainImage = AppCompatResources.getDrawable(context, drawable)
 
             val isHardwareAccelerated = info.isHardwareAccelereated
-            val hasKnownIssues = KNOWN_PROBLEMS_DB.any { it.isAffected(context, info.codecName) }
+            val hasKnownIssues = KNOWN_PROBLEMS_DB.fastAny { it.isAffected(context, info.codecName) }
 
             contentDescription = buildString {
                 append("$titleText: $contentText")
@@ -91,7 +92,7 @@ class CodecPresenter(@DrawableRes private val drawable: Int) : Presenter() {
                 contentText = searchItem?.highlightedName ?: info.codecName
 
                 val isHardwareAccelerated = info.isHardwareAccelereated
-                val hasKnownIssues = KNOWN_PROBLEMS_DB.any { it.isAffected(context, info.codecName) }
+                val hasKnownIssues = KNOWN_PROBLEMS_DB.fastAny { it.isAffected(context, info.codecName) }
 
                 contentDescription = buildString {
                     append("$titleText: $contentText")

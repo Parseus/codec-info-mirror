@@ -11,6 +11,7 @@ import androidx.wear.widget.SwipeDismissFrameLayout
 import androidx.wear.widget.WearableLinearLayoutManager
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.databinding.WearFragmentMoreBinding
 import com.parseus.codecinfo.ui.WearSearchActivity
 import com.parseus.codecinfo.ui.adapters.MoreAction
@@ -49,7 +50,7 @@ class WearMoreFragment : Fragment() {
         val actions = mutableListOf<MoreAction>().apply {
             add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
             add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share)) // Add this
-            if (DEVICE_PROBLEMS_DB.any { it.isAffected(requireContext(), null) }) {
+            if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(requireContext(), null) }) {
                 add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
             }
             add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_info))

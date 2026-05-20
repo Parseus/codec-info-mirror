@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -31,6 +33,7 @@ import com.parseus.codecinfo.ui.adapters.DetailItem
 import com.parseus.codecinfo.ui.adapters.WearDetailsAdapter
 import com.parseus.codecinfo.ui.adapters.WearShareActionAdapter
 import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import com.parseus.codecinfo.utils.hasSecondaryButton
@@ -45,8 +48,8 @@ class DetailsFragment : Fragment() {
     private var _binding: WearItemDetailsFragmentLayoutBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var propertyList: List<DetailsProperty>
-    private var knownProblems: List<KnownProblem> = emptyList()
+    private lateinit var propertyList: ObjectList<DetailsProperty>
+    private var knownProblems: ObjectList<KnownProblem> = emptyObjectList()
     private var isKnownProblemsExpanded = true
     private lateinit var detailsAdapter: WearDetailsAdapter
     private lateinit var shareAdapter: WearShareActionAdapter
@@ -141,7 +144,7 @@ class DetailsFragment : Fragment() {
                         getDetailedCodecInfo(requireContext(), codecId!!, codecName!!)
                     drmName != null && drmUuid != null ->
                         getDetailedDrmInfo(requireContext(), drmUuid!!, DrmVendor.getFromUuid(drmUuid!!))
-                    else -> emptyList()
+                    else -> emptyObjectList()
                 }
             }
         }
@@ -150,11 +153,11 @@ class DetailsFragment : Fragment() {
             loadDatabases(requireContext())
         }
         knownProblems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-            KNOWN_PROBLEMS_DB.filter {
+            KNOWN_PROBLEMS_DB.fastFilter {
                 it.isAffected(requireContext(), codecName!!)
             }
         } else {
-            emptyList()
+            emptyObjectList()
         }
 
         binding.loadingProgress.isVisible = false
@@ -167,13 +170,13 @@ class DetailsFragment : Fragment() {
         if (knownProblems.isNotEmpty()) {
             fullList.add(DetailItem.Header(0L, R.string.known_issue_warning, isKnownProblemsExpanded))
             if (isKnownProblemsExpanded) {
-                knownProblems.forEach {
-                    fullList.add(DetailItem.KnownProblemItem(it))
+                for (i in 0 until knownProblems.size) {
+                    fullList.add(DetailItem.KnownProblemItem(knownProblems[i]))
                 }
             }
         }
-        propertyList.forEach {
-            fullList.add(DetailItem.PropertyItem(it))
+        for (i in 0 until propertyList.size) {
+            fullList.add(DetailItem.PropertyItem(propertyList[i]))
         }
         detailsAdapter.submitList(fullList)
     }
@@ -183,10 +186,10 @@ class DetailsFragment : Fragment() {
             val (textToShare, title) = withContext(Dispatchers.IO) {
                 when {
                     codecId != null && codecName != null -> {
-                        getSelectedCodecInfoString(requireContext(), codecId!!, codecName!!) to "${getString(R.string.codec_details)}: $codecName"
+                        getSelectedCodecInfoString(requireContext(), codecId!!, codecName!!, propertyList) to "${getString(R.string.codec_details)}: $codecName"
                     }
                     drmName != null && drmUuid != null -> {
-                        getSelectedDrmInfoString(requireContext(), drmName!!, drmUuid!!) to "${getString(R.string.drm_details)}: $drmName"
+                        getSelectedDrmInfoString(requireContext(), drmName!!, drmUuid!!, propertyList) to "${getString(R.string.drm_details)}: $drmName"
                     }
                     else -> "" to ""
                 }

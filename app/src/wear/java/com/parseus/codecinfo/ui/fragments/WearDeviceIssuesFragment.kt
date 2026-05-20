@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.wear.widget.SwipeDismissFrameLayout
 import androidx.wear.widget.WearableLinearLayoutManager
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.databinding.WearFragmentDeviceIssuesBinding
 import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
 
@@ -33,7 +34,7 @@ class WearDeviceIssuesFragment : Fragment() {
         binding.wearableRecyclerView.apply {
             isEdgeItemsCenteringEnabled = true
             layoutManager = WearableLinearLayoutManager(requireContext())
-            adapter = DeviceIssuesAdapter(DEVICE_PROBLEMS_DB.filter { it.isAffected(requireContext(), null) })
+            adapter = DeviceIssuesAdapter(DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(requireContext(), null) })
         }
     }
 

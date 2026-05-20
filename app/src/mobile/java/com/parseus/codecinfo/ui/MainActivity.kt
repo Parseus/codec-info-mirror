@@ -34,6 +34,7 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.collection.mutableObjectListOf
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
@@ -83,15 +84,15 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.ActivityMainBinding
-import com.parseus.codecinfo.databinding.DeviceIssuesLayoutBinding
 import com.parseus.codecinfo.ui.adapters.CodecAdapter
-import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
 import com.parseus.codecinfo.ui.adapters.DrmAdapter
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import com.parseus.codecinfo.ui.fragments.DeviceInfoDialogFragment
+import com.parseus.codecinfo.ui.fragments.DeviceIssuesDialogFragment
 import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
@@ -109,16 +110,18 @@ import com.parseus.codecinfo.utils.createInAppUpdateResultLauncher
 import com.parseus.codecinfo.utils.createShareAction
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.getAllInfoString
+import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.getDeviceInfoString
 import com.parseus.codecinfo.utils.getItemListString
 import com.parseus.codecinfo.utils.getMemoryLeakFixBackDispatcher
 import com.parseus.codecinfo.utils.getPrimaryColor
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import com.parseus.codecinfo.utils.getSurfaceColor
-import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
-import com.parseus.codecinfo.utils.getDeviceInfoString
 import com.parseus.codecinfo.utils.handleAppUpdateOnResume
 import com.parseus.codecinfo.utils.initializeAppRating
+import com.parseus.codecinfo.utils.fastAny
+import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.isDynamicThemingEnabled
 import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
@@ -518,7 +521,7 @@ class MainActivity : MonetCompatActivity() {
 
         lifecycleScope.launch {
             val affectedProblems = withContext(Dispatchers.IO) {
-                DEVICE_PROBLEMS_DB.filter { it.isAffected(this@MainActivity, null) }
+                DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(this@MainActivity, null) }
             }
             affectedProblems.forEach { problem ->
                 problem.urls.forEach { url ->
@@ -961,15 +964,10 @@ class MainActivity : MonetCompatActivity() {
             }
 
             R.id.menu_item_warning -> {
-                val dialogViewBinding = DeviceIssuesLayoutBinding.inflate(layoutInflater)
-                dialogViewBinding.root.adapter = DeviceIssuesAdapter(DEVICE_PROBLEMS_DB)
-                val dialogBuilder = MaterialAlertDialogBuilder(this).setView(dialogViewBinding.root)
-                val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
-                dialog.show()
-                if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
-                    dialog.applyMonet()
+                val deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter {
+                    it.isAffected(this@MainActivity, null)
                 }
-                dialog.updateColors(dialogBuilder.context)
+                DeviceIssuesDialogFragment.show(supportFragmentManager, deviceIssuesList)
                 return true
             }
 
@@ -1040,7 +1038,7 @@ class MainActivity : MonetCompatActivity() {
             menu.updateIconColors(this, fillColor)
         }
 
-        val affectedByKnownProblems = DEVICE_PROBLEMS_DB.any {
+        val affectedByKnownProblems = DEVICE_PROBLEMS_DB.fastAny {
             it.isAffected(this, null)
         }
         if (affectedByKnownProblems) {

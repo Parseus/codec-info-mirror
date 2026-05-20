@@ -16,6 +16,7 @@ import com.parseus.codecinfo.ui.adapters.DetailItem
 import com.parseus.codecinfo.ui.adapters.WearDetailsAdapter
 import com.parseus.codecinfo.ui.adapters.WearShareActionAdapter
 import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.codecinfo.utils.fastMap
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.getDeviceInfoString
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +45,7 @@ class WearDeviceInfoFragment : Fragment() {
         })
 
         val deviceInfoCapabilities = getDeviceInfoCapabilities(requireContext())
-        val detailItems = deviceInfoCapabilities.map { DetailItem.PropertyItem(it) }
+        val detailItems = deviceInfoCapabilities.fastMap { DetailItem.PropertyItem(it) }.asList()
         val detailsAdapter = WearDetailsAdapter {}
         detailsAdapter.submitList(detailItems)
 

@@ -36,6 +36,7 @@ import com.parseus.codecinfo.ui.DetailsScreen
 import com.parseus.codecinfo.ui.MainActivity
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ import java.util.UUID
 class DetailsFragment : MonetFragment() {
 
     private var propertyList by mutableStateOf<ObjectList<DetailsProperty>>(emptyObjectList())
-    private var knownProblems by mutableStateOf<List<KnownProblem>>(emptyList())
+    private var knownProblems by mutableStateOf<ObjectList<KnownProblem>>(emptyObjectList())
     private var isLoading by mutableStateOf(false)
 
     private val externalLinksViewModel: ExternalLinksViewModel by activityViewModels()
@@ -162,11 +163,11 @@ class DetailsFragment : MonetFragment() {
             loadDatabases(requireContext())
         }
         knownProblems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-            KNOWN_PROBLEMS_DB.filter {
+            KNOWN_PROBLEMS_DB.fastFilter {
                 it.isAffected(requireContext(), codecName!!)
             }
         } else {
-            emptyList()
+            emptyObjectList()
         }
         knownProblems.forEach { problem ->
             problem.urls.forEach {

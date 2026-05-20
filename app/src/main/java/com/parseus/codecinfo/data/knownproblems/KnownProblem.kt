@@ -3,11 +3,12 @@ package com.parseus.codecinfo.data.knownproblems
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.compose.runtime.Immutable
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.utils.isTv
-import com.parseus.codecinfo.utils.jsonInstance
+import com.parseus.codecinfo.utils.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -15,8 +16,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromStream
 
-var KNOWN_PROBLEMS_DB: List<KnownProblem> = emptyList()
-var DEVICE_PROBLEMS_DB: List<KnownProblem> = emptyList()
+var KNOWN_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
+var DEVICE_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
 var DATABASES_INITIALIZED = false
 
 private val databaseMutex = Mutex()
@@ -30,19 +31,21 @@ suspend fun loadDatabases(context: Context) {
 
         try {
             context.resources.openRawResource(R.raw.known_problems_list).use {
-                KNOWN_PROBLEMS_DB = jsonInstance.decodeFromStream(it) ?: emptyList()
+                val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                KNOWN_PROBLEMS_DB = list.toObjectList()
             }
         } catch (e: Exception) {
-            KNOWN_PROBLEMS_DB = emptyList()
+            KNOWN_PROBLEMS_DB = emptyObjectList()
             if (BuildConfig.DEBUG) e.printStackTrace()
         }
 
         try {
             context.resources.openRawResource(R.raw.device_problem_list).use {
-                DEVICE_PROBLEMS_DB = jsonInstance.decodeFromStream(it) ?: emptyList()
+                val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                DEVICE_PROBLEMS_DB = list.toObjectList()
             }
         } catch (e: Exception) {
-            DEVICE_PROBLEMS_DB = emptyList()
+            DEVICE_PROBLEMS_DB = emptyObjectList()
             if (BuildConfig.DEBUG) e.printStackTrace()
         }
 
@@ -63,13 +66,13 @@ data class KnownProblem(
     val id: Long,
     @SerialName("codec_name") val codecName: String? = null,
     val description: String,
-    val versions: List<Version>? = null,
-    val devices: List<Device>? = null,
-    val models: List<Model>? = null,
-    val hardwares: List<Hardware>? = null,
-    val socModels: List<SoCModel>? = null,
-    val manufacturers: List<Manufacturers>? = null,
-    val urls: List<String>
+    @Serializable(with = ObjectListSerializer::class) val versions: ObjectList<Version>? = null,
+    @Serializable(with = ObjectListSerializer::class) val devices: ObjectList<Device>? = null,
+    @Serializable(with = ObjectListSerializer::class) val models: ObjectList<Model>? = null,
+    @Serializable(with = ObjectListSerializer::class) val hardwares: ObjectList<Hardware>? = null,
+    @Serializable(with = ObjectListSerializer::class) val socModels: ObjectList<SoCModel>? = null,
+    @Serializable(with = ObjectListSerializer::class) val manufacturers: ObjectList<Manufacturers>? = null,
+    @Serializable(with = ObjectListSerializer::class) val urls: ObjectList<String>
 ) {
 
     @SuppressLint("NewApi")
@@ -87,26 +90,26 @@ data class KnownProblem(
             manufacturer = Build.MANUFACTURER
         }
 
-        val hardwareAffected = hardwares?.any { matches(hardware!!, it.op, it.value) } ?: false
+        val hardwareAffected = hardwares?.fastAny { matches(hardware!!, it.op, it.value) } ?: false
         if (hardwareAffected && versions == null) return true
 
-        val deviceAffected = devices?.any {
+        val deviceAffected = devices?.fastAny {
             matches(device!!, it.op, it.value) &&
                     (it.manufacturer == null || manufacturer!!.equals(it.manufacturer, true))
         } ?: false
         if (deviceAffected && versions == null) return true
 
-        val modelAffected = models?.any {
+        val modelAffected = models?.fastAny {
             matches(model!!, it.op, it.value) &&
                     (it.manufacturer == null || manufacturer!!.equals(it.manufacturer, true))
         } ?: false
         if (modelAffected && versions == null) return true
 
-        val manufacturerAffected = manufacturers?.any { matches(manufacturer!!, it.op, it.value) } ?: false
+        val manufacturerAffected = manufacturers?.fastAny { matches(manufacturer!!, it.op, it.value) } ?: false
         if (manufacturerAffected && versions == null) return true
 
         val socModelAffected = if (sdkVersion >= 31) {
-            socModels?.any { matches(socModel!!, it.op, it.value) } ?: false
+            socModels?.fastAny { matches(socModel!!, it.op, it.value) } ?: false
         } else false
         if (socModelAffected && versions == null) return true
 
@@ -119,9 +122,9 @@ data class KnownProblem(
         val anyCriteriaAffected = deviceAffected || modelAffected || hardwareAffected ||
                 manufacturerAffected || socModelAffected
 
-        return currentVersions.any { version ->
+        return currentVersions.fastAny { version ->
             if (("tv" == version.platform && !isTv) || ("mobile" == version.platform && isTv)) {
-                return@any false
+                return@fastAny false
             }
 
             val versionMatch = when (version.op) {

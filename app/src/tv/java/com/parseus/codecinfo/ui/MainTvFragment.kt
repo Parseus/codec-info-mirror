@@ -24,6 +24,7 @@ import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.utils.TextSizeCache
@@ -146,7 +147,7 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewClickedListener {
         val otherPresenterHeader = HeaderItem(4, getString(R.string.category_other))
         val otherPresenterAdapter = ArrayObjectAdapter(OtherActionsPresenter())
 
-        val affectedByKnownProblems = DEVICE_PROBLEMS_DB.any {
+        val affectedByKnownProblems = DEVICE_PROBLEMS_DB.fastAny {
             it.isAffected(requireContext(), null)
         }
         if (affectedByKnownProblems) {

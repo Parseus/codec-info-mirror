@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.core.text.HtmlCompat
 import androidx.core.text.method.LinkMovementMethodCompat
 import androidx.core.text.util.LinkifyCompat
+import androidx.collection.ObjectList
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.tracing.trace
@@ -17,7 +18,7 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.databinding.ExpandableItemContentBinding
 import com.parseus.codecinfo.ui.ImprovedBulletSpan
 
-class DeviceIssuesAdapter(private val deviceIssuesList: List<KnownProblem>)
+class DeviceIssuesAdapter(private val deviceIssuesList: ObjectList<KnownProblem>)
     : RecyclerView.Adapter<DeviceIssuesAdapter.ItemViewHolder>() {
 
     override fun getItemViewType(position: Int) = position
