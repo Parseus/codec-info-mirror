@@ -144,8 +144,8 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Lis
             if (maxSessionsEntry != null) {
                 val index = drmPropertyList.indexOf(maxSessionsEntry)
                 drmPropertyList.removeAt(index)
-                maxSessionsEntry.value = maxSessionCount.toString()
-                drmPropertyList.add(index, maxSessionsEntry)
+                val updatedEntry = maxSessionsEntry.copy(value = maxSessionCount.toString())
+                drmPropertyList.add(index, updatedEntry)
             } else {
                 drmPropertyList.add(DetailsProperty(drmPropertyList.size.toLong(),
                     context.getString(R.string.drm_property_max_sessions), maxSessionCount.toString()))
@@ -211,8 +211,8 @@ private fun addReadableHdcpLevel(context: Context, hdcpLevel: Int, key: String,
     if (existingEntry != null) {
         val index = propertyList.indexOf(existingEntry)
         propertyList.removeAt(index)
-        existingEntry.value = context.getString(stringResId)
-        propertyList.add(index, existingEntry)
+        val updatedEntry = existingEntry.copy(value = context.getString(stringResId))
+        propertyList.add(index, updatedEntry)
     } else {
         propertyList.add(DetailsProperty(propertyList.size.toLong(), key, context.getString(stringResId)))
     }

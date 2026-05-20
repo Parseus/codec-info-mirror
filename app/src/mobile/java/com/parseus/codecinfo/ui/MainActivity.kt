@@ -87,12 +87,11 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.ActivityMainBinding
 import com.parseus.codecinfo.databinding.DeviceIssuesLayoutBinding
 import com.parseus.codecinfo.ui.adapters.CodecAdapter
-import com.parseus.codecinfo.ui.adapters.DetailItem
 import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
 import com.parseus.codecinfo.ui.adapters.DrmAdapter
-import com.parseus.codecinfo.ui.adapters.MobileDetailsAdapter
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
+import com.parseus.codecinfo.ui.fragments.DeviceInfoDialogFragment
 import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
@@ -1025,33 +1024,11 @@ class MainActivity : MonetCompatActivity() {
 
     private fun showDeviceInfoDialog() {
         val deviceInfoCapabilities = getDeviceInfoCapabilities(this)
-
-        val dialogViewBinding = DeviceIssuesLayoutBinding.inflate(layoutInflater)
-        val detailsAdapter = MobileDetailsAdapter {}
-
-        dialogViewBinding.root.apply {
-            adapter = detailsAdapter
-            layoutManager = LinearLayoutManager(this@MainActivity)
-        }
-
-        val detailItems = deviceInfoCapabilities.map { DetailItem.PropertyItem(it) }
-        detailsAdapter.submitList(detailItems)
-
-        val dialogBuilder = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.device_info)
-            .setView(dialogViewBinding.root)
-            .setNeutralButton(R.string.action_share) { _, _ ->
-                launchShareIntent(3, null)
-            }
-            .setPositiveButton(android.R.string.ok, null)
-
-        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
-        dialog.show()
-
-        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
-            dialog.applyMonet()
-        }
-        dialog.updateColors(dialogBuilder.context)
+        DeviceInfoDialogFragment.show(
+            supportFragmentManager,
+            deviceInfoCapabilities,
+            onShareClick = { launchShareIntent(3, null) }
+        )
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

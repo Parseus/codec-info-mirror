@@ -1,6 +1,6 @@
 package com.parseus.codecinfo.data
 
-data class DetailsProperty(val id: Long, val name: String, var value: String) {
+data class DetailsProperty(val id: Long, val name: String, val value: String) {
 
     override fun toString(): String {
         return if (value.contains('\n')) {
