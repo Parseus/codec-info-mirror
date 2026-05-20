@@ -1,31 +1,27 @@
 package com.parseus.codecinfo.ui.fragments
 
 import android.os.Bundle
-import android.content.ClipData
-import android.content.ClipDescription
-import android.os.Build
-import android.util.TypedValue
-import android.view.*
-import android.widget.TextView
-import androidx.collection.mutableObjectListOf
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import androidx.tracing.trace
 import androidx.transition.Transition
 import androidx.transition.TransitionManager
 import com.google.android.material.transition.MaterialSharedAxis
 import com.kieronquinn.monetcompat.app.MonetFragment
-import com.kieronquinn.monetcompat.extensions.views.applyMonetRecursively
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
@@ -36,21 +32,11 @@ import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
 import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
-import com.parseus.codecinfo.databinding.ItemDetailsFragmentLayoutBinding
-import com.parseus.codecinfo.ui.CustomLinearLayoutManager
+import com.parseus.codecinfo.ui.DetailsScreen
 import com.parseus.codecinfo.ui.MainActivity
-import com.parseus.codecinfo.ui.adapters.DetailItem
-import com.parseus.codecinfo.ui.adapters.DetailsItemDecoration
-import com.parseus.codecinfo.ui.adapters.MobileDetailsAdapter
-import com.parseus.codecinfo.ui.expandablelist.ExpandableItemAnimator
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.utils.getPrimaryColor
-import com.parseus.codecinfo.utils.getSurfaceColor
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.isInTwoPaneMode
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.setTextWithOptionalAutosizing
-import com.parseus.codecinfo.utils.updateColors
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,13 +45,9 @@ import java.util.UUID
 
 class DetailsFragment : MonetFragment() {
 
-    private var _binding: ItemDetailsFragmentLayoutBinding? = null
-    internal val binding get() = _binding!!
-
-    private lateinit var propertyList: List<DetailsProperty>
-    private var knownProblems: List<KnownProblem> = emptyList()
-    private var isKnownProblemsExpanded = true
-    private lateinit var detailsAdapter: MobileDetailsAdapter
+    private var propertyList by mutableStateOf<ObjectList<DetailsProperty>>(emptyObjectList())
+    private var knownProblems by mutableStateOf<List<KnownProblem>>(emptyList())
+    private var isLoading by mutableStateOf(false)
 
     private val externalLinksViewModel: ExternalLinksViewModel by activityViewModels()
 
@@ -104,9 +86,19 @@ class DetailsFragment : MonetFragment() {
             }
         }
 
-        _binding = ItemDetailsFragmentLayoutBinding.inflate(inflater, container, false)
-
-        return binding.root
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                CodecInfoTheme {
+                    DetailsScreen(
+                        itemName = codecName ?: drmName ?: "",
+                        propertyList = propertyList,
+                        knownProblems = knownProblems,
+                        isLoading = isLoading
+                    )
+                }
+            }
+        }
     }
 
     override fun onDestroyView() {
@@ -120,33 +112,12 @@ class DetailsFragment : MonetFragment() {
             (reenterTransition as? Transition)?.removeTarget(it)
         }
 
-        binding.itemDetailsRecyclerView.adapter = null
-        _binding = null
         super.onDestroyView()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         addFullyDrawnReporter()
-
-        if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
-            view.applyMonetRecursively()
-        }
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.updatePadding(bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        view.requestApplyInsets()
-
-        binding.loadingProgress.updateColors(requireContext())
-
-        if (!requireContext().isInTwoPaneMode()) {
-            // Apply background color only on mobile to reduce overdraw on bigger devices
-            binding.endRoot.setBackgroundColor(getSurfaceColor(requireContext()))
-        }
 
         val bundle = savedInstanceState ?: arguments
         bundle?.let {
@@ -156,41 +127,18 @@ class DetailsFragment : MonetFragment() {
             drmUuid = BundleCompat.getSerializable(it, "drmUuid", UUID::class.java)
         }
 
-        binding.itemDetailsRecyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                binding.fullCodecInfoName.isHeaderLifted = recyclerView.computeVerticalScrollOffset() > 0
-            }
-        })
-
-        detailsAdapter = MobileDetailsAdapter { position ->
-            val item = detailsAdapter.currentList[position]
-            if (item is DetailItem.Header) {
-                isKnownProblemsExpanded = !isKnownProblemsExpanded
-                updateFullDetailsList()
-            }
-        }
-
-        binding.itemDetailsRecyclerView.apply {
-            adapter = detailsAdapter
-            addItemDecoration(DetailsItemDecoration(context))
-            itemAnimator = ExpandableItemAnimator()
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.refreshDetailsTrigger.collect {
-                        loadDetails()
-                    }
+                    viewModel.refreshDetailsTrigger.collect { loadDetails() }
                 }
-
                 loadDetails()
             }
         }
     }
 
     private suspend fun loadDetails() = trace("DetailsFragment.loadDetails") {
-        binding.loadingProgress.isVisible = true
+        isLoading = true
 
         propertyList = if (codecId != null && codecName != null && isDetailedCodecInfoCached(codecId!!, codecName!!)) {
             getDetailedCodecInfo(requireContext(), codecId!!, codecName!!)
@@ -205,7 +153,7 @@ class DetailsFragment : MonetFragment() {
                     drmName != null && drmUuid != null ->
                         getDetailedDrmInfo(requireContext(), drmUuid!!, DrmVendor.getFromUuid(drmUuid!!))
 
-                    else -> emptyList()
+                    else -> emptyObjectList()
                 }
             }
         }
@@ -226,93 +174,8 @@ class DetailsFragment : MonetFragment() {
             }
         }
 
-        binding.loadingProgress.isVisible = false
-        showFullDetails()
+        isLoading = false
         removeFullyDrawnReporter()
-    }
-
-    private fun showFullDetails() {
-        binding.fullCodecInfoName.setTextWithOptionalAutosizing(
-            text = codecName ?: drmName ?: "",
-            minSize = 12, maxSize = 20, step = 1, unit = TypedValue.COMPLEX_UNIT_PX
-        )
-        binding.fullCodecInfoName.setTextColor(getPrimaryColor(requireContext()))
-
-        if (Build.VERSION.SDK_INT >= 24) {
-            binding.fullCodecInfoName.setOnLongClickListener { v ->
-                val textToDrag = (v as TextView).text
-                val item = ClipData.Item(textToDrag)
-                val dragData = ClipData(textToDrag, arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN), item)
-                v.startDragAndDrop(dragData, View.DragShadowBuilder(v), null, View.DRAG_FLAG_GLOBAL)
-            }
-            binding.fullCodecInfoName.pointerIcon =
-                PointerIcon.getSystemIcon(requireContext(), PointerIcon.TYPE_HAND)
-        }
-
-        updateFullDetailsList()
-    }
-
-    private fun updateFullDetailsList() {
-        val flatList = mutableObjectListOf<DetailItem>()
-        if (knownProblems.isNotEmpty()) {
-            flatList.add(DetailItem.Header(0L, R.string.known_issue_warning, isKnownProblemsExpanded))
-            if (isKnownProblemsExpanded) {
-                knownProblems.forEach {
-                    flatList.add(DetailItem.KnownProblemItem(it))
-                }
-            }
-        }
-        propertyList.forEach {
-            flatList.add(DetailItem.PropertyItem(it))
-        }
-
-        val multiColumnBreakpoint = resources.getDimensionPixelSize(R.dimen.details_multi_column_breakpoint)
-        val isMultiColumn = resources.displayMetrics.widthPixels >= multiColumnBreakpoint
-
-        val finalList = if (isMultiColumn) {
-            groupPropertiesIntoBlocks(flatList.asMutableList())
-        } else {
-            flatList.asMutableList()
-        }
-
-        binding.itemDetailsRecyclerView.layoutManager = if (isMultiColumn) {
-            StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
-        } else {
-            CustomLinearLayoutManager(requireContext())
-        }
-
-        detailsAdapter.submitList(finalList)
-    }
-
-    private fun groupPropertiesIntoBlocks(flatList: List<DetailItem>): List<DetailItem> {
-        val groupedList = mutableObjectListOf<DetailItem>()
-        val propertiesToGroup = mutableObjectListOf<DetailsProperty>()
-
-        flatList.forEach { item ->
-            when (item) {
-                is DetailItem.Header, is DetailItem.KnownProblemItem -> {
-                    if (propertiesToGroup.isNotEmpty()) {
-                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
-                        propertiesToGroup.clear()
-                    }
-                    groupedList.add(item)
-                }
-                is DetailItem.PropertyItem -> {
-                    if (item.property.name.isNotEmpty() && propertiesToGroup.isNotEmpty()) {
-                        groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
-                        propertiesToGroup.clear()
-                    }
-                    propertiesToGroup.add(item.property)
-                }
-                else -> {}
-            }
-        }
-
-        if (propertiesToGroup.isNotEmpty()) {
-            groupedList.add(DetailItem.PropertyBlock(propertiesToGroup.first().id, propertiesToGroup.asMutableList().toMutableList()))
-        }
-
-        return groupedList.asMutableList()
     }
 
     private fun addFullyDrawnReporter() {

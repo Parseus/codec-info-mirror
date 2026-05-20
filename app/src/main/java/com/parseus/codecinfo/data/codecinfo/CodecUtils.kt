@@ -144,7 +144,7 @@ private val codecListLock = Any()
 private val audioCodecList = mutableObjectListOf<CodecSimpleInfo>()
 private val videoCodecList = mutableObjectListOf<CodecSimpleInfo>()
 
-private val detailedCodecInfos = mutableScatterMapOf<String, List<DetailsProperty>>()
+private val detailedCodecInfos = mutableScatterMapOf<String, ObjectList<DetailsProperty>>()
 
 private val codecListMutex = Mutex()
 
@@ -324,7 +324,7 @@ fun isDetailedCodecInfoCached(codecId: String, codecName: String): Boolean {
     }
 }
 
-suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): List<DetailsProperty> {
+suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): ObjectList<DetailsProperty> {
     val combinedCodecName = "$codecId/$codecName"
     synchronized(detailedCodecInfos) {
         if (detailedCodecInfos[combinedCodecName] != null) {
@@ -336,7 +336,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
 
     loadDatabases(context)
 
-    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return emptyList()
+    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return emptyObjectList()
 
     // Google uses the same decoder for both DP and non-DP content for MPEG-4,
     // but in the first case codec capabilities can't be queried properly,
@@ -460,8 +460,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
                     } else {
                         context.getString(R.string.unknown_or_not_supported)
                     }
-                    propertyList.addMultiLineProperty(context.getString(R.string.supported_layering_schemas), schemasString)
-                }
+                    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                        context.getString(R.string.supported_layering_schemas), schemasString))                }
             }
         }
 
@@ -493,7 +493,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
                 bitrateModesString += "\n${context.getString(R.string.cbr_fd)}: " +
                         "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)}"
             }
-            propertyList.addMultiLineProperty(context.getString(R.string.bitrate_modes), bitrateModesString)
+            propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                context.getString(R.string.bitrate_modes), bitrateModesString))
 
             handleComplexityRange(encoderCapabilities, defaultMediaFormat, context, propertyList)
             handleQualityRange(encoderCapabilities, defaultMediaFormat, propertyList, context)
@@ -506,7 +507,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
             if (vendorCodec != null) {
                 val vendorParams = vendorCodec.supportedVendorParameters
                 if (vendorParams.isNotEmpty()) {
-                    propertyList.addMultiLineProperty(context.getString(R.string.vendor_parameters), vendorParams.joinToString("\n"))
+                    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                        context.getString(R.string.vendor_parameters), vendorParams.joinToString("\n")))
                 }
             }
         }
@@ -518,23 +520,22 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
             context.getString(R.string.profile_levels)
         }
 
-        val profileLevelsString = trace("getProfileLevels") {
+        trace("getProfileLevels") {
             getProfileLevels(context, codecId, codecName, capabilities)
+        }?.let {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(), profileString, it))
         }
-        propertyList.addMultiLineProperty(profileString, profileLevelsString)
 
     } catch (_: Exception) {
     } finally {
         codec?.release()
     }
 
-    val finalPropertyList = propertyList.asMutableList()
-
     synchronized(detailedCodecInfos) {
-        detailedCodecInfos[combinedCodecName] = finalPropertyList
+        detailedCodecInfos[combinedCodecName] = propertyList
     }
 
-    return finalPropertyList.also {
+    return propertyList.also {
         saveToLogcat(context, codecId, codecName, it)
     }
 }
@@ -694,7 +695,8 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
         }
     }
 
-    propertyList.addMultiLineProperty(context.getString(R.string.bitrate_range), bitrateRangeString)
+    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+        context.getString(R.string.bitrate_range), bitrateRangeString))
 
     val sampleRates = audioCapabilities.supportedSampleRateRanges
     val sampleRatesString = when {
@@ -858,13 +860,15 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
 
     val frameRatePerResolutions = getFrameRatePerResolutions(context, codecId, videoCapabilities)
     if (frameRatePerResolutions.isNotEmpty()) {
-        propertyList.addMultiLineProperty(context.getString(R.string.max_frame_rate_per_resolution), frameRatePerResolutions)
+        propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            context.getString(R.string.max_frame_rate_per_resolution), frameRatePerResolutions))
     }
 
     if (SDK_INT >= 29) {
         videoCapabilities.supportedPerformancePoints?.let {
             if (it.isNotEmpty()) {
-                propertyList.addMultiLineProperty(context.getString(R.string.performance_points), it.joinToString("\n"))
+                propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                    context.getString(R.string.performance_points), it.joinToString("\n")))
             }
         }
     }
@@ -904,13 +908,11 @@ private fun addColorFormats(capabilities: MediaCodecInfo.CodecCapabilities, code
         getFormattedColorProfileString(settings, colorFormatName, format)
     }.toSortedSet()
 
-    colorFormatStrings.forEachIndexed { index, colorFormat ->
-        propertyList.add(DetailsProperty(
-            id = propertyList.size.toLong(),
-            name = if (index == 0) context.getString(R.string.color_profiles) else "",
-            value = colorFormat
-        ))
-    }
+    propertyList.add(DetailsProperty(
+        id = propertyList.size.toLong(),
+        name = context.getString(R.string.color_profiles),
+        value = colorFormatStrings.joinToString("\n")
+    ))
 }
 
 private fun getFormattedColorProfileString(settings: Settings, colorFormat: String, colorFormatInt: Int): String {
@@ -1355,7 +1357,7 @@ private fun needsHevc10BitProfileExcluded(codecId: String, profile: Int): Boolea
 
 private fun needsMaxResolutionFixForMPEG4(codecId: String) = "video/mp4v-es" == codecId && Build.MODEL in incorrectMpeg4ResolutionModelList
 
-private fun saveToLogcat(context: Context, codecId: String, codecName: String, detailsList: List<DetailsProperty>) {
+private fun saveToLogcat(context: Context, codecId: String, codecName: String, detailsList: ObjectList<DetailsProperty>) {
     val settings = context.settingsRepository.getSettingsSync()
     val saveDetailsToLogcat = settings.saveDetailsToLogcat
     if (saveDetailsToLogcat) {

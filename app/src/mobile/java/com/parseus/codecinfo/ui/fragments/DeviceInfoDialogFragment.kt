@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.FragmentManager
@@ -14,13 +16,13 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 class DeviceInfoDialogFragment : BottomSheetDialogFragment() {
 
-    private var properties: List<DetailsProperty> = emptyList()
+    private var properties: ObjectList<DetailsProperty> = emptyObjectList()
     private var onShareClick: () -> Unit = {}
 
     companion object {
         fun show(
             fragmentManager: FragmentManager,
-            properties: List<DetailsProperty>,
+            properties: ObjectList<DetailsProperty>,
             onShareClick: () -> Unit
         ) {
             DeviceInfoDialogFragment().apply {

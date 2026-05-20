@@ -270,7 +270,7 @@ private fun AboutItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChangelogBottomSheet(onDismissRequest: () -> Unit) {
     val context = LocalContext.current
@@ -319,7 +319,7 @@ private fun ChangelogBottomSheet(onDismissRequest: () -> Unit) {
                     )
                 } ?: run {
                     val progressContentDescription = stringResource(R.string.loading_changelog_content_description)
-                    CircularProgressIndicator(
+                    LoadingIndicator(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(32.dp)

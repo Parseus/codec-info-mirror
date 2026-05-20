@@ -3,6 +3,7 @@ package com.parseus.codecinfo.data.knownproblems
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import androidx.compose.runtime.Immutable
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.utils.isTv
@@ -56,6 +57,7 @@ private var hardware: String? = null
 private var socModel: String? = null
 private var manufacturer: String? = null
 
+@Immutable
 @Serializable
 data class KnownProblem(
     val id: Long,
@@ -151,6 +153,7 @@ data class KnownProblem(
 
 }
 
+@Immutable
 @Serializable
 data class Version(
         val op: String,
@@ -159,6 +162,7 @@ data class Version(
         val platform: String? = null
 )
 
+@Immutable
 @Serializable
 data class Device(
         val op: String,
@@ -166,6 +170,7 @@ data class Device(
         val manufacturer: String? = null
 )
 
+@Immutable
 @Serializable
 data class Model(
         val op: String,
@@ -173,18 +178,21 @@ data class Model(
         val manufacturer: String? = null
 )
 
+@Immutable
 @Serializable
 data class Hardware(
         val op: String,
         val value: String
 )
 
+@Immutable
 @Serializable
 data class SoCModel(
     val op: String,
     val value: String
 )
 
+@Immutable
 @Serializable
 data class Manufacturers(
     val op: String,

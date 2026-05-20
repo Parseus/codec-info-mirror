@@ -18,12 +18,10 @@ import android.text.style.StyleSpan
 import android.util.TypedValue
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.AttrRes
-import androidx.collection.MutableObjectList
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import androidx.collection.mutableObjectListOf
 import androidx.tracing.trace
-import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import java.util.Locale
@@ -211,11 +209,6 @@ fun Context.getInstallSourceFromPackageManager(): InstallSource? {
         packageManager.getInstallerPackageName(packageName)
     }
     return InstallSource.fromInstallSource(installSourcePackage)
-}
-
-fun MutableObjectList<DetailsProperty>.addMultiLineProperty(name: String, value: String?) {
-    if (value.isNullOrBlank()) return
-    add(DetailsProperty(size.toLong(), name, value.trim()))
 }
 
 fun Context.getAppVersionString() = try {

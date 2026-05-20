@@ -7,12 +7,13 @@ import android.media.AudioManager
 import android.os.Build
 import android.view.Display
 import androidx.collection.MutableObjectList
+import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.core.content.ContextCompat
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 
-fun getDeviceInfoCapabilities(context: Context): List<DetailsProperty> {
+fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> {
     val propertyList = mutableObjectListOf<DetailsProperty>()
 
     addGeneralInfo(context, propertyList)
@@ -23,7 +24,7 @@ fun getDeviceInfoCapabilities(context: Context): List<DetailsProperty> {
     addSpatializerInfo(context, propertyList)
     addDirectPlaybackInfo(context, propertyList)
 
-    return propertyList.asMutableList()
+    return propertyList
 }
 
 private fun addGeneralInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
@@ -166,7 +167,8 @@ private fun addDisplayModesInfo(context: Context, propertyList: MutableObjectLis
         val modesString = modes.joinToString("\n") { mode ->
             "${mode.physicalWidth}x${mode.physicalHeight} @ ${"%.2f".format(mode.refreshRate)} Hz"
         }
-        propertyList.addMultiLineProperty(context.getString(R.string.display_modes), modesString)
+        propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            context.getString(R.string.display_modes), modesString))
     }
 }
 

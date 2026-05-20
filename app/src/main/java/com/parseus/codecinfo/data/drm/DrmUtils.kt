@@ -13,7 +13,7 @@ import com.parseus.codecinfo.utils.toHexString
 import java.util.*
 
 private val drmList = mutableObjectListOf<DrmSimpleInfo>()
-private val detailedDrmInfo = mutableScatterMapOf<UUID, List<DetailsProperty>>()
+private val detailedDrmInfo = mutableScatterMapOf<UUID, ObjectList<DetailsProperty>>()
 
 private val drmListLock = Any()
 
@@ -74,7 +74,7 @@ fun isDetailedDrmInfoCached(uuid: UUID): Boolean {
     }
 }
 
-fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): List<DetailsProperty> {
+fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): ObjectList<DetailsProperty> {
     synchronized(detailedDrmInfo) {
         if (detailedDrmInfo[uuid] != null) {
             return detailedDrmInfo[uuid]!!.also {
@@ -86,7 +86,7 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Lis
     val mediaDrm = try {
         trace("MediaDRM init") { MediaDrm(uuid) }
     } catch (_: Exception) {
-        return emptyList()
+        return emptyObjectList()
     }
 
     val drmPropertyList = mutableObjectListOf<DetailsProperty>()
@@ -182,13 +182,11 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Lis
 
     mediaDrm.closeDrmInstance()
 
-    val finalDrmPropertyList = drmPropertyList.asMutableList()
-
     synchronized(detailedDrmInfo) {
-        detailedDrmInfo[uuid] = finalDrmPropertyList
+        detailedDrmInfo[uuid] = drmPropertyList
     }
 
-    return finalDrmPropertyList.also {
+    return drmPropertyList.also {
         saveToLogcat(context, uuid, drmVendor, it)
     }
 }
@@ -244,10 +242,7 @@ private fun MutableObjectList<DetailsProperty>.addStringProperties(context: Cont
         try {
             val propertyValue = mediaDrm.getPropertyString(value)
             if (propertyValue.isNotEmpty()) {
-                val lines = propertyValue.split("\n").filter { it.isNotBlank() }
-                lines.forEachIndexed { index, line ->
-                    add(DetailsProperty(size.toLong(), if (index == 0) context.getString(key) else "", line))
-                }
+                add(DetailsProperty(size.toLong(), context.getString(key), propertyValue.trim()))
             }
         } catch (_: Throwable) {}
     }
@@ -284,7 +279,7 @@ private fun MediaDrm.closeDrmInstance() {
     }
 }
 
-private fun saveToLogcat(context: Context, drmUUID: UUID, drmVendor: DrmVendor?, detailsList: List<DetailsProperty>) {
+private fun saveToLogcat(context: Context, drmUUID: UUID, drmVendor: DrmVendor?, detailsList: ObjectList<DetailsProperty>) {
     val settings = context.settingsRepository.getSettingsSync()
     val saveDetailsToLogcat = settings.saveDetailsToLogcat
     if (saveDetailsToLogcat) {

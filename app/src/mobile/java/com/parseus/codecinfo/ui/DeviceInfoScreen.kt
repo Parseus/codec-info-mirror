@@ -3,10 +3,11 @@ package com.parseus.codecinfo.ui
 import android.content.ClipData
 import android.os.Build
 import android.view.View
+import androidx.collection.ObjectList
+import androidx.collection.objectListOf
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
@@ -30,7 +31,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable
 fun DeviceInfoScreen(
-    properties: List<DetailsProperty>,
+    properties: ObjectList<DetailsProperty>,
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit
 ) {
@@ -73,11 +74,11 @@ fun DeviceInfoScreen(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
             ) {
-                items(properties, key = { it.id }) { property ->
-                    DeviceInfoItem(
-                        property = property,
-                        modifier = Modifier.animateItem()
-                    )
+                items(
+                    count = properties.size,
+                    key = { index -> properties[index].id }
+                ) { index ->
+                    DeviceInfoItem(properties[index])
                 }
             }
 
@@ -138,7 +139,7 @@ private fun DeviceInfoScreenPreview() {
     CodecInfoTheme {
         Surface {
             DeviceInfoScreen(
-                properties = listOf(
+                properties = objectListOf(
                     DetailsProperty(1, "Model", "Pixel 8a"),
                     DetailsProperty(2, "Manufacturer", "Google"),
                     DetailsProperty(3, "OS Version", "14")
