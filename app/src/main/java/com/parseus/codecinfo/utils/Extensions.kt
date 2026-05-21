@@ -13,14 +13,26 @@ import android.os.BatteryManager
 import android.os.Build
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.text.style.URLSpan
+import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.AttrRes
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import androidx.collection.mutableObjectListOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.tracing.trace
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
@@ -199,6 +211,35 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
     }
 
     return spannable
+}
+
+fun CharSequence.toAnnotatedString(): AnnotatedString {
+    val spanned = this as? Spanned
+    return buildAnnotatedString {
+        append(this@toAnnotatedString.toString())
+        spanned?.getSpans(0, length, Any::class.java)?.forEach { span ->
+            val start = spanned.getSpanStart(span)
+            val end = spanned.getSpanEnd(span)
+            when (span) {
+                is StyleSpan -> when (span.style) {
+                    Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                    Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+                    Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
+                }
+
+                is UnderlineSpan -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+                is ForegroundColorSpan -> addStyle(SpanStyle(color = Color(span.foregroundColor)), start, end)
+                is URLSpan -> addLink(
+                    url = LinkAnnotation.Url(
+                        url = span.url,
+                        styles = TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline))
+                    ),
+                    start = start,
+                    end = end
+                )
+            }
+        }
+    }
 }
 
 fun Context.getInstallSourceFromPackageManager(): InstallSource? {

@@ -34,7 +34,10 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
-import androidx.collection.mutableObjectListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.text
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
@@ -53,7 +56,6 @@ import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.forEach
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -61,18 +63,14 @@ import androidx.core.widget.addTextChangedListener
 import androidx.draganddrop.DropHelper
 import androidx.fragment.app.commit
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import androidx.tracing.trace
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.divider.MaterialDividerItemDecoration
-import com.google.android.material.search.SearchView
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.snackbar.Snackbar
 import com.kieronquinn.monetcompat.app.MonetCompatActivity
@@ -84,11 +82,8 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.databinding.ActivityMainBinding
-import com.parseus.codecinfo.ui.adapters.CodecAdapter
-import com.parseus.codecinfo.ui.adapters.DrmAdapter
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import com.parseus.codecinfo.ui.fragments.DeviceInfoDialogFragment
@@ -96,6 +91,7 @@ import com.parseus.codecinfo.ui.fragments.DeviceIssuesDialogFragment
 import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.utils.MaterialTooltipHelper
 import com.parseus.codecinfo.utils.ACTION_SHARE_ALL
 import com.parseus.codecinfo.utils.ACTION_SHARE_DETAILS
@@ -105,6 +101,8 @@ import com.parseus.codecinfo.utils.TextSizeCache
 import com.parseus.codecinfo.utils.canEnableMemoryLeakFixBackDispatcher
 import com.parseus.codecinfo.utils.checkForUpdate
 import com.parseus.codecinfo.utils.cleanInAppUpdateReferences
+import com.parseus.codecinfo.utils.copyDetails
+import com.parseus.codecinfo.utils.copyName
 import com.parseus.codecinfo.utils.copyToClipboard
 import com.parseus.codecinfo.utils.createInAppUpdateResultLauncher
 import com.parseus.codecinfo.utils.createShareAction
@@ -125,6 +123,8 @@ import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.isDynamicThemingEnabled
 import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
+import com.parseus.codecinfo.utils.navigateToDetails
+import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.utils.updateBackgroundColor
 import com.parseus.codecinfo.utils.updateColors
 import com.parseus.codecinfo.utils.updateIconColors
@@ -548,11 +548,12 @@ class MainActivity : MonetCompatActivity() {
 
             // Pad the internal components manually to achieve centering.
             (v as? ViewGroup)?.forEach { child ->
-                if (child.id == R.id.search_results_recycler_view) {
-                    (child as? RecyclerView)?.clipToPadding = false
+                if (child.id == R.id.search_results_view) {
+                    (child as? ComposeView)?.clipToPadding = true
                     child.updatePadding(
                         left = horizontalPadding + insets.left, 
-                        right = horizontalPadding + insets.right, 
+                        right = horizontalPadding + insets.right,
+                        top = insets.top + resources.getDimensionPixelSize(com.google.android.material.R.dimen.m3_comp_search_bar_container_height),
                         bottom = insets.bottom
                     )
                 } else if (child is Toolbar || child.javaClass.simpleName.contains("Toolbar")) {
@@ -613,15 +614,6 @@ class MainActivity : MonetCompatActivity() {
             editText.addTextChangedListener {
                 searchViewModel.setSearchQuery(it.toString())
             }
-            editText.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    if ((binding.searchResultsRecyclerView.adapter?.itemCount ?: 0) > 0) {
-                        binding.searchResultsRecyclerView.requestFocus()
-                        return@setOnKeyListener true
-                    }
-                }
-                false
-            }
 
             val dropMimeTypes = arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_HTML)
             DropHelper.configureView(this@MainActivity, binding.searchBar, dropMimeTypes) { _, payload ->
@@ -632,67 +624,26 @@ class MainActivity : MonetCompatActivity() {
                 handleDroppedText(payload.clip.getItemAt(0).text?.toString())
                 null
             }
-
-            addTransitionListener { _, _, newState ->
-                when (newState) {
-                    SearchView.TransitionState.SHOWING -> {
-                        binding.appBar.isInvisible = true
-                        homeAsUpBackDispatcher.isEnabled = true
-                    }
-                    SearchView.TransitionState.HIDING -> {
-                        binding.appBar.isVisible = true
-                        updateUIState()
-                    }
-                    SearchView.TransitionState.HIDDEN -> {
-                        binding.appBar.isVisible = true
-                        setText("")
-                        searchViewModel.setSearchQuery("")
-                        updateUIState()
-
-                        // Reset properties in case it was hidden via a predictive back swipe
-                        binding.searchView.run {
-                            scaleX = 1f
-                            scaleY = 1f
-                            alpha = 1f
-                        }
-                    }
-                    else -> {}
-                }
-            }
         }
 
-        val audioSearchAdapter = CodecAdapter()
-        val videoSearchAdapter = CodecAdapter()
-        val drmSearchAdapter = DrmAdapter()
-        val concatAdapter = ConcatAdapter(audioSearchAdapter, videoSearchAdapter, drmSearchAdapter)
-
-        binding.searchResultsRecyclerView.apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
-            adapter = concatAdapter
-            addItemDecoration(MaterialDividerItemDecoration(context, MaterialDividerItemDecoration.VERTICAL))
+        binding.searchResultsView.setContent {
+            CodecInfoTheme {
+                val state by searchViewModel.searchResultState.collectAsStateWithLifecycle()
+                SearchScreen(
+                    state = state,
+                    onItemClick = { navigateToDetails(this, it); hideSearchView() },
+                    onCopyName = { copyName(this, it, binding.root) },
+                    onCopyDetails = { copyDetails(this, this, it, binding.root) },
+                    onShare = { item ->
+                        shareItem(this, this, item) { text, title ->
+                            shareSingleItem(text, title)
+                        }
+                    }
+                )
+            }
         }
 
         searchViewModel.initData(this)
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                searchViewModel.searchResultState.collect { state ->
-                    audioSearchAdapter.updateSearchQuery(state.query)
-                    videoSearchAdapter.updateSearchQuery(state.query)
-                    drmSearchAdapter.updateSearchQuery(state.query)
-
-                    if (state.isQueryEmpty) {
-                        audioSearchAdapter.submitList(emptyList())
-                        videoSearchAdapter.submitList(emptyList())
-                        drmSearchAdapter.submitList(emptyList())
-                    } else {
-                        audioSearchAdapter.submitList(state.audioResults.asList())
-                        videoSearchAdapter.submitList(state.videoResults.asList())
-                        drmSearchAdapter.submitList(state.drmResults.asList())
-                    }
-                }
-            }
-        }
     }
 
     fun hideSearchView() {

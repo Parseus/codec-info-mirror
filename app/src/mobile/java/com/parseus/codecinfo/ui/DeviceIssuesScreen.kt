@@ -1,10 +1,6 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Configuration
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.text.style.URLSpan
-import android.text.style.UnderlineSpan
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
 import androidx.compose.foundation.layout.Column
@@ -18,14 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -36,6 +30,7 @@ import androidx.core.text.HtmlCompat
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun DeviceIssuesScreen(
@@ -108,7 +103,7 @@ private fun DeviceIssueItem(
                 }
             }
             if (builder.isNotEmpty()) {
-                builder.subSequence(0, builder.length - 1) as AnnotatedString
+                builder.subSequence(0, builder.length - 1)
             } else {
                 builder
             }
@@ -118,32 +113,6 @@ private fun DeviceIssueItem(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp)
         )
-    }
-}
-
-private fun Spanned.toAnnotatedString(): AnnotatedString {
-    return buildAnnotatedString {
-        append(this@toAnnotatedString.toString())
-        getSpans(0, length, Any::class.java).forEach { span ->
-            val start = getSpanStart(span)
-            val end = getSpanEnd(span)
-            when (span) {
-                is StyleSpan -> when (span.style) {
-                    android.graphics.Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-                    android.graphics.Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
-                    android.graphics.Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
-                }
-                is UnderlineSpan -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
-                is URLSpan -> addLink(
-                    url = LinkAnnotation.Url(
-                        url = span.url,
-                        styles = TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline))
-                    ),
-                    start = start,
-                    end = end
-                )
-            }
-        }
     }
 }
 

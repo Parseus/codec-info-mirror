@@ -3,10 +3,6 @@ package com.parseus.codecinfo.ui
 import android.content.ClipData
 import android.content.res.Configuration
 import android.os.Build
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.text.style.URLSpan
-import android.text.style.UnderlineSpan
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
@@ -34,12 +30,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -51,6 +45,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.toAnnotatedString
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -255,32 +250,6 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
-        }
-    }
-}
-
-private fun Spanned.toAnnotatedString(): AnnotatedString {
-    return buildAnnotatedString {
-        append(this@toAnnotatedString.toString())
-        getSpans(0, length, Any::class.java).forEach { span ->
-            val start = getSpanStart(span)
-            val end = getSpanEnd(span)
-            when (span) {
-                is StyleSpan -> when (span.style) {
-                    android.graphics.Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-                    android.graphics.Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
-                    android.graphics.Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
-                }
-                is UnderlineSpan -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
-                is URLSpan -> addLink(
-                    url = LinkAnnotation.Url(
-                        url = span.url,
-                        styles = TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline))
-                    ),
-                    start = start,
-                    end = end
-                )
-            }
         }
     }
 }
