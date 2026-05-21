@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.viewmodels
 
 import android.content.Context
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,9 +21,9 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 data class SearchResultState(
-    val audioResults: List<CodecSimpleInfo> = emptyList(),
-    val videoResults: List<CodecSimpleInfo> = emptyList(),
-    val drmResults: List<DrmSimpleInfo> = emptyList(),
+    val audioResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
+    val videoResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
+    val drmResults: ObjectList<DrmSimpleInfo> = emptyObjectList(),
     val isQueryEmpty: Boolean = true,
     val query: String = ""
 )
@@ -38,12 +40,12 @@ class SearchViewModel : ViewModel() {
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
 
     fun setAmbientMode(isAmbient: Boolean) {
-        _isAmbientMode.value = isAmbient
+        _isAmbientMode.update { isAmbient }
     }
 
-    private var allAudio: List<CodecSimpleInfo> = emptyList()
-    private var allVideo: List<CodecSimpleInfo> = emptyList()
-    private var allDrms: List<DrmSimpleInfo> = emptyList()
+    private var allAudio: ObjectList<CodecSimpleInfo> = emptyObjectList()
+    private var allVideo: ObjectList<CodecSimpleInfo> = emptyObjectList()
+    private var allDrms: ObjectList<DrmSimpleInfo> = emptyObjectList()
 
     private var initJob: Job? = null
 
@@ -77,13 +79,13 @@ class SearchViewModel : ViewModel() {
                                 allVideo.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
                                 val filteredDrms = mutableObjectListOf<DrmSimpleInfo>()
                                 allDrms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
-                                SearchResultState(filteredAudio.asMutableList(), filteredVideo.asMutableList(), filteredDrms.asMutableList(), false, query)
+                                SearchResultState(filteredAudio, filteredVideo, filteredDrms, false, query)
                             }
                         }
                     }
                     .flowOn(Dispatchers.Default)
                     .collect { state ->
-                        _searchResultState.value = state
+                        _searchResultState.update { state }
                     }
             } catch (_: Exception) {}
         }

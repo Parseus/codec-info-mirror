@@ -65,15 +65,9 @@ fun DetailsScreen(
     val screenWidth = configuration.screenWidthDp.dp
 
     val isExpandedWidth = remember(screenWidth) { screenWidth >= 840.dp }
-    val isLargeWidth = remember(screenWidth) { screenWidth >= 1200.dp  }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
-
-    // To be applied a horizontal margin on Large+ screens to keep content readable
-    val screenPadding = remember(screenWidth, isLargeWidth) {
-        if (isLargeWidth) (screenWidth - 1000.dp) / 2 else 0.dp
-    }
 
     Scaffold(
         modifier = modifier
@@ -84,14 +78,15 @@ fun DetailsScreen(
                 title = {
                     Text(
                         text = itemName,
-                        modifier = Modifier.padding(start = screenPadding),
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
                 windowInsets = WindowInsets(),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 scrollBehavior = scrollBehavior
             )
-        }
+        },
+        containerColor = Color.Transparent
     ) { innerPadding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
@@ -100,9 +95,9 @@ fun DetailsScreen(
         } else {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
                 contentPadding = PaddingValues(
-                    start = 16.dp + screenPadding, end = 16.dp + screenPadding,
+                    start = 16.dp, end = 16.dp,
                     top = 0.dp, bottom = 16.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -251,14 +246,14 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
             if (property.name.isNotEmpty()) {
                 Text(
                     text = property.name,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
             Text(
                 text = property.value,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

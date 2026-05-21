@@ -26,10 +26,10 @@ fun clearDrmCaches() {
     }
 }
 
-fun getSimpleDrmInfoList(context: Context): List<DrmSimpleInfo> = trace("getSimpleDrmInfoList") {
+fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("getSimpleDrmInfoList") {
     synchronized(drmListLock) {
         if (drmList.isNotEmpty()) {
-            return drmList.asMutableList().toMutableList()
+            return mutableObjectListOf<DrmSimpleInfo>().apply { addAll(drmList) }
         }
     }
 
@@ -65,7 +65,7 @@ fun getSimpleDrmInfoList(context: Context): List<DrmSimpleInfo> = trace("getSimp
         }
     }
 
-    return sortedList
+    return mutableObjectListOf<DrmSimpleInfo>().apply { addAll(drmList) }
 }
 
 fun isDetailedDrmInfoCached(uuid: UUID): Boolean {

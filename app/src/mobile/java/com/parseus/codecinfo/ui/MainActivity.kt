@@ -686,9 +686,9 @@ class MainActivity : MonetCompatActivity() {
                         videoSearchAdapter.submitList(emptyList())
                         drmSearchAdapter.submitList(emptyList())
                     } else {
-                        audioSearchAdapter.submitList(state.audioResults)
-                        videoSearchAdapter.submitList(state.videoResults)
-                        drmSearchAdapter.submitList(state.drmResults)
+                        audioSearchAdapter.submitList(state.audioResults.asList())
+                        videoSearchAdapter.submitList(state.videoResults.asList())
+                        drmSearchAdapter.submitList(state.drmResults.asList())
                     }
                 }
             }

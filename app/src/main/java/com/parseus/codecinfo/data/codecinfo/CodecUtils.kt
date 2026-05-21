@@ -159,16 +159,20 @@ fun clearCodecCaches() {
     }
 }
 
-suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableList<CodecSimpleInfo> {
+suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectList<CodecSimpleInfo> {
     synchronized(codecListLock) {
         val list = if (isAudio) audioCodecList else videoCodecList
-        if (list.isNotEmpty()) return list.asMutableList().toMutableList()
+        if (list.isNotEmpty()) {
+            return mutableObjectListOf<CodecSimpleInfo>().apply { addAll(list) }
+        }
     }
 
     return codecListMutex.withLock {
         synchronized(codecListLock) {
             val list = if (isAudio) audioCodecList else videoCodecList
-            if (list.isNotEmpty()) return@withLock list.asMutableList().toMutableList()
+            if (list.isNotEmpty()) {
+                return@withLock mutableObjectListOf<CodecSimpleInfo>().apply { addAll(list) }
+            }
         }
 
         if (mediaCodecInfos.isEmpty()) {
@@ -180,7 +184,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
                         // Some devices (like Xiaomi Redmi Note 4) seem to
                         // throw an exception when trying to list codecs.
                         // Return an empty list to inform the user abput it.
-                        return mutableListOf()
+                        return emptyObjectList()
                     }
 
                     if (SDK_INT == 23 && mediaCodecInfos.find { it.name.endsWith("secure") } == null) {
@@ -305,15 +309,13 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): MutableL
         if (!audioList.isEmpty()) audioList.asMutableList().sortWith(comparator)
         if (!videoList.isEmpty()) videoList.asMutableList().sortWith(comparator)
 
-        val sortedAudioList = audioList.asMutableList()
-        val sortedVideoList = videoList.asMutableList()
-
         synchronized(codecListLock) {
-            if (audioCodecList.isEmpty()) audioCodecList.addAll(sortedAudioList)
-            if (videoCodecList.isEmpty()) videoCodecList.addAll(sortedVideoList)
+            if (audioCodecList.isEmpty()) audioCodecList.addAll(audioList)
+            if (videoCodecList.isEmpty()) videoCodecList.addAll(videoList)
         }
 
-        (if (isAudio) sortedAudioList else sortedVideoList).toMutableList()
+        val resultList = if (isAudio) audioCodecList else videoCodecList
+        mutableObjectListOf<CodecSimpleInfo>().apply { addAll(resultList) }
     }
 }
 

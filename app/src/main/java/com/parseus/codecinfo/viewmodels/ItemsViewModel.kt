@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.viewmodels
 
 import android.content.Context
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
@@ -27,19 +29,20 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class ItemsViewModel : ViewModel() {
 
-    private val _allAudioState = MutableStateFlow<List<CodecSimpleInfo>?>(null)
-    val allAudioState: StateFlow<List<CodecSimpleInfo>?> = _allAudioState.asStateFlow()
+    private val _allAudioState = MutableStateFlow<ObjectList<CodecSimpleInfo>?>(null)
+    val allAudioState: StateFlow<ObjectList<CodecSimpleInfo>?> = _allAudioState.asStateFlow()
 
-    private val _allVideoState = MutableStateFlow<List<CodecSimpleInfo>?>(null)
-    val allVideoState: StateFlow<List<CodecSimpleInfo>?> = _allVideoState.asStateFlow()
+    private val _allVideoState = MutableStateFlow<ObjectList<CodecSimpleInfo>?>(null)
+    val allVideoState: StateFlow<ObjectList<CodecSimpleInfo>?> = _allVideoState.asStateFlow()
 
-    private val _allDrmsState = MutableStateFlow<List<DrmSimpleInfo>?>(null)
-    val allDrmsState: StateFlow<List<DrmSimpleInfo>?> = _allDrmsState.asStateFlow()
+    private val _allDrmsState = MutableStateFlow<ObjectList<DrmSimpleInfo>?>(null)
+    val allDrmsState: StateFlow<ObjectList<DrmSimpleInfo>?> = _allDrmsState.asStateFlow()
 
     private val _refreshDetailsTrigger = MutableSharedFlow<Unit>()
     val refreshDetailsTrigger: SharedFlow<Unit> = _refreshDetailsTrigger.asSharedFlow()
@@ -91,21 +94,21 @@ class ItemsViewModel : ViewModel() {
             clearCodecCaches()
             clearDrmCaches()
 
-            _allAudioState.value = null
-            _allVideoState.value = null
-            _allDrmsState.value = null
+            _allAudioState.update { null }
+            _allVideoState.update { null }
+            _allDrmsState.update { null }
 
             _refreshDetailsTrigger.emit(Unit)
 
             // Force immediate reload instead of waiting for next loadData call
             val audioJob = launch(Dispatchers.IO) {
-                _allAudioState.value = getSimpleCodecInfoList(appContext, true)
+                _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
             }
             val videoJob = launch(Dispatchers.IO) {
-                _allVideoState.value = getSimpleCodecInfoList(appContext, false)
+                _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
             }
             val drmJob = launch(Dispatchers.IO) {
-                _allDrmsState.value = getSimpleDrmInfoList(appContext)
+                _allDrmsState.update { getSimpleDrmInfoList(appContext) }
             }
 
             audioJob.join()
@@ -121,20 +124,20 @@ class ItemsViewModel : ViewModel() {
         val appContext = context.applicationContext
         preCacheJob = viewModelScope.launch(Dispatchers.IO) {
             trace("preCacheDetails") {
-                val audio = _allAudioState.value ?: emptyList()
-                val video = _allVideoState.value ?: emptyList()
-                val drms = _allDrmsState.value ?: emptyList()
+                val audio = _allAudioState.value ?: emptyObjectList()
+                val video = _allVideoState.value ?: emptyObjectList()
+                val drms = _allDrmsState.value ?: emptyObjectList()
 
                 val highPriorityMimeTypes = listOf("avc", "hevc", "av01", "vp9", "aac", "mp3")
 
-                val prioritizedCodecs = (audio + video).sortedWith(
+                val prioritizedCodecs = (audio.asList() + video.asList()).sortedWith(
                     compareByDescending<CodecSimpleInfo> { it.isHardwareAccelereated }
                         .thenByDescending { info ->
                             highPriorityMimeTypes.any { info.codecId.contains(it, ignoreCase = true) }
                         }
                 )
 
-                val prioritizedDrms = drms.sortedByDescending {
+                val prioritizedDrms = drms.asList().sortedByDescending {
                     it.drmName.contains("Widevine", true) || it.drmName.contains("Clearkey", true)
                 }
 
@@ -163,7 +166,7 @@ class ItemsViewModel : ViewModel() {
         val appContext = context.applicationContext
         viewModelScope.launch(Dispatchers.IO) {
             appContext.settingsRepository.isLoaded.first { it }
-            _allAudioState.value = getSimpleCodecInfoList(appContext, true)
+            _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
         }
     }
 
@@ -172,7 +175,7 @@ class ItemsViewModel : ViewModel() {
         val appContext = context.applicationContext
         viewModelScope.launch(Dispatchers.IO) {
             appContext.settingsRepository.isLoaded.first { it }
-            _allVideoState.value = getSimpleCodecInfoList(appContext, false)
+            _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
         }
     }
 
@@ -181,12 +184,12 @@ class ItemsViewModel : ViewModel() {
         val appContext = context.applicationContext
         viewModelScope.launch(Dispatchers.IO) {
             appContext.settingsRepository.isLoaded.first { it }
-            _allDrmsState.value = getSimpleDrmInfoList(appContext)
+            _allDrmsState.update { getSimpleDrmInfoList(appContext) }
         }
     }
 
     fun setAmbientMode(isAmbient: Boolean) {
-        _isAmbientMode.value = isAmbient
+        _isAmbientMode.update { isAmbient }
     }
 
     companion object {

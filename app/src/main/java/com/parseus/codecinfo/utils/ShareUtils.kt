@@ -20,10 +20,10 @@ suspend fun getItemListString(context: Context): String = buildString {
     append(context.getString(titleRes), ":\n\n")
 
     if (isDrm) {
-        getSimpleDrmInfoList(context).joinTo(this, separator = "\n", postfix = "\n")
+        getSimpleDrmInfoList(context).joinToString(separator = "\n", postfix = "\n")
     } else {
         // Use + to create a new list instead of addAll to avoid mutating the cache
-        val allCodecs = getSimpleCodecInfoList(context, true) + getSimpleCodecInfoList(context, false)
+        val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
         allCodecs.joinTo(this, separator = "\n", postfix = "\n")
     }
 }
@@ -32,7 +32,7 @@ suspend fun getAllInfoString(context: Context): String = buildString {
     appendLine("${context.getString(R.string.codec_list)}:")
 
     // Use + to create a new list instead of addAll to avoid mutating the internal cache
-    val codecSimpleInfoList = getSimpleCodecInfoList(context, true) + getSimpleCodecInfoList(context, false)
+    val codecSimpleInfoList = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
 
     for (info in codecSimpleInfoList) {
         appendLine("\n$info")

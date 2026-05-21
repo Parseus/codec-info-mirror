@@ -1,203 +1,180 @@
 package com.parseus.codecinfo.ui.fragments
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EdgeEffect
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
+import androidx.fragment.app.commit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.kieronquinn.monetcompat.app.MonetFragment
-import com.kieronquinn.monetcompat.extensions.views.applyMonetRecursively
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
-import com.parseus.codecinfo.databinding.TabContentLayoutBinding
-import com.parseus.codecinfo.ui.CustomLinearLayoutManager
-import com.parseus.codecinfo.ui.adapters.CodecAdapter
-import com.parseus.codecinfo.ui.adapters.DrmAdapter
-import com.parseus.codecinfo.utils.getSecondaryColor
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.updateColors
+import com.parseus.codecinfo.ui.ItemScreen
+import com.parseus.codecinfo.ui.MainActivity
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.copyToClipboard
+import com.parseus.codecinfo.utils.getSelectedCodecInfoString
+import com.parseus.codecinfo.utils.getSelectedDrmInfoString
+import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ItemFragment : MonetFragment() {
 
-    private var _binding: TabContentLayoutBinding? = null
-    private val binding get() = _binding!!
-
-    private var emptyList = false
     private lateinit var infoType: InfoType
-    private var searchJob: Job? = null
-    private var itemAdapter: RecyclerView.Adapter<*>? = null
-
     private val viewModel: ItemsViewModel by activityViewModels()
-
     private var isFullyDrawnReporterAdded = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         super.onCreateView(inflater, container, savedInstanceState)
 
-        _binding = TabContentLayoutBinding.inflate(inflater, container, false)
-        return binding.root
+        infoType = InfoType.fromInt(requireArguments().getInt("infoType"))
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                CodecInfoTheme {
+                    val codecList by when (infoType) {
+                        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+                        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+                        else -> remember { mutableStateOf(null) }
+                    }
+                    val drmList by if (infoType == InfoType.DRM) {
+                        viewModel.allDrmsState.collectAsStateWithLifecycle()
+                    } else {
+                        remember { mutableStateOf(null) }
+                    }
+
+                    val isLoading = when (infoType) {
+                        InfoType.Audio -> codecList == null
+                        InfoType.Video -> codecList == null
+                        InfoType.DRM -> drmList == null
+                    }
+
+                    if (!isLoading) {
+                        removeFullyDrawnReporter()
+                    }
+
+                    ItemScreen(
+                        infoType = infoType,
+                        codecList = codecList,
+                        drmList = drmList,
+                        isLoading = isLoading,
+                        onItemClick = { item -> navigateToDetails(item) },
+                        onCopyName = { item -> copyName(item) },
+                        onCopyDetails = { item -> copyDetails(item) },
+                        onShare = { item -> shareItem(item) }
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        addFullyDrawnReporter()
+
+        when (infoType) {
+            InfoType.Audio -> viewModel.updateAudioList(requireContext())
+            InfoType.Video -> viewModel.updateVideoList(requireContext())
+            InfoType.DRM -> viewModel.updateDrmList(requireContext())
+        }
     }
 
     override fun onDestroyView() {
         removeFullyDrawnReporter()
-
-        searchJob?.cancel()
-        searchJob = null
-        binding.simpleCodecListView.adapter = null
-        itemAdapter = null
-        _binding = null
-
         super.onDestroyView()
     }
 
-    @SuppressLint("NewApi")
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    private fun navigateToDetails(item: Any) {
+        val activity = activity as? MainActivity ?: return
 
-        infoType = InfoType.fromInt(requireArguments().getInt("infoType"))
-
-        if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
-            view.applyMonetRecursively()
+        if (activity.isInTwoPaneMode()) {
+            val existing = activity.supportFragmentManager.findFragmentByTag(activity.getString(R.string.details_fragment_tag)) as? DetailsFragment
+            if (existing != null) {
+                val isSame = when (item) {
+                    is CodecSimpleInfo -> item.codecId == existing.codecId && item.codecName == existing.codecName
+                    is DrmSimpleInfo -> item.drmName == existing.drmName && item.drmUuid == existing.drmUuid
+                    else -> false
+                }
+                if (isSame) return
+            }
         }
 
-        binding.loadingProgress.updateColors(requireContext())
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.simpleCodecListView) { v, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    or WindowInsetsCompat.Type.displayCutout()
-            )
-            v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        view.requestApplyInsets()
-
-        setupRecyclerView()
-
-        addFullyDrawnReporter()
-
-        val currentList = when (infoType) {
-            InfoType.Audio -> viewModel.allAudioState.value
-            InfoType.Video -> viewModel.allVideoState.value
-            InfoType.DRM -> viewModel.allDrmsState.value
-        }
-
-        if (currentList != null) {
-            binding.loadingProgress.isVisible = false
-            displayData(currentList)
-        } else {
-            binding.loadingProgress.isVisible = true
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                when (infoType) {
-                    InfoType.Audio -> {
-                        viewModel.updateAudioList(requireContext())
-                        viewModel.allAudioState.collect {
-                            it?.let {
-                                (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                                displayData(it)
-                            }
-                        }
-                    }
-                    InfoType.Video -> {
-                        viewModel.updateVideoList(requireContext())
-                        viewModel.allVideoState.collect {
-                            it?.let {
-                                (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                                displayData(it)
-                            }
-                        }
-                    }
-                    InfoType.DRM -> {
-                        viewModel.updateDrmList(requireContext())
-                        viewModel.allDrmsState.collect {
-                            it?.let {
-                                (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                                displayData(it)
-                            }
-                        }
-                    }
+        val detailsFragment = DetailsFragment().also { fragment ->
+            fragment.arguments = Bundle().apply {
+                if (item is CodecSimpleInfo) {
+                    putString("codecId", item.codecId)
+                    putString("codecName", item.codecName)
+                } else if (item is DrmSimpleInfo) {
+                    putString("drmName", item.drmName)
+                    putSerializable("drmUuid", item.drmUuid)
                 }
             }
         }
-    }
 
-    private fun setupRecyclerView() {
-        itemAdapter = if (infoType != InfoType.DRM) CodecAdapter() else DrmAdapter()
-        binding.simpleCodecListView.apply {
-            setHasFixedSize(true)
-            layoutManager = CustomLinearLayoutManager(context)
-            adapter = itemAdapter
-            isNestedScrollingEnabled = false
-            addItemDecoration(MaterialDividerItemDecoration(context, MaterialDividerItemDecoration.VERTICAL))
-            edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
-                override fun createEdgeEffect(view: RecyclerView, direction: Int): EdgeEffect {
-                    return EdgeEffect(view.context).apply { color = getSecondaryColor(view.context) }
-                }
-            }
-        }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun displayData(list: List<Any>) {
-        val adapter = itemAdapter
-        emptyList = list.isEmpty()
-        binding.loadingProgress.isVisible = false
-
-        if (!emptyList) {
-            binding.simpleCodecListView.isVisible = true
-            binding.noItemsAvailable.isVisible = false
-            when (adapter) {
-                is CodecAdapter -> adapter.submitList(list as List<CodecSimpleInfo>) {
-                    removeFullyDrawnReporter()
-                }
-                is DrmAdapter -> adapter.submitList(list as List<DrmSimpleInfo>) {
-                    removeFullyDrawnReporter()
-                }
-            }
-        } else {
-            binding.simpleCodecListView.isVisible = false
-            binding.noItemsAvailable.isVisible = true
-            val errorId = if (infoType != InfoType.DRM) {
-                R.string.no_codecs_available
+        activity.supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            if (activity.isInTwoPaneMode()) {
+                replace(R.id.itemDetailsFragment, detailsFragment,
+                    activity.getString(R.string.details_fragment_tag))
             } else {
-                R.string.no_drms_available
+                replace(R.id.content_fragment, detailsFragment,
+                    activity.getString(R.string.details_fragment_tag))
+                addToBackStack(null)
             }
-            binding.noItemsAvailable.setText(errorId)
-            removeFullyDrawnReporter()
+        }
+        activity.hideSearchView()
+    }
+
+    private fun copyName(item: Any) {
+        val name = when (item) {
+            is CodecSimpleInfo -> item.codecName
+            is DrmSimpleInfo -> item.drmName
+            else -> return
+        }
+        requireContext().copyToClipboard(requireContext().getString(R.string.app_name), name, view)
+    }
+
+    private fun copyDetails(item: Any) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val details = withContext(Dispatchers.IO) {
+                when (item) {
+                    is CodecSimpleInfo -> getSelectedCodecInfoString(requireContext(), item.codecId, item.codecName)
+                    is DrmSimpleInfo -> getSelectedDrmInfoString(requireContext(), item.drmName, item.drmUuid)
+                    else -> ""
+                }
+            }
+            requireContext().copyToClipboard(requireContext().getString(R.string.app_name), details, view)
         }
     }
 
-    fun updateView() {
-        if (!::infoType.isInitialized) return
-
-        val currentList = when (infoType) {
-            InfoType.Audio -> viewModel.allAudioState.value
-            InfoType.Video -> viewModel.allVideoState.value
-            InfoType.DRM -> viewModel.allDrmsState.value
-        }
-        currentList?.let {
-            (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-            displayData(it)
+    private fun shareItem(item: Any) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val textToShare = withContext(Dispatchers.IO) {
+                when (item) {
+                    is CodecSimpleInfo -> getSelectedCodecInfoString(requireContext(), item.codecId, item.codecName)
+                    is DrmSimpleInfo -> getSelectedDrmInfoString(requireContext(), item.drmName, item.drmUuid)
+                    else -> ""
+                }
+            }
+            val title = when (item) {
+                is CodecSimpleInfo -> "${getString(R.string.codec_details)}: ${item.codecName}"
+                is DrmSimpleInfo -> "${getString(R.string.drm_details)}: ${item.drmName}"
+                else -> ""
+            }
+            (activity as? MainActivity)?.shareSingleItem(textToShare, title)
         }
     }
 
