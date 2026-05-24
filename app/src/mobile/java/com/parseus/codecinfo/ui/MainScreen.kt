@@ -4,6 +4,7 @@ import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -35,33 +36,60 @@ import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
 fun MainScreen(
+    modifier: Modifier = Modifier,
     viewModel: ItemsViewModel,
+    searchViewModel: SearchViewModel,
+    isWideScreen: Boolean,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit
+    onShare: (Any) -> Unit,
+    onSettingsClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onDeviceIssuesClick: () -> Unit,
+    onVoiceSearchClick: () -> Unit,
 ) {
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
     val coroutineScope = rememberCoroutineScope()
 
-    MainScreenContent(
-        pagerState = pagerState,
-        pagerContent = { page ->
-            MainPagerContent(
-                page = page,
-                viewModel = viewModel,
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (isWideScreen) {
+            ItemSearchBar(
+                viewModel = searchViewModel,
+                modifier = modifier.padding(16.dp),
+                isWideScreen = true,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
-                onShare = onShare
+                onShare = onShare,
+                onSettingsClick = onSettingsClick,
+                onDeviceInfoClick = onDeviceInfoClick,
+                onDeviceIssuesClick = onDeviceIssuesClick,
+                onVoiceSearchClick = onVoiceSearchClick
             )
         }
-    )
+
+        MainScreenContent(
+            pagerState = pagerState,
+            pagerContent = { page ->
+                MainPagerContent(
+                    page = page,
+                    viewModel = viewModel,
+                    onItemClick = onItemClick,
+                    onCopyName = onCopyName,
+                    onCopyDetails = onCopyDetails,
+                    onShare = onShare
+                )
+            }
+        )
+    }
+
 
     LaunchedEffect(viewModel) {
         viewModel.selectTabFlow.collect { position ->

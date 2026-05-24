@@ -4,32 +4,74 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.NavEntry
 import androidx.tracing.trace
-import com.google.android.material.color.DynamicColors
-import com.google.android.material.color.DynamicColorsOptions
-import com.kieronquinn.monetcompat.core.MonetCompat
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
+import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmVendor
+import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
+import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
+import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.KnownProblem
+import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
+import com.parseus.codecinfo.utils.copyDetails
+import com.parseus.codecinfo.utils.copyName
+import com.parseus.codecinfo.utils.fastAny
+import com.parseus.codecinfo.utils.fastFilter
+import com.parseus.codecinfo.utils.getActivity
+import com.parseus.codecinfo.utils.shareItem
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CodecInfoApp : Application() {
 
-    override fun onCreate() = trace("CodecInfoApp.onCreate") {
+    override fun onCreate(): Unit = trace("CodecInfoApp.onCreate") {
         super.onCreate()
 
         // Trigger DataStore initialization early
         settingsRepository
-
-        if (isNativeMonetAvailable()) {
-            DynamicColors.applyToActivitiesIfAvailable(this,
-                DynamicColorsOptions.Builder().setPrecondition { _, _ -> isDynamicThemingEnabled(this) }.build())
-        } else {
-            if (Build.VERSION.SDK_INT <= 26) {
-                MonetCompat.enablePaletteCompat()
-            }
-            MonetCompat.useSystemColorsOnAndroid12 = false
-        }
-        MonetCompat.setup(this)
 
         enableSettingsIntentFilter()
     }
@@ -49,4 +91,279 @@ class CodecInfoApp : Application() {
         }
     }
 
+}
+
+private const val LIST_DESTINATION = "list"
+
+@Composable
+fun CodecInfoMainApp(
+    itemsViewModel: ItemsViewModel,
+    searchViewModel: SearchViewModel,
+    snackbarHostState: SnackbarHostState,
+    onSettingsClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onDeviceIssuesClick: () -> Unit,
+    onVoiceSearchClick: () -> Unit,
+    onShareSingleItem: (String, String) -> Unit,
+    onDetailItemChanged: (Any?) -> Unit,
+    onShareDetailed: () -> Unit,
+    onCopyCurrentItem: () -> Unit,
+    onPasteIntoSearch: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val configuration = LocalConfiguration.current
+    val isWideScreen = configuration.smallestScreenWidthDp >= 600
+
+    val backstack = remember { mutableStateListOf<Any>(LIST_DESTINATION) }
+    val listDetailStrategy = rememberListDetailSceneStrategy<Any>(
+        paneExpansionDragHandle = {
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+        }
+    )
+
+    val searchFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(backstack.lastOrNull()) {
+        val last = backstack.lastOrNull()
+        onDetailItemChanged(if (last != LIST_DESTINATION) last else null)
+    }
+
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+                    when (event.key) {
+                        Key.F -> {
+                            searchFocusRequester.requestFocus()
+                            true
+                        }
+
+                        Key.S -> {
+                            onShareDetailed()
+                            true
+                        }
+
+                        Key.Comma -> {
+                            onSettingsClick()
+                            true
+                        }
+
+                        Key.C -> {
+                            onCopyCurrentItem()
+                            true
+                        }
+
+                        Key.V -> {
+                            onPasteIntoSearch()
+                            true
+                        }
+
+                        Key.One -> {
+                            itemsViewModel.selectTab(InfoType.Audio.tabPosition)
+                            true
+                        }
+
+                        Key.Two -> {
+                            itemsViewModel.selectTab(InfoType.Video.tabPosition)
+                            true
+                        }
+
+                        Key.Three -> {
+                            itemsViewModel.selectTab(InfoType.DRM.tabPosition)
+                            true
+                        }
+
+                        else -> false
+                    }
+                } else false
+            },
+        topBar = {
+            if (isWideScreen) {
+                TopAppBar(
+                    title = {
+                        Text(stringResource(R.string.app_name))
+                    },
+                    actions = {
+                        val showWarning by remember {
+                            mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
+                        }
+                        GlobalActions(
+                            showWarning = showWarning,
+                            onDeviceIssuesClick = onDeviceIssuesClick,
+                            onDeviceInfoClick = onDeviceInfoClick,
+                            onSettingsClick = onSettingsClick
+                        )
+                    }
+                )
+            } else {
+                ItemSearchBar(
+                    viewModel = searchViewModel,
+                    modifier = Modifier.focusRequester(searchFocusRequester),
+                    onItemClick = { item ->
+                        if (backstack.lastOrNull() != item) {
+                            backstack.add(item)
+                        }
+                    },
+                    onCopyName = { item -> copyName(context, item) },
+                    onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
+                    onShare = { item ->
+                        shareItem(context, lifecycleOwner, item, onShareSingleItem)
+                    },
+                    onSettingsClick = onSettingsClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onVoiceSearchClick = onVoiceSearchClick
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        NavDisplay(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            backStack = backstack,
+            sceneStrategies = listOf(listDetailStrategy),
+            onBack = { if (backstack.size > 1) backstack.removeAt(backstack.size - 1) }
+        ) { key: Any ->
+            when (key) {
+                LIST_DESTINATION -> {
+                    NavEntry(
+                        key = key,
+                        metadata = ListDetailSceneStrategy.listPane() + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
+                    ) {
+                        MainScreen(
+                            modifier = Modifier.focusRequester(searchFocusRequester),
+                            viewModel = itemsViewModel,
+                            searchViewModel = searchViewModel,
+                            isWideScreen = isWideScreen,
+                            onItemClick = { item ->
+                                if (backstack.lastOrNull() != item) {
+                                    backstack.add(item)
+                                }
+                            },
+                            onCopyName = { item -> copyName(context, item) },
+                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
+                            onShare = { item ->
+                                shareItem(context, lifecycleOwner, item, onShareSingleItem)
+                            },
+                            onSettingsClick = onSettingsClick,
+                            onDeviceInfoClick = onDeviceInfoClick,
+                            onDeviceIssuesClick = onDeviceIssuesClick,
+                            onVoiceSearchClick = onVoiceSearchClick
+                        )
+                    }
+                }
+                else -> {
+                    NavEntry(
+                        key = key,
+                        metadata = ListDetailSceneStrategy.detailPane()
+                    ) {
+                        DetailsScreenWrapper(
+                            item = key,
+                            itemsViewModel = itemsViewModel
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailsScreenWrapper(
+    item: Any,
+    itemsViewModel: ItemsViewModel
+) {
+    val context = LocalContext.current
+    var propertyList by remember { mutableStateOf<ObjectList<DetailsProperty>>(emptyObjectList()) }
+    var knownProblems by remember { mutableStateOf<ObjectList<KnownProblem>>(emptyObjectList()) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val itemName = when (item) {
+        is CodecSimpleInfo -> item.codecName
+        is DrmSimpleInfo -> item.drmName
+        else -> ""
+    }
+
+    LaunchedEffect(item) {
+        (context.getActivity() as? ComponentActivity)?.fullyDrawnReporter?.addReporter()
+
+        launch {
+            itemsViewModel.refreshDetailsTrigger.collect {
+                loadDetails(context, item) { p, k, l ->
+                    propertyList = p
+                    knownProblems = k
+                    isLoading = l
+                }
+            }
+        }
+
+        loadDetails(context, item) { p, k, l ->
+            propertyList = p
+            knownProblems = k
+            isLoading = l
+        }
+
+        (context.getActivity() as? ComponentActivity)?.fullyDrawnReporter?.removeReporter()
+    }
+
+    DetailsScreen(
+        itemName = itemName,
+        propertyList = propertyList,
+        knownProblems = knownProblems,
+        isLoading = isLoading
+    )
+}
+
+private suspend fun loadDetails(
+    context: android.content.Context,
+    item: Any,
+    onResult: (ObjectList<DetailsProperty>, ObjectList<KnownProblem>, Boolean) -> Unit
+) {
+    onResult(emptyObjectList(), emptyObjectList(), true)
+
+    val codecId = (item as? CodecSimpleInfo)?.codecId
+    val codecName = (item as? CodecSimpleInfo)?.codecName
+    val drmName = (item as? DrmSimpleInfo)?.drmName
+    val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
+
+    val properties = if (codecId != null && codecName != null && isDetailedCodecInfoCached(codecId, codecName)) {
+        getDetailedCodecInfo(context, codecId, codecName)
+    } else if (drmName != null && drmUuid != null && isDetailedDrmInfoCached(drmUuid)) {
+        getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
+    } else {
+        withContext(Dispatchers.IO) {
+            when {
+                codecId != null && codecName != null ->
+                    getDetailedCodecInfo(context, codecId, codecName)
+
+                drmName != null && drmUuid != null ->
+                    getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
+
+                else -> emptyObjectList()
+            }
+        }
+    }
+
+    if (codecName != null) {
+        loadDatabases(context)
+    }
+    val problems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
+        KNOWN_PROBLEMS_DB.fastFilter {
+            it.isAffected(context, codecName)
+        }
+    } else {
+        emptyObjectList()
+    }
+
+    onResult(properties, problems, false)
 }

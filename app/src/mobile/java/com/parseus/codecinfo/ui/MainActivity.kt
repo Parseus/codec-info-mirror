@@ -1,154 +1,75 @@
 package com.parseus.codecinfo.ui
 
-import android.annotation.SuppressLint
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.service.chooser.ChooserAction
 import android.speech.RecognizerIntent
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
-import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuItem
-import android.view.PointerIcon
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageButton
-import android.widget.TextView
-import androidx.activity.BackEventCompat
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.Toolbar
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.semantics.text
-import androidx.constraintlayout.widget.ConstraintSet
+import androidx.compose.material3.SnackbarHostState
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.app.SharedElementCallback
 import androidx.core.content.FileProvider
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toBitmap
-import androidx.core.graphics.drawable.toDrawable
-import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.ViewCompat
-import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.forEach
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
-import androidx.core.widget.addTextChangedListener
-import androidx.draganddrop.DropHelper
-import androidx.fragment.app.commit
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
-import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
-import androidx.window.layout.WindowMetricsCalculator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.snackbar.Snackbar
 import com.kieronquinn.monetcompat.app.MonetCompatActivity
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.extensions.applyMonet
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.databinding.ActivityMainBinding
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import com.parseus.codecinfo.ui.fragments.DeviceInfoDialogFragment
 import com.parseus.codecinfo.ui.fragments.DeviceIssuesDialogFragment
-import com.parseus.codecinfo.ui.fragments.MainFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.ui.utils.MaterialTooltipHelper
-import com.parseus.codecinfo.utils.ACTION_SHARE_ALL
-import com.parseus.codecinfo.utils.ACTION_SHARE_DETAILS
-import com.parseus.codecinfo.utils.ACTION_SHARE_LIST
-import com.parseus.codecinfo.utils.ExternalLinksHelper
-import com.parseus.codecinfo.utils.TextSizeCache
-import com.parseus.codecinfo.utils.canEnableMemoryLeakFixBackDispatcher
-import com.parseus.codecinfo.utils.checkForUpdate
-import com.parseus.codecinfo.utils.cleanInAppUpdateReferences
-import com.parseus.codecinfo.utils.copyDetails
-import com.parseus.codecinfo.utils.copyName
-import com.parseus.codecinfo.utils.copyToClipboard
-import com.parseus.codecinfo.utils.createInAppUpdateResultLauncher
-import com.parseus.codecinfo.utils.createShareAction
-import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
-import com.parseus.codecinfo.utils.getAllInfoString
-import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
-import com.parseus.codecinfo.utils.getDeviceInfoString
-import com.parseus.codecinfo.utils.getItemListString
-import com.parseus.codecinfo.utils.getMemoryLeakFixBackDispatcher
-import com.parseus.codecinfo.utils.getPrimaryColor
-import com.parseus.codecinfo.utils.getSelectedCodecInfoString
-import com.parseus.codecinfo.utils.getSelectedDrmInfoString
-import com.parseus.codecinfo.utils.getSurfaceColor
-import com.parseus.codecinfo.utils.handleAppUpdateOnResume
-import com.parseus.codecinfo.utils.initializeAppRating
-import com.parseus.codecinfo.utils.fastAny
-import com.parseus.codecinfo.utils.fastFilter
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
-import com.parseus.codecinfo.utils.isInTwoPaneMode
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.navigateToDetails
-import com.parseus.codecinfo.utils.shareItem
-import com.parseus.codecinfo.utils.updateBackgroundColor
-import com.parseus.codecinfo.utils.updateColors
-import com.parseus.codecinfo.utils.updateIconColors
-import com.parseus.codecinfo.utils.updateNavigationBarColor
-import com.parseus.codecinfo.utils.updateStatusBarColor
-import com.parseus.codecinfo.utils.updateToolBarColor
+import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
-import dev.kdrag0n.monet.theme.ColorScheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.UUID
 
 class MainActivity : MonetCompatActivity() {
 
-    internal lateinit var binding: ActivityMainBinding
-
+    private val searchViewModel: SearchViewModel by viewModels()
+    private val itemsViewModel: ItemsViewModel by viewModels()
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
+    private val snackbarHostState = SnackbarHostState()
 
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
@@ -169,52 +90,16 @@ class MainActivity : MonetCompatActivity() {
             if (!queries.isNullOrEmpty()) {
                 val query = queries[0]
                 searchViewModel.setSearchQuery(query)
-                binding.searchView.setText(query)
-                binding.searchView.show()
             }
         }
     }
-
-    private val searchViewModel: SearchViewModel by viewModels()
-    private val itemsViewModel: ItemsViewModel by viewModels()
 
     override val recreateMode: Boolean
         get() = !isNativeMonetAvailable()
     override val updateOnCreate: Boolean
         get() = !isNativeMonetAvailable()
 
-    private val memoryLeakFixBackDispatcher = getMemoryLeakFixBackDispatcher()
-    private val homeAsUpBackDispatcher = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            if (binding.searchView.isShowing) {
-                hideSearchView()
-            } else {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-            }
-        }
-
-        override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-            val progress = backEvent.progress
-            // Scale down to 90% and fade out based on the swipe progress
-            val scale = 1f - (progress * 0.1f)
-            binding.searchView.run {
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - progress
-            }
-        }
-
-        override fun handleOnBackCancelled() {
-            // The user canceled the back swipe, restore the view's original state
-            binding.searchView.run {
-                scaleX = 1f
-                scaleY = 1f
-                alpha = 1f
-                animate().cancel()
-            }
-        }
-    }
+    private var currentDetailItem: Any? = null
 
     init {
         createInAppUpdateResultLauncher(this)
@@ -238,9 +123,8 @@ class MainActivity : MonetCompatActivity() {
 
         super.onCreate(savedInstanceState)
 
-        var isUiReady = false
         var isSettingsLoaded = false
-        splashScreen.setKeepOnScreenCondition { !isUiReady || !isSettingsLoaded }
+        splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
 
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -263,13 +147,14 @@ class MainActivity : MonetCompatActivity() {
                 }
 
                 setTheme(R.style.Theme_CodecInfo)
-                val surfaceColor = getSurfaceColor(this@MainActivity)
-                window.setBackgroundDrawable(surfaceColor.toDrawable())
-
-                initializeUI(savedInstanceState)
-                isUiReady = true
                 window.updateStatusBarColor(this@MainActivity)
                 window.updateNavigationBarColor(this@MainActivity)
+
+                if (useImmersiveMode) {
+                    enableImmersiveMode()
+                } else {
+                    disableImmersiveMode()
+                }
             }
         }
 
@@ -280,63 +165,57 @@ class MainActivity : MonetCompatActivity() {
             }
         }
 
-        supportFragmentManager.addOnBackStackChangedListener {
-            updateUIState()
+        setContent {
+            CodecInfoTheme {
+                CodecInfoMainApp(
+                    itemsViewModel = itemsViewModel,
+                    searchViewModel = searchViewModel,
+                    snackbarHostState = snackbarHostState,
+                    onSettingsClick = {
+                        val activityOptions = if (Build.VERSION.SDK_INT < 34) {
+                            ActivityOptionsCompat.makeSceneTransitionAnimation(this)
+                        } else null
+                        settingsContract.launch(null, activityOptions)
+                    },
+                    onDeviceInfoClick = { showDeviceInfoDialog() },
+                    onDeviceIssuesClick = { showDeviceIssuesDialog() },
+                    onVoiceSearchClick = { launchVoiceSearch() },
+                    onShareSingleItem = { text, title -> shareSingleItem(text, title) },
+                    onDetailItemChanged = { item -> currentDetailItem = item },
+                    onShareDetailed = { launchShare(currentDetailItem) },
+                    onCopyCurrentItem = {
+                        currentDetailItem?.let {
+                            val name = when (val item = currentDetailItem) {
+                                is CodecSimpleInfo -> item.codecName
+                                is DrmSimpleInfo -> item.drmName
+                                else -> window.currentFocus?.tag?.toString()
+                            }
+                            if (name != null) {
+                                copyToClipboard(getString(R.string.app_name), name)
+                            }
+                        }
+                    },
+                    onPasteIntoSearch = {
+                        val clipboard = getSystemService(ClipboardManager::class.java)
+                        val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+                        if (!text.isNullOrEmpty()) {
+                            searchViewModel.setSearchQuery(text)
+                        }
+                    }
+                )
+            }
         }
-        onBackPressedDispatcher.addCallback(memoryLeakFixBackDispatcher)
-        onBackPressedDispatcher.addCallback(homeAsUpBackDispatcher)
-    }
 
-    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
-        when (keyCode) {
-            KeyEvent.KEYCODE_F -> {
-                binding.searchView.show()
-                return true
-            }
-            KeyEvent.KEYCODE_S -> {
-                onOptionsItemSelected(binding.searchBar.menu.findItem(R.id.menu_item_share))
-                return true
-            }
-            KeyEvent.KEYCODE_COMMA -> {
-                settingsContract.launch(null)
-                return true
-            }
-            KeyEvent.KEYCODE_C -> {
-                copyCurrentSelection()
-                return true
-            }
-            KeyEvent.KEYCODE_V -> {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                handleDroppedText(clipboard.primaryClip?.getItemAt(0)?.text?.toString())
-                return true
-            }
-            KeyEvent.KEYCODE_1 -> {
-                selectTab(InfoType.Audio.tabPosition)
-                return true
-            }
-            KeyEvent.KEYCODE_2 -> {
-                selectTab(InfoType.Video.tabPosition)
-                return true
-            }
-            KeyEvent.KEYCODE_3 -> {
-                selectTab(InfoType.DRM.tabPosition)
-                return true
-            }
-        }
-        return super.onKeyShortcut(keyCode, event)
-    }
+        itemsViewModel.loadData(this)
+        searchViewModel.initData(this)
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.repeatCount == 0) {
-            if (binding.searchView.isShowing) {
-                hideSearchView()
-                return true
-            } else if (supportFragmentManager.backStackEntryCount > 0) {
-                onBackPressedDispatcher.onBackPressed()
-                return true
-            }
+        handleIntent(intent)
+
+        @Suppress("KotlinConstantConditions")
+        if (!BuildConfig.DEBUG) {
+            initializeAppRating(this)
+            checkForUpdate(this, null)
         }
-        return super.onKeyDown(keyCode, event)
     }
 
     @RequiresApi(24)
@@ -359,457 +238,24 @@ class MainActivity : MonetCompatActivity() {
         data.add(group)
     }
 
-    fun showKeyboardShortcutsDialog() {
-        val dialogBuilder = MaterialAlertDialogBuilder(this)
-        val dialogView = LayoutInflater.from(dialogBuilder.context).inflate(R.layout.keyboard_shortcuts_dialog, null)
-        dialogBuilder.setIcon(R.drawable.ic_keyboard)
-            .setTitle(R.string.keyboard_shortcuts)
-            .setView(dialogView)
-            .setPositiveButton(android.R.string.ok, null)
-        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
-        dialog.show()
-        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
-            dialog.applyMonet()
-        }
-        dialog.updateColors(dialogBuilder.context)
+    private fun showDeviceIssuesDialog() {
+        val deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(this@MainActivity, null) }
+        DeviceIssuesDialogFragment.show(supportFragmentManager, deviceIssuesList)
     }
 
-    private fun selectTab(position: Int) {
-        val mainFragment = supportFragmentManager.findFragmentByTag("content_fragment") as? MainFragment
-        mainFragment?.selectTab(position)
-    }
-
-    private fun copyCurrentSelection() {
-        val focusedView = window.currentFocus
-        val textToCopy = focusedView?.tag?.toString()
-
-        if (textToCopy != null) {
-            copyToClipboard(getString(R.string.app_name), textToCopy, binding.root)
-        } else {
-            val detailsFragment = supportFragmentManager
-                .findFragmentByTag(getString(R.string.details_fragment_tag)) as? DetailsFragment
-            if (detailsFragment != null && detailsFragment.isVisible) {
-                val name = detailsFragment.codecName ?: detailsFragment.drmName
-                if (name != null) {
-                    copyToClipboard(getString(R.string.app_name), name, binding.root)
-                }
+    private fun launchVoiceSearch() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try {
+            voiceSearchContract.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            lifecycleScope.launch {
+                snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
             }
         }
-    }
-
-    fun updateUIState(forceHideDetails: Boolean = false) {
-        if (!::binding.isInitialized) return
-
-        val detailsFragment = supportFragmentManager.findFragmentByTag(getString(R.string.details_fragment_tag))
-        val isDetailsShown = !forceHideDetails && supportFragmentManager.backStackEntryCount > 0 && detailsFragment?.isRemoving != true
-        val isTwoPane = isInTwoPaneMode()
-
-        binding.toolbar.updateToolBarColor(this)
-
-        val searchNavigationIconTooltip = getString(R.string.action_search)
-        MaterialTooltipHelper.applyTooltip(binding.searchBar, searchNavigationIconTooltip)
-
-        if (isTwoPane) {
-            binding.toolbar.isVisible = false
-            binding.searchBar.isVisible = true
-            binding.searchBar.apply {
-                setNavigationIcon(R.drawable.ic_search)
-                setNavigationContentDescription(R.string.action_search)
-                setNavigationOnClickListener(null)
-                MaterialTooltipHelper.applyTooltip(this, getString(R.string.action_search))
-            }
-        } else {
-            binding.toolbar.isVisible = isDetailsShown
-            binding.searchBar.isVisible = !isDetailsShown
-
-            if (isDetailsShown) {
-                binding.toolbar.setNavigationOnClickListener {
-                    onBackPressedDispatcher.onBackPressed()
-                }
-                MaterialTooltipHelper.applyTooltip(binding.toolbar, getString(R.string.action_close))
-            } else {
-                binding.searchBar.apply {
-                    setNavigationIcon(R.drawable.ic_search)
-                    setNavigationContentDescription(R.string.action_search)
-                    setNavigationOnClickListener(null)
-                    MaterialTooltipHelper.applyTooltip(this, getString(R.string.action_search))
-                }
-            }
-        }
-        binding.searchBar.setHint(R.string.search_hint)
-
-        memoryLeakFixBackDispatcher.isEnabled = canEnableMemoryLeakFixBackDispatcher()
-        homeAsUpBackDispatcher.isEnabled = binding.searchView.isShowing
-    }
-
-    private fun initializeUI(savedInstanceState: Bundle?) = trace("MainActivity.initializeUI") {
-        binding = ActivityMainBinding.inflate(layoutInflater)
-
-        if (Build.VERSION.SDK_INT >= 24) {
-            val handIcon = PointerIcon.getSystemIcon(this, PointerIcon.TYPE_HAND)
-            // Target only interactive buttons in the bars
-            binding.toolbar.forEach { if (it is ImageButton) it.pointerIcon = handIcon }
-            binding.searchBar.forEach { if (it is ImageButton) it.pointerIcon = handIcon }
-        }
-
-        setupFoldableSupport()
-
-        setContentView(binding.root)
-
-        if (useImmersiveMode) {
-            enableImmersiveMode()
-        } else {
-            disableImmersiveMode()
-        }
-
-        binding.searchBar.setHint(R.string.search_hint)
-        binding.searchBar.inflateMenu(R.menu.app_bar_menu)
-        binding.searchBar.setOnMenuItemClickListener {
-            onOptionsItemSelected(it)
-        }
-
-        val searchBarMaxWidth = resources.getDimensionPixelSize(R.dimen.search_bar_max_width)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.appBar) { v, windowInsets ->
-            val insets = windowInsets.getInsets(systemBars() or displayCutout())
-            val windowWidth = WindowMetricsCalculator.getOrCreate()
-                .computeCurrentWindowMetrics(this@MainActivity).bounds.width()
-            
-            var horizontalPadding = 0
-            if (windowWidth > searchBarMaxWidth) {
-                horizontalPadding = (windowWidth - searchBarMaxWidth) / 2
-            }
-
-            // Pad the AppBarLayout itself. This centers the children while keeping the teal background full-width.
-            v.updatePadding(
-                left = insets.left + horizontalPadding, 
-                top = insets.top, 
-                right = insets.right + horizontalPadding
-            )
-
-            // Ensure no margins are applied to the containers (they shouldn't be, but jus in case)..
-            v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = 0
-                rightMargin = 0
-            }
-            binding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = 0
-                rightMargin = 0
-            }
-            binding.searchBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = 0
-                rightMargin = 0
-            }
-            binding.updateProgressBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = 0
-                rightMargin = 0
-            }
-
-            // Expressive Search: Center search bar text on large screens
-            binding.searchBar.forEach { child ->
-                if (child is TextView) {
-                    child.gravity = if (windowWidth > searchBarMaxWidth) Gravity.CENTER else Gravity.START
-                }
-            }
-
-            windowInsets
-        }
-        updateUIState()
-
-        binding.updateProgressBar.updateColors(this)
-
-        itemsViewModel.loadData(this)
-
-        lifecycleScope.launch {
-            val affectedProblems = withContext(Dispatchers.IO) {
-                DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(this@MainActivity, null) }
-            }
-            affectedProblems.forEach { problem ->
-                problem.urls.forEach { url ->
-                    externalLinksViewModel.prefetchExternalLink.value = url.toUri()
-                }
-            }
-        }
-
-        setupSearch()
-
-        binding.appBar.updateBackgroundColor(this)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.searchView) { v, windowInsets ->
-            val insets = windowInsets.getInsets(systemBars() or displayCutout())
-            val windowWidth = WindowMetricsCalculator.getOrCreate()
-                .computeCurrentWindowMetrics(this@MainActivity).bounds.width()
-            
-            var horizontalPadding = 0
-            if (windowWidth > searchBarMaxWidth) {
-                horizontalPadding = (windowWidth - searchBarMaxWidth) / 2
-            }
-
-            // Keep SearchView container full-screen to maintain background integrity.
-            v.updatePadding(0, 0, 0, 0)
-
-            // Pad the internal components manually to achieve centering.
-            (v as? ViewGroup)?.forEach { child ->
-                if (child.id == R.id.search_results_view) {
-                    (child as? ComposeView)?.clipToPadding = true
-                    child.updatePadding(
-                        left = horizontalPadding + insets.left, 
-                        right = horizontalPadding + insets.right,
-                        top = insets.top + resources.getDimensionPixelSize(com.google.android.material.R.dimen.m3_comp_search_bar_container_height),
-                        bottom = insets.bottom
-                    )
-                } else if (child is Toolbar || child.javaClass.simpleName.contains("Toolbar")) {
-                    child.updatePadding(
-                        top = insets.top,
-                        left = horizontalPadding + insets.left,
-                        right = horizontalPadding + insets.right
-                    )
-                    
-                    // Expressive Search: Center search view toolbar content
-                    (child as? ViewGroup)?.forEach { toolbarChild ->
-                        if (toolbarChild is android.widget.EditText) {
-                            toolbarChild.gravity = if (windowWidth > searchBarMaxWidth) Gravity.CENTER else Gravity.START
-                        }
-                    }
-                }
-            }
-
-            windowInsets
-        }
-        ViewGroupCompat.installCompatInsetsDispatch(binding.root)
-        binding.root.requestApplyInsets()
-        ViewCompat.setOnApplyWindowInsetsListener(binding.contentFragment) { view, windowInsets ->
-            var consumed = false
-            (view as ViewGroup).forEach { child ->
-                val childResult = ViewCompat.dispatchApplyWindowInsets(child, windowInsets)
-                if (childResult.isConsumed) {
-                    consumed = true
-                }
-            }
-
-            if (consumed) WindowInsetsCompat.CONSUMED else windowInsets
-        }
-
-        if (savedInstanceState != null) {
-            recreateDetailFragmentIfNeedded()
-        }
-
-        handleIntent(intent)
-
-        @Suppress("KotlinConstantConditions")
-        if (!BuildConfig.DEBUG) {
-            initializeAppRating(this)
-            checkForUpdate(this, binding.updateProgressBar)
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    private fun setupSearch() {
-        binding.searchView.setupWithSearchBar(binding.searchBar)
-        binding.searchView.apply {
-            editText.setOnEditorActionListener { _, _, _ ->
-                val query = text.toString()
-                searchViewModel.setSearchQuery(query)
-                editText.clearFocus()
-                false
-            }
-            editText.addTextChangedListener {
-                searchViewModel.setSearchQuery(it.toString())
-            }
-
-            val dropMimeTypes = arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_HTML)
-            DropHelper.configureView(this@MainActivity, binding.searchBar, dropMimeTypes) { _, payload ->
-                handleDroppedText(payload.clip.getItemAt(0).text?.toString())
-                null
-            }
-            DropHelper.configureView(this@MainActivity, editText, dropMimeTypes) { _, payload ->
-                handleDroppedText(payload.clip.getItemAt(0).text?.toString())
-                null
-            }
-        }
-
-        binding.searchResultsView.setContent {
-            CodecInfoTheme {
-                val state by searchViewModel.searchResultState.collectAsStateWithLifecycle()
-                SearchScreen(
-                    state = state,
-                    onItemClick = { navigateToDetails(this, it); hideSearchView() },
-                    onCopyName = { copyName(this, it, binding.root) },
-                    onCopyDetails = { copyDetails(this, this, it, binding.root) },
-                    onShare = { item ->
-                        shareItem(this, this, item) { text, title ->
-                            shareSingleItem(text, title)
-                        }
-                    }
-                )
-            }
-        }
-
-        searchViewModel.initData(this)
-    }
-
-    fun hideSearchView() {
-        binding.searchView.setText("")
-        if (binding.searchView.isShowing) {
-            binding.searchView.hide()
-        }
-    }
-
-    private fun handleDroppedText(text: String?) {
-        if (text != null) {
-            val cleanedText = text.replace(Regex("[^\\p{L}\\p{N}\\p{P}\\p{Z}]"), "").trim()
-            if (cleanedText.isNotEmpty()) {
-                if (!binding.searchView.isShowing) {
-                    binding.searchView.show()
-                }
-                binding.searchView.setText(cleanedText)
-                searchViewModel.setSearchQuery(cleanedText)
-            }
-        }
-    }
-
-    private fun setupFoldableSupport() {
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                WindowInfoTracker.getOrCreate(this@MainActivity)
-                    .windowLayoutInfo(this@MainActivity)
-                    .collect { newLayoutInfo ->
-                        if (binding.verticalSeparatorGuideline == null) return@collect
-
-                        val foldingFeature = newLayoutInfo.displayFeatures
-                            .filterIsInstance<FoldingFeature>()
-                            .firstOrNull()
-
-                        val constraintSet = ConstraintSet()
-                        constraintSet.clone(binding.root)
-
-                        if (foldingFeature != null) {
-                            val isVertical = foldingFeature.orientation == FoldingFeature.Orientation.VERTICAL
-                            val location = IntArray(2)
-                            binding.root.getLocationInWindow(location)
-
-                            if (isVertical) {
-                                val xOffset = location[0]
-                                val guidePosition = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
-                                    val windowWidth = WindowMetricsCalculator.getOrCreate()
-                                        .computeCurrentWindowMetrics(this@MainActivity).bounds.width()
-                                    windowWidth - (foldingFeature.bounds.right - xOffset)
-                                } else {
-                                    foldingFeature.bounds.left - xOffset
-                                }
-
-                                // Update Vertical Guideline position
-                                constraintSet.setGuidelineBegin(R.id.verticalSeparatorGuideline, guidePosition)
-                                constraintSet.setGuidelinePercent(R.id.horizontalSeparatorGuideline, -1f)
-
-                                // Re-apply side-by-side constraints
-                                constraintSet.connect(R.id.content_fragment, ConstraintSet.END, R.id.verticalSeparatorGuideline, ConstraintSet.START)
-                                constraintSet.connect(R.id.content_fragment, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.START, R.id.verticalSeparatorGuideline, ConstraintSet.END)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.TOP, R.id.appBar, ConstraintSet.BOTTOM)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-                                // Apply safety margins/hinge width
-                                val hingeWidth = foldingFeature.bounds.width()
-                                val safetyPadding = if (foldingFeature.isSeparating) (16 * resources.displayMetrics.density).toInt() else 0
-                                constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.START, hingeWidth + safetyPadding)
-                                constraintSet.setMargin(R.id.content_fragment, ConstraintSet.END, safetyPadding)
-
-                                // Reset horizontal margins
-                                constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.TOP, 0)
-                                constraintSet.setMargin(R.id.content_fragment, ConstraintSet.BOTTOM, 0)
-
-                                // Hide a manual divider on devices with a physical hinge
-                                // (e.g. Surface Duo).
-                                constraintSet.setVisibility(R.id.separator,
-                                    if (foldingFeature.isSeparating) View.GONE else View.VISIBLE)
-                            } else {
-                                val yOffset = location[1]
-                                val guidePosition = foldingFeature.bounds.top - yOffset
-
-                                // Update Horizontal Guideline position
-                                constraintSet.setGuidelineBegin(R.id.horizontalSeparatorGuideline, guidePosition)
-                                constraintSet.setGuidelinePercent(R.id.verticalSeparatorGuideline, -1f)
-
-                                // Stack vertically: List on top, Details on bottom
-                                constraintSet.connect(R.id.content_fragment, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                                constraintSet.connect(R.id.content_fragment, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                                constraintSet.connect(R.id.content_fragment, ConstraintSet.BOTTOM, R.id.horizontalSeparatorGuideline, ConstraintSet.TOP)
-
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.TOP, R.id.horizontalSeparatorGuideline, ConstraintSet.BOTTOM)
-                                constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-                                // Apply safety margins for the horizontal crease
-                                val safetyPadding = if (foldingFeature.isSeparating) (16 * resources.displayMetrics.density).toInt() else 0
-                                constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.TOP, foldingFeature.bounds.height() + safetyPadding)
-                                constraintSet.setMargin(R.id.content_fragment, ConstraintSet.BOTTOM, safetyPadding)
-
-                                // Reset vertical margins
-                                constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.START, 0)
-                                constraintSet.setMargin(R.id.content_fragment, ConstraintSet.END, 0)
-
-                                // ALWAYS hide the vertical separator in tabletop mode
-                                constraintSet.setVisibility(R.id.separator,View.GONE)
-                            }
-                        } else {
-                            // Reset to default side-by-side tablet mode
-                            val defaultPercent = ResourcesCompat.getFloat(resources, R.dimen.separator_guideline_percent)
-                            constraintSet.setGuidelinePercent(R.id.verticalSeparatorGuideline, defaultPercent)
-                            constraintSet.setGuidelinePercent(R.id.horizontalSeparatorGuideline, -1f)
-
-                            constraintSet.connect(R.id.content_fragment, ConstraintSet.END, R.id.verticalSeparatorGuideline, ConstraintSet.START)
-                            constraintSet.connect(R.id.content_fragment, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-                            constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.START, R.id.verticalSeparatorGuideline, ConstraintSet.END)
-                            constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.TOP, R.id.appBar, ConstraintSet.BOTTOM)
-                            constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                            constraintSet.connect(R.id.itemDetailsFragment, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-                            constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.START, 0)
-                            constraintSet.setMargin(R.id.itemDetailsFragment, ConstraintSet.TOP, 0)
-                            constraintSet.setMargin(R.id.content_fragment, ConstraintSet.END, 0)
-                            constraintSet.setMargin(R.id.content_fragment, ConstraintSet.BOTTOM, 0)
-
-                            constraintSet.setVisibility(R.id.separator, View.VISIBLE)
-                        }
-
-                        constraintSet.applyTo(binding.root)
-                    }
-            }
-        }
-    }
-
-    private fun recreateDetailFragmentIfNeedded() {
-        supportFragmentManager.executePendingTransactions()
-        val detailsFragment = supportFragmentManager.findFragmentByTag(getString(R.string.details_fragment_tag))
-        detailsFragment?.let {
-            val bundle = it.arguments
-            supportFragmentManager.commit {
-                remove(it)
-            }
-
-            supportFragmentManager.commit {
-                if (isInTwoPaneMode()) {
-                    supportFragmentManager.popBackStack()
-                    replace(R.id.itemDetailsFragment, DetailsFragment::class.java,
-                            bundle, getString(R.string.details_fragment_tag))
-                } else {
-                    replace(R.id.content_fragment, DetailsFragment::class.java,
-                            bundle, getString(R.string.details_fragment_tag))
-                    addToBackStack(null)
-                    updateUIState()
-                }
-            }
-        }
-    }
-
-    override fun onMonetColorsChanged(monet: MonetCompat, monetColors: ColorScheme, isInitialChange: Boolean) {
-        if (!isDynamicThemingEnabled(this) || isNativeMonetAvailable()) {
-            return
-        }
-        super.onMonetColorsChanged(monet, monetColors, isInitialChange)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -820,26 +266,14 @@ class MainActivity : MonetCompatActivity() {
 
     private fun handleIntent(intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_SEARCH -> {
-                intent.getStringExtra(SearchManager.QUERY)?.also { query ->
-                    searchViewModel.setSearchQuery(query)
-                    binding.searchView.setText(query)
-                    binding.searchView.show()
-                }
+            Intent.ACTION_SEARCH -> intent.getStringExtra(SearchManager.QUERY)?.also { query ->
+                searchViewModel.setSearchQuery(query)
             }
 
-            ACTION_SHARE_LIST -> handleShareAction(0)
-            ACTION_SHARE_ALL -> handleShareAction(1)
-            ACTION_SHARE_DETAILS -> handleShareAction(2)
+            ACTION_SHARE_LIST -> launchShareIntent(0, currentDetailItem)
+            ACTION_SHARE_ALL -> launchShareIntent(1, currentDetailItem)
+            ACTION_SHARE_DETAILS -> launchShareIntent(2, currentDetailItem)
         }
-    }
-
-    private fun handleShareAction(option: Int) {
-        val detailsFragment = supportFragmentManager.findFragmentByTag(
-            getString(R.string.details_fragment_tag)) as? DetailsFragment
-
-        // Re-run the existing logic to generate new text and refresh the share sheet
-        launchShareIntent(option, detailsFragment)
     }
 
     override fun onResume() {
@@ -862,14 +296,13 @@ class MainActivity : MonetCompatActivity() {
         TextSizeCache.clear()
     }
 
+    @Suppress("USELESS_CAST")
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT < 34) {
             window.exitTransition = null
             window.reenterTransition = null
 
-            @Suppress("USELESS_CAST")
             setExitSharedElementCallback(null as? SharedElementCallback)
-            @Suppress("USELESS_CAST")
             setEnterSharedElementCallback(null as? SharedElementCallback)
         }
 
@@ -894,81 +327,13 @@ class MainActivity : MonetCompatActivity() {
     private fun enableImmersiveMode() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.hide(systemBars())
-        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE    }
+        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
 
     private fun disableImmersiveMode() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.show(systemBars())
         insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-        binding.root.post {
-            binding.root.requestApplyInsets()
-        }
-    }
-
-    @SuppressLint("InflateParams")
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            android.R.id.home -> {
-                binding.searchBar.navigationIcon = null
-                onBackPressedDispatcher.onBackPressed()
-                return true
-            }
-
-            R.id.menu_item_warning -> {
-                val deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter {
-                    it.isAffected(this@MainActivity, null)
-                }
-                DeviceIssuesDialogFragment.show(supportFragmentManager, deviceIssuesList)
-                return true
-            }
-
-            R.id.menu_item_device_info -> {
-                showDeviceInfoDialog()
-                return true
-            }
-
-            R.id.menu_item_voice_search -> {
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                    putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                }
-                try {
-                    voiceSearchContract.launch(intent)
-                } catch (_: ActivityNotFoundException) {
-                    Snackbar.make(
-                        this,
-                        findViewById(android.R.id.content),
-                        getString(R.string.no_apps_for_action),
-                        Snackbar.LENGTH_LONG
-                    ).show()
-                }
-                return true
-            }
-
-            R.id.menu_item_share -> {
-                val detailsFragment = supportFragmentManager.findFragmentByTag(
-                        getString(R.string.details_fragment_tag)) as? DetailsFragment
-                launchShare(detailsFragment)
-
-                return true
-            }
-
-            R.id.menu_item_keyboard_shortcuts -> {
-                showKeyboardShortcutsDialog()
-                return true
-            }
-
-            R.id.menu_item_settings -> {
-                val activityOptions = if (Build.VERSION.SDK_INT < 34) {
-                    ActivityOptionsCompat.makeSceneTransitionAnimation(this)
-                } else null
-                settingsContract.launch(null, activityOptions)
-                return true
-            }
-        }
-
-        return super.onOptionsItemSelected(item)
     }
 
     private fun showDeviceInfoDialog() {
@@ -980,76 +345,37 @@ class MainActivity : MonetCompatActivity() {
         )
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        val menu = binding.searchBar.menu
-        if (binding.searchBar.background is ColorDrawable) {
-            menu.updateIconColors(this, (binding.searchBar.background as ColorDrawable).color)
-        } else if (binding.searchBar.background is MaterialShapeDrawable) {
-            val fillColor = (binding.searchBar.background as MaterialShapeDrawable).fillColor?.defaultColor ?: getPrimaryColor(this)
-            menu.updateIconColors(this, fillColor)
-        }
-
-        val affectedByKnownProblems = DEVICE_PROBLEMS_DB.fastAny {
-            it.isAffected(this, null)
-        }
-        if (affectedByKnownProblems) {
-            menu.findItem(R.id.menu_item_warning).isVisible = true
-        }
-
-        menu.forEach {
-            it.title?.let { title -> MaterialTooltipHelper.applyTooltip(it, title) }
-        }
-
-        return super.onCreateOptionsMenu(menu)
-    }
-
-    private fun launchShare(detailsFragment: DetailsFragment?) {
+    private fun launchShare(item: Any?) {
         if (Build.VERSION.SDK_INT >= 34) {
-            val defaultOption = if (detailsFragment != null && detailsFragment.isVisible) 2 else 0
-            launchShareIntent(defaultOption, detailsFragment)
+            launchShareIntent(if (item != null) 2 else 0, item)
         } else {
-            showShareAlertDialog(detailsFragment)
+            showShareAlertDialog(item)
         }
     }
 
-    private fun showShareAlertDialog(detailsFragment: DetailsFragment?) {
+    private fun showShareAlertDialog(item: Any?) {
         val isCodecShared = InfoType.currentInfoType != InfoType.DRM
-        val codecShareOptions = if (detailsFragment != null) {
-            arrayOf(
-                getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
-                getString(R.string.codec_drm_all_info),
-                getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected))
+        val options = if (item != null) {
+            arrayOf(getString(if (isCodecShared) R.string.codec_list else R.string.drm_list), getString(R.string.codec_drm_all_info), getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected))
         } else {
-            arrayOf(
-                getString(if (isCodecShared) R.string.codec_list else R.string.drm_list),
-                getString(R.string.codec_drm_all_info))
+            arrayOf(getString(if (isCodecShared) R.string.codec_list else R.string.drm_list), getString(R.string.codec_drm_all_info))
         }
-
         val dialogBuilder = MaterialAlertDialogBuilder(this).setTitle(R.string.choose_share)
-            .setSingleChoiceItems(codecShareOptions, -1) { dialog, option ->
-                launchShareIntent(option, detailsFragment)
+            .setSingleChoiceItems(options, -1) { dialog, option ->
+                launchShareIntent(option, item)
                 dialog.dismiss()
             }
         val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
         dialog.show()
-        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) {
-            dialog.applyMonet()
-        }
+        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) dialog.applyMonet()
         dialog.updateColors(dialogBuilder.context)
     }
 
-    private fun launchShareIntent(option: Int, detailsFragment: DetailsFragment?) {
-        var codecId: String? = null
-        var codecName: String? = null
-        var drmName: String? = null
-        var drmUuid: UUID? = null
-
-        detailsFragment?.let { fragment ->
-            codecId = fragment.codecId
-            codecName = fragment.codecName
-            drmName = fragment.drmName
-            drmUuid = fragment.drmUuid
-        }
+    private fun launchShareIntent(option: Int, item: Any?) {
+        val codecId = (item as? CodecSimpleInfo)?.codecId
+        val codecName = (item as? CodecSimpleInfo)?.codecName
+        val drmName = (item as? DrmSimpleInfo)?.drmName
+        val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
         val isCodecShared = codecId != null && codecName != null
         val isDrmShared = drmName != null && drmUuid != null
         val isCodecTab = InfoType.currentInfoType != InfoType.DRM
@@ -1064,7 +390,7 @@ class MainActivity : MonetCompatActivity() {
                     0 -> getItemListString(this@MainActivity)
                     1 -> getAllInfoString(this@MainActivity)
                     2 -> if (isCodecShared) {
-                        getSelectedCodecInfoString(this@MainActivity, codecId!!, codecName!!)
+                        getSelectedCodecInfoString(this@MainActivity, codecId, codecName)
                     } else {
                         getSelectedDrmInfoString(this@MainActivity, drmName!!, drmUuid!!)
                     }
@@ -1110,7 +436,7 @@ class MainActivity : MonetCompatActivity() {
                     customActions.add(createShareAction(this@MainActivity,
                         getString(R.string.codec_drm_all_info), R.drawable.ic_info, ACTION_SHARE_ALL, 1))
                 }
-                if (option != 2 && detailsFragment != null && detailsFragment.isVisible) {
+                if (option != 2 && item != null) {
                     val detailLabel = getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected)
                     customActions.add(createShareAction(this@MainActivity, detailLabel, R.drawable.ic_hardware, ACTION_SHARE_DETAILS, 2))
                 }
@@ -1126,18 +452,11 @@ class MainActivity : MonetCompatActivity() {
     private suspend fun storeInfoIconForShare(): ClipData? = withContext(Dispatchers.IO) {
         try {
             val iconColor = getPrimaryColor(this@MainActivity)
-            // Include color in filename to handle theme/dynamic color changes
-            val fileName = "$INFO_ICON_FILE_NAME_PREFIX${Integer.toHexString(iconColor)}.png"
+            val fileName = "info_icon_${Integer.toHexString(iconColor)}.png"
             val iconFile = File(filesDir, fileName)
-
             if (!iconFile.exists()) {
-                val drawable = AppCompatResources.getDrawable(this@MainActivity,
-                    R.drawable.ic_info)?.mutate() ?: return@withContext null
-                val bitmap = drawable.toBitmap(
-                    width = drawable.intrinsicWidth,
-                    height = drawable.intrinsicHeight,
-                    config = Bitmap.Config.ARGB_8888
-                ).apply {
+                val drawable = AppCompatResources.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
+                val bitmap = drawable.toBitmap(width = drawable.intrinsicWidth, height = drawable.intrinsicHeight, config = Bitmap.Config.ARGB_8888).apply {
                     val canvas = Canvas(this)
                     drawable.mutate().apply {
                         setBounds(0, 0, canvas.width, canvas.height)
@@ -1145,12 +464,8 @@ class MainActivity : MonetCompatActivity() {
                         draw(canvas)
                     }
                 }
-
-                iconFile.outputStream().use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                }
+                iconFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
-
             val imageUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", iconFile)
             ClipData.newUri(contentResolver, null, imageUri)
         } catch (_: Exception) { null }
@@ -1173,9 +488,4 @@ class MainActivity : MonetCompatActivity() {
             startActivity(shareIntent)
         }
     }
-
-    companion object {
-        private const val INFO_ICON_FILE_NAME_PREFIX = "info_icon_"
-    }
-
 }

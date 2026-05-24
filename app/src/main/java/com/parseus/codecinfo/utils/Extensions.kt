@@ -47,7 +47,7 @@ val externalAppIntentFlags: Int
 const val AMAZON_FEATURE_FIRE_TV = "amazon.hardware.fire_tv"
 private const val GOOGLE_ANDROID_TV_INSTALLED = "com.google.android.tv.installed"
 
-private val WHITESPACE_REGEX = Regex("\\s+")
+val WHITESPACE_REGEX = Regex("\\s+")
 
 // Workaround for a memory leak from https://issuetracker.google.com/issues/139738913
 fun Activity.getMemoryLeakFixBackDispatcher() = object : OnBackPressedCallback(false) {

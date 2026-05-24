@@ -36,4 +36,8 @@
     <string name="codec_row_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Known issue detected!</string>
     <string name="codec_row_hw_accelerated_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported. Known issue detected!</string>
     <string name="drm_row_content_description">DRM: %s</string>
+
+    <string name="search_history">Recent searches</string>
+    <string name="search_suggestions">Suggestions</string>
+    <string name="action_clear">Clear query</string>
 </resources>

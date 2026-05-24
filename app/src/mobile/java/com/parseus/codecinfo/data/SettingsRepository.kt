@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.data
 
 import android.content.Context
+import androidx.collection.ObjectList
+import androidx.collection.mutableObjectListOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.SharedPreferencesMigration
@@ -13,6 +15,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.preference.PreferenceDataStore
 import androidx.tracing.trace
 import com.parseus.codecinfo.ui.settings.DarkTheme
@@ -25,7 +28,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onEach
@@ -107,6 +109,17 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
         )
     val settingsFlow: Flow<Settings> = settingsStateFlow
 
+    val searchHistory: Flow<ObjectList<String>> = preferencesStateFlow
+        .map { prefs ->
+            val list = mutableObjectListOf<String>()
+            val set = prefs[SEARCH_HISTORY] ?: emptySet()
+            val setList = set.toList()
+            for (i in setList.indices.reversed()) {
+                list.add(setList[i])
+            }
+            list
+        }
+
     fun getSettingsSync(): Settings = settingsStateFlow.value
 
     private fun mapSettings(preferences: Preferences): Settings = trace("Settings.map") {
@@ -166,6 +179,26 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
 
     suspend fun setSelectedColor(color: Int) {
         dataStore.edit { it[SELECTED_COLOR] = color }
+    }
+
+    suspend fun addSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query) // Move to top/latest
+            currentHistory.add(query)
+
+            // Keep a reasonable limit (10 for now, maybe more in the future)
+            val result = if (currentHistory.size > 10) currentHistory.toList().takeLast(10).toSet() else currentHistory
+            preferences[SEARCH_HISTORY] = result
+        }
+    }
+
+    suspend fun removeSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query)
+            preferences[SEARCH_HISTORY] = currentHistory
+        }
     }
 
     // PreferenceDataStore implementation
@@ -252,9 +285,31 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
         val SELECTED_COLOR = intPreferencesKey("selected_color")
 
+        val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
+
         private val PREF_INSTALL_DAYS = longPreferencesKey("pref_rate_install_days")
         private val PREF_CPT_LAUNCH_TIMES = intPreferencesKey("pref_rate_cpt_launch_times")
         private val PREF_IS_AGREE_SHOW_BOTTOM_SHEET = booleanPreferencesKey("pref_rate_is_agree_show_bottom_sheet")
         private val PREF_REMIND_INTERVAL = longPreferencesKey("pref_rate_remind_interval")
+
+        fun createDefaultSettings(showHwIcon: Boolean): Settings {
+            return Settings(
+                darkTheme = 0,
+                dynamicTheme = false,
+                dynamicThemeWallpaperSource = "1",
+                immersiveMode = true,
+                knownValuesColorProfiles = "1",
+                knownValuesProfileLevels = "1",
+                knownResolutions = "0",
+                showHwIcon = showHwIcon,
+                saveDetailsToLogcat = false,
+                openExternalLinks = "0",
+                filterType = "2",
+                sortType = "0",
+                showAliases = false,
+                showHwCodecsOnly = false,
+                selectedColor = null
+            )
+        }
     }
 }

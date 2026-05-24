@@ -1,58 +1,15 @@
 package com.parseus.codecinfo.utils
 
 import android.content.Context
-import android.os.Bundle
 import android.view.View
-import androidx.fragment.app.FragmentActivity
-import androidx.fragment.app.commit
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
-import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-fun navigateToDetails(activity: FragmentActivity, item: Any) {
-    if (activity.isInTwoPaneMode()) {
-        val existing = activity.supportFragmentManager.findFragmentByTag(
-            activity.getString(R.string.details_fragment_tag)) as? DetailsFragment
-        if (existing != null) {
-            val isSame = when (item) {
-                is CodecSimpleInfo -> item.codecId == existing.codecId && item.codecName == existing.codecName
-                is DrmSimpleInfo -> item.drmName == existing.drmName && item.drmUuid == existing.drmUuid
-                else -> false
-            }
-            if (isSame) return
-        }
-    }
-
-    val detailsFragment = DetailsFragment().also { fragment ->
-        fragment.arguments = Bundle().apply {
-            if (item is CodecSimpleInfo) {
-                putString("codecId", item.codecId)
-                putString("codecName", item.codecName)
-            } else if (item is DrmSimpleInfo) {
-                putString("drmName", item.drmName)
-                putSerializable("drmUuid", item.drmUuid)
-            }
-        }
-    }
-
-    activity.supportFragmentManager.commit {
-        setReorderingAllowed(true)
-        if (activity.isInTwoPaneMode()) {
-            replace(R.id.itemDetailsFragment, detailsFragment,
-                activity.getString(R.string.details_fragment_tag))
-        } else {
-            replace(R.id.content_fragment, detailsFragment,
-                activity.getString(R.string.details_fragment_tag))
-            addToBackStack(null)
-        }
-    }
-}
 
 fun copyName(context: Context, item: Any, anchorView: View? = null) {
     val name = when (item) {
