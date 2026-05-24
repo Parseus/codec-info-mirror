@@ -26,25 +26,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
-import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getHighlightedText
-import com.parseus.codecinfo.utils.isInTwoPaneMode
 import com.parseus.codecinfo.utils.toAnnotatedString
 import java.util.UUID
 
@@ -52,24 +49,30 @@ import java.util.UUID
 fun CodecItem(
     modifier: Modifier = Modifier,
     codec: CodecSimpleInfo,
+    showHwIcon: Boolean,
+    isTwoPane: Boolean,
     searchQuery: String = "",
     onClick: (CodecSimpleInfo) -> Unit,
     onCopyName: (CodecSimpleInfo) -> Unit,
     onCopyDetails: (CodecSimpleInfo) -> Unit,
     onShare: (CodecSimpleInfo) -> Unit
 ) {
-    val context = LocalContext.current
-    val isTwoPane = remember { context.isInTwoPaneMode() }
-    val settings = context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
-    val showHwIcon = settings.value.showHwIcon
     var showMenu by remember { mutableStateOf(false) }
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val highlightedId = remember(codec.codecId, searchQuery, primaryColor) {
-        getHighlightedText(codec.codecId, searchQuery, primaryColor).toAnnotatedString()
+        if (searchQuery.isBlank()) {
+            AnnotatedString(codec.codecId)
+        } else {
+            getHighlightedText(codec.codecId, searchQuery, primaryColor).toAnnotatedString()
+        }
     }
     val highlightedName = remember(codec.codecName, searchQuery, primaryColor) {
-        getHighlightedText(codec.codecName, searchQuery, primaryColor).toAnnotatedString()
+        if (searchQuery.isBlank()) {
+            AnnotatedString(codec.codecName)
+        } else {
+            getHighlightedText(codec.codecName, searchQuery, primaryColor).toAnnotatedString()
+        }
     }
 
     val contentDesc = stringResource(
@@ -158,32 +161,13 @@ fun CodecItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
 
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            shape = MaterialTheme.shapes.large,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.context_menu_copy_codec_name)) },
-                onClick = { onCopyName(codec); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_copy), contentDescription = null)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.context_menu_copy_codec_details)) },
-                onClick = { onCopyDetails(codec); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_share)) },
-                onClick = { onShare(codec); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_share), contentDescription = null)
-                }
+        if (showMenu) {
+            ItemContextMenu(
+                isDrm = true,
+                onDismissRequest = { showMenu = false },
+                onCopyName = { onCopyName(codec); showMenu = false },
+                onCopyDetails = { onCopyDetails(codec); showMenu = false },
+                onShare = { onShare(codec); showMenu = false }
             )
         }
     }
@@ -193,19 +177,22 @@ fun CodecItem(
 fun DrmItem(
     modifier: Modifier = Modifier,
     drm: DrmSimpleInfo,
+    isTwoPane: Boolean,
     searchQuery: String = "",
     onClick: (DrmSimpleInfo) -> Unit,
     onCopyName: (DrmSimpleInfo) -> Unit,
     onCopyDetails: (DrmSimpleInfo) -> Unit,
     onShare: (DrmSimpleInfo) -> Unit
 ) {
-    val context = LocalContext.current
-    val isTwoPane = remember { context.isInTwoPaneMode() }
     var showMenu by remember { mutableStateOf(false) }
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val highlightedName = remember(drm.drmName, searchQuery, primaryColor) {
-        getHighlightedText(drm.drmName, searchQuery, primaryColor).toAnnotatedString()
+        if (searchQuery.isBlank()) {
+            AnnotatedString(drm.drmName)
+        } else {
+            getHighlightedText(drm.drmName, searchQuery, primaryColor).toAnnotatedString()
+        }
     }
 
     val contentDesc = stringResource(R.string.drm_row_content_description, drm.drmName)
@@ -249,34 +236,47 @@ fun DrmItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
 
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            shape = MaterialTheme.shapes.large,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.context_menu_copy_drm_name)) },
-                onClick = { onCopyName(drm); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_copy), contentDescription = null)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.context_menu_copy_drm_details)) },
-                onClick = { onCopyDetails(drm); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_share)) },
-                onClick = { onShare(drm); showMenu = false },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_share), contentDescription = null)
-                }
+        if (showMenu) {
+            ItemContextMenu(
+                isDrm = true,
+                onDismissRequest = { showMenu = false },
+                onCopyName = { onCopyName(drm); showMenu = false },
+                onCopyDetails = { onCopyDetails(drm); showMenu = false },
+                onShare = { onShare(drm); showMenu = false }
             )
         }
+    }
+}
+
+@Composable
+private fun ItemContextMenu(
+    isDrm: Boolean = false,
+    onDismissRequest: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit
+) {
+    DropdownMenu(
+        expanded = true,
+        onDismissRequest = onDismissRequest,
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name)) },
+            onClick = onCopyName,
+            leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details)) },
+            onClick = onCopyDetails,
+            leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.action_share)) },
+            onClick = onShare,
+            leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) }
+        )
     }
 }
 
@@ -294,6 +294,8 @@ private fun CodecItemPreview() {
                 isHardwareAccelereated = true,
                 hasKnownProblem = true
             ),
+            showHwIcon = true,
+            isTwoPane = false,
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},
@@ -312,6 +314,7 @@ private fun DrmItemPreview() {
                 drmName = "Widevine",
                 drmUuid = UUID.randomUUID()
             ),
+            isTwoPane = false,
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},

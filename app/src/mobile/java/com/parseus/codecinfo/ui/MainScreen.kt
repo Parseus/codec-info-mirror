@@ -1,0 +1,229 @@
+package com.parseus.codecinfo.ui
+
+import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+@Composable
+fun MainScreen(
+    viewModel: ItemsViewModel,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit
+) {
+    val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
+    val coroutineScope = rememberCoroutineScope()
+
+    MainScreenContent(
+        pagerState = pagerState,
+        pagerContent = { page ->
+            MainPagerContent(
+                page = page,
+                viewModel = viewModel,
+                onItemClick = onItemClick,
+                onCopyName = onCopyName,
+                onCopyDetails = onCopyDetails,
+                onShare = onShare
+            )
+        }
+    )
+
+    LaunchedEffect(viewModel) {
+        viewModel.selectTabFlow.collect { position ->
+            if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(position)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainScreenContent(
+    pagerState: PagerState,
+    pagerContent: @Composable (Int) -> Unit
+) {
+    val configuration = LocalConfiguration.current
+    val showNavigationRail = configuration.smallestScreenWidthDp >= 600
+
+    val coroutineScope = rememberCoroutineScope()
+
+    if (showNavigationRail) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            NavigationRail(
+                modifier = Modifier.widthIn(max = 140.dp)
+            ) {
+                InfoType.entries.forEach { infoType ->
+                    NavigationRailItem(
+                        selected = pagerState.currentPage == infoType.tabPosition,
+                        onClick = {
+                            coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
+                        },
+                        icon = { Icon(painterResource(infoType.tabIconResId), null) },
+                        label = { Text(stringResource(infoType.tabTextResId)) }
+                    )
+                }
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f),
+                userScrollEnabled = false
+            ) { page ->
+                pagerContent(page)
+            }
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PrimaryTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                containerColor = Color.Transparent
+            ) {
+                InfoType.entries.forEach { infoType ->
+                    Tab(
+                        selected = pagerState.currentPage == infoType.tabPosition,
+                        onClick = {
+                            coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
+                        },
+                        text = { Text(stringResource(infoType.tabTextResId)) },
+                        icon = { Icon(painterResource(infoType.tabIconResId), null) }
+                    )
+                }
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f),
+                userScrollEnabled = true
+            ) { page ->
+                pagerContent(page)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainPagerContent(
+    page: Int,
+    viewModel: ItemsViewModel,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit
+) {
+    val infoType = remember(page) { InfoType.fromInt(page) }
+    val context = LocalContext.current
+
+    LaunchedEffect(infoType) {
+        when (infoType) {
+            InfoType.Audio -> viewModel.updateAudioList(context)
+            InfoType.Video -> viewModel.updateVideoList(context)
+            InfoType.DRM -> viewModel.updateDrmList(context)
+        }
+    }
+
+    val codecList by when (infoType) {
+        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+        else -> remember { mutableStateOf(null) }
+    }
+    val drmList by if (infoType == InfoType.DRM) {
+        viewModel.allDrmsState.collectAsStateWithLifecycle()
+    } else {
+        remember { mutableStateOf(null) }
+    }
+
+    ItemScreen(
+        infoType = infoType,
+        codecList = codecList,
+        drmList = drmList,
+        isLoading = when (infoType) {
+            InfoType.Audio, InfoType.Video -> codecList == null
+            InfoType.DRM -> drmList == null
+        },
+        onItemClick = onItemClick,
+        onCopyName = onCopyName,
+        onCopyDetails = onCopyDetails,
+        onShare = onShare
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MainScreenPhonePreview() {
+    CodecInfoTheme {
+        Surface {
+            MainScreenContent(
+                pagerState = rememberPagerState { 3 },
+                pagerContent = { page -> MainPagerContentPreviewItem(page) }
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240", name = "Wide Tablet")
+@Composable
+private fun MainScreenWideTabletPreview() {
+    CodecInfoTheme {
+        Surface {
+            MainScreenContent(
+                pagerState = rememberPagerState { 3 },
+                pagerContent = { page -> MainPagerContentPreviewItem(page) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainPagerContentPreviewItem(page: Int) {
+    val infoType = InfoType.fromInt(page)
+    ItemScreen(
+        infoType = infoType,
+        codecList = if (infoType != InfoType.DRM) mutableObjectListOf(
+            element1 = CodecSimpleInfo(0L, "video/avc", "c2.android.avc.decoder", isAudio = false, isEncoder = false, isHardwareAccelereated = true)
+        ) else null,
+        drmList = if (infoType == InfoType.DRM) mutableObjectListOf(
+            element1 = DrmSimpleInfo(0L, "Widevine", UUID.randomUUID())
+        ) else null,
+        isLoading = false,
+        onItemClick = {},
+        onCopyName = {},
+        onCopyDetails = {},
+        onShare = {}
+    )
+}

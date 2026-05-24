@@ -47,6 +47,9 @@ class ItemsViewModel : ViewModel() {
     private val _refreshDetailsTrigger = MutableSharedFlow<Unit>()
     val refreshDetailsTrigger: SharedFlow<Unit> = _refreshDetailsTrigger.asSharedFlow()
 
+    private val _selectTabFlow = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val selectTabFlow = _selectTabFlow.asSharedFlow()
+
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
 
@@ -186,6 +189,10 @@ class ItemsViewModel : ViewModel() {
             appContext.settingsRepository.isLoaded.first { it }
             _allDrmsState.update { getSimpleDrmInfoList(appContext) }
         }
+    }
+
+    fun selectTab(position: Int) {
+        _selectTabFlow.tryEmit(position)
     }
 
     fun setAmbientMode(isAmbient: Boolean) {

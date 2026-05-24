@@ -47,7 +47,6 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.toAnnotatedString
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailsScreen(
     modifier: Modifier = Modifier,

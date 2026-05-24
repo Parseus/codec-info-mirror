@@ -270,7 +270,6 @@ private fun AboutItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChangelogBottomSheet(onDismissRequest: () -> Unit) {
     val context = LocalContext.current

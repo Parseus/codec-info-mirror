@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
 
 private val lightColorScheme = lightColorScheme(
@@ -381,10 +382,12 @@ fun CodecInfoTheme(
         val view = LocalView.current
         if (!view.isInEditMode) {
             SideEffect {
-                val window = (view.context as Activity).window
-                @Suppress("DEPRECATION")
-                window.statusBarColor = colorScheme.primary.toArgb()
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
+                val window = (view.context.getActivity())?.window
+                window?.let {
+                    @Suppress("DEPRECATION")
+                    window.statusBarColor = colorScheme.primary.toArgb()
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
+                }
             }
         }
     }

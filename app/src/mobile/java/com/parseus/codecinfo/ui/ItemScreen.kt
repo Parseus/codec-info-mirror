@@ -9,17 +9,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.isInTwoPaneMode
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ItemScreen(
     modifier: Modifier = Modifier,
@@ -35,6 +38,10 @@ fun ItemScreen(
     val safeDrawing = WindowInsets.safeDrawing
     val horizontalInsets = safeDrawing.only(WindowInsetsSides.Horizontal)
     val bottomPadding = safeDrawing.asPaddingValues().calculateBottomPadding()
+
+    val context = LocalContext.current
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val isTwoPane = remember { context.isInTwoPaneMode() }
 
     if (isLoading) {
         Box(
@@ -80,6 +87,8 @@ fun ItemScreen(
                     if (item is CodecSimpleInfo) {
                         CodecItem(
                             codec = item,
+                            showHwIcon = settings.showHwIcon,
+                            isTwoPane = isTwoPane,
                             onClick = { onItemClick(item) },
                             onCopyName = { onCopyName(item) },
                             onCopyDetails = { onCopyDetails(item) },
@@ -88,6 +97,7 @@ fun ItemScreen(
                     } else if (item is DrmSimpleInfo) {
                         DrmItem(
                             drm = item,
+                            isTwoPane = isTwoPane,
                             onClick = { onItemClick(item) },
                             onCopyName = { onCopyName(item) },
                             onCopyDetails = { onCopyDetails(item) },
