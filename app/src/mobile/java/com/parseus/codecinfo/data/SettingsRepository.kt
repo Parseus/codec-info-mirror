@@ -168,15 +168,6 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
         dataStore.edit { it[PREF_REMIND_INTERVAL] = interval }
     }
 
-    suspend fun clearRatePrefs() {
-        dataStore.edit {
-            it.remove(PREF_INSTALL_DAYS)
-            it.remove(PREF_CPT_LAUNCH_TIMES)
-            it.remove(PREF_IS_AGREE_SHOW_BOTTOM_SHEET)
-            it.remove(PREF_REMIND_INTERVAL)
-        }
-    }
-
     suspend fun setSelectedColor(color: Int) {
         dataStore.edit { it[SELECTED_COLOR] = color }
     }

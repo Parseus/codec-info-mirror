@@ -22,6 +22,7 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.app.SharedElementCallback
@@ -32,6 +33,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
@@ -56,6 +59,7 @@ import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -65,6 +69,12 @@ import java.io.File
 
 class MainActivity : MonetCompatActivity() {
 
+    @Suppress("UNCHECKED_CAST")
+    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = ThirdPartyViewModel(settingsRepository) as T
+        }
+    }
     private val searchViewModel: SearchViewModel by viewModels()
     private val itemsViewModel: ItemsViewModel by viewModels()
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
@@ -102,7 +112,7 @@ class MainActivity : MonetCompatActivity() {
     private var currentDetailItem: Any? = null
 
     init {
-        createInAppUpdateResultLauncher(this)
+        createInAppUpdateResultLauncher(this, snackbarHostState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) = trace("MainActivity.onCreate") {
@@ -167,9 +177,12 @@ class MainActivity : MonetCompatActivity() {
 
         setContent {
             CodecInfoTheme {
+                val onRateClick = remember(this) { { launchStoreIntent(this) } }
+
                 CodecInfoMainApp(
                     itemsViewModel = itemsViewModel,
                     searchViewModel = searchViewModel,
+                    thirdPartyViewModel = thirdPartyViewModel,
                     snackbarHostState = snackbarHostState,
                     onSettingsClick = {
                         val activityOptions = if (Build.VERSION.SDK_INT < 34) {
@@ -203,6 +216,11 @@ class MainActivity : MonetCompatActivity() {
                         }
                     }
                 )
+
+                RateBottomSheet(
+                    viewModel = thirdPartyViewModel,
+                    onRateClick = onRateClick
+                )
             }
         }
 
@@ -213,8 +231,8 @@ class MainActivity : MonetCompatActivity() {
 
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
-            initializeAppRating(this)
-            checkForUpdate(this, null)
+            initializeAppRating(this, thirdPartyViewModel)
+            checkForUpdate(this, thirdPartyViewModel, snackbarHostState, lifecycleScope)
         }
     }
 
@@ -281,7 +299,7 @@ class MainActivity : MonetCompatActivity() {
 
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
-            handleAppUpdateOnResume(this)
+            handleAppUpdateOnResume(this, snackbarHostState, lifecycleScope)
         }
     }
 

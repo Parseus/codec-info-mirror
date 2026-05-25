@@ -2,13 +2,15 @@ package com.parseus.codecinfo.utils
 
 import android.app.Activity
 import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import com.google.android.material.progressindicator.LinearProgressIndicator
-import com.google.android.material.snackbar.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
@@ -18,11 +20,15 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.review.ReviewManagerFactory
-import com.mikhaellopez.ratebottomsheet.RateBottomSheet
-import com.mikhaellopez.ratebottomsheet.RateBottomSheetManager
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.VARIANT_LIBRARIES
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.LicenseDialogManager
+import com.parseus.codecinfo.viewmodels.AppUpdateStatus
+import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 const val SHOW_RATE_APP = true
 
@@ -38,99 +44,124 @@ enum class UpdateType {
 }
 private var appUpdateType = UpdateType.Unknown
 
-fun createInAppUpdateResultLauncher(activity: AppCompatActivity) {
+fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostState: SnackbarHostState) {
     inAppUpdateResultLauncher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        handleAppUpdateOnActivityResult(activity, it.resultCode)
+        handleAppUpdateOnActivityResult(activity, it.resultCode, snackbarHostState, activity.lifecycleScope)
     }
 }
 
-fun initializeAppRating(activity: AppCompatActivity) {
-    val rateManager = RateBottomSheetManager(activity)
-    rateManager.monitor()
-
-    if (rateManager.shouldShowRateBottomSheet()) {
-        val installSource = activity.getInstallSourceFromPackageManager()
-        if (installSource == InstallSource.PlayStore) {
-            val manager = ReviewManagerFactory.create(activity)
-            val request = manager.requestReviewFlow()
-            request.addOnCompleteListener {
-                if (it.isSuccessful && it.result != null) {
-                    val flow = manager.launchReviewFlow(activity, it.result!!)
-                    flow.addOnCompleteListener { rateManager.disableAgreeShowDialog() }
-                }
+fun initializeAppRating(activity: ComponentActivity, viewModel: ThirdPartyViewModel) {
+    activity.lifecycleScope.launch {
+        viewModel.monitor()
+        if (viewModel.shouldShow()) {
+            val installSource = activity.getInstallSourceFromPackageManager()
+            if (installSource == InstallSource.PlayStore) {
+                val manager = ReviewManagerFactory.create(activity)
+                try {
+                    val request = manager.requestReviewFlow().await()
+                    manager.launchReviewFlow(activity, request).await()
+                    activity.settingsRepository.setAgreeShowBottomSheet(false)
+                } catch (_: Exception) {}
+            } else {
+                viewModel.showRateAppBottomSheet()
             }
-        } else {
-            RateBottomSheet.showRateBottomSheetIfMeetsConditions(activity, installSource)
         }
     }
 }
 
-fun checkForUpdate(activity: Activity, progressBar: LinearProgressIndicator?) {
+fun checkForUpdate(
+    activity: Activity,
+    viewModel: ThirdPartyViewModel,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
+) {
     if (activity.getInstallSourceFromPackageManager() != InstallSource.PlayStore) return
 
     appUpdateManager = AppUpdateManagerFactory.create(activity)
-    appUpdateManager?.appUpdateInfo?.addOnSuccessListener { info ->
-        if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
-            if (info.updatePriority() >= MIN_IMMEDIATE_UPDATE_PRIORITY
-                && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
-                appUpdateType = UpdateType.Immediate
-                inAppUpdateResultLauncher?.let {
-                    appUpdateManager?.startUpdateFlowForResult(info, it,
-                        AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
-                }
-            } else if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
-                && info.updatePriority() <= MAX_FLEXIBLE_UPDATE_PRIORITY) {
-                appUpdateType = UpdateType.Flexible
-                updateListener = InstallStateUpdatedListener { state ->
-                    when {
-                        state.installStatus() == InstallStatus.DOWNLOADING -> {
-                            progressBar!!.isVisible = true
-                            val bytesDownloaded = state.bytesDownloaded()
-                            val totalBytesToDownload = state.totalBytesToDownload().takeIf { it > 0 } ?: bytesDownloaded
-                            val currentProgress = (bytesDownloaded * 100 / totalBytesToDownload).toInt()
-                            progressBar.setProgressCompat(currentProgress, true)
-                            progressBar.contentDescription = activity.getString(R.string.update_flexible_progress_description, currentProgress)
-                        }
-                        state.installStatus() in InstallStatus.FAILED..InstallStatus.CANCELED -> {
-                            progressBar!!.isVisible = false
-                        }
-                        state.installStatus() == InstallStatus.DOWNLOADED -> {
-                            showSnackbarForDownloadedUpdate(activity)
+    scope.launch {
+        try {
+            val info = appUpdateManager?.appUpdateInfo?.await() ?: return@launch
+            if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
+                if (info.updatePriority() >= MIN_IMMEDIATE_UPDATE_PRIORITY
+                    && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                    appUpdateType = UpdateType.Immediate
+                    inAppUpdateResultLauncher?.let {
+                        appUpdateManager?.startUpdateFlowForResult(info, it,
+                            AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+                    }
+                } else if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+                    && info.updatePriority() <= MAX_FLEXIBLE_UPDATE_PRIORITY) {
+                    appUpdateType = UpdateType.Flexible
+                    updateListener = InstallStateUpdatedListener { state ->
+                        when {
+                            state.installStatus() == InstallStatus.DOWNLOADING -> {
+                                val bytesDownloaded = state.bytesDownloaded()
+                                val totalBytesToDownload = state.totalBytesToDownload().takeIf { it > 0 } ?: bytesDownloaded
+                                val currentProgress = (bytesDownloaded * 100 / totalBytesToDownload).toInt()
+                                viewModel.updateAppUpdateStatus(AppUpdateStatus.Downloading(currentProgress))
+                            }
+                            state.installStatus() == InstallStatus.FAILED -> {
+                                viewModel.updateAppUpdateStatus(AppUpdateStatus.Failed)
+                            }
+                            state.installStatus() == InstallStatus.CANCELED -> {
+                                viewModel.updateAppUpdateStatus(AppUpdateStatus.Canceled)
+                            }
+                            state.installStatus() == InstallStatus.DOWNLOADED -> {
+                                viewModel.updateAppUpdateStatus(AppUpdateStatus.Downloaded)
+                                showSnackbarForDownloadedUpdate(activity, snackbarHostState, scope)
+                            }
                         }
                     }
-                }
-                updateListener?.let { appUpdateManager?.registerListener(it) }
-                inAppUpdateResultLauncher?.let {
-                    appUpdateManager?.startUpdateFlowForResult(info, it,
-                        AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE))
+                    updateListener?.let { appUpdateManager?.registerListener(it) }
+                    inAppUpdateResultLauncher?.let {
+                        appUpdateManager?.startUpdateFlowForResult(info, it,
+                            AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE))
+                    }
                 }
             }
+        } catch (_: Exception) {}
+    }
+}
+
+fun handleAppUpdateOnActivityResult(
+    activity: Activity,
+    resultCode: Int,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
+) {
+    if (resultCode == Activity.RESULT_CANCELED) {
+        updateListener?.let { appUpdateManager?.unregisterListener(it) }
+    } else if (resultCode == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                message = activity.getString(R.string.update_failed),
+                duration = SnackbarDuration.Long
+            )
         }
     }
 }
 
-fun handleAppUpdateOnActivityResult(activity: Activity, resultCode: Int) {
-    if (resultCode == Activity.RESULT_CANCELED) {
-        updateListener?.let { appUpdateManager?.unregisterListener(it) }
-    } else if (resultCode == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
-        Snackbar.make(activity.findViewById(android.R.id.content),
-            R.string.update_failed, Snackbar.LENGTH_LONG).show()
-    }
-}
-
-fun handleAppUpdateOnResume(activity: Activity) {
+fun handleAppUpdateOnResume(
+    activity: Activity,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
+) {
     if (appUpdateType == UpdateType.Flexible) {
-        handleFlexibleUpdateOnResume(activity)
+        handleFlexibleUpdateOnResume(activity, snackbarHostState, scope)
     } else if (appUpdateType == UpdateType.Immediate) {
         handleImmediateUpdateOnResume(activity)
     }
 }
 
-private fun handleFlexibleUpdateOnResume(activity: Activity) {
+private fun handleFlexibleUpdateOnResume(
+    activity: Activity,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
+) {
     appUpdateManager?.appUpdateInfo?.addOnSuccessListener { info ->
         if (info.installStatus() == InstallStatus.DOWNLOADED) {
             updateListener?.let { appUpdateManager?.unregisterListener(it) }
-            showSnackbarForDownloadedUpdate(activity)
+            showSnackbarForDownloadedUpdate(activity, snackbarHostState, scope)
         }
     }
 }
@@ -143,11 +174,20 @@ private fun handleImmediateUpdateOnResume(activity: Activity) {
     }
 }
 
-private fun showSnackbarForDownloadedUpdate(activity: Activity) {
-    Snackbar.make(activity.findViewById(android.R.id.content),
-        R.string.update_flexible_complete, Snackbar.LENGTH_INDEFINITE).apply {
-        setAction(R.string.update_flexible_restart) { appUpdateManager?.completeUpdate() }
-        show()
+private fun showSnackbarForDownloadedUpdate(
+    activity: Activity,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
+) {
+    scope.launch {
+        val result = snackbarHostState.showSnackbar(
+            message = activity.getString(R.string.update_flexible_complete),
+            actionLabel = activity.getString(R.string.update_flexible_restart),
+            duration = SnackbarDuration.Indefinite
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            appUpdateManager?.completeUpdate()
+        }
     }
 }
 

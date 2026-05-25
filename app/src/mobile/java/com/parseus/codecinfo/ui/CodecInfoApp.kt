@@ -7,10 +7,13 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,8 +36,13 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.runtime.NavEntry
 import androidx.tracing.trace
@@ -59,8 +67,10 @@ import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.shareItem
+import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -99,6 +109,7 @@ private const val LIST_DESTINATION = "list"
 fun CodecInfoMainApp(
     itemsViewModel: ItemsViewModel,
     searchViewModel: SearchViewModel,
+    thirdPartyViewModel: ThirdPartyViewModel,
     snackbarHostState: SnackbarHostState,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
@@ -129,6 +140,8 @@ fun CodecInfoMainApp(
     )
 
     val searchFocusRequester = remember { FocusRequester() }
+
+    val updateStatus by thirdPartyViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()
@@ -186,42 +199,66 @@ fun CodecInfoMainApp(
                 } else false
             },
         topBar = {
-            if (isWideScreen) {
-                TopAppBar(
-                    title = {
-                        Text(stringResource(R.string.app_name))
-                    },
-                    actions = {
-                        val showWarning by remember {
-                            mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
+            Column {
+                if (isWideScreen) {
+                    TopAppBar(
+                        title = {
+                            Text(stringResource(R.string.app_name))
+                        },
+                        actions = {
+                            val showWarning by remember {
+                                mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
+                            }
+                            GlobalActions(
+                                showWarning = showWarning,
+                                onDeviceIssuesClick = onDeviceIssuesClick,
+                                onDeviceInfoClick = onDeviceInfoClick,
+                                onSettingsClick = onSettingsClick
+                            )
                         }
-                        GlobalActions(
-                            showWarning = showWarning,
-                            onDeviceIssuesClick = onDeviceIssuesClick,
-                            onDeviceInfoClick = onDeviceInfoClick,
-                            onSettingsClick = onSettingsClick
+                    )
+                } else {
+                    ItemSearchBar(
+                        viewModel = searchViewModel,
+                        modifier = Modifier.focusRequester(searchFocusRequester),
+                        onItemClick = { item ->
+                            if (backstack.lastOrNull() != item) {
+                                backstack.add(item)
+                            }
+                        },
+                        onCopyName = { item -> copyName(context, item) },
+                        onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
+                        onShare = { item ->
+                            shareItem(context, lifecycleOwner, item, onShareSingleItem)
+                        },
+                        onSettingsClick = onSettingsClick,
+                        onDeviceInfoClick = onDeviceInfoClick,
+                        onDeviceIssuesClick = onDeviceIssuesClick,
+                        onVoiceSearchClick = onVoiceSearchClick
+                    )
+                }
+
+                when (val status = updateStatus) {
+                    is AppUpdateStatus.Downloading -> {
+                        val label = stringResource(R.string.update_flexible_progress_description)
+                        val progress = status.progress / 100f
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription = label
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        current = progress,
+                                        range = 0f..100f
+                                    )
+                                }
                         )
                     }
-                )
-            } else {
-                ItemSearchBar(
-                    viewModel = searchViewModel,
-                    modifier = Modifier.focusRequester(searchFocusRequester),
-                    onItemClick = { item ->
-                        if (backstack.lastOrNull() != item) {
-                            backstack.add(item)
-                        }
-                    },
-                    onCopyName = { item -> copyName(context, item) },
-                    onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
-                    onShare = { item ->
-                        shareItem(context, lifecycleOwner, item, onShareSingleItem)
-                    },
-                    onSettingsClick = onSettingsClick,
-                    onDeviceInfoClick = onDeviceInfoClick,
-                    onDeviceIssuesClick = onDeviceIssuesClick,
-                    onVoiceSearchClick = onVoiceSearchClick
-                )
+                    else -> {
+                        // Empty for now, will think about how to use it later
+                    }
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }

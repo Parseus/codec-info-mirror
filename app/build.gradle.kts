@@ -207,6 +207,7 @@ dependencies {
     "wearImplementation"(libs.material)
 
     nonFreeMobileImplementation(libs.androidx.core.performance.play.services)
+    nonFreeMobileImplementation(libs.coroutines.play.services)
     nonFreeMobileImplementation(libs.app.update)
     nonFreeMobileImplementation(libs.app.update.ktx)
     nonFreeMobileImplementation(libs.review)

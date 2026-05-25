@@ -1,0 +1,143 @@
+package com.parseus.codecinfo.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.viewmodels.RateAppStep
+import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
+
+@Composable
+fun RateBottomSheet(viewModel: ThirdPartyViewModel, onRateClick: () -> Unit) {
+    val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
+    val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Expanded,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+
+    if (showBottomSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { viewModel.onDismiss() },
+            sheetState = sheetState,
+            contentWindowInsets = { WindowInsets.navigationBars }
+        ) {
+            Column(modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    IconButton(
+                        onClick = { viewModel.onDismiss() },
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.rate_popup_close_description))
+                    }
+                }
+                Text(
+                    text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title else R.string.rate_popup_title),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message else R.string.rate_popup_message),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { viewModel.onNegativeAction() }) {
+                        Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no))
+                    }
+                    if (currentStep == RateAppStep.Rate) {
+                        TextButton(onClick = { viewModel.onLaterAction() }) {
+                            Text(stringResource(R.string.rate_popup_later))
+                        }
+                    }
+                    Button(
+                        modifier = Modifier.padding(start = 8.dp),
+                        onClick = {
+                            if (currentStep == RateAppStep.Ask) {
+                                viewModel.onPositiveAction()
+                            } else {
+                                onRateClick()
+                                viewModel.onPositiveAction()
+                            }
+                        }
+                    ) {
+                        Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RateBottomSheetAskPreview() {
+    val context = LocalContext.current
+    val viewModel = remember {
+        ThirdPartyViewModel(context.settingsRepository).apply {
+            showRateAppBottomSheet()
+        }
+    }
+    CodecInfoTheme {
+        Surface {
+            RateBottomSheet(viewModel = viewModel, onRateClick = {})
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RateBottomSheetRatePreview() {
+    val context = LocalContext.current
+    val viewModel = remember {
+        ThirdPartyViewModel(context.settingsRepository).apply {
+            showRateAppBottomSheet()
+            onPositiveAction()
+        }
+    }
+    CodecInfoTheme {
+        Surface {
+            RateBottomSheet(viewModel = viewModel, onRateClick = {})
+        }
+    }
+}
