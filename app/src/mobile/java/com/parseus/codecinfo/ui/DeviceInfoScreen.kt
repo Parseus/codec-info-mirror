@@ -19,7 +19,6 @@ import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -35,19 +34,18 @@ fun DeviceInfoScreen(
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit
 ) {
-    val searchBarMaxWidth = dimensionResource(R.dimen.search_bar_max_width)
     val configuration = LocalConfiguration.current
-    val isWideScreen = remember(configuration, searchBarMaxWidth) {
-        configuration.screenWidthDp.dp > searchBarMaxWidth
+    val isWideScreen = remember(configuration) {
+        configuration.screenWidthDp.dp > 800.dp
     }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .widthIn(max = searchBarMaxWidth)
-            .heightIn(max = configuration.screenHeightDp.dp * 0.9f),
+            .wrapContentHeight(),
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(28.dp),
+        tonalElevation = 6.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(

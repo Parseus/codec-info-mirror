@@ -54,6 +54,7 @@ fun MainScreen(
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
+    onShareDialogClick: () -> Unit
 ) {
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
     val coroutineScope = rememberCoroutineScope()
@@ -71,7 +72,8 @@ fun MainScreen(
                 onSettingsClick = onSettingsClick,
                 onDeviceInfoClick = onDeviceInfoClick,
                 onDeviceIssuesClick = onDeviceIssuesClick,
-                onVoiceSearchClick = onVoiceSearchClick
+                onVoiceSearchClick = onVoiceSearchClick,
+                onShareDialogClick = onShareDialogClick
             )
         }
 

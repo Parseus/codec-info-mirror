@@ -49,6 +49,7 @@ fun ItemSearchBar(
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
+    onShareDialogClick: () -> Unit
 ) {
     val context = LocalContext.current
     val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
@@ -90,7 +91,8 @@ fun ItemSearchBar(
         onSettingsClick = onSettingsClick,
         onDeviceInfoClick = onDeviceInfoClick,
         onDeviceIssuesClick = onDeviceIssuesClick,
-        onVoiceSearchClick = onVoiceSearchClick
+        onVoiceSearchClick = onVoiceSearchClick,
+        onShareDialogClick = onShareDialogClick
     )
 }
 
@@ -115,6 +117,7 @@ fun ItemSearchBarContent(
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
+    onShareDialogClick: () -> Unit
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -150,7 +153,8 @@ fun ItemSearchBarContent(
                         showWarning = showWarning,
                         onDeviceIssuesClick = onDeviceIssuesClick,
                         onDeviceInfoClick = onDeviceInfoClick,
-                        onSettingsClick = onSettingsClick
+                        onSettingsClick = onSettingsClick,
+                        onShareDialogClick = onShareDialogClick
                     )
                 },
                 expanded = active,
@@ -190,7 +194,8 @@ fun ItemSearchBarContent(
                         showWarning = showWarning,
                         onDeviceIssuesClick = onDeviceIssuesClick,
                         onDeviceInfoClick = onDeviceInfoClick,
-                        onSettingsClick = onSettingsClick
+                        onSettingsClick = onSettingsClick,
+                        onShareDialogClick = onShareDialogClick
                     )
                 },
                 expanded = active,
@@ -306,7 +311,8 @@ private fun SearchInputField(
     showWarning: Boolean,
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onShareDialogClick: () -> Unit
 ) {
     SearchBarDefaults.InputField(
         query = query,
@@ -344,7 +350,7 @@ private fun SearchInputField(
                         onClick = onVoiceSearchClick
                     )
                     if (!isWideScreen) {
-                        GlobalActions(showWarning, onDeviceIssuesClick, onDeviceInfoClick, onSettingsClick)
+                        GlobalActions(showWarning, onDeviceIssuesClick, onDeviceInfoClick, onSettingsClick, onShareDialogClick)
                     }
                 }
             }
@@ -357,7 +363,8 @@ fun GlobalActions(
     showWarning: Boolean,
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onShareDialogClick: (() -> Unit)? = null
 ) {
     if (showWarning) {
         TooltipIconButton(
@@ -371,6 +378,13 @@ fun GlobalActions(
         contentDescription = stringResource(R.string.device_info),
         onClick = onDeviceInfoClick
     )
+    onShareDialogClick?.let {
+        TooltipIconButton(
+            painter = painterResource(R.drawable.ic_share),
+            contentDescription = stringResource(R.string.action_share),
+            onClick = it
+        )
+    }
     TooltipIconButton(
         painter = painterResource(R.drawable.ic_settings),
         contentDescription = stringResource(R.string.action_settings),
@@ -474,7 +488,7 @@ private fun PreviewItemSearchBarInactive() {
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}
+                onVoiceSearchClick = {}, onShareDialogClick = {}
             )
         }
     }
@@ -492,7 +506,7 @@ private fun PreviewItemSearchBarActiveEmpty() {
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}
+                onVoiceSearchClick = {}, onShareDialogClick = {}
             )
         }
     }
@@ -512,7 +526,7 @@ private fun PreviewItemSearchBarWithHistory() {
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}
+                onVoiceSearchClick = {}, onShareDialogClick = {}
             )
         }
     }
@@ -532,7 +546,7 @@ private fun PreviewItemSearchBarWithSuggestions() {
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}
+                onVoiceSearchClick = {}, onShareDialogClick = {}
             )
         }
     }
@@ -565,7 +579,7 @@ private fun PreviewItemSearchBarWithResults() {
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}
+                onVoiceSearchClick = {}, onShareDialogClick = {}
             )
         }
     }

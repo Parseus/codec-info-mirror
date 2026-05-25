@@ -38,10 +38,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.kieronquinn.monetcompat.app.MonetCompatActivity
 import com.kieronquinn.monetcompat.core.MonetCompat
-import com.kieronquinn.monetcompat.extensions.applyMonet
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
@@ -49,11 +47,8 @@ import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
-import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.ui.fragments.DeviceInfoDialogFragment
-import com.parseus.codecinfo.ui.fragments.DeviceIssuesDialogFragment
 import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -190,12 +185,10 @@ class MainActivity : MonetCompatActivity() {
                         } else null
                         settingsContract.launch(null, activityOptions)
                     },
-                    onDeviceInfoClick = { showDeviceInfoDialog() },
-                    onDeviceIssuesClick = { showDeviceIssuesDialog() },
                     onVoiceSearchClick = { launchVoiceSearch() },
                     onShareSingleItem = { text, title -> shareSingleItem(text, title) },
                     onDetailItemChanged = { item -> currentDetailItem = item },
-                    onShareDetailed = { launchShare(currentDetailItem) },
+                    onShareOptionSelected = { option -> launchShareIntent(option, currentDetailItem) },
                     onCopyCurrentItem = {
                         currentDetailItem?.let {
                             val name = when (val item = currentDetailItem) {
@@ -214,7 +207,8 @@ class MainActivity : MonetCompatActivity() {
                         if (!text.isNullOrEmpty()) {
                             searchViewModel.setSearchQuery(text)
                         }
-                    }
+                    },
+                    onShareDeviceInfo = { launchShareIntent(3, null) }
                 )
 
                 RateBottomSheet(
@@ -256,11 +250,6 @@ class MainActivity : MonetCompatActivity() {
         data.add(group)
     }
 
-    private fun showDeviceIssuesDialog() {
-        val deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(this@MainActivity, null) }
-        DeviceIssuesDialogFragment.show(supportFragmentManager, deviceIssuesList)
-    }
-
     private fun launchVoiceSearch() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
@@ -284,13 +273,24 @@ class MainActivity : MonetCompatActivity() {
 
     private fun handleIntent(intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_SEARCH -> intent.getStringExtra(SearchManager.QUERY)?.also { query ->
-                searchViewModel.setSearchQuery(query)
+            Intent.ACTION_SEARCH -> {
+                intent.getStringExtra(SearchManager.QUERY)?.also { query ->
+                    searchViewModel.setSearchQuery(query)
+                }
+                intent.action = null
             }
-
-            ACTION_SHARE_LIST -> launchShareIntent(0, currentDetailItem)
-            ACTION_SHARE_ALL -> launchShareIntent(1, currentDetailItem)
-            ACTION_SHARE_DETAILS -> launchShareIntent(2, currentDetailItem)
+            ACTION_SHARE_LIST -> {
+                launchShareIntent(0, currentDetailItem)
+                intent.action = null
+            }
+            ACTION_SHARE_ALL -> {
+                launchShareIntent(1, currentDetailItem)
+                intent.action = null
+            }
+            ACTION_SHARE_DETAILS -> {
+                launchShareIntent(2, currentDetailItem)
+                intent.action = null
+            }
         }
     }
 
@@ -352,41 +352,6 @@ class MainActivity : MonetCompatActivity() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.show(systemBars())
         insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-    }
-
-    private fun showDeviceInfoDialog() {
-        val deviceInfoCapabilities = getDeviceInfoCapabilities(this)
-        DeviceInfoDialogFragment.show(
-            supportFragmentManager,
-            deviceInfoCapabilities,
-            onShareClick = { launchShareIntent(3, null) }
-        )
-    }
-
-    private fun launchShare(item: Any?) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            launchShareIntent(if (item != null) 2 else 0, item)
-        } else {
-            showShareAlertDialog(item)
-        }
-    }
-
-    private fun showShareAlertDialog(item: Any?) {
-        val isCodecShared = InfoType.currentInfoType != InfoType.DRM
-        val options = if (item != null) {
-            arrayOf(getString(if (isCodecShared) R.string.codec_list else R.string.drm_list), getString(R.string.codec_drm_all_info), getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected))
-        } else {
-            arrayOf(getString(if (isCodecShared) R.string.codec_list else R.string.drm_list), getString(R.string.codec_drm_all_info))
-        }
-        val dialogBuilder = MaterialAlertDialogBuilder(this).setTitle(R.string.choose_share)
-            .setSingleChoiceItems(options, -1) { dialog, option ->
-                launchShareIntent(option, item)
-                dialog.dismiss()
-            }
-        val dialog = dialogBuilder.updateBackgroundColor(dialogBuilder.context).create()
-        dialog.show()
-        if (isDynamicThemingEnabled(this) && !isNativeMonetAvailable()) dialog.applyMonet()
-        dialog.updateColors(dialogBuilder.context)
     }
 
     private fun launchShareIntent(option: Int, item: Any?) {

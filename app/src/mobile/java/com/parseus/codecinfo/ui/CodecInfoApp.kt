@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.NavDisplay
@@ -66,6 +69,7 @@ import com.parseus.codecinfo.utils.copyName
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getActivity
+import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
@@ -105,6 +109,10 @@ class CodecInfoApp : Application() {
 
 private const val LIST_DESTINATION = "list"
 
+enum class DialogShown {
+    None, DeviceInfo, DeviceIssues, ShareOptions
+}
+
 @Composable
 fun CodecInfoMainApp(
     itemsViewModel: ItemsViewModel,
@@ -112,14 +120,13 @@ fun CodecInfoMainApp(
     thirdPartyViewModel: ThirdPartyViewModel,
     snackbarHostState: SnackbarHostState,
     onSettingsClick: () -> Unit,
-    onDeviceInfoClick: () -> Unit,
-    onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
     onShareSingleItem: (String, String) -> Unit,
+    onShareOptionSelected: (Int) -> Unit,
     onDetailItemChanged: (Any?) -> Unit,
-    onShareDetailed: () -> Unit,
+    onShareDeviceInfo: () -> Unit,
     onCopyCurrentItem: () -> Unit,
-    onPasteIntoSearch: () -> Unit
+    onPasteIntoSearch: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -142,6 +149,17 @@ fun CodecInfoMainApp(
     val searchFocusRequester = remember { FocusRequester() }
 
     val updateStatus by thirdPartyViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
+
+    var openDialog by remember { mutableStateOf(DialogShown.None) }
+    val onDeviceInfoClick = { openDialog = DialogShown.DeviceInfo }
+    val onDeviceIssuesClick = { openDialog = DialogShown.DeviceIssues }
+    val onShareDetailed = {
+        if (Build.VERSION.SDK_INT >= 34) {
+            onShareOptionSelected(if (backstack.lastOrNull() != LIST_DESTINATION) 2 else 0)
+        } else {
+            openDialog = DialogShown.ShareOptions
+        }
+    }
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()
@@ -213,7 +231,8 @@ fun CodecInfoMainApp(
                                 showWarning = showWarning,
                                 onDeviceIssuesClick = onDeviceIssuesClick,
                                 onDeviceInfoClick = onDeviceInfoClick,
-                                onSettingsClick = onSettingsClick
+                                onSettingsClick = onSettingsClick,
+                                onShareDialogClick = onShareDetailed
                             )
                         }
                     )
@@ -234,7 +253,8 @@ fun CodecInfoMainApp(
                         onSettingsClick = onSettingsClick,
                         onDeviceInfoClick = onDeviceInfoClick,
                         onDeviceIssuesClick = onDeviceIssuesClick,
-                        onVoiceSearchClick = onVoiceSearchClick
+                        onVoiceSearchClick = onVoiceSearchClick,
+                        onShareDialogClick = onShareDetailed
                     )
                 }
 
@@ -295,7 +315,8 @@ fun CodecInfoMainApp(
                             onSettingsClick = onSettingsClick,
                             onDeviceInfoClick = onDeviceInfoClick,
                             onDeviceIssuesClick = onDeviceIssuesClick,
-                            onVoiceSearchClick = onVoiceSearchClick
+                            onVoiceSearchClick = onVoiceSearchClick,
+                            onShareDialogClick = onShareDetailed
                         )
                     }
                 }
@@ -312,6 +333,56 @@ fun CodecInfoMainApp(
                 }
             }
         }
+    }
+
+    when (openDialog) {
+        DialogShown.DeviceInfo -> {
+            BasicAlertDialog(
+                onDismissRequest = { openDialog = DialogShown.None },
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 24.dp),
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
+            ) {
+                DeviceInfoScreen(
+                    properties = getDeviceInfoCapabilities(context),
+                    onShareClick = {
+                        openDialog = DialogShown.None
+                        onShareDeviceInfo()
+                    },
+                    onCloseClick = { openDialog = DialogShown.None }
+                )
+            }
+        }
+        DialogShown.DeviceIssues -> {
+            BasicAlertDialog(
+                onDismissRequest = { openDialog = DialogShown.None },
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 24.dp),
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
+            ) {
+                DeviceIssuesScreen(
+                    deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) },
+                    onCloseClick = { openDialog = DialogShown.None }
+                )
+            }
+        }
+        DialogShown.ShareOptions -> {
+            ShareSelectionDialog(
+                isDrmTab = InfoType.currentInfoType == InfoType.DRM,
+                hasSelectedItem = backstack.lastOrNull() != LIST_DESTINATION,
+                onDismiss = { openDialog = DialogShown.None },
+                onOptionSelected = onShareOptionSelected
+            )
+        }
+        DialogShown.None -> {}
     }
 }
 

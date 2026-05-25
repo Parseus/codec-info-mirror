@@ -3,19 +3,23 @@ package com.parseus.codecinfo.ui
 import android.content.res.Configuration
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -35,17 +39,43 @@ import com.parseus.codecinfo.utils.toAnnotatedString
 @Composable
 fun DeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isWideScreen: Boolean = false,
+    onCloseClick: () -> Unit = {}
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        tonalElevation = 6.dp
     ) {
-        items(
-            count = deviceIssuesList.size,
-            key = { index -> deviceIssuesList[index].id }
-        ) { index ->
-            DeviceIssueItem(knownProblem = deviceIssuesList[index])
+        Column {
+            LazyColumn(
+                modifier = modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                items(
+                    count = deviceIssuesList.size,
+                    key = { index -> deviceIssuesList[index].id }
+                ) { index ->
+                    DeviceIssueItem(knownProblem = deviceIssuesList[index])
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Button(
+                    onClick = onCloseClick,
+                    modifier = Modifier.fillMaxWidth(if (isWideScreen) 0.5f else 1f)
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
         }
     }
 }
