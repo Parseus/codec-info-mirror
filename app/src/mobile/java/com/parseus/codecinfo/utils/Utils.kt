@@ -3,7 +3,7 @@ package com.parseus.codecinfo.utils
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
-import com.parseus.codecinfo.ui.settings.DarkTheme
+import com.parseus.codecinfo.ui.settings.AppTheme
 
 @SuppressLint("PrivateApi")
 fun getSystemProperty(property: String): String? {
@@ -37,7 +37,7 @@ fun isBatterySaverDisallowed(context: Context): Boolean {
 }
 
 fun getDefaultThemeOption(context: Context) = when {
-    Build.VERSION.SDK_INT >= 28 -> DarkTheme.SystemDefault.value
-    !isBatterySaverDisallowed(context) -> DarkTheme.BatterySaver.value
-    else -> DarkTheme.Light.value
+    Build.VERSION.SDK_INT >= 28 -> AppTheme.SystemDefault.value
+    !isBatterySaverDisallowed(context) -> AppTheme.BatterySaver.value
+    else -> AppTheme.Light.value
 }

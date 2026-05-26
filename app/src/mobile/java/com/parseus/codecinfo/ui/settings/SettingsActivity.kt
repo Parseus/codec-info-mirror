@@ -288,7 +288,7 @@ class SettingsActivity : MonetCompatActivity() {
                     (newValue as String)
                     pref.icon = AppCompatResources.getDrawable(requireContext(),
                             getCurrentThemeIcon(newValue.toInt()))
-                    AppCompatDelegate.setDefaultNightMode(DarkTheme.getAppCompatValue(newValue.toInt()))
+                    AppCompatDelegate.setDefaultNightMode(AppTheme.getAppCompatValue(newValue.toInt()))
                     true
                 }
             }
@@ -430,9 +430,9 @@ class SettingsActivity : MonetCompatActivity() {
         }
 
         private fun getCurrentThemeIcon(type: Int) = when (type) {
-            DarkTheme.SystemDefault.value -> R.drawable.ic_app_theme_system
-            DarkTheme.BatterySaver.value -> R.drawable.ic_app_theme_battery
-            DarkTheme.Dark.value -> R.drawable.ic_app_theme_dark
+            AppTheme.SystemDefault.value -> R.drawable.ic_app_theme_system
+            AppTheme.BatterySaver.value -> R.drawable.ic_app_theme_battery
+            AppTheme.Dark.value -> R.drawable.ic_app_theme_dark
             else -> R.drawable.ic_app_theme_light
         }
 
@@ -443,19 +443,19 @@ class SettingsActivity : MonetCompatActivity() {
             // Light and Dark (always present)
             entries.add(getString(R.string.app_theme_light))
             entries.add(getString(R.string.app_theme_dark))
-            entryValues.add(DarkTheme.Light.value.toString())
-            entryValues.add(DarkTheme.Dark.value.toString())
+            entryValues.add(AppTheme.Light.value.toString())
+            entryValues.add(AppTheme.Dark.value.toString())
 
             // Set by battery saver (if not blacklisted)
             if (!isBatterySaverDisallowed(requireContext())) {
                 entries.add(getString(R.string.app_theme_battery_saver))
-                entryValues.add(DarkTheme.BatterySaver.value.toString())
+                entryValues.add(AppTheme.BatterySaver.value.toString())
             }
 
             // System default (Android 9.0+)
             if (Build.VERSION.SDK_INT >= 28) {
                 entries.add(getString(R.string.app_theme_system_default))
-                entryValues.add(DarkTheme.SystemDefault.value.toString())
+                entryValues.add(AppTheme.SystemDefault.value.toString())
             }
 
             listPreference.apply {

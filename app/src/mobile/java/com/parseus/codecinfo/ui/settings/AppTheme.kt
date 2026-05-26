@@ -2,7 +2,7 @@ package com.parseus.codecinfo.ui.settings
 
 import androidx.appcompat.app.AppCompatDelegate
 
-enum class DarkTheme(val value: Int) {
+enum class AppTheme(val value: Int) {
 
     Light(0),
     Dark(1),

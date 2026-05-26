@@ -27,6 +27,7 @@ import androidx.collection.mutableObjectListOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -213,7 +214,10 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
     return spannable
 }
 
-fun CharSequence.toAnnotatedString(): AnnotatedString {
+fun CharSequence.toAnnotatedString(
+    linkStyles: TextLinkStyles? = null,
+    onLinkClicked: ((String) -> Unit)? = null
+): AnnotatedString {
     val spanned = this as? Spanned
     return buildAnnotatedString {
         append(this@toAnnotatedString.toString())
@@ -232,7 +236,10 @@ fun CharSequence.toAnnotatedString(): AnnotatedString {
                 is URLSpan -> addLink(
                     url = LinkAnnotation.Url(
                         url = span.url,
-                        styles = TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline))
+                        styles = linkStyles ?: TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline)),
+                        linkInteractionListener = onLinkClicked?.let {
+                            LinkInteractionListener { it(span.url) }
+                        }
                     ),
                     start = start,
                     end = end

@@ -18,7 +18,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.preference.PreferenceDataStore
 import androidx.tracing.trace
-import com.parseus.codecinfo.ui.settings.DarkTheme
+import com.parseus.codecinfo.ui.settings.AppTheme
 import com.parseus.codecinfo.utils.getDefaultThemeOption
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -125,7 +125,7 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
     private fun mapSettings(preferences: Preferences): Settings = trace("Settings.map") {
         val defaultThemeValue = getDefaultThemeOption(context)
         val darkTheme = preferences[DARK_THEME]?.toIntOrNull() ?: defaultThemeValue
-        val theme = DarkTheme.fromValue(darkTheme) ?: DarkTheme.fromValue(defaultThemeValue)!!
+        val theme = AppTheme.fromValue(darkTheme) ?: AppTheme.fromValue(defaultThemeValue)!!
 
         return Settings(
             darkTheme = theme.value,

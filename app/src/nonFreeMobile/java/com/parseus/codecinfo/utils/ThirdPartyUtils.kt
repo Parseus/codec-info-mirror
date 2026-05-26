@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -21,9 +20,7 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.ui.LicenseDialogManager
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -205,12 +202,6 @@ fun launchStoreIntent(activity: Activity) {
             }
         }
     }
-}
-
-fun showLicensesDialog(activity: AppCompatActivity) {
-    val manager = LicenseDialogManager(activity)
-    VARIANT_LIBRARIES.forEach { manager.setLibrary(it) }
-    manager.show()
 }
 
 fun cleanInAppUpdateReferences() {

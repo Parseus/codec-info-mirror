@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.app.SearchManager
+import android.app.SharedElementCallback
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -15,17 +16,16 @@ import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.app.SharedElementCallback
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -38,8 +38,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
-import com.kieronquinn.monetcompat.app.MonetCompatActivity
-import com.kieronquinn.monetcompat.core.MonetCompat
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
@@ -49,7 +47,6 @@ import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.ui.settings.DarkTheme
 import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
@@ -62,7 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class MainActivity : MonetCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     @Suppress("UNCHECKED_CAST")
     private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
@@ -99,11 +96,6 @@ class MainActivity : MonetCompatActivity() {
         }
     }
 
-    override val recreateMode: Boolean
-        get() = !isNativeMonetAvailable()
-    override val updateOnCreate: Boolean
-        get() = !isNativeMonetAvailable()
-
     private var currentDetailItem: Any? = null
 
     init {
@@ -135,25 +127,6 @@ class MainActivity : MonetCompatActivity() {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 settingsRepository.isLoaded.first { it }
                 isSettingsLoaded = true
-
-                val settings = settingsRepository.getSettingsSync()
-                val darkTheme = settings.darkTheme
-                AppCompatDelegate.setDefaultNightMode(DarkTheme.getAppCompatValue(darkTheme))
-
-                if (!isNativeMonetAvailable()) {
-                    MonetCompat.wallpaperSource = settings.dynamicThemeWallpaperSource.toInt()
-                    MonetCompat.wallpaperColorPicker = {
-                        val userPickedColor = settings.selectedColor
-                        it?.firstOrNull { color -> color == userPickedColor } ?: it?.firstOrNull()
-                    }
-                    monet.awaitMonetReady()
-                } else {
-                    monet.removeMonetColorsChangedListener(this@MainActivity)
-                }
-
-                setTheme(R.style.Theme_CodecInfo)
-                window.updateStatusBarColor(this@MainActivity)
-                window.updateNavigationBarColor(this@MainActivity)
 
                 if (useImmersiveMode) {
                     enableImmersiveMode()
@@ -438,7 +411,7 @@ class MainActivity : MonetCompatActivity() {
             val fileName = "info_icon_${Integer.toHexString(iconColor)}.png"
             val iconFile = File(filesDir, fileName)
             if (!iconFile.exists()) {
-                val drawable = AppCompatResources.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
+                val drawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
                 val bitmap = drawable.toBitmap(width = drawable.intrinsicWidth, height = drawable.intrinsicHeight, config = Bitmap.Config.ARGB_8888).apply {
                     val canvas = Canvas(this)
                     drawable.mutate().apply {

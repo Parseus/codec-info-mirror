@@ -1,12 +1,8 @@
 package com.parseus.codecinfo.data
 
-import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.StyleSpan
 import android.text.style.URLSpan
-import android.text.style.UnderlineSpan
-import com.parseus.codecinfo.ui.ImprovedBulletSpan
 
 enum class LicenseType(private val licenseText: String) {
     APACHE2(APACHE2_LICENSE),
@@ -26,25 +22,7 @@ enum class LicenseType(private val licenseText: String) {
     }
 }
 
-data class Library(val name: String, val url: String, val license: LicenseType) {
-    private var cachedNotice: Spanned? = null
-    private var cachedName: Spanned? = null
-
-    fun getNotice(noticeTitle: String): Spanned {
-        return cachedNotice ?: SpannableStringBuilder().apply {
-            val start = length
-            append(noticeTitle)
-            setSpan(StyleSpan(Typeface.BOLD), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }.also { cachedNotice = it }
-    }
-
-    fun getNameSpannable(): Spanned {
-        return cachedName ?: SpannableStringBuilder(name).apply {
-            setSpan(ImprovedBulletSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(UnderlineSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }.also { cachedName = it }
-    }
-}
+data class Library(val name: String, val url: String, val license: LicenseType)
 
 const val APACHE2_URL = "https://www.apache.org/licenses/LICENSE-2.0"
 

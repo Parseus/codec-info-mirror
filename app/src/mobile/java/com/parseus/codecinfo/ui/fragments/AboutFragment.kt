@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,6 +35,8 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.VARIANT_LIBRARIES
+import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
@@ -57,7 +58,6 @@ class AboutFragment : Fragment() {
             setContent {
                 CodecInfoTheme {
                     AboutScreen(
-                        onLicensesClick = { showLicensesDialog(requireActivity() as AppCompatActivity) },
                         onCodebergClick = { goToAppsCodebergPage() },
                         onRateAppClick = { activity?.let { launchStoreIntent(it) } },
                         onReportBugsClick = { goToIssuePage() },
@@ -84,7 +84,6 @@ class AboutFragment : Fragment() {
 
 @Composable
 private fun AboutScreen(
-    onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
     onRateAppClick: () -> Unit,
     onReportBugsClick: () -> Unit,
@@ -93,7 +92,8 @@ private fun AboutScreen(
 ) {
     val context = LocalContext.current
     val appVersion = remember { context.getAppVersionString() }
-    val isChangelogVisible = remember { mutableStateOf(false) }
+    var isChangelogVisible by remember { mutableStateOf(false) }
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     // Prefetch links
     LaunchedEffect(Unit) {
@@ -129,14 +129,12 @@ private fun AboutScreen(
                 AboutItem(
                     iconRes = R.drawable.ic_changelog,
                     title = stringResource(R.string.about_changelog),
-                    onClick = {
-                        isChangelogVisible.value = true
-                    }
+                    onClick = { isChangelogVisible = true }
                 )
                 AboutItem(
                     iconRes = R.drawable.ic_licenses,
                     title = stringResource(R.string.about_licenses),
-                    onClick = onLicensesClick
+                    onClick = { showLicensesDialog = true }
                 )
                 AboutItem(
                     iconRes = R.drawable.ic_codeberg,
@@ -175,8 +173,21 @@ private fun AboutScreen(
         }
     }
 
-    if (isChangelogVisible.value) {
-        ChangelogBottomSheet(onDismissRequest = { isChangelogVisible.value = false })
+    if (isChangelogVisible) {
+        ChangelogBottomSheet(onDismissRequest = { isChangelogVisible = false })
+    }
+
+    if (showLicensesDialog) {
+        LicenseDialog(
+            libraries = VARIANT_LIBRARIES,
+            onDismiss = { showLicensesDialog = false },
+            onLinkClicked = { url ->
+                externalLinksViewModel.launchExternalLink.value = url.toUri()
+            },
+            onPrefetchUrl = { url ->
+                externalLinksViewModel.prefetchExternalLink.value = url.toUri()
+            }
+        )
     }
 }
 
@@ -348,7 +359,6 @@ private fun AboutScreenPreview() {
     CodecInfoTheme {
         Surface {
             AboutScreen(
-                onLicensesClick = {},
                 onCodebergClick = {},
                 onRateAppClick = {},
                 onReportBugsClick = {},

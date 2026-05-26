@@ -8,7 +8,6 @@ import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
-import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -17,21 +16,14 @@ import android.widget.CompoundButton
 import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
-import androidx.core.view.forEach
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.loadingindicator.LoadingIndicator
-import com.google.android.material.navigationrail.NavigationRailView
-import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.tabs.TabLayout
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.extensions.toArgb
 import com.parseus.codecinfo.data.settingsRepository
@@ -139,48 +131,6 @@ fun getSecondaryColor(context: Context): Int {
     }
 }
 
-fun getSecondaryContainerColor(context: Context): Int {
-    return if (isDynamicThemingEnabled(context)) {
-        if (isNativeMonetAvailable()) {
-            if (context.isNightMode()) {
-                context.getColor(android.R.color.system_accent2_700)
-            } else {
-                context.getColor(android.R.color.system_accent2_100)
-            }
-        } else {
-            val monet = MonetCompat.getInstance()
-            if (context.isNightMode()) {
-                monet.getMonetColors().accent2[700]!!.toArgb()
-            } else {
-                monet.getMonetColors().accent2[100]!!.toArgb()
-            }
-        }
-    } else {
-        MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondaryContainer, TAG)
-    }
-}
-
-fun getOnSecondaryContainerColor(context: Context): Int {
-    return if (isDynamicThemingEnabled(context)) {
-        if (isNativeMonetAvailable()) {
-            if (context.isNightMode()) {
-                context.getColor(android.R.color.system_accent2_100)
-            } else {
-                context.getColor(android.R.color.system_accent2_900)
-            }
-        } else {
-            val monet = MonetCompat.getInstance()
-            if (context.isNightMode()) {
-                monet.getMonetColors().accent2[100]!!.toArgb()
-            } else {
-                monet.getMonetColors().accent2[900]!!.toArgb()
-            }
-        }
-    } else {
-        MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSecondaryContainer, TAG)
-    }
-}
-
 fun getSurfaceColor(context: Context): Int {
     return if (isDynamicThemingEnabled(context)) {
         if (isNativeMonetAvailable()) {
@@ -215,27 +165,6 @@ fun getColorOnSurface(context: Context): Int {
         }
     } else {
         MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, TAG)
-    }
-}
-
-fun getColorOnSurfaceVariant(context: Context): Int {
-    return if (isDynamicThemingEnabled(context)) {
-        if (isNativeMonetAvailable()) {
-            if (context.isNightMode()) {
-                context.getColor(android.R.color.system_neutral2_200)
-            } else {
-                context.getColor(android.R.color.system_neutral2_700)
-            }
-        } else {
-            val monet = MonetCompat.getInstance()
-            if (context.isNightMode()) {
-                monet.getMonetColors().neutral2[200]!!.toArgb()
-            } else {
-                monet.getMonetColors().neutral2[700]!!.toArgb()
-            }
-        }
-    } else {
-        MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, TAG)
     }
 }
 
@@ -275,15 +204,6 @@ fun AlertDialog.updateColors(context: Context) {
     }
 }
 
-fun BaseProgressIndicator<*>.updateColors(context: Context) {
-    setIndicatorColor(getSecondaryColor(context))
-    trackColor = getSecondaryContainerColor(context)
-}
-
-fun LoadingIndicator.updateColors(context: Context) {
-    setIndicatorColor(getPrimaryColor(context))
-}
-
 fun CompoundButton.updateColors(context: Context) {
     val colorOnSurface = getColorOnSurface(context)
     val csl = ColorStateList(
@@ -299,32 +219,6 @@ fun CompoundButton.updateColors(context: Context) {
         )
     )
     buttonTintList = csl
-}
-
-fun Menu.updateIconColors(context: Context, @ColorInt toolbarColor: Int) {
-    val contentColor = if (isDynamicThemingEnabled(context)) {
-        if (isNativeMonetAvailable()) {
-            if (isColorLight(toolbarColor)) {
-                context.getColor(android.R.color.system_accent2_900)
-            } else {
-                context.getColor(android.R.color.system_accent2_100)
-            }
-        } else {
-            val monet = MonetCompat.getInstance()
-            if (isColorLight(toolbarColor)) {
-                monet.getMonetColors().accent2[900]!!.toArgb()
-            } else {
-                monet.getMonetColors().accent2[10]!!.toArgb()
-            }
-        }
-    } else {
-        context.getColor(com.google.android.material.R.color.m3_dark_default_color_primary_text)
-    }
-
-    forEach {
-        it.icon?.run { mutate().colorFilter = BlendModeColorFilterCompat
-            .createBlendModeColorFilterCompat(contentColor, BlendModeCompat.SRC_ATOP) }
-    }
 }
 
 fun AppBarLayout.updateBackgroundColor(context: Context) {
@@ -373,68 +267,6 @@ fun MaterialToolbar.updateToolBarColor(context: Context) {
         setTitleTextColor(contentColor)
         setNavigationIconTint(contentColor)
     }
-}
-
-fun NavigationRailView.updateColors(context: Context) {
-    val backgroundColor: Int
-    val activeTextColor: Int
-    val inactiveColor: Int
-
-    if (context.isNightMode()) {
-        backgroundColor = getSurfaceColor(context)
-        activeTextColor = if (isExpanded) getOnSecondaryContainerColor(context) else getColorOnSurface(context)
-        inactiveColor = getColorOnSurfaceVariant(context)
-    } else {
-        backgroundColor = getPrimaryColor(context)
-        val onPrimaryColor = getOnPrimaryColor(context)
-        activeTextColor = if (isExpanded) getOnSecondaryContainerColor(context) else onPrimaryColor
-        inactiveColor = onPrimaryColor
-    }
-
-    val indicatorColor = getSecondaryContainerColor(context)
-    val activeIconColor = getOnSecondaryContainerColor(context)
-
-    background.mutate().setTintList(ColorStateList.valueOf(backgroundColor))
-    itemActiveIndicatorColor = ColorStateList.valueOf(indicatorColor)
-
-    val itemTextColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked)),
-        intArrayOf(activeTextColor, inactiveColor)
-    )
-    itemTextColor = itemTextColorStateList
-
-    val itemIconColorStateList = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked)),
-        intArrayOf(activeIconColor, inactiveColor)
-    )
-    itemIconTintList = itemIconColorStateList
-
-    itemRippleColor = getRippleColorForNavigationRail(context)
-}
-
-fun TabLayout.updateColors(context: Context) {
-    val textColors = if (isDynamicThemingEnabled(context)) {
-        ColorStateList(
-            arrayOf(
-                intArrayOf(-android.R.attr.state_enabled),
-                intArrayOf(android.R.attr.state_selected),
-                intArrayOf(0)
-            ),
-            intArrayOf(
-                getColorOnSurface(context),
-                getPrimaryColor(context),
-                getColorOnSurfaceVariant(context)
-            )
-        )
-    } else {
-        ContextCompat.getColorStateList(context, com.google.android.material.R.color.m3_tabs_icon_color)
-    }
-
-    setSelectedTabIndicatorColor(getPrimaryColor(context))
-    tabIconTint = textColors
-    tabTextColors = textColors
-    tabRippleColor = getRippleColorForTabLayout(context)
-    setBackgroundColor(getSurfaceColor(context))
 }
 
 fun Window.updateStatusBarColor(context: Context) {
@@ -494,83 +326,6 @@ private fun getRippleColorForMaterialButton(context: Context): ColorStateList? {
         )
     } else {
         ContextCompat.getColorStateList(context, com.google.android.material.R.color.m3_text_button_ripple_color_selector)
-    }
-}
-
-private fun getRippleColorForNavigationRail(context: Context): ColorStateList? {
-    return if (isDynamicThemingEnabled(context)) {
-        val colorPrimary = getPrimaryColor(context)
-        val colorOnSurface = getColorOnSurface(context)
-        ColorStateList(
-            arrayOf(
-                // selected
-                intArrayOf(android.R.attr.state_pressed, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_hovered, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_hovered, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_selected),
-
-                // unselected
-                intArrayOf(android.R.attr.state_pressed),
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_hovered),
-                intArrayOf(android.R.attr.state_focused),
-                intArrayOf(android.R.attr.state_hovered),
-                intArrayOf(0),
-            ),
-
-            intArrayOf(
-                adjustColorAlpha(colorPrimary, 0.08f),
-                adjustColorAlpha(colorPrimary, 0.16f),
-                adjustColorAlpha(colorPrimary, 0.12f),
-                adjustColorAlpha(colorPrimary, 0.04f),
-                adjustColorAlpha(colorPrimary, 0.00f),
-
-                adjustColorAlpha(colorOnSurface, 0.08f),
-                adjustColorAlpha(colorOnSurface, 0.16f),
-                adjustColorAlpha(colorOnSurface, 0.12f),
-                adjustColorAlpha(colorOnSurface, 0.04f),
-                adjustColorAlpha(colorOnSurface, 0.00f)
-            )
-        )
-    } else {
-        ContextCompat.getColorStateList(context, com.google.android.material.R.color.mtrl_navigation_bar_ripple_color)
-    }
-}
-
-private fun getRippleColorForTabLayout(context: Context): ColorStateList? {
-    return if (isDynamicThemingEnabled(context)) {
-        val colorPrimary = getPrimaryColor(context)
-        val colorOnSurfaceVariant = getColorOnSurfaceVariant(context)
-
-        ColorStateList(
-            arrayOf(
-                // selected
-                intArrayOf(android.R.attr.state_pressed, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_hovered, android.R.attr.state_selected),
-                intArrayOf(android.R.attr.state_selected),
-
-                // unselected
-                intArrayOf(android.R.attr.state_pressed),
-                intArrayOf(android.R.attr.state_focused),
-                intArrayOf(android.R.attr.state_hovered),
-                intArrayOf(0),
-            ),
-
-            intArrayOf(
-                adjustColorAlpha(colorPrimary, 0.12f),
-                adjustColorAlpha(colorPrimary, 0.12f),
-                adjustColorAlpha(colorPrimary, 0.08f),
-                adjustColorAlpha(colorPrimary, 0.16f),
-
-                adjustColorAlpha(colorOnSurfaceVariant, 0.12f),
-                adjustColorAlpha(colorOnSurfaceVariant, 0.12f),
-                adjustColorAlpha(colorOnSurfaceVariant, 0.08f),
-                adjustColorAlpha(colorOnSurfaceVariant, 0.16f)
-            )
-        )
-    } else {
-        ContextCompat.getColorStateList(context, com.google.android.material.R.color.m3_tabs_ripple_color)
     }
 }
 
