@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -26,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -55,8 +54,7 @@ fun DetailsScreen(
     knownProblems: ObjectList<KnownProblem>,
     isLoading: Boolean = false
 ) {
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
+    val screenWidth = LocalWindowInfo.current.containerDpSize.width
 
     val isExpandedWidth = remember(screenWidth) { screenWidth >= 840.dp }
 
@@ -68,19 +66,20 @@ fun DetailsScreen(
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
                     Text(
                         text = itemName,
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
-                windowInsets = WindowInsets(),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.primary
+                )
             )
         },
-        containerColor = Color.Transparent
     ) { innerPadding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
@@ -108,7 +107,7 @@ fun DetailsScreen(
                     if (isKnownProblemsExpanded) {
                         items(
                             count = knownProblems.size,
-                            key = { index -> knownProblems[index].id },
+                            key = { index -> "problem_${knownProblems[index].id}" },
                             span = { StaggeredGridItemSpan.FullLine }
                         ) { index ->
                             KnownProblemItem(
@@ -120,7 +119,7 @@ fun DetailsScreen(
                 }
                 items(
                     count = propertyList.size,
-                    key = { index -> propertyList[index].id }
+                    key = { index -> "property_${propertyList[index].id}" }
                 ) { index ->
                     DetailsPropertyItem(
                         modifier = Modifier.animateItem(),
@@ -223,33 +222,31 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
 private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: DetailsProperty) {
     val fullText = remember(property) { property.toString() }
 
-    SelectionContainer {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(vertical = 4.dp)
-                .dragAndDropSource { _ ->
-                    DragAndDropTransferData(
-                        clipData = ClipData.newPlainText(property.name, fullText),
-                        flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
-                    )
-                }
-        ) {
-            if (property.name.isNotEmpty()) {
-                Text(
-                    text = property.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.secondary
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(vertical = 4.dp)
+            .dragAndDropSource { _ ->
+                DragAndDropTransferData(
+                    clipData = ClipData.newPlainText(property.name, fullText),
+                    flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
                 )
             }
+    ) {
+        if (property.name.isNotEmpty()) {
             Text(
-                text = property.value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                text = property.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.secondary
             )
         }
+        Text(
+            text = property.value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -59,12 +58,11 @@ fun DeviceInfoScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onShareClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = stringResource(R.string.action_share)
-                    )
-                }
+                TooltipIconButton(
+                    painter = painterResource(R.drawable.ic_share),
+                    contentDescription = stringResource(R.string.action_share),
+                    onClick = onShareClick
+                )
             }
 
             LazyColumn(
@@ -102,32 +100,30 @@ private fun DeviceInfoItem(property: DetailsProperty, modifier: Modifier = Modif
     val fullText = remember(property) { property.toString() }
     val valueText = property.value
 
-    SelectionContainer {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .dragAndDropSource { _ ->
-                    DragAndDropTransferData(
-                        clipData = ClipData.newPlainText(property.name, fullText),
-                        flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
-                    )
-                }
-        ) {
-            if (property.name.isNotEmpty()) {
-                Text(
-                    text = property.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .dragAndDropSource { _ ->
+                DragAndDropTransferData(
+                    clipData = ClipData.newPlainText(property.name, fullText),
+                    flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
                 )
             }
+    ) {
+        if (property.name.isNotEmpty()) {
             Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyLarge
+                text = property.name,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary
             )
         }
+        Text(
+            text = valueText,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 
