@@ -10,10 +10,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.core.net.toUri
 import com.parseus.codecinfo.R
 
-fun Context.isInTwoPaneMode(): Boolean {
-    return resources.getBoolean(R.bool.twoPaneMode)
-}
-
 suspend fun Context.copyToClipboard(label: String, text: String, snackbarHostState: SnackbarHostState) {
     val clipboard = getSystemService(ClipboardManager::class.java)
     val clip = ClipData.newPlainText(label, text)

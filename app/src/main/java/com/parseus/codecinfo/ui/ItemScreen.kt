@@ -6,22 +6,22 @@ import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.isInTwoPaneMode
 import java.util.UUID
 
 @Composable
@@ -42,8 +42,8 @@ fun ItemScreen(
 
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
-    val configuration = LocalConfiguration.current
-    val isTwoPane = remember(configuration) { context.isInTwoPaneMode() }
+    val windowSize = currentWindowAdaptiveInfoV2()
+    val isTwoPane = windowSize.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     if (isLoading) {
         Box(

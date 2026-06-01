@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
+    implementation(libs.androidx.window)
 
     implementation(libs.plumber.android)
     implementation(libs.okio)
@@ -198,7 +199,6 @@ dependencies {
     "mobileImplementation"(libs.androidx.core.splashscreen)
     "mobileImplementation"(libs.androidx.draganddrop)
     "mobileImplementation"(libs.androidx.viewpager2)
-    "mobileImplementation"(libs.androidx.window)
 
     "wearImplementation"(libs.androidx.constraintlayout)
     "wearImplementation"(libs.androidx.core.splashscreen)
