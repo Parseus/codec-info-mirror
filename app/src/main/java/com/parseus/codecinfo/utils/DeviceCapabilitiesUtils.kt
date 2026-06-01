@@ -37,16 +37,14 @@ private fun addGeneralInfo(context: Context, propertyList: MutableObjectList<Det
 }
 
 private fun addMediaPerformanceClass(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
-    if (Build.VERSION.SDK_INT >= 30) {
-        val mpc = getDevicePerformance(context).mediaPerformanceClass
-        if (mpc > 0) {
-            propertyList.add(
-                DetailsProperty(
-                    propertyList.size.toLong(),
-                    context.getString(R.string.media_performance_class), mpc.toString()
-                )
+    val mpc = getDevicePerformance(context).mediaPerformanceClass
+    if (mpc > 0) {
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.media_performance_class), mpc.toString()
             )
-        }
+        )
     }
 }
 
@@ -59,7 +57,7 @@ private fun addSpatializerInfo(context: Context, propertyList: MutableObjectList
         val isAvailable = spatializer.isAvailable
 
         val spatializerValue = buildString {
-            append("${context.getString(R.string.spatializer_available)}: $isAvailable")
+            append("${context.getString(R.string.spatializer_available)}: $isAvailable, ")
             append("${context.getString(R.string.spatializer_enabled)}: $isEnabled")
             if (Build.VERSION.SDK_INT >= 33) {
                 append('\n')
