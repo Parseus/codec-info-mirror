@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.media.MediaCodecInfo
 import android.os.BatteryManager
 import android.os.Build
+import android.speech.RecognizerIntent
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -104,12 +105,6 @@ fun Context.getAttributeResourceId(@AttrRes attrResId: Int): Int {
     val typedValue = TypedValue()
     theme.resolveAttribute(attrResId, typedValue, true)
     return typedValue.resourceId
-}
-
-fun Context.getAttributeDimension(@AttrRes attrResId: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attrResId, typedValue, true)
-    return TypedValue.complexToDimensionPixelSize(typedValue.data, resources.displayMetrics)
 }
 
 fun Context.getAttributeColor(@AttrRes attrColor: Int): Int {
@@ -267,3 +262,8 @@ fun Context.getAppVersionString() = try {
     }
     packageInfo.versionName
 } catch (_: Exception) { null }
+
+fun Context.isVoiceSearchAvailable(): Boolean {
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    return packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+}

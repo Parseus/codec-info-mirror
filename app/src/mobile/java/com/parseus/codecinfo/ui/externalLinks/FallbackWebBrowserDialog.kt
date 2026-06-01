@@ -1,143 +1,75 @@
 package com.parseus.codecinfo.ui.externalLinks
 
-import android.app.Dialog
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.util.TypedValue
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowManager
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.view.ContextThemeWrapper
-import androidx.core.os.BundleCompat
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.activityViewModels
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.kieronquinn.monetcompat.extensions.views.applyMonetRecursively
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.databinding.FallbackWebBrowserDialogBinding
-import com.parseus.codecinfo.utils.getColorOnSurface
-import com.parseus.codecinfo.utils.getOnPrimaryColor
-import com.parseus.codecinfo.utils.isDynamicThemingEnabled
-import com.parseus.codecinfo.utils.isNativeMonetAvailable
-import com.parseus.codecinfo.utils.isNightMode
-import com.parseus.codecinfo.utils.updateToolBarColor
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
-class FallbackWebBrowserDialog : DialogFragment() {
+@Composable
+fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
+    BasicAlertDialog(
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.fillMaxSize(),
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column {
+                TopAppBar(
+                    title = { Text(url.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = onDismissRequest) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close), 
+                                contentDescription = stringResource(R.string.action_close)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        FallbackHardenedWebView(context).apply {
+                            allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
+                            loadUrl(url.toString())
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
 
-    private var url: Uri? = null
-
-    private val viewModel: ExternalLinksViewModel by activityViewModels()
-
-    private var _binding: FallbackWebBrowserDialogBinding? = null
-    private val binding get() = _binding!!
-
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.setLayout(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT
+@Preview(showBackground = true)
+@Composable
+fun FallbackWebBrowserDialogPreview() {
+    CodecInfoTheme {
+        FallbackWebBrowserDialog(
+            url = "https://developer.android.com".toUri(),
+            onDismissRequest = {}
         )
     }
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FallbackWebBrowserDialogBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        if (savedInstanceState != null) {
-            url = BundleCompat.getParcelable(savedInstanceState, EXTRA_URL, Uri::class.java)
-        } else if (arguments != null) {
-            url = BundleCompat.getParcelable(requireArguments(), EXTRA_URL, Uri::class.java)
-        }
-        if (url == null) {
-            dismiss()
-            return
-        } else {
-            viewModel.urlOpened = url
-        }
-
-        super.onViewCreated(view, savedInstanceState)
-
-        if (isDynamicThemingEnabled(requireContext()) && !isNativeMonetAvailable()) {
-            view.applyMonetRecursively()
-        }
-
-        val urlString = url.toString()
-        with (binding.toolbar) {
-            title = urlString
-            updateToolBarColor(requireContext())
-            val closeIcon = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_close)!!.also {
-                it.setTint(if (requireContext().isNightMode()) {
-                    getColorOnSurface(requireContext())
-                } else {
-                    getOnPrimaryColor(requireContext())
-                })
-            }
-            navigationIcon = closeIcon
-            navigationContentDescription = getString(R.string.action_close)
-            setNavigationOnClickListener {
-                viewModel.launchExternalLink.value = null
-                viewModel.urlOpened = null
-                dismiss()
-            }
-        }
-        binding.webView.allowedHosts = arrayListOf(ANDROID_DOCS_HOST, GITHUB_HOST, CODEBERG_HOST)
-        binding.webView.loadUrl(urlString)
-    }
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return super.onCreateDialog(savedInstanceState).also {
-            it.window?.run {
-                requestFeature(Window.FEATURE_NO_TITLE)
-                setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
-                setWindowBackground(this)
-            }
-        }
-    }
-
-    private fun setWindowBackground(window: Window) {
-        val materialShapeDrawable = MaterialShapeDrawable.createWithElevationOverlay(requireContext())
-
-        // dialogCornerRadius first appeared in Android Pie
-        if (Build.VERSION.SDK_INT >= 28) {
-            val dialogCornerRadiusValue = TypedValue()
-            ContextThemeWrapper(requireContext(), theme).theme.resolveAttribute(
-                androidx.appcompat.R.attr.dialogCornerRadius, dialogCornerRadiusValue, true)
-            val dialogCornerRadius =
-                dialogCornerRadiusValue.getDimension(requireContext().resources.displayMetrics)
-            if (dialogCornerRadiusValue.type == TypedValue.TYPE_DIMENSION && dialogCornerRadius >= 0) {
-                materialShapeDrawable.setCornerSize(dialogCornerRadius)
-            }
-        }
-
-        window.setBackgroundDrawable(materialShapeDrawable)
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
-    }
-
-    companion object {
-        private const val ANDROID_DOCS_HOST = "developer.android.com"
-        private const val GITHUB_HOST = "github.com"
-        private const val CODEBERG_HOST = "codeberg.org"
-
-        private const val EXTRA_URL = "EXTRA_URL"
-
-        @JvmStatic fun showDialog(url: Uri, fragmentManager: FragmentManager) {
-            FallbackWebBrowserDialog().run {
-                setStyle(STYLE_NORMAL, R.style.Theme_CodecInfo_Dialog_MinWidth)
-                arguments = Bundle().apply { putParcelable(EXTRA_URL, url) }
-                show(fragmentManager, null)
-            }
-        }
-    }
-
 }

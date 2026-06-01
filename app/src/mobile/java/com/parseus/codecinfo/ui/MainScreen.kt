@@ -1,9 +1,11 @@
 package com.parseus.codecinfo.ui
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -31,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
@@ -43,8 +46,8 @@ import java.util.UUID
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
-    viewModel: ItemsViewModel,
-    searchViewModel: SearchViewModel,
+    viewModel: ItemsViewModel = viewModel(),
+    searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
@@ -63,7 +66,7 @@ fun MainScreen(
         if (isWideScreen) {
             ItemSearchBar(
                 viewModel = searchViewModel,
-                modifier = modifier.padding(16.dp),
+                modifier = modifier.fillMaxWidth().padding(top = 8.dp, start = 0.dp, end = 0.dp),
                 isWideScreen = true,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
@@ -197,6 +200,9 @@ private fun MainPagerContent(
     } else {
         remember { mutableStateOf(null) }
     }
+
+    val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
+    ReportDrawnWhen { !isLoading }
 
     ItemScreen(
         infoType = infoType,

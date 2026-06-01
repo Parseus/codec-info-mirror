@@ -1,13 +1,17 @@
 package com.parseus.codecinfo.ui
 
-import android.app.Application
-import android.content.ComponentName
-import android.content.pm.PackageManager
+import android.content.Context
 import android.os.Build
-import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,13 +23,20 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -35,8 +46,9 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -44,11 +56,16 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.ui.NavDisplay
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavEntry
-import androidx.tracing.trace
+import androidx.navigation3.ui.NavDisplay
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
@@ -64,61 +81,37 @@ import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.settings.AboutScreen
+import com.parseus.codecinfo.ui.settings.SettingsScreen
 import com.parseus.codecinfo.utils.copyDetails
 import com.parseus.codecinfo.utils.copyName
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.launchStoreIntent
+import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class CodecInfoApp : Application() {
-
-    override fun onCreate(): Unit = trace("CodecInfoApp.onCreate") {
-        super.onCreate()
-
-        // Trigger DataStore initialization early
-        settingsRepository
-
-        enableSettingsIntentFilter()
-    }
-
-    private fun enableSettingsIntentFilter() {
-        val pm = packageManager
-        val standardComponentName = ComponentName(packageName, "alias.SettingsActivity")
-        val samsungComponentName = ComponentName(packageName, "alias.SettingsActivitySamsung")
-
-        // This is done to avoid duplicate settings entries on Samsung devices.
-        if (Build.MANUFACTURER != "samsung") {
-            pm.setComponentEnabledSetting(samsungComponentName, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-            pm.setComponentEnabledSetting(standardComponentName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-        } else {
-            pm.setComponentEnabledSetting(samsungComponentName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-            pm.setComponentEnabledSetting(standardComponentName, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-        }
-    }
-
-}
-
-private const val LIST_DESTINATION = "list"
+const val LIST_DESTINATION = "list"
+const val SETTINGS_DESTINATION = "settings"
+private const val ABOUT_DESTINATION = "about"
 
 enum class DialogShown {
     None, DeviceInfo, DeviceIssues, ShareOptions
 }
 
 @Composable
-fun CodecInfoMainApp(
-    itemsViewModel: ItemsViewModel,
-    searchViewModel: SearchViewModel,
-    thirdPartyViewModel: ThirdPartyViewModel,
-    snackbarHostState: SnackbarHostState,
+fun CodecInfoApp(
     onSettingsClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
     onShareSingleItem: (String, String) -> Unit,
@@ -131,10 +124,26 @@ fun CodecInfoMainApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val configuration = LocalConfiguration.current
-    val isWideScreen = configuration.smallestScreenWidthDp >= 600
+    val mainViewModel: MainViewModel = viewModel()
+    val itemsViewModel: ItemsViewModel = viewModel()
+    val searchViewModel: SearchViewModel = viewModel()
+    val thirdPartyViewModel: ThirdPartyViewModel = viewModel(
+        factory = remember {
+            viewModelFactory {
+                initializer {
+                    val repository = context.settingsRepository
+                    val savedStateHandle = createSavedStateHandle()
+                    ThirdPartyViewModel(repository, savedStateHandle)
+                }
+            }
+        }
+    )
 
-    val backstack = remember { mutableStateListOf<Any>(LIST_DESTINATION) }
+    val snackbarHostState = mainViewModel.snackbarHostState
+
+    val isWideScreen = LocalWindowInfo.current.containerDpSize.width >= 600.dp
+
+    val backstack = mainViewModel.backstack
     val listDetailStrategy = rememberListDetailSceneStrategy<Any>(
         paneExpansionDragHandle = {
             VerticalDivider(
@@ -145,6 +154,8 @@ fun CodecInfoMainApp(
             )
         }
     )
+
+    var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
     val searchFocusRequester = remember { FocusRequester() }
 
@@ -163,7 +174,7 @@ fun CodecInfoMainApp(
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()
-        onDetailItemChanged(if (last != LIST_DESTINATION) last else null)
+        onDetailItemChanged(if (last != LIST_DESTINATION && last != SETTINGS_DESTINATION && last != ABOUT_DESTINATION) last else null)
     }
 
     Scaffold(
@@ -217,66 +228,82 @@ fun CodecInfoMainApp(
                 } else false
             },
         topBar = {
-            Column {
-                if (isWideScreen) {
-                    TopAppBar(
-                        title = {
-                            Text(stringResource(R.string.app_name))
-                        },
-                        actions = {
-                            val showWarning by remember {
-                                mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
-                            }
-                            GlobalActions(
-                                showWarning = showWarning,
-                                onDeviceIssuesClick = onDeviceIssuesClick,
-                                onDeviceInfoClick = onDeviceInfoClick,
-                                onSettingsClick = onSettingsClick,
-                                onShareDialogClick = onShareDetailed
-                            )
-                        }
-                    )
-                } else {
-                    ItemSearchBar(
-                        viewModel = searchViewModel,
-                        modifier = Modifier.focusRequester(searchFocusRequester),
-                        onItemClick = { item ->
-                            if (backstack.lastOrNull() != item) {
-                                backstack.add(item)
-                            }
-                        },
-                        onCopyName = { item -> copyName(context, item) },
-                        onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
-                        onShare = { item ->
-                            shareItem(context, lifecycleOwner, item, onShareSingleItem)
-                        },
-                        onSettingsClick = onSettingsClick,
-                        onDeviceInfoClick = onDeviceInfoClick,
-                        onDeviceIssuesClick = onDeviceIssuesClick,
-                        onVoiceSearchClick = onVoiceSearchClick,
-                        onShareDialogClick = onShareDetailed
-                    )
-                }
-
-                when (val status = updateStatus) {
-                    is AppUpdateStatus.Downloading -> {
-                        val label = stringResource(R.string.update_flexible_progress_description)
-                        val progress = status.progress / 100f
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    contentDescription = label
-                                    progressBarRangeInfo = ProgressBarRangeInfo(
-                                        current = progress,
-                                        range = 0f..100f
-                                    )
+            val currentScreen = backstack.lastOrNull()
+            if (currentScreen != SETTINGS_DESTINATION && currentScreen != ABOUT_DESTINATION) {
+                Column {
+                    if (isWideScreen || currentScreen != LIST_DESTINATION) {
+                        TopAppBar(
+                            title = {
+                                Text(stringResource(R.string.app_name))
+                            },
+                            navigationIcon = {
+                                if (!isWideScreen && currentScreen != LIST_DESTINATION) {
+                                    TooltipIconButton(
+                                        painter = painterResource(R.drawable.ic_back),
+                                        contentDescription = stringResource(R.string.action_back)
+                                    ) {
+                                        mainViewModel.popBackstack()
+                                    }
                                 }
+                            },
+                            actions = {
+                                val showWarning by remember {
+                                    mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
+                                }
+                                GlobalActions(
+                                    showWarning = showWarning,
+                                    onDeviceIssuesClick = onDeviceIssuesClick,
+                                    onDeviceInfoClick = onDeviceInfoClick,
+                                    onSettingsClick = onSettingsClick,
+                                    onShareDialogClick = onShareDetailed
+                                )
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                            )
+                        )
+                    } else {
+                        ItemSearchBar(
+                            viewModel = searchViewModel,
+                            modifier = Modifier.focusRequester(searchFocusRequester),
+                            onItemClick = { item ->
+                                if (backstack.lastOrNull() != item) {
+                                    backstack.add(item)
+                                }
+                            },
+                            onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
+                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
+                            onShare = { item ->
+                                shareItem(context, lifecycleOwner, item, onShareSingleItem)
+                            },
+                            onSettingsClick = onSettingsClick,
+                            onDeviceInfoClick = onDeviceInfoClick,
+                            onDeviceIssuesClick = onDeviceIssuesClick,
+                            onVoiceSearchClick = onVoiceSearchClick,
+                            onShareDialogClick = onShareDetailed
                         )
                     }
-                    else -> {
-                        // Empty for now, will think about how to use it later
+
+                    when (val status = updateStatus) {
+                        is AppUpdateStatus.Downloading -> {
+                            val label = stringResource(R.string.update_flexible_progress_description)
+                            val progress = status.progress / 100f
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics {
+                                        contentDescription = label
+                                        progressBarRangeInfo = ProgressBarRangeInfo(
+                                            current = progress,
+                                            range = 0f..100f
+                                        )
+                                    }
+                            )
+                        }
+                        else -> {
+                            // Empty for now, will think about how to use it later
+                        }
                     }
                 }
             }
@@ -286,10 +313,19 @@ fun CodecInfoMainApp(
         NavDisplay(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             backStack = backstack,
             sceneStrategies = listOf(listDetailStrategy),
-            onBack = { if (backstack.size > 1) backstack.removeAt(backstack.size - 1) }
+            onBack = {
+                if (backstack.size > 1) {
+                    val poppedScreen = backstack.removeAt(backstack.size - 1)
+                    if (poppedScreen == SETTINGS_DESTINATION && needsRefresh) {
+                        itemsViewModel.refreshData(context)
+                        needsRefresh = false
+                    }
+                }
+            }
         ) { key: Any ->
             when (key) {
                 LIST_DESTINATION -> {
@@ -299,16 +335,14 @@ fun CodecInfoMainApp(
                     ) {
                         MainScreen(
                             modifier = Modifier.focusRequester(searchFocusRequester),
-                            viewModel = itemsViewModel,
-                            searchViewModel = searchViewModel,
                             isWideScreen = isWideScreen,
                             onItemClick = { item ->
                                 if (backstack.lastOrNull() != item) {
                                     backstack.add(item)
                                 }
                             },
-                            onCopyName = { item -> copyName(context, item) },
-                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item) },
+                            onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
+                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
                             onShare = { item ->
                                 shareItem(context, lifecycleOwner, item, onShareSingleItem)
                             },
@@ -317,6 +351,49 @@ fun CodecInfoMainApp(
                             onDeviceIssuesClick = onDeviceIssuesClick,
                             onVoiceSearchClick = onVoiceSearchClick,
                             onShareDialogClick = onShareDetailed
+                        )
+                    }
+                }
+                SETTINGS_DESTINATION -> {
+                    NavEntry(
+                        key = key,
+                        metadata = NavDisplay.transitionSpec { slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut() }
+                                + NavDisplay.popTransitionSpec { slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut() }                    ) {
+                        SettingsScreen(
+                            onBackClick = {
+                                mainViewModel.popBackstack()
+                                if (needsRefresh) {
+                                    itemsViewModel.refreshData(context)
+                                    needsRefresh = false
+                                }
+                            },
+                            onAboutClick = { mainViewModel.pushBackstack(ABOUT_DESTINATION) },
+                            onFeedbackClick = {
+                                lifecycleOwner.lifecycleScope.launch {
+                                    context.sendFeedbackEmail(snackbarHostState)
+                                }
+                            },
+                            onSettingChanged = { keyChanged ->
+                                if (keyChanged == "dynamic_theme" || keyChanged == "immersive_mode") {
+                                    context.getActivity()?.let {
+                                        ActivityCompat.recreate(it)
+                                    }
+                                } else {
+                                    needsRefresh = true
+                                }
+                            }
+                        )
+                    }
+                }
+                ABOUT_DESTINATION -> {
+                    NavEntry(
+                        key = key,
+                        metadata = NavDisplay.transitionSpec { slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut() }
+                                + NavDisplay.popTransitionSpec { slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut() }                    ) {
+                        AboutScreen(
+                            snackbarHostState = snackbarHostState,
+                            onBackClick = { mainViewModel.popBackstack() },
+                            onRateAppClick = { launchStoreIntent(context) }
                         )
                     }
                 }
@@ -394,7 +471,7 @@ private fun DetailsScreenWrapper(
     val context = LocalContext.current
     var propertyList by remember { mutableStateOf<ObjectList<DetailsProperty>>(emptyObjectList()) }
     var knownProblems by remember { mutableStateOf<ObjectList<KnownProblem>>(emptyObjectList()) }
-    var isLoading by remember { mutableStateOf(false) }
+    var isLoading by rememberSaveable { mutableStateOf(true) }
 
     val itemName = when (item) {
         is CodecSimpleInfo -> item.codecName
@@ -402,26 +479,24 @@ private fun DetailsScreenWrapper(
         else -> ""
     }
 
-    LaunchedEffect(item) {
-        (context.getActivity() as? ComponentActivity)?.fullyDrawnReporter?.addReporter()
+    ReportDrawnAfter {
+        snapshotFlow { isLoading }.first { !it }
+    }
 
-        launch {
-            itemsViewModel.refreshDetailsTrigger.collect {
-                loadDetails(context, item) { p, k, l ->
-                    propertyList = p
-                    knownProblems = k
-                    isLoading = l
-                }
+    LaunchedEffect(item) {
+        loadDetails(context, item) { list, problems, loading ->
+            propertyList = list
+            knownProblems = problems
+            isLoading = loading
+        }
+
+        itemsViewModel.refreshDetailsTrigger.collect {
+            loadDetails(context, item) { list, problems, loading ->
+                propertyList = list
+                knownProblems = problems
+                isLoading = loading
             }
         }
-
-        loadDetails(context, item) { p, k, l ->
-            propertyList = p
-            knownProblems = k
-            isLoading = l
-        }
-
-        (context.getActivity() as? ComponentActivity)?.fullyDrawnReporter?.removeReporter()
     }
 
     DetailsScreen(
@@ -433,7 +508,7 @@ private fun DetailsScreenWrapper(
 }
 
 private suspend fun loadDetails(
-    context: android.content.Context,
+    context: Context,
     item: Any,
     onResult: (ObjectList<DetailsProperty>, ObjectList<KnownProblem>, Boolean) -> Unit
 ) {

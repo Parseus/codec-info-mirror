@@ -40,4 +40,9 @@
     <string name="search_history">Recent searches</string>
     <string name="search_suggestions">Suggestions</string>
     <string name="action_clear">Clear query</string>
+
+    <string name="settings_app_theme">App theme</string>
+    <string name="settings_dynamic_theme">Dynamic theme</string>
+    <string name="settings_immersive_mode">Immersive mode</string>
+    <string name="settings_open_external_links">Open external links in (if possible)</string>
 </resources>

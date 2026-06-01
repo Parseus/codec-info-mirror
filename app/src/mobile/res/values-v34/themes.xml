@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Use the default window attributes on API 34+
-    to ensure Predictive Back runs on native transitions. -->
-    <style name="Theme.CodecInfo.Settings" parent="Theme.CodecInfo" />
-</resources>

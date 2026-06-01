@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <dimen name="list_baseline_primary">28dp</dimen>
     <dimen name="list_baseline_secondary">20dp</dimen>
     <dimen name="list_content_horizontal_padding">16dp</dimen>
 
     <dimen name="details_row_bottom_padding">10dp</dimen>
     <dimen name="details_row_continuation_margin">4dp</dimen>
-
-    <dimen name="details_multi_column_breakpoint">1200dp</dimen>
 </resources>

@@ -434,19 +434,20 @@ fun CodecInfoTheme(
         else -> selectSchemeForContrast(darkTheme)
     }
 
-    if (Build.VERSION.SDK_INT <= 34) {
-        val view = LocalView.current
-        if (!view.isInEditMode) {
-            SideEffect {
-                val window = (view.context.getActivity())?.window
-                window?.let {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context.getActivity())?.window
+            window?.let {
+                if (Build.VERSION.SDK_INT <= 34) {
                     @Suppress("DEPRECATION")
                     window.statusBarColor = colorScheme.primary.toArgb()
                     @Suppress("DEPRECATION")
                     window.navigationBarColor = colorScheme.surface.toArgb()
-                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
-                    WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = darkTheme
                 }
+
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
             }
         }
     }

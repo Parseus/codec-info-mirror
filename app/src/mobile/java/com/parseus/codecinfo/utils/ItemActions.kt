@@ -1,7 +1,7 @@
 package com.parseus.codecinfo.utils
 
 import android.content.Context
-import android.view.View
+import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
@@ -11,20 +11,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-fun copyName(context: Context, item: Any, anchorView: View? = null) {
+suspend fun copyName(context: Context, item: Any, snackbarHostState: SnackbarHostState) {
     val name = when (item) {
         is CodecSimpleInfo -> item.codecName
         is DrmSimpleInfo -> item.drmName
         else -> return
     }
-    context.copyToClipboard(context.getString(R.string.app_name), name, anchorView)
+    context.copyToClipboard(context.getString(R.string.app_name), name, snackbarHostState)
 }
 
 fun copyDetails(
     context: Context,
     lifecycleOwner: LifecycleOwner,
     item: Any,
-    anchorView: View? = null
+    snackbarHostState: SnackbarHostState
 ) {
     lifecycleOwner.lifecycleScope.launch {
         val details = withContext(Dispatchers.IO) {
@@ -34,7 +34,7 @@ fun copyDetails(
                 else -> ""
             }
         }
-        context.copyToClipboard(context.getString(R.string.app_name), details, anchorView)
+        context.copyToClipboard(context.getString(R.string.app_name), details, snackbarHostState)
     }
 }
 

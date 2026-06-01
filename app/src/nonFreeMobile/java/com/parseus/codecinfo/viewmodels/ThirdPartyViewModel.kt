@@ -1,12 +1,12 @@
 package com.parseus.codecinfo.viewmodels
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.parseus.codecinfo.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class RateAppStep { Ask, Rate }
@@ -19,13 +19,14 @@ sealed class AppUpdateStatus {
     data object Canceled : AppUpdateStatus()
 }
 
-class ThirdPartyViewModel(private val settingsRepository: SettingsRepository) : ViewModel() {
+class ThirdPartyViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
-    private val _showBottomSheet = MutableStateFlow(false)
-    val showBottomSheet = _showBottomSheet.asStateFlow()
+    val showBottomSheet = savedStateHandle.getStateFlow("show_sheet", false)
 
-    private val _currentStep = MutableStateFlow(RateAppStep.Ask)
-    val currentStep = _currentStep.asStateFlow()
+    val currentStep = savedStateHandle.getStateFlow("step", RateAppStep.Ask)
 
     var debugForceOpenEnable: Boolean = false
 
@@ -62,15 +63,15 @@ class ThirdPartyViewModel(private val settingsRepository: SettingsRepository) : 
     }
 
     fun showRateAppBottomSheet() {
-        _currentStep.update { RateAppStep.Ask }
-        _showBottomSheet.update { true }
+        savedStateHandle["step"] = RateAppStep.Ask
+        savedStateHandle["show_sheet"] = true
     }
 
     fun onPositiveAction() {
-        if (_currentStep.value == RateAppStep.Ask) {
-            _currentStep.update { RateAppStep.Rate }
+        if (currentStep.value == RateAppStep.Ask) {
+            savedStateHandle["step"] = RateAppStep.Rate
         } else {
-            _showBottomSheet.update { false }
+            savedStateHandle["show_sheet"] = false
             viewModelScope.launch {
                 settingsRepository.setAgreeShowBottomSheet(false)
             }
@@ -78,21 +79,21 @@ class ThirdPartyViewModel(private val settingsRepository: SettingsRepository) : 
     }
 
     fun onNegativeAction() {
-        _showBottomSheet.update { false }
+        savedStateHandle["show_sheet"] = false
         viewModelScope.launch {
             settingsRepository.setAgreeShowBottomSheet(false)
         }
     }
 
     fun onLaterAction() {
-        _showBottomSheet.update { false }
+        savedStateHandle["show_sheet"] = false
         viewModelScope.launch {
             settingsRepository.setRemindInterval(System.currentTimeMillis())
         }
     }
 
     fun onDismiss() {
-        _showBottomSheet.update { false }
+        savedStateHandle["show_sheet"] = false
     }
 
     companion object {

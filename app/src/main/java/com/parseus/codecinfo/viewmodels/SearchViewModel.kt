@@ -6,6 +6,7 @@ import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.collection.mutableScatterSetOf
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
@@ -39,9 +40,9 @@ data class SearchSuggestionState(
 )
 
 @OptIn(FlowPreview::class)
-class SearchViewModel : ViewModel() {
+class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
 
-    private val searchQuery = MutableStateFlow("")
+    private val searchQuery = savedStateHandle.getStateFlow("search_query", "")
 
     private val _searchResultState = MutableStateFlow(SearchResultState())
     val searchResultState: StateFlow<SearchResultState> = _searchResultState.asStateFlow()
@@ -137,7 +138,7 @@ class SearchViewModel : ViewModel() {
     }
 
     fun setSearchQuery(query: String) {
-        searchQuery.value = query
+        savedStateHandle["search_query"] = query
     }
 
     fun addToHistory(context: Context, query: String) {

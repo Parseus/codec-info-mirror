@@ -1,0 +1,711 @@
+package com.parseus.codecinfo.ui.settings
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import androidx.annotation.ArrayRes
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.Settings
+import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.getDefaultThemeOption
+import com.parseus.codecinfo.utils.isBatterySaverDisallowed
+import com.parseus.codecinfo.utils.isNativeMonetAvailable
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    onBackClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    onSettingChanged: (String) -> Unit
+) {
+    val onBackClickState = rememberUpdatedState(onBackClick)
+    val onBackClickStable = remember { { onBackClickState.value() } }
+
+    val onAboutClickState = rememberUpdatedState(onAboutClick)
+    val onAboutClickStable = remember { { onAboutClickState.value() } }
+
+    val onFeedbackClickState = rememberUpdatedState(onFeedbackClick)
+    val onFeedbackClickStable = remember { { onFeedbackClickState.value() } }
+
+    val onSettingChangedState = rememberUpdatedState(onSettingChanged)
+    val onSettingChangedStable: (String) -> Unit = remember { { onSettingChangedState.value(it) } }
+
+    val context = LocalContext.current
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val coroutineScope = rememberCoroutineScope()
+
+    SettingsScreenContent(
+        settings = settings,
+        onBackClick = onBackClickStable,
+        onAboutClick = onAboutClickStable,
+        onFeedbackClick = onFeedbackClickStable,
+        onSettingUpdate = { key, value, triggerSideEffect ->
+            coroutineScope.launch {
+                when (value) {
+                    is String -> context.settingsRepository.putString(key, value)
+                    is Boolean -> context.settingsRepository.putBoolean(key, value)
+                }
+                if (triggerSideEffect) {
+                    onSettingChangedStable(key)
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun SettingsScreenContent(
+    settings: Settings,
+    onBackClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    onSettingUpdate: (String, Any, Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    var showKeyboardShortcutsDialog by rememberSaveable { mutableStateOf(false) }
+    val onKeyboardShortcutsClick = remember { { showKeyboardShortcutsDialog = true } }
+    val onKeyboardShortcutsDialogDismiss = remember { { showKeyboardShortcutsDialog = false } }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.action_settings)) },
+                navigationIcon = {
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        onClick = onBackClick
+                    )
+                }
+            )
+        },
+    ) { padding ->
+        LazyColumn(modifier = Modifier.padding(padding)) {
+            displayPreferences(context, settings, onSettingUpdate)
+            sortingFilteringPreferences(settings, onSettingUpdate)
+            helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)
+        }
+
+        if (showKeyboardShortcutsDialog) {
+            KeyboardShortcutsDialog(
+                onDismiss = onKeyboardShortcutsDialogDismiss
+            )
+        }
+    }
+}
+
+private fun LazyListScope.displayPreferences(
+    context: Context,
+    settings: Settings,
+    onSettingUpdate: (String, Any, Boolean) -> Unit
+) {
+    item {
+        PreferenceCategory(stringResource(R.string.settings_category_display))
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            var itemIndex = 0
+            val itemCount = 8 + (if (isNativeMonetAvailable()) 1 else 0)
+
+            val lightThemeString = stringResource(R.string.app_theme_light)
+            val darkThemeString = stringResource(R.string.app_theme_dark)
+            val batterySaverString = stringResource(R.string.app_theme_battery_saver)
+            val systemDefaultString = stringResource(R.string.app_theme_system_default)
+            val themeOptions = remember(lightThemeString, darkThemeString,
+                batterySaverString, systemDefaultString, context) {
+                buildList {
+                    add(lightThemeString to AppTheme.Light.value.toString())
+                    add(darkThemeString to AppTheme.Dark.value.toString())
+                    if (!isBatterySaverDisallowed(context)) {
+                        add(batterySaverString to AppTheme.BatterySaver.value.toString())
+                    }
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        add(systemDefaultString to AppTheme.SystemDefault.value.toString())
+                    }
+                }
+            }
+            val appTheme = remember(settings.darkTheme, context) {
+                AppTheme.fromValue(settings.darkTheme) ?: getDefaultThemeOption(context)
+            }
+            val appThemeIconResId = remember(appTheme) {
+                when (appTheme) {
+                    AppTheme.Light -> R.drawable.ic_app_theme_light
+                    AppTheme.Dark -> R.drawable.ic_app_theme_dark
+                    AppTheme.BatterySaver -> R.drawable.ic_app_theme_battery
+                    else -> R.drawable.ic_app_theme_system
+                }
+            }
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = appThemeIconResId,
+                title = stringResource(R.string.settings_app_theme),
+                value = settings.darkTheme.toString(),
+                options = themeOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("dark_theme", newValue, false)
+                }
+            )
+
+            if (isNativeMonetAvailable()) {
+                SwitchPreference(
+                    index = itemIndex++,
+                    count = itemCount,
+                    title = stringResource(R.string.settings_dynamic_theme),
+                    checked = settings.dynamicTheme,
+                    onCheckedChange = { newValue ->
+                        onSettingUpdate("dynamic_theme", newValue, true)
+                    }
+                )
+            }
+
+            SwitchPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_immersive_mode),
+                checked = settings.immersiveMode,
+                onCheckedChange = { newValue ->
+                    onSettingUpdate("immersive_mode", newValue, true)
+                }
+            )
+
+            val colorProfilesOptions = rememberZippedOptions(
+                R.array.settings_show_for_known_titles,
+                R.array.settings_show_for_known_values
+            )
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_known_values_color_profiles),
+                value = settings.knownValuesColorProfiles,
+                options = colorProfilesOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("known_values_color_profiles", newValue, true)
+                }
+            )
+
+            val profileLevelsOptions = rememberZippedOptions(
+                R.array.settings_show_for_known_titles,
+                R.array.settings_show_for_known_values
+            )
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_known_values_profile_levels),
+                value = settings.knownValuesProfileLevels,
+                options = profileLevelsOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("known_values_profile_levels", newValue, true)
+                }
+            )
+
+            val resolutionsOptions = rememberZippedOptions(
+                R.array.settings_show_resolutions_titles,
+                R.array.settings_show_resolutions_values
+            )
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_known_resolutions),
+                value = settings.knownResolutions,
+                options = resolutionsOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("known_resolutions", newValue, true)
+                }
+            )
+
+            SwitchPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_show_hw_icon),
+                checked = settings.showHwIcon,
+                onCheckedChange = { newValue ->
+                    onSettingUpdate("show_hw_icon", newValue, true)
+                }
+            )
+
+            SwitchPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_save_details_to_logcat),
+                checked = settings.saveDetailsToLogcat,
+                onCheckedChange = { newValue ->
+                    onSettingUpdate("save_details_to_logcat", newValue, true)
+                }
+            )
+
+            val externalLinksOptions = rememberZippedOptions(
+                R.array.settings_open_external_links_titles,
+                R.array.settings_open_external_links_values
+            )
+            ListPreference(
+                index = itemIndex,
+                count = itemCount,
+                title = stringResource(R.string.settings_open_external_links),
+                value = settings.openExternalLinks,
+                options = externalLinksOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("open_external_links", newValue, true)
+                }
+            )
+        }
+    }
+}
+
+private fun LazyListScope.sortingFilteringPreferences(
+    settings: Settings,
+    onSettingUpdate: (String, Any, Boolean) -> Unit
+) {
+    item {
+        PreferenceCategory(stringResource(R.string.settings_category_sorting_filtering))
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            val showAliasOption by rememberSaveable(Build.VERSION.SDK_INT) {
+                mutableStateOf(Build.VERSION.SDK_INT >= 29)
+            }
+            var itemIndex = 0
+            val itemCount = 3 + (if (showAliasOption) 1 else 0)
+
+            val filterOptions = rememberZippedOptions(
+                R.array.settings_filter_type_titles,
+                R.array.settings_filter_type_values
+            )
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = R.drawable.ic_filter,
+                title = stringResource(R.string.settings_filter_codec),
+                value = settings.filterType,
+                options = filterOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("filter_type", newValue, true)
+                }
+            )
+
+            val sortOptions = rememberZippedOptions(
+                R.array.settings_sort_codecs_titles,
+                R.array.settings_sort_codecs_values
+            )
+            ListPreference(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = R.drawable.ic_sort,
+                title = stringResource(R.string.settings_sort_codecs),
+                value = settings.sortType,
+                options = sortOptions,
+                onValueChange = { newValue ->
+                    onSettingUpdate("sort_type", newValue, true)
+                }
+            )
+
+            if (showAliasOption) {
+                SwitchPreference(
+                    index = itemIndex++,
+                    count = itemCount,
+                    title = stringResource(R.string.settings_show_aliases),
+                    checked = settings.showAliases,
+                    onCheckedChange = { newValue ->
+                        onSettingUpdate("show_aliases", newValue, true)
+                    }
+                )
+            }
+
+            SwitchPreference(
+                index = itemIndex,
+                count = itemCount,
+                title = stringResource(R.string.settings_show_hw_codecs_only),
+                checked = settings.showHwCodecsOnly,
+                onCheckedChange = { newValue ->
+                    onSettingUpdate("show_hw_codecs_only", newValue, true)
+                }
+            )
+        }
+    }
+}
+
+private fun LazyListScope.helpAndFeedbackPreferences(
+    onFeedbackClick: () -> Unit,
+    onKeyboardShortcutsClick: () -> Unit,
+    onAboutClick: () -> Unit
+) {
+    item {
+        PreferenceCategory(stringResource(R.string.settings_category_help_feedback))
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            var itemIndex = 0
+            val itemCount = 3
+
+            Preference(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = R.drawable.ic_email,
+                title = stringResource(R.string.settings_feedback_title),
+                subtitle = stringResource(R.string.settings_feedback_summary),
+                onClick = onFeedbackClick
+            )
+
+            Preference(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = R.drawable.ic_keyboard,
+                title = stringResource(R.string.keyboard_shortcuts),
+                onClick = onKeyboardShortcutsClick
+            )
+
+            Preference(
+                index = itemIndex,
+                count = itemCount,
+                iconResId = R.drawable.ic_info,
+                title = stringResource(R.string.settings_about_title),
+                onClick = onAboutClick
+            )
+        }
+    }
+}
+
+@Composable
+fun PreferenceIcon(
+    @DrawableRes iconResId: Int,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .background(containerColor, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(iconResId),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = contentColor
+        )
+    }
+}
+
+@Composable
+private fun PreferenceCategory(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun Preference(
+    index: Int,
+    count: Int,
+    @DrawableRes iconResId: Int? = null,
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
+        supportingContent = subtitle?.let { {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } },
+        leadingContent = {
+            if (iconResId != null) {
+                PreferenceIcon(iconResId)
+            }
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+    )
+}
+
+@Composable
+private fun SwitchPreference(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    @DrawableRes iconResId: Int? = null,
+    title: String,
+    checked: Boolean,
+    subtitle: String? = null,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SegmentedListItem(
+        onClick = { onCheckedChange(!checked) },
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = modifier.semantics { role = Role.Switch },
+        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
+        supportingContent = subtitle?.let { {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } },
+        leadingContent = {
+            if (iconResId != null) {
+                PreferenceIcon(iconResId)
+            }
+        },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null
+            )
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+    )
+}
+
+@Composable
+private fun ListPreference(
+    index: Int,
+    count: Int,
+    title: String,
+    value: String,
+    options: List<Pair<String, String>>,
+    modifier: Modifier = Modifier,
+    @DrawableRes iconResId: Int? = null,
+    onValueChange: (String) -> Unit,
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    val currentLabel = remember(value, options) {
+        options.find { it.second == value }?.first ?: value
+    }
+
+    SegmentedListItem(
+        onClick = { showDialog = true },
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = modifier.clickable { showDialog = true },
+        content = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge
+            )
+        },
+        supportingContent = {
+            Text(
+                text = currentLabel,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        leadingContent = {
+            if (iconResId != null) {
+                PreferenceIcon(iconResId)
+            }
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+    )
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text(title) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .selectableGroup()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    options.forEach { (label, optionValue) ->
+                        val isSelected = optionValue == value
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .selectable(
+                                    selected = isSelected,
+                                    onClick = {
+                                        onValueChange(optionValue)
+                                        showDialog = false
+                                    },
+                                    role = Role.RadioButton
+                                )
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = isSelected, onClick = null)
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 16.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun rememberZippedOptions(
+    @ArrayRes titlesResId: Int,
+    @ArrayRes valuesResId: Int
+): List<Pair<String, String>> {
+    val resources = LocalResources.current
+    return remember(resources, titlesResId, valuesResId) {
+        resources.getStringArray(titlesResId).zip(resources.getStringArray(valuesResId))
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SettingsScreenPreview() {
+    val mockSettings = Settings(
+        darkTheme = 3,
+        dynamicTheme = false,
+        dynamicThemeWallpaperSource = "1",
+        immersiveMode = true,
+        knownValuesColorProfiles = "1",
+        knownValuesProfileLevels = "1",
+        knownResolutions = "0",
+        showHwIcon = true,
+        saveDetailsToLogcat = false,
+        openExternalLinks = "0",
+        filterType = "2",
+        sortType = "0",
+        showAliases = false,
+        showHwCodecsOnly = false
+    )
+    CodecInfoTheme {
+        SettingsScreenContent(
+            settings = mockSettings,
+            onBackClick = {},
+            onAboutClick = {},
+            onFeedbackClick = {},
+            onSettingUpdate = { _, _, _ -> }
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PreferenceCategoryPreview() {
+    CodecInfoTheme {
+        PreferenceCategory(title = "Category Title")
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PreferencePreview() {
+    CodecInfoTheme {
+        Preference(
+            index = 0,
+            count = 1,
+            iconResId = R.drawable.ic_info,
+            title = "Preference Title",
+            subtitle = "Preference Subtitle",
+            onClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SwitchPreferencePreview() {
+    CodecInfoTheme {
+        SwitchPreference(
+            index = 0,
+            count = 1,
+            title = "Switch Preference",
+            checked = true,
+            onCheckedChange = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ListPreferencePreview() {
+    CodecInfoTheme {
+        ListPreference(
+            index = 0,
+            count = 1,
+            title = "List Preference",
+            value = "1",
+            options = listOf("Option 1" to "1", "Option 2" to "2"),
+            onValueChange = {}
+        )
+    }
+}

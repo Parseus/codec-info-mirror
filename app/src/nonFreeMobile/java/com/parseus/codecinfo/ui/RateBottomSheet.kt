@@ -22,10 +22,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -33,14 +31,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.RateAppStep
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 
 @Composable
-fun RateBottomSheet(viewModel: ThirdPartyViewModel, onRateClick: () -> Unit) {
+fun RateBottomSheet(onRateClick: () -> Unit) {
+    val viewModel: ThirdPartyViewModel = viewModel()
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
     val sheetState = rememberBottomSheetState(
@@ -112,15 +111,12 @@ fun RateBottomSheet(viewModel: ThirdPartyViewModel, onRateClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetAskPreview() {
-    val context = LocalContext.current
-    val viewModel = remember {
-        ThirdPartyViewModel(context.settingsRepository).apply {
-            showRateAppBottomSheet()
-        }
+    viewModel<ThirdPartyViewModel>().apply {
+        showRateAppBottomSheet()
     }
     CodecInfoTheme {
         Surface {
-            RateBottomSheet(viewModel = viewModel, onRateClick = {})
+            RateBottomSheet(onRateClick = {})
         }
     }
 }
@@ -128,16 +124,13 @@ private fun RateBottomSheetAskPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetRatePreview() {
-    val context = LocalContext.current
-    val viewModel = remember {
-        ThirdPartyViewModel(context.settingsRepository).apply {
-            showRateAppBottomSheet()
-            onPositiveAction()
-        }
+    viewModel<ThirdPartyViewModel>().apply {
+        showRateAppBottomSheet()
+        onPositiveAction()
     }
     CodecInfoTheme {
         Surface {
-            RateBottomSheet(viewModel = viewModel, onRateClick = {})
+            RateBottomSheet(onRateClick = {})
         }
     }
 }

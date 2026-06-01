@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.utils
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -11,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Browser
+import androidx.activity.ComponentActivity
+import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsCallback
@@ -19,14 +20,14 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsServiceConnection
 import androidx.browser.customtabs.CustomTabsSession
-import androidx.fragment.app.FragmentActivity
+import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import com.google.android.material.snackbar.Snackbar
+import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
+import kotlinx.coroutines.launch
 
 class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifecycleObserver {
 
@@ -123,11 +124,18 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         session?.mayLaunchUrl(uri, null, null)
     }
 
-    fun launchInBrowser(activity: FragmentActivity, uri: Uri) {
+    fun launchInBrowser(
+        context: Context,
+        uri: Uri,
+        snackbarHostState: SnackbarHostState,
+        @ColorInt toolbarColorLight: Int,
+        @ColorInt toolbarColorDark: Int,
+        onLaunchFallbackWebBrowserDialog: (Uri) -> Unit
+    ) {
         val nativeAppLaunched = if (Build.VERSION.SDK_INT >= 30) {
-            launchNativeApi30(activity, uri)
+            launchNativeApi30(context, uri)
         } else {
-            launchNative(activity, uri)
+            launchNative(context, uri)
         }
 
         if (!nativeAppLaunched) {
@@ -139,41 +147,48 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
             }
             when (openInMethod) {
                 OpenInMethod.CustomTabs -> {
-                    val customTabOpened = launchInCustomTabs(activity, uri)
+                    val customTabOpened = launchInCustomTabs(context, uri,
+                        toolbarColorLight, toolbarColorDark)
                     if (!customTabOpened) {
-                        showErrorSnackbar(activity)
+                        showErrorSnackbar(context, snackbarHostState)
                     }
                 }
                 OpenInMethod.ExternalBrowser -> {
                     try {
                         val intent = Intent(Intent.ACTION_VIEW, uri)
                         intent.addFlags(externalAppIntentFlags)
-                        activity.startActivity(intent)
+                        context.startActivity(intent)
                     } catch (_: ActivityNotFoundException) {
-                        showErrorSnackbar(activity)
+                        showErrorSnackbar(context, snackbarHostState)
                     }
                 }
                 OpenInMethod.WebView -> {
-                    if (activity.packageManager.hasSystemFeature("android.software.webview")) {
-                        FallbackWebBrowserDialog.showDialog(uri, activity.supportFragmentManager)
+                    if (context.packageManager.hasSystemFeature("android.software.webview")) {
+                        onLaunchFallbackWebBrowserDialog(uri)
                     } else {
-                        showErrorSnackbar(activity)
+                        showErrorSnackbar(context, snackbarHostState)
                     }
                 }
             }
         }
     }
 
-    private fun showErrorSnackbar(activity: Activity) {
-        Snackbar.make(activity.findViewById(android.R.id.content),
-            activity.getString(R.string.no_apps_for_action), Snackbar.LENGTH_LONG).show()
+    private fun showErrorSnackbar(context: Context, snackbarHostState: SnackbarHostState) {
+        (context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.no_apps_for_action))
+        }
     }
 
-    private fun launchInCustomTabs(context: Context, uri: Uri): Boolean {
+    private fun launchInCustomTabs(
+        context: Context,
+        uri: Uri,
+        @ColorInt toolbarColorLight: Int,
+        @ColorInt toolbarColorDark: Int
+    ): Boolean {
         val lightColorSchemeParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(getPrimaryColor(context)).build()
+            .setToolbarColor(toolbarColorLight).build()
         val darkColorSchemeParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(getSurfaceColor(context)).build()
+            .setToolbarColor(toolbarColorDark).build()
 
         val customTabsIntent = CustomTabsIntent.Builder(session)
             .setShowTitle(true)

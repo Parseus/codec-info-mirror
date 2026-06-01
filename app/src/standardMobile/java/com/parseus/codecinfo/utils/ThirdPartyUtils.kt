@@ -10,10 +10,10 @@ const val SHOW_RATE_APP = false
 
 fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostState: androidx.compose.material3.SnackbarHostState) {}
 fun initializeAppRating(activity: ComponentActivity, viewModel: ThirdPartyViewModel) {}
-fun launchStoreIntent(activity: android.app.Activity) {}
+fun launchStoreIntent(activity: android.content.Context) {}
 fun checkForUpdate(
     activity: android.app.Activity,
-    viewModel: RateAppViewModel,
+    viewModel: ThirdPartyViewModel,
     snackbarHostState: androidx.compose.material3.SnackbarHostState,
     scope: kotlinx.coroutines.CoroutineScope
 ) {}

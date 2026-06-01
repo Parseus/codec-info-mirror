@@ -1,7 +1,6 @@
 package com.parseus.codecinfo.ui
 
 import android.app.SearchManager
-import android.app.SharedElementCallback
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -20,11 +19,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.core.app.ActivityCompat
-import androidx.core.app.ActivityOptionsCompat
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
@@ -33,10 +35,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.asFlow
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
@@ -47,10 +51,10 @@ import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
-import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
@@ -61,30 +65,21 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
 
-    @Suppress("UNCHECKED_CAST")
     private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
-        object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = ThirdPartyViewModel(settingsRepository) as T
+        viewModelFactory {
+            initializer {
+                ThirdPartyViewModel(settingsRepository, createSavedStateHandle())
+            }
         }
     }
+    private val mainViewModel: MainViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
     private val itemsViewModel: ItemsViewModel by viewModels()
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
-    private val snackbarHostState = SnackbarHostState()
 
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
-
-    private val settingsContract = registerForActivityResult(SettingsContract()) { result ->
-        if (result.dynamicThemeChanged || result.immersiveChanged) {
-            ActivityCompat.recreate(this)
-        } else {
-            if (result.shouldReloadLists() || result.saveDetailsToLogcatChanged) {
-                itemsViewModel.refreshData(this)
-            }
-        }
-    }
 
     private val voiceSearchContract = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
@@ -96,43 +91,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var currentDetailItem: Any? = null
-
-    init {
-        createInAppUpdateResultLauncher(this, snackbarHostState)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) = trace("MainActivity.onCreate") {
         val splashScreen = installSplashScreen()
 
         disableApiBlacklistOnPie()
 
-        if (Build.VERSION.SDK_INT < 34) {
-            window.apply {
-                reenterTransition = null
-                exitTransition = null
-                allowEnterTransitionOverlap = true
-                allowReturnTransitionOverlap = true
-            }
-        }
-
         WindowCompat.enableEdgeToEdge(window)
 
         super.onCreate(savedInstanceState)
 
-        var isSettingsLoaded = false
-        splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
+        createInAppUpdateResultLauncher(this, mainViewModel.snackbarHostState)
+
+        splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
 
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 settingsRepository.isLoaded.first { it }
-                isSettingsLoaded = true
+                mainViewModel.isSettingsLoaded = true
 
-                if (useImmersiveMode) {
-                    enableImmersiveMode()
-                } else {
-                    disableImmersiveMode()
-                }
+                updateImmersiveMode()
             }
         }
 
@@ -146,48 +123,81 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodecInfoTheme {
                 val onRateClick = remember(this) { { launchStoreIntent(this) } }
+                val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
+                val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
 
-                CodecInfoMainApp(
-                    itemsViewModel = itemsViewModel,
-                    searchViewModel = searchViewModel,
-                    thirdPartyViewModel = thirdPartyViewModel,
-                    snackbarHostState = snackbarHostState,
-                    onSettingsClick = {
-                        val activityOptions = if (Build.VERSION.SDK_INT < 34) {
-                            ActivityOptionsCompat.makeSceneTransitionAnimation(this)
-                        } else null
-                        settingsContract.launch(null, activityOptions)
-                    },
-                    onVoiceSearchClick = { launchVoiceSearch() },
-                    onShareSingleItem = { text, title -> shareSingleItem(text, title) },
-                    onDetailItemChanged = { item -> currentDetailItem = item },
-                    onShareOptionSelected = { option -> launchShareIntent(option, currentDetailItem) },
-                    onCopyCurrentItem = {
-                        currentDetailItem?.let {
-                            val name = when (val item = currentDetailItem) {
+                val onSettingsClick: () -> Unit = remember { { mainViewModel.pushBackstack(SETTINGS_DESTINATION) } }
+                val onVoiceSearchClick = remember { { launchVoiceSearch() } }
+                val onShareSingleItem = remember(colorPrimary) {
+                    { text: String, title: String ->
+                        shareSingleItem(text, title, colorPrimary)
+                    }
+                }
+                val onDetailItemChanged = remember { { item: Any? -> mainViewModel.updateCurrentDetailItem(item) } }
+                val onShareOptionSelected = remember(colorPrimary) {
+                    { option: Int ->
+                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
+                    }
+                }
+                val onCopyCurrentItem: () -> Unit = remember {
+                    {
+                        mainViewModel.currentDetailItem?.let { item ->
+                            val name = when (item) {
                                 is CodecSimpleInfo -> item.codecName
                                 is DrmSimpleInfo -> item.drmName
                                 else -> window.currentFocus?.tag?.toString()
                             }
                             if (name != null) {
-                                copyToClipboard(getString(R.string.app_name), name)
+                                lifecycleScope.launch {
+                                    copyToClipboard(getString(R.string.app_name), name, mainViewModel.snackbarHostState)
+                                }
                             }
                         }
-                    },
-                    onPasteIntoSearch = {
+                    }
+                }
+                val onPasteIntoSearch = remember {
+                    {
                         val clipboard = getSystemService(ClipboardManager::class.java)
                         val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
                         if (!text.isNullOrEmpty()) {
                             searchViewModel.setSearchQuery(text)
                         }
-                    },
-                    onShareDeviceInfo = { launchShareIntent(3, null) }
+                    }
+                }
+                val onShareDeviceInfo = remember(colorPrimary) {
+                    { launchShareIntent(3, null, colorPrimary) }
+                }
+
+                LaunchedEffect(Unit) {
+                    mainViewModel.shareEvents.collect { option ->
+                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
+                    }
+                }
+
+                val launchUri by externalLinksViewModel.launchExternalLink.asFlow().collectAsState(null)
+                LaunchedEffect(launchUri) {
+                    launchUri?.let { uri ->
+                        externalLinksHelper.launchInBrowser(
+                            this@MainActivity, uri, mainViewModel.snackbarHostState, colorPrimary, colorSurface
+                        ) { fallbackUri ->
+                            externalLinksViewModel.urlOpened = fallbackUri
+                        }
+                        externalLinksViewModel.launchExternalLink.value = null
+                    }
+                }
+
+                CodecInfoApp(
+                    onSettingsClick = onSettingsClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onShareSingleItem = onShareSingleItem,
+                    onDetailItemChanged = onDetailItemChanged,
+                    onShareOptionSelected = onShareOptionSelected,
+                    onCopyCurrentItem = onCopyCurrentItem,
+                    onPasteIntoSearch = onPasteIntoSearch,
+                    onShareDeviceInfo = onShareDeviceInfo
                 )
 
-                RateBottomSheet(
-                    viewModel = thirdPartyViewModel,
-                    onRateClick = onRateClick
-                )
+                RateBottomSheet(onRateClick = onRateClick)
             }
         }
 
@@ -196,10 +206,11 @@ class MainActivity : ComponentActivity() {
 
         handleIntent(intent)
 
-        @Suppress("KotlinConstantConditions")
-        if (!BuildConfig.DEBUG) {
+        @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
+        if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
             initializeAppRating(this, thirdPartyViewModel)
-            checkForUpdate(this, thirdPartyViewModel, snackbarHostState, lifecycleScope)
+            checkForUpdate(this, thirdPartyViewModel, mainViewModel.snackbarHostState, lifecycleScope)
+            mainViewModel.setPerformedUpdateAndRatingChecks()
         }
     }
 
@@ -233,7 +244,7 @@ class MainActivity : ComponentActivity() {
             voiceSearchContract.launch(intent)
         } catch (_: ActivityNotFoundException) {
             lifecycleScope.launch {
-                snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
             }
         }
     }
@@ -252,16 +263,21 @@ class MainActivity : ComponentActivity() {
                 }
                 intent.action = null
             }
+            Intent.ACTION_APPLICATION_PREFERENCES -> {
+                mainViewModel.pushBackstack(SETTINGS_DESTINATION)
+                intent.action = null
+            }
+
             ACTION_SHARE_LIST -> {
-                launchShareIntent(0, currentDetailItem)
+                mainViewModel.shareEvents.tryEmit(0)
                 intent.action = null
             }
             ACTION_SHARE_ALL -> {
-                launchShareIntent(1, currentDetailItem)
+                mainViewModel.shareEvents.tryEmit(1)
                 intent.action = null
             }
             ACTION_SHARE_DETAILS -> {
-                launchShareIntent(2, currentDetailItem)
+                mainViewModel.shareEvents.tryEmit(2)
                 intent.action = null
             }
         }
@@ -272,7 +288,7 @@ class MainActivity : ComponentActivity() {
 
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
-            handleAppUpdateOnResume(this, snackbarHostState, lifecycleScope)
+            handleAppUpdateOnResume(this, mainViewModel.snackbarHostState, lifecycleScope)
         }
     }
 
@@ -289,14 +305,6 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("USELESS_CAST")
     override fun onDestroy() {
-        if (Build.VERSION.SDK_INT < 34) {
-            window.exitTransition = null
-            window.reenterTransition = null
-
-            setExitSharedElementCallback(null as? SharedElementCallback)
-            setEnterSharedElementCallback(null as? SharedElementCallback)
-        }
-
         if (isFinishing) {
             clearSavedLists()
         }
@@ -307,27 +315,22 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            if (useImmersiveMode) {
-                enableImmersiveMode()
-            } else {
-                disableImmersiveMode()
-            }
+            updateImmersiveMode()
         }
     }
 
-    private fun enableImmersiveMode() {
+    private fun updateImmersiveMode() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.hide(systemBars())
-        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (useImmersiveMode) {
+            insetsController.hide(systemBars())
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            insetsController.show(systemBars())
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        }
     }
 
-    private fun disableImmersiveMode() {
-        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.show(systemBars())
-        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-    }
-
-    private fun launchShareIntent(option: Int, item: Any?) {
+    private fun launchShareIntent(option: Int, item: Any?, @ColorInt shareIconColor: Int) {
         val codecId = (item as? CodecSimpleInfo)?.codecId
         val codecName = (item as? CodecSimpleInfo)?.codecName
         val drmName = (item as? DrmSimpleInfo)?.drmName
@@ -372,7 +375,7 @@ class MainActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_TITLE, title)
 
                 if (Build.VERSION.SDK_INT >= 29) {
-                    storeInfoIconForShare()?.let {
+                    storeInfoIconForShare(shareIconColor)?.let {
                         clipData = it
                         flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     }
@@ -405,10 +408,9 @@ class MainActivity : ComponentActivity() {
     }
 
     @RequiresApi(29)
-    private suspend fun storeInfoIconForShare(): ClipData? = withContext(Dispatchers.IO) {
+    private suspend fun storeInfoIconForShare(@ColorInt shareIconColor: Int): ClipData? = withContext(Dispatchers.IO) {
         try {
-            val iconColor = getPrimaryColor(this@MainActivity)
-            val fileName = "info_icon_${Integer.toHexString(iconColor)}.png"
+            val fileName = "info_icon_${Integer.toHexString(shareIconColor)}.png"
             val iconFile = File(filesDir, fileName)
             if (!iconFile.exists()) {
                 val drawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
@@ -416,7 +418,7 @@ class MainActivity : ComponentActivity() {
                     val canvas = Canvas(this)
                     drawable.mutate().apply {
                         setBounds(0, 0, canvas.width, canvas.height)
-                        setTint(iconColor)
+                        setTint(shareIconColor)
                         draw(canvas)
                     }
                 }
@@ -427,7 +429,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) { null }
     }
 
-    fun shareSingleItem(textToShare: String, title: String) {
+    fun shareSingleItem(textToShare: String, title: String, @ColorInt shareIconColor: Int) {
         lifecycleScope.launch {
             val shareIntent = Intent.createChooser(Intent().apply {
                 action = Intent.ACTION_SEND
@@ -435,7 +437,7 @@ class MainActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_TEXT, textToShare)
                 putExtra(Intent.EXTRA_TITLE, title)
                 if (Build.VERSION.SDK_INT >= 29) {
-                    storeInfoIconForShare()?.let {
+                    storeInfoIconForShare(shareIconColor)?.let {
                         clipData = it
                         flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     }

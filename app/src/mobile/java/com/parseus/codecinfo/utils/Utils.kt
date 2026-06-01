@@ -6,7 +6,7 @@ import android.os.Build
 import com.parseus.codecinfo.ui.settings.AppTheme
 
 @SuppressLint("PrivateApi")
-fun getSystemProperty(property: String): String? {
+private fun getSystemProperty(property: String): String? {
     return try {
         val c = Class.forName("android.os.SystemProperties")
         val get = c.getMethod("get", String::class.java)
@@ -16,16 +16,16 @@ fun getSystemProperty(property: String): String? {
     }
 }
 
-val isMiUi: Boolean
+private val isMiUi: Boolean
     get() = !getSystemProperty("ro.miui.ui.version.name").isNullOrEmpty()
 
-val isLgUx: Boolean
+private val isLgUx: Boolean
     get() = !getSystemProperty("ro.lge.lguiversion").isNullOrEmpty()
 
-val isEmUi: Boolean
+private val isEmUi: Boolean
     get() = !getSystemProperty("ro.build.version.emui").isNullOrEmpty()
 
-fun isChromebook(context: Context) = context.packageManager.hasSystemFeature("org.chromium.arc")
+private fun isChromebook(context: Context) = context.packageManager.hasSystemFeature("org.chromium.arc")
 
 fun isBatterySaverDisallowed(context: Context): Boolean {
     return Build.VERSION.SDK_INT > 28

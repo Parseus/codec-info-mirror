@@ -3,12 +3,6 @@
 
     <uses-sdk tools:overrideLibrary="androidx.draganddrop" />
 
-    <!--
-        MonetCompat declares this, because WallpaperManager.getDrawable() (used to feed the Palette
-        on Android <= 8.0) allegedly requires this, even though it seems to work without it, anyway.
-        Since getWallpaperColors() (used on >= 8.1) never needs this, don't declare it on newer APIs.
-    -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="26" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>
@@ -18,7 +12,7 @@
     </queries>
 
     <application
-        android:name=".ui.CodecInfoApp"
+        android:name=".ui.CodecInfoApplication"
         android:networkSecurityConfig="@xml/network_security_config"
         android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -41,6 +35,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.SEARCH" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <meta-data android:name="android.app.searchable" android:resource="@xml/searchable" />
             <meta-data
                 android:name="com.samsung.android.dex.transient_bar_delay"
@@ -51,38 +49,6 @@
             <!-- Support tinting the launcher icon by One UI 4.1 and newer. -->
             <meta-data android:name="com.sec.android.app.launcher.icon_theme" android:value="themeColor" />
         </activity>
-
-        <activity
-            android:name=".ui.settings.SettingsActivity"
-            android:label="@string/action_settings"
-            android:parentActivityName=".ui.MainActivity"
-            android:theme="@style/Theme.CodecInfo.Settings">
-            <meta-data
-                android:name="com.samsung.android.dex.transient_bar_delay"
-                android:value="2000" />
-        </activity>
-        <activity-alias
-            android:name="alias.SettingsActivity"
-            android:enabled="false"
-            android:targetActivity=".ui.settings.SettingsActivity"
-            android:label="@string/action_settings"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="alias.SettingsActivitySamsung"
-            android:enabled="false"
-            android:targetActivity=".ui.settings.SettingsActivity"
-            android:label="@string/action_settings"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.sec.android.intent.action.SEC_APPLICATION_SETTINGS" />
-                <category android:name="com.sec.android.intent.category.SEC_APPLICATION_SETTINGS" />
-            </intent-filter>
-        </activity-alias>
 
         <uses-library
             android:name="com.sec.android.app.multiwindow"

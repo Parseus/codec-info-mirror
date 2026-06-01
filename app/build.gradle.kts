@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.agp)
+    alias(libs.plugins.parcelize)
     alias(libs.plugins.serialization)
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.compose.compiler)
@@ -166,6 +167,7 @@ dependencies {
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.preference)
@@ -187,14 +189,10 @@ dependencies {
     standardMobileImplementation(libs.hiddenapibypass)
 
     "mobileImplementation"(libs.androidx.browser)
-    "mobileImplementation"(libs.androidx.constraintlayout)
     "mobileImplementation"(libs.androidx.core.splashscreen)
     "mobileImplementation"(libs.androidx.draganddrop)
-    "mobileImplementation"(libs.androidx.palette)
     "mobileImplementation"(libs.androidx.viewpager2)
     "mobileImplementation"(libs.androidx.window)
-    "mobileImplementation"(libs.monetcompat)
-    "mobileImplementation"(libs.material)
 
     "wearImplementation"(libs.androidx.constraintlayout)
     "wearImplementation"(libs.androidx.core.splashscreen)

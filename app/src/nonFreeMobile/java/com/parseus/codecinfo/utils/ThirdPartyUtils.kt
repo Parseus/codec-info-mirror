@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.utils
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -10,6 +11,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
@@ -188,8 +191,8 @@ private fun showSnackbarForDownloadedUpdate(
     }
 }
 
-fun launchStoreIntent(activity: Activity) {
-    activity.run {
+fun launchStoreIntent(context: Context) {
+    context.run {
         val installSource = getInstallSourceFromPackageManager()
         installSource?.let { source ->
             val marketIntent = Intent(Intent.ACTION_VIEW, source.getMarketUri(packageName))
@@ -209,4 +212,10 @@ fun cleanInAppUpdateReferences() {
     appUpdateManager = null
     updateListener = null
     inAppUpdateResultLauncher = null
+}
+
+fun isGooglePlayServicesAvailable(context: Context): Boolean {
+    val availability = GoogleApiAvailabilityLight.getInstance()
+    val resultCode = availability.isGooglePlayServicesAvailable(context)
+    return resultCode == ConnectionResult.SUCCESS
 }

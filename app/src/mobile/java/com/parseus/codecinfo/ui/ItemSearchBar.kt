@@ -35,11 +35,13 @@ import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 
 @Composable
 fun ItemSearchBar(
-    viewModel: SearchViewModel,
     modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean = false,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
@@ -132,7 +134,7 @@ fun ItemSearchBarContent(
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         contentAlignment = Alignment.TopCenter
     ) {
         if (isWideScreen) {
@@ -344,11 +346,17 @@ private fun SearchInputField(
                         onQueryChange("")
                     }
                 } else {
-                    TooltipIconButton(
-                        painter = painterResource(R.drawable.ic_voice_search),
-                        contentDescription = stringResource(R.string.action_voice_search),
-                        onClick = onVoiceSearchClick
-                    )
+                    val context = LocalContext.current
+                    val isVoiceSearchAvailable = rememberSaveable(context) {
+                        context.isVoiceSearchAvailable()
+                    }
+                    if (isVoiceSearchAvailable) {
+                        TooltipIconButton(
+                            painter = painterResource(R.drawable.ic_voice_search),
+                            contentDescription = stringResource(R.string.action_voice_search),
+                            onClick = onVoiceSearchClick
+                        )
+                    }
                     if (!isWideScreen) {
                         GlobalActions(showWarning, onDeviceIssuesClick, onDeviceInfoClick, onSettingsClick, onShareDialogClick)
                     }
@@ -444,7 +452,7 @@ private fun SuggestionItem(
 }
 
 @Composable
-private fun TooltipIconButton(
+fun TooltipIconButton(
     painter: Painter,
     contentDescription: String?,
     modifier: Modifier = Modifier,

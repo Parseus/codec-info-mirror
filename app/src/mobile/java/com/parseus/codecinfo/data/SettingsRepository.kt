@@ -77,8 +77,7 @@ data class Settings(
     val filterType: String,
     val sortType: String,
     val showAliases: Boolean,
-    val showHwCodecsOnly: Boolean,
-    val selectedColor: Int?
+    val showHwCodecsOnly: Boolean
 )
 
 class SettingsRepository(private val context: Context) : PreferenceDataStore() {
@@ -124,8 +123,8 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
 
     private fun mapSettings(preferences: Preferences): Settings = trace("Settings.map") {
         val defaultThemeValue = getDefaultThemeOption(context)
-        val darkTheme = preferences[DARK_THEME]?.toIntOrNull() ?: defaultThemeValue
-        val theme = AppTheme.fromValue(darkTheme) ?: AppTheme.fromValue(defaultThemeValue)!!
+        val appTheme = preferences[DARK_THEME]?.toIntOrNull() ?: defaultThemeValue
+        val theme = AppTheme.fromValue(appTheme) ?: AppTheme.fromValue(defaultThemeValue)!!
 
         return Settings(
             darkTheme = theme.value,
@@ -141,8 +140,7 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
             filterType = preferences[FILTER_TYPE] ?: "2",
             sortType = preferences[SORT_TYPE] ?: "0",
             showAliases = preferences[SHOW_ALIASES] ?: false,
-            showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false,
-            selectedColor = preferences[SELECTED_COLOR]
+            showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false
         )
     }
 
@@ -166,10 +164,6 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
 
     suspend fun setRemindInterval(interval: Long) {
         dataStore.edit { it[PREF_REMIND_INTERVAL] = interval }
-    }
-
-    suspend fun setSelectedColor(color: Int) {
-        dataStore.edit { it[SELECTED_COLOR] = color }
     }
 
     suspend fun addSearchHistory(query: String) {
@@ -274,7 +268,6 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
         val SORT_TYPE = stringPreferencesKey("sort_type")
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
-        val SELECTED_COLOR = intPreferencesKey("selected_color")
 
         val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
 
@@ -298,8 +291,7 @@ class SettingsRepository(private val context: Context) : PreferenceDataStore() {
                 filterType = "2",
                 sortType = "0",
                 showAliases = false,
-                showHwCodecsOnly = false,
-                selectedColor = null
+                showHwCodecsOnly = false
             )
         }
     }

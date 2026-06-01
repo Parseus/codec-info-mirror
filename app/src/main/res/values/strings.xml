@@ -231,4 +231,22 @@
     <string name="latency">Latency (frames)</string>
 
     <string name="loading_changelog_content_description">Loading changelog</string>
+
+    <string name="settings_category_display">Display</string>
+    <string name="settings_known_values_color_profiles">Show values for color profiles</string>
+    <string name="settings_known_values_profile_levels">Show values for profile levels</string>
+    <string name="settings_known_resolutions">Show supported resolutions</string>
+    <string name="settings_show_hw_icon">Show an indicator on hardware codecs</string>
+    <string name="settings_save_details_to_logcat">Save codec/DRM details to Logcat</string>
+
+    <string name="settings_category_sorting_filtering">Sorting &amp; Filtering</string>
+    <string name="settings_filter_codec">Filter codecs</string>
+    <string name="settings_sort_codecs">Sort codecs</string>
+    <string name="settings_show_aliases">Show aliases for underlying codecs</string>
+    <string name="settings_show_hw_codecs_only">Show only hardware codecs</string>
+
+    <string name="settings_category_help_feedback">Help &amp; Feedback</string>
+    <string name="settings_feedback_title">Send feedback</string>
+    <string name="settings_feedback_summary">Report technical issues or suggest new features</string>
+    <string name="settings_about_title">About Codec Info…</string>
 </resources>

@@ -13,16 +13,13 @@
     tools:ignore="SelectableText,UnusedAttribute">
 
     <TextView
-        style="@style/Widget.Material3.TextView.ListItem.LabelText"
         android:id="@+id/codec_property"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:firstBaselineToTopHeight="@dimen/list_baseline_primary"
-        android:textColor="?attr/colorSecondary"
         tools:text="Item property"/>
 
     <TextView
-        style="@style/Widget.Material3.TextView.ListItem.SupportingText"
         android:id="@+id/codec_value"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -1,7 +1,5 @@
 package com.parseus.codecinfo.ui.settings
 
-import androidx.appcompat.app.AppCompatDelegate
-
 enum class AppTheme(val value: Int) {
 
     Light(0),
@@ -11,15 +9,6 @@ enum class AppTheme(val value: Int) {
 
     companion object {
         fun fromValue(value: Int) = entries.find { it.value == value }
-
-        fun getAppCompatValue(enumValue: Int): Int {
-            return when (enumValue) {
-                Light.value -> AppCompatDelegate.MODE_NIGHT_NO
-                Dark.value -> AppCompatDelegate.MODE_NIGHT_YES
-                BatterySaver.value -> AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY
-                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            }
-        }
     }
 
 }

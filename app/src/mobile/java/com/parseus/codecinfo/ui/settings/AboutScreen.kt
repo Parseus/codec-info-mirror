@@ -1,0 +1,436 @@
+package com.parseus.codecinfo.ui.settings
+
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.VARIANT_LIBRARIES
+import com.parseus.codecinfo.ui.LicenseDialog
+import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.SHOW_RATE_APP
+import com.parseus.codecinfo.utils.getAppVersionString
+import com.parseus.codecinfo.utils.sendFeedbackEmail
+import com.parseus.codecinfo.viewmodels.AboutViewModel
+import kotlinx.coroutines.launch
+
+private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
+private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
+
+
+@Composable
+fun AboutScreen(
+    snackbarHostState: SnackbarHostState,
+    onBackClick: () -> Unit,
+    onRateAppClick: () -> Unit,
+    externalLinksViewModel: ExternalLinksViewModel = viewModel(),
+    aboutViewModel: AboutViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val appVersion = remember { context.getAppVersionString() }
+    var isChangelogVisible by rememberSaveable { mutableStateOf(false) }
+    var showLicensesDialog by rememberSaveable { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    var hasPrefetched by rememberSaveable { mutableStateOf(false) }
+
+    if (!hasPrefetched) {
+        LaunchedEffect(Unit) {
+            externalLinksViewModel.prefetchExternalLink.value = REPOSITORY_PAGE.toUri()
+            coroutineScope.launch {
+                externalLinksViewModel.prefetchExternalLink.value = ISSUE_PAGE.toUri()
+            }
+            hasPrefetched = true
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.about_app)) },
+                navigationIcon = {
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        onClick = onBackClick
+                    )
+                }
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.padding(padding)
+        ) {
+            item {
+                Card(modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    AppInfoHeader(aboutViewModel)
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            appVersion?.let {
+                item {
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.about_version_header),
+                                style = MaterialTheme.typography.labelLarge)
+                        },
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .clip(ListItemDefaults.segmentedShapes(0, 1).shape),
+                        supportingContent = {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        leadingContent = {
+                            PreferenceIcon(R.drawable.ic_info)
+                        },
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                }
+
+                item {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
+                    var itemIndex = 0
+                    val itemCount = 3
+
+                    AboutItem(
+                        index = itemIndex++,
+                        count = itemCount,
+                        iconResId = R.drawable.ic_changelog,
+                        title = stringResource(R.string.about_changelog),
+                        onClick = { isChangelogVisible = true }
+                    )
+
+                    AboutItem(
+                        index = itemIndex++,
+                        count = itemCount,
+                        iconResId = R.drawable.ic_licenses,
+                        title = stringResource(R.string.about_licenses),
+                        onClick = { showLicensesDialog = true }
+                    )
+
+                    AboutItem(
+                        index = itemIndex,
+                        count = itemCount,
+                        iconResId = R.drawable.ic_codeberg,
+                        title = stringResource(R.string.about_codeberg),
+                        onClick = {
+                            externalLinksViewModel.launchExternalLink.value = REPOSITORY_PAGE.toUri()
+                        }
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    text = stringResource(R.string.about_support),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp)
+                )
+
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
+                    var itemIndex = 0
+                    val itemCount = 2 + (if (SHOW_RATE_APP) 1 else 0)
+
+                    if (SHOW_RATE_APP) {
+                        AboutItem(
+                            index = itemIndex++,
+                            count = itemCount,
+                            iconResId = R.drawable.ic_rate_app,
+                            title = stringResource(R.string.about_rate_app),
+                            onClick = onRateAppClick
+                        )
+                    }
+                    AboutItem(
+                        index = itemIndex++,
+                        count = itemCount,
+                        iconResId = R.drawable.ic_report_bugs,
+                        title = stringResource(R.string.about_report_bugs),
+                        onClick = {
+                            externalLinksViewModel.launchExternalLink.value = ISSUE_PAGE.toUri()
+                        }
+                    )
+                    AboutItem(
+                        index = itemIndex,
+                        count = itemCount,
+                        iconResId = R.drawable.ic_email,
+                        title = stringResource(R.string.about_send_feedback),
+                        onClick = {
+                            coroutineScope.launch {
+                                context.sendFeedbackEmail(snackbarHostState)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    if (isChangelogVisible) {
+        ChangelogBottomSheet(
+            viewModel = aboutViewModel,
+            onDismissRequest = { isChangelogVisible = false }
+        )
+    }
+
+    if (showLicensesDialog) {
+        LicenseDialog(
+            libraries = VARIANT_LIBRARIES,
+            onDismiss = { showLicensesDialog = false },
+            onLinkClicked = { url ->
+                externalLinksViewModel.launchExternalLink.value = url.toUri()
+            },
+            onPrefetchUrl = { url ->
+                externalLinksViewModel.prefetchExternalLink.value = url.toUri()
+            }
+        )
+    }
+}
+
+@Composable
+private fun AppInfoHeader(viewModel: AboutViewModel) {
+    val isPreview = LocalInspectionMode.current
+    val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = Modifier.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (appIcon != null) {
+            Image(
+                bitmap = appIcon!!.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp)
+            )
+        } else if (isPreview) {
+            Icon(
+                painter = painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Spacer(modifier = Modifier.size(64.dp))
+        }
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = stringResource(R.string.copyright),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutItem(
+    index: Int,
+    count: Int,
+    iconResId: Int,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)?
+) {
+    SegmentedListItem(
+        onClick = onClick ?: {},
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
+        supportingContent = subtitle?.let { {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } },
+        leadingContent = {
+            PreferenceIcon(iconResId)
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+    )
+}
+
+@Composable
+private fun ChangelogBottomSheet(viewModel: AboutViewModel, onDismissRequest: () -> Unit) {
+    val coroutineScope = rememberCoroutineScope()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Expanded,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+    val changelogText by viewModel.changelogText.collectAsStateWithLifecycle()
+
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        contentWindowInsets = { WindowInsets.navigationBars }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.about_changelog),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                changelogText?.let { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } ?: run {
+                    val progressContentDescription = stringResource(R.string.loading_changelog_content_description)
+                    LoadingIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(32.dp)
+                            .semantics {
+                                contentDescription = progressContentDescription
+                            }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = {
+                    coroutineScope.launch {
+                        sheetState.hide()
+                        onDismissRequest()
+                    }
+                },
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, apiLevel = 36)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode", apiLevel = 36)
+@Composable
+private fun AboutScreenPreview() {
+    CodecInfoTheme {
+        Surface {
+            AboutScreen(
+                snackbarHostState = SnackbarHostState(),
+                onBackClick = {},
+                onRateAppClick = {},
+                externalLinksViewModel = viewModel<ExternalLinksViewModel>(),
+                aboutViewModel = viewModel<AboutViewModel>()
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, apiLevel = 36)
+@Composable
+private fun AboutItemPreview() {
+    CodecInfoTheme {
+        AboutItem(
+            index = 0,
+            count = 1,
+            iconResId = R.drawable.ic_info,
+            title = "Version",
+            subtitle = "3.0.0",
+            onClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, apiLevel = 36)
+@Composable
+private fun AppInfoHeaderPreview() {
+    CodecInfoTheme {
+        AppInfoHeader(viewModel<AboutViewModel>())
+    }
+}

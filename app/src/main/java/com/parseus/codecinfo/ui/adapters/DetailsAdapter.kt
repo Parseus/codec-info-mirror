@@ -14,9 +14,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
 import androidx.annotation.CallSuper
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
+import androidx.compose.material3.SnackbarHostState
 import androidx.core.text.HtmlCompat
 import androidx.core.text.PrecomputedTextCompat
 import androidx.core.text.method.LinkMovementMethodCompat
@@ -26,6 +28,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -39,7 +42,9 @@ import com.parseus.codecinfo.databinding.ExpandableItemHeaderBinding
 import com.parseus.codecinfo.databinding.ItemDetailsAdapterRowBinding
 import com.parseus.codecinfo.ui.ImprovedBulletSpan
 import com.parseus.codecinfo.utils.copyToClipboard
+import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.getAttributeResourceId
+import kotlinx.coroutines.launch
 
 open class DetailsAdapter(private val onHeaderClick: (Int) -> Unit = {}) : ListAdapter<DetailItem, RecyclerView.ViewHolder>(
     DetailsDiffCallback()
@@ -177,11 +182,15 @@ open class DetailsAdapter(private val onHeaderClick: (Int) -> Unit = {}) : ListA
                 popup.setOnMenuItemClickListener { menuItem ->
                     when (menuItem.itemId) {
                         0 -> {
-                            v.context.copyToClipboard(v.context.getString(R.string.app_name), currentInfo, v)
+                            (v.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
+                                v.context.copyToClipboard(v.context.getString(R.string.app_name), currentInfo, SnackbarHostState())
+                            }
                             true
                         }
                         1 -> {
-                            v.context.copyToClipboard(v.context.getString(R.string.app_name), "$currentName: $currentInfo", v)
+                            (v.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
+                                v.context.copyToClipboard(v.context.getString(R.string.app_name), "$currentName: $currentInfo", SnackbarHostState())
+                            }
                             true
                         }
                         else -> false
@@ -203,11 +212,15 @@ open class DetailsAdapter(private val onHeaderClick: (Int) -> Unit = {}) : ListA
                 override fun performAccessibilityAction(host: View, action: Int, args: android.os.Bundle?): Boolean {
                     return when (action) {
                         0 -> {
-                            host.context.copyToClipboard(host.context.getString(R.string.app_name), currentInfo, host)
+                            (host.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
+                                host.context.copyToClipboard(host.context.getString(R.string.app_name), currentInfo, SnackbarHostState())
+                            }
                             true
                         }
                         1 -> {
-                            host.context.copyToClipboard(host.context.getString(R.string.app_name), "$currentName: $currentInfo", host)
+                            (host.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
+                                host.context.copyToClipboard(host.context.getString(R.string.app_name), "$currentName: $currentInfo", SnackbarHostState())
+                            }
                             true
                         }
                         else -> super.performAccessibilityAction(host, action, args)

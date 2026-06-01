@@ -1,11 +1,5 @@
 <resources>
-    <style name="Theme.CodecInfo" parent="Base.Theme.CodecInfo" />
-
-    <style name="Base.Theme.CodecInfo" parent="Platform.Theme.CodecInfo">
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
-        <item name="settingsIconColor">?android:attr/textColorSecondary</item>
+    <style name="Theme.CodecInfo" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
     </style>
-
-    <style name="Platform.V23.Theme.CodecInfo" parent="Theme.AppCompat.NoActionBar" />
-    <style name="Platform.Theme.CodecInfo" parent="Platform.V23.Theme.CodecInfo" />
 </resources>

@@ -16,9 +16,7 @@
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:singleLine="true"
-        android:text="@string/known_issue_warning"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
-        android:textColor="@color/error_text_tint_selector" />
+        android:text="@string/known_issue_warning" />
 
     <Space
         android:layout_width="0dp"
@@ -34,7 +32,6 @@
         android:layout_marginEnd="@dimen/list_content_horizontal_padding"
         android:importantForAccessibility="no"
         android:rotation="180"
-        app:srcCompat="@drawable/ic_arrow"
-        app:tint="@color/error_text_tint_selector"/>
+        app:srcCompat="@drawable/ic_arrow"/>
 
 </LinearLayout>
