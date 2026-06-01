@@ -35,8 +35,7 @@ data class SearchResultState(
 
 @Immutable
 data class SearchSuggestionState(
-    val historySuggestions: ObjectList<String> = emptyObjectList(),
-    val quickMatches: ObjectList<String> = emptyObjectList()
+    val historySuggestions: ObjectList<String> = emptyObjectList()
 )
 
 @OptIn(FlowPreview::class)
@@ -99,20 +98,6 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
                 searchQuery
                     .debounce(100L)
                     .filter { !_isAmbientMode.value }
-                    .onEach { query ->
-                        if (query.isNotEmpty()) {
-                            val matches = mutableObjectListOf<String>()
-                            allNames.forEach {
-                                if (it.contains(query, ignoreCase = true)) {
-                                    matches.add(it)
-                                    if (matches.size >= 5) return@forEach
-                                }
-                            }
-                            _suggestionState.update { it.copy(quickMatches = matches) }
-                        } else {
-                            _suggestionState.update { it.copy(quickMatches = emptyObjectList()) }
-                        }
-                    }
                     .map { query ->
                         if (query.isBlank()) {
                             SearchResultState(isQueryEmpty = true, query = query)

@@ -126,7 +126,6 @@ fun ItemSearchBarContent(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val historyPainter = painterResource(R.drawable.ic_search_history)
-    val searchPainter = painterResource(R.drawable.ic_search)
     val closePainter = painterResource(R.drawable.ic_close)
 
     val showWarning by remember {
@@ -173,8 +172,7 @@ fun ItemSearchBarContent(
                         historyPainter = historyPainter,
                         onRemoveHistory = onRemoveHistory,
                         onQueryChange = onQueryChange,
-                        onSearch = onSearch,
-                        searchPainter = searchPainter
+                        onSearch = onSearch
                     )
                 }
             )
@@ -214,8 +212,7 @@ fun ItemSearchBarContent(
                         historyPainter = historyPainter,
                         onRemoveHistory = onRemoveHistory,
                         onQueryChange = onQueryChange,
-                        onSearch = onSearch,
-                        searchPainter = searchPainter
+                        onSearch = onSearch
                     )
                 }
             )
@@ -235,8 +232,7 @@ private fun SearchBarResults(
     historyPainter: Painter,
     onRemoveHistory: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onSearch: (String) -> Unit,
-    searchPainter: Painter
+    onSearch: (String) -> Unit
 ) {
     val isQueryEmpty = remember(query) { query.isEmpty() }
 
@@ -277,21 +273,6 @@ private fun SearchBarResults(
                         )
                     }
                     item { HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp)) }
-                }
-
-                if (suggestionState.quickMatches.isNotEmpty()) {
-                    item { SuggestionHeader(stringResource(R.string.search_suggestions)) }
-                    items(
-                        count = suggestionState.quickMatches.size,
-                        key = { "suggestion_${suggestionState.quickMatches[it]}" }
-                    ) { index ->
-                        val match = suggestionState.quickMatches[index]
-                        SuggestionItem(
-                            text = match,
-                            painter = searchPainter,
-                            onClick = { onQueryChange(match); onSearch(match) }
-                        )
-                    }
                 }
             }
         }
@@ -530,26 +511,6 @@ private fun PreviewItemSearchBarWithHistory() {
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(
                     historySuggestions = objectListOf("h264", "vp9", "hevc")
-                ),
-                onSearch = {}, onItemClick = {}, onRemoveHistory = {},
-                onCopyName = {}, onCopyDetails = {}, onShare = {},
-                onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
-                onVoiceSearchClick = {}, onShareDialogClick = {}
-            )
-        }
-    }
-}
-
-@Preview(name = "Active - with suggestions")
-@Composable
-private fun PreviewItemSearchBarWithSuggestions() {
-    CodecInfoTheme {
-        Surface {
-            ItemSearchBarContent(
-                query = "av", onQueryChange = {}, active = true, onActiveChange = {},
-                resultState = SearchResultState(query = "av"),
-                suggestionState = SearchSuggestionState(
-                    quickMatches = objectListOf("AV1", "AVC", "AVS")
                 ),
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
