@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -47,7 +48,8 @@ fun SearchScreen(
     } else {
         context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     }
-    val isTwoPane = remember { context.isInTwoPaneMode() }
+    val configuration = LocalConfiguration.current
+    val isTwoPane = remember(configuration) { context.isInTwoPaneMode() }
 
     val listState = rememberLazyListState()
     LaunchedEffect(state.query) {

@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -76,18 +78,23 @@ fun CodecItem(
         }
     }
 
-    val contentDesc = stringResource(
-        id = when {
-            showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
-            showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
-            codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
-            else -> R.string.codec_row_content_description
-        },
-        stringResource(if (codec.isAudio) R.string.category_audio else R.string.category_video),
-        stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
-        codec.codecName,
-        codec.codecId
-    )
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+
+    val contentDesc = remember(codec, showHwIcon, configuration) {
+        val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
+        val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
+
+        resources.getString(
+            when {
+                showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
+                showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
+                codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
+                else -> R.string.codec_row_content_description
+            },
+            category, type, codec.codecName, codec.codecId
+        )
+    }
 
     Box {
         ListItem(

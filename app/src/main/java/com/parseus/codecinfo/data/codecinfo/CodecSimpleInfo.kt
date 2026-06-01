@@ -1,8 +1,10 @@
 package com.parseus.codecinfo.data.codecinfo
 
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
 
+@Immutable
 @Parcelize
 data class CodecSimpleInfo(val id: Long,
                            val codecId: String,

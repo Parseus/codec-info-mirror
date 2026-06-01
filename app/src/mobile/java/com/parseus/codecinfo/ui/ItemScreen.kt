@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,7 +42,8 @@ fun ItemScreen(
 
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
-    val isTwoPane = remember { context.isInTwoPaneMode() }
+    val configuration = LocalConfiguration.current
+    val isTwoPane = remember(configuration) { context.isInTwoPaneMode() }
 
     if (isLoading) {
         Box(
@@ -81,6 +83,9 @@ fun ItemScreen(
                     count = itemsCount,
                     key = { index ->
                         if (infoType == InfoType.DRM) drmList!![index].id else codecList!![index].id
+                    },
+                    contentType = {
+                        if (infoType == InfoType.DRM) "drm" else "codec"
                     }
                 ) { index ->
                     val item = if (infoType == InfoType.DRM) drmList!![index] else codecList!![index]
