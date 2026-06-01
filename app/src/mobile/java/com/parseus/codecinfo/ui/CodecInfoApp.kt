@@ -104,7 +104,7 @@ import kotlinx.coroutines.withContext
 
 const val LIST_DESTINATION = "list"
 const val SETTINGS_DESTINATION = "settings"
-private const val ABOUT_DESTINATION = "about"
+const val ABOUT_DESTINATION = "about"
 
 enum class DialogShown {
     None, DeviceInfo, DeviceIssues, ShareOptions
@@ -170,6 +170,9 @@ fun CodecInfoApp(
         } else {
             openDialog = DialogShown.ShareOptions
         }
+    }
+    val onItemClick = { item: Any ->
+        mainViewModel.pushBackstack(item, isWideScreen)
     }
 
     LaunchedEffect(backstack.lastOrNull()) {
@@ -266,11 +269,7 @@ fun CodecInfoApp(
                         ItemSearchBar(
                             viewModel = searchViewModel,
                             modifier = Modifier.focusRequester(searchFocusRequester),
-                            onItemClick = { item ->
-                                if (backstack.lastOrNull() != item) {
-                                    backstack.add(item)
-                                }
-                            },
+                            onItemClick = onItemClick,
                             onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
                             onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
                             onShare = { item ->
@@ -336,11 +335,7 @@ fun CodecInfoApp(
                         MainScreen(
                             modifier = Modifier.focusRequester(searchFocusRequester),
                             isWideScreen = isWideScreen,
-                            onItemClick = { item ->
-                                if (backstack.lastOrNull() != item) {
-                                    backstack.add(item)
-                                }
-                            },
+                            onItemClick = onItemClick,
                             onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
                             onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
                             onShare = { item ->

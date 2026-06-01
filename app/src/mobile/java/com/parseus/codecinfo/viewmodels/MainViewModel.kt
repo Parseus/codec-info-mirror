@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.parseus.codecinfo.ui.ABOUT_DESTINATION
 import com.parseus.codecinfo.ui.LIST_DESTINATION
+import com.parseus.codecinfo.ui.SETTINGS_DESTINATION
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
@@ -37,11 +39,18 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
         savedStateHandle["checks_performed"] = true
     }
 
-    fun pushBackstack(destination: Any) {
-        if (backstack.lastOrNull() != destination) {
+    fun pushBackstack(destination: Any, isWideScreen: Boolean = false) {
+        if (backstack.lastOrNull() == destination) return
+
+        val isCurrentDetail = backstack.lastOrNull() !in listOf(LIST_DESTINATION, SETTINGS_DESTINATION, ABOUT_DESTINATION)
+        val isNewDetail = destination !in listOf(LIST_DESTINATION, SETTINGS_DESTINATION, ABOUT_DESTINATION)
+
+        if (isWideScreen && isCurrentDetail && isNewDetail) {
+            backstack[backstack.lastIndex] = destination
+        } else {
             backstack.add(destination)
-            savedStateHandle["backstack"] = ArrayList(backstack)
         }
+        savedStateHandle["backstack"] = ArrayList(backstack)
     }
 
     fun popBackstack() {
