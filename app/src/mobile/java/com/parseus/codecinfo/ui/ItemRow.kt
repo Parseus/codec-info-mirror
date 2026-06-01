@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,7 @@ fun CodecItem(
     onCopyDetails: (CodecSimpleInfo) -> Unit,
     onShare: (CodecSimpleInfo) -> Unit
 ) {
-    var showMenu by remember { mutableStateOf(false) }
+    var showMenu by rememberSaveable { mutableStateOf(false) }
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val highlightedId = remember(codec.codecId, searchQuery, primaryColor) {
@@ -163,7 +164,7 @@ fun CodecItem(
 
         if (showMenu) {
             ItemContextMenu(
-                isDrm = true,
+                isDrm = false,
                 onDismissRequest = { showMenu = false },
                 onCopyName = { onCopyName(codec); showMenu = false },
                 onCopyDetails = { onCopyDetails(codec); showMenu = false },
@@ -184,7 +185,7 @@ fun DrmItem(
     onCopyDetails: (DrmSimpleInfo) -> Unit,
     onShare: (DrmSimpleInfo) -> Unit
 ) {
-    var showMenu by remember { mutableStateOf(false) }
+    var showMenu by rememberSaveable { mutableStateOf(false) }
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val highlightedName = remember(drm.drmName, searchQuery, primaryColor) {
@@ -250,7 +251,7 @@ fun DrmItem(
 
 @Composable
 private fun ItemContextMenu(
-    isDrm: Boolean = false,
+    isDrm: Boolean,
     onDismissRequest: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
