@@ -159,6 +159,12 @@
     <string name="hdcp_level_v2_3">HDCP 2.3 Type 1</string>
     <string name="hdcp_level_no_digital_output">No digital output (implicitly secure)</string>
 
+    <string name="codec_row_content_description">%1$s codec - %2$s: %3$s for %4$s</string>
+    <string name="codec_row_hw_accelerated_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported.</string>
+    <string name="codec_row_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Known issue detected!</string>
+    <string name="codec_row_hw_accelerated_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported. Known issue detected!</string>
+    <string name="drm_row_content_description">DRM: %s</string>
+
     <string name="known_issue_warning">Known issue(s) detected:</string>
     <string name="known_issue_detected">Known issue detected!</string>
     <string name="known_issue_desc_header">Description:</string>
@@ -249,4 +255,9 @@
     <string name="settings_feedback_title">Send feedback</string>
     <string name="settings_feedback_summary">Report technical issues or suggest new features</string>
     <string name="settings_about_title">About Codec Info…</string>
+
+    <string name="context_menu_copy_codec_name">Copy codec name</string>
+    <string name="context_menu_copy_codec_details">Copy codec details</string>
+    <string name="context_menu_copy_drm_name">Copy DRM name</string>
+    <string name="context_menu_copy_drm_details">Copy DRM details</string>
 </resources>

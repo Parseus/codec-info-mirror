@@ -1,3 +1,6 @@
 package com.parseus.codecinfo.utils
 
-fun isNativeMonetAvailable(): Boolean = false
+import androidx.compose.runtime.Composable
+
+fun isNativeMonetAvailable() = false
+@Composable fun shouldUseDarkTheme() = true

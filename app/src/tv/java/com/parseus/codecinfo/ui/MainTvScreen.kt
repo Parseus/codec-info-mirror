@@ -1,0 +1,343 @@
+package com.parseus.codecinfo.ui
+
+import android.content.res.Configuration
+import androidx.collection.ObjectList
+import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.tv.material3.*
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.fastAny
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import java.util.UUID
+
+private data class DrawerItemData(
+    val iconResId: Int,
+    val labelResId: Int,
+    val onClick: () -> Unit,
+    val selected: Boolean = false
+)
+
+@Composable
+fun MainTvScreen(
+    modifier: Modifier = Modifier,
+    viewModel: ItemsViewModel = viewModel(),
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit,
+    onSettingsClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onDeviceIssuesClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onKeyboardShortcutsClick: () -> Unit,
+    onShareClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val selectedInfoTypePosition by viewModel.selectTabFlow.collectAsStateWithLifecycle(initialValue = InfoType.Audio.tabPosition)
+
+    val infoType = remember(selectedInfoTypePosition) { InfoType.fromInt(selectedInfoTypePosition) }
+
+    val hasDeviceIssues = remember(context) {
+        DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.loadData(context)
+    }
+
+    LaunchedEffect(infoType) {
+        when (infoType) {
+            InfoType.Audio -> viewModel.updateAudioList(context)
+            InfoType.Video -> viewModel.updateVideoList(context)
+            InfoType.DRM -> viewModel.updateDrmList(context)
+        }
+    }
+
+    val codecList by when (infoType) {
+        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+        else -> remember { mutableStateOf(null) }
+    }
+    val drmList by if (infoType == InfoType.DRM) {
+        viewModel.allDrmsState.collectAsStateWithLifecycle()
+    } else {
+        remember { mutableStateOf(null) }
+    }
+
+    MainTvScreenContent(
+        modifier = modifier,
+        infoType = infoType,
+        hasDeviceIssues = hasDeviceIssues,
+        codecList = codecList,
+        drmList = drmList,
+        onItemClick = onItemClick,
+        onCopyName = onCopyName,
+        onCopyDetails = onCopyDetails,
+        onShare = onShare,
+        onSettingsClick = onSettingsClick,
+        onDeviceInfoClick = onDeviceInfoClick,
+        onDeviceIssuesClick = onDeviceIssuesClick,
+        onAboutClick = onAboutClick,
+        onSearchClick = onSearchClick,
+        onKeyboardShortcutsClick = onKeyboardShortcutsClick,
+        onShareClick = onShareClick,
+        onSelectTab = viewModel::selectTab
+    )
+}
+
+@Composable
+private fun MainTvScreenContent(
+    modifier: Modifier = Modifier,
+    infoType: InfoType,
+    hasDeviceIssues: Boolean,
+    codecList: ObjectList<CodecSimpleInfo>?,
+    drmList: ObjectList<DrmSimpleInfo>?,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit,
+    onSettingsClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onDeviceIssuesClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onKeyboardShortcutsClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onSelectTab: (Int) -> Unit
+) {
+    NavigationDrawer(
+        drawerContent = {
+            MainTvDrawerContent(
+                infoType = infoType,
+                hasDeviceIssues = hasDeviceIssues,
+                onSearchClick = onSearchClick,
+                onSelectTab = onSelectTab,
+                onDeviceIssuesClick = onDeviceIssuesClick,
+                onDeviceInfoClick = onDeviceInfoClick,
+                onShareClick = onShareClick,
+                onKeyboardShortcutsClick = onKeyboardShortcutsClick,
+                onSettingsClick = onSettingsClick,
+                onAboutClick = onAboutClick
+            )
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+                    when (event.key) {
+                        Key.One -> {
+                            onSelectTab(InfoType.Audio.tabPosition)
+                            true
+                        }
+
+                        Key.Two -> {
+                            onSelectTab(InfoType.Video.tabPosition)
+                            true
+                        }
+
+                        Key.Three -> {
+                            onSelectTab(InfoType.DRM.tabPosition)
+                            true
+                        }
+
+                        else -> false
+                    }
+                } else false
+            },
+    ) {
+        MainTvContent(
+            modifier = modifier,
+            infoType = infoType,
+            codecList = codecList,
+            drmList = drmList,
+            onItemClick = onItemClick,
+            onCopyName = onCopyName,
+            onCopyDetails = onCopyDetails,
+            onShare = onShare
+        )
+    }
+}
+
+@Composable
+private fun NavigationDrawerScope.MainTvDrawerContent(
+    infoType: InfoType,
+    hasDeviceIssues: Boolean,
+    onSearchClick: () -> Unit,
+    onSelectTab: (Int) -> Unit,
+    onDeviceIssuesClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onKeyboardShortcutsClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onAboutClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        val items = remember(hasDeviceIssues, infoType) {
+            buildList {
+                add(DrawerItemData(R.drawable.ic_search, R.string.action_search, onSearchClick))
+                InfoType.entries.forEach { type ->
+                    add(DrawerItemData(type.tabIconResId, type.tabTextResId, { onSelectTab(type.tabPosition) }, infoType == type))
+                }
+                if (hasDeviceIssues) {
+                    add(DrawerItemData(R.drawable.ic_warning, R.string.known_issue_warning, onDeviceIssuesClick))
+                }
+                add(DrawerItemData(R.drawable.ic_info, R.string.device_info, onDeviceInfoClick))
+                add(DrawerItemData(R.drawable.ic_share, R.string.action_share, onShareClick))
+                add(DrawerItemData(R.drawable.ic_keyboard, R.string.keyboard_shortcuts, onKeyboardShortcutsClick))
+                add(DrawerItemData(R.drawable.ic_settings, R.string.action_settings, onSettingsClick))
+                add(DrawerItemData(R.drawable.ic_info, R.string.about_app, onAboutClick))
+            }
+        }
+
+        items.forEachIndexed { index, item ->
+            if (index == items.size - 5) {
+                // Add spacer before Device Info
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            NavigationDrawerItem(
+                selected = item.selected,
+                onClick = item.onClick,
+                leadingContent = {
+                    Icon(painterResource(item.iconResId), stringResource(item.labelResId))
+                }
+            ) {
+                Text(stringResource(item.labelResId))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainTvContent(
+    modifier: Modifier,
+    infoType: InfoType,
+    codecList: ObjectList<CodecSimpleInfo>?,
+    drmList: ObjectList<DrmSimpleInfo>?,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit
+) {
+    val isLoading by remember(infoType, codecList, drmList) {
+        derivedStateOf { if (infoType == InfoType.DRM) drmList == null else codecList == null }
+    }
+
+    Box(modifier = modifier
+        .fillMaxSize()
+        .padding(start = 16.dp)) {
+        ItemScreen(
+            infoType = infoType,
+            codecList = codecList,
+            drmList = drmList,
+            isLoading = isLoading,
+            onItemClick = onItemClick,
+            onCopyName = onCopyName,
+            onCopyDetails = onCopyDetails,
+            onShare = onShare
+        )
+    }
+}
+
+@Preview(device = "id:tv_1080p", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MainTvScreenPreview() {
+    CodecInfoTheme {
+        MainTvScreenContent(
+            infoType = InfoType.Audio,
+            hasDeviceIssues = true,
+            codecList = mutableObjectListOf(
+                CodecSimpleInfo(
+                    id = 0L,
+                    codecId = "video/avc",
+                    codecName = "c2.android.avc.decoder",
+                    isAudio = false,
+                    isEncoder = false,
+                    isHardwareAccelereated = true
+                )
+            ),
+            drmList = null,
+            onItemClick = {},
+            onCopyName = {},
+            onCopyDetails = {},
+            onShare = {},
+            onSettingsClick = {},
+            onDeviceInfoClick = {},
+            onDeviceIssuesClick = {},
+            onAboutClick = {},
+            onSearchClick = {},
+            onKeyboardShortcutsClick = {},
+            onShareClick = {},
+            onSelectTab = {}
+        )
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun MainTvDrawerPreview() {
+    CodecInfoTheme {
+        NavigationDrawer(
+            drawerContent = {
+                MainTvDrawerContent(
+                    infoType = InfoType.Audio,
+                    hasDeviceIssues = true,
+                    onSearchClick = {},
+                    onSelectTab = {},
+                    onDeviceIssuesClick = {},
+                    onDeviceInfoClick = {},
+                    onShareClick = {},
+                    onKeyboardShortcutsClick = {},
+                    onSettingsClick = {},
+                    onAboutClick = {}
+                )
+            }
+        ) {
+            Box(Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun MainTvContentPreview() {
+    CodecInfoTheme {
+        MainTvContent(
+            modifier = Modifier,
+            infoType = InfoType.DRM,
+            codecList = null,
+            drmList = mutableObjectListOf(
+                DrmSimpleInfo(
+                    id = 0L,
+                    drmName = "Widevine",
+                    drmUuid = UUID.randomUUID()
+                )
+            ),
+            onItemClick = {},
+            onCopyName = {},
+            onCopyDetails = {},
+            onShare = {}
+        )
+    }
+}

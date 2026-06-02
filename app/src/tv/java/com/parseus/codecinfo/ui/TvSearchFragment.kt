@@ -10,6 +10,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.collection.ObjectList
 import androidx.leanback.app.SearchSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.leanback.widget.DiffCallback
@@ -26,6 +27,8 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.utils.ToastCompat
+import com.parseus.codecinfo.utils.fastFilter
+import com.parseus.codecinfo.utils.fastMap
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.isFireTv
 import com.parseus.codecinfo.utils.matches
@@ -139,9 +142,9 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         val videoDeferred = async(Dispatchers.IO) { getSimpleCodecInfoList(context, false) }
         val drmDeferred = async(Dispatchers.IO) { getSimpleDrmInfoList(context) }
 
-        val audioCodecs = audioDeferred.await().filter {
+        val audioCodecs = audioDeferred.await().fastFilter {
             it.matches(queryWords)
-        }.map {
+        }.fastMap {
             CodecSearchItem(it, getHighlightedText(it.codecId, query, primaryColor),
                 getHighlightedText(it.codecName, query, primaryColor))
         }
@@ -149,9 +152,9 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
             results.add(it)
         }
 
-        val videoCodecs = videoDeferred.await().filter {
+        val videoCodecs = videoDeferred.await().fastFilter {
             it.matches(queryWords)
-        }.map {
+        }.fastMap {
             CodecSearchItem(it, getHighlightedText(it.codecId, query, primaryColor),
                 getHighlightedText(it.codecName, query, primaryColor))
         }
@@ -159,9 +162,9 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
             results.add(it)
         }
 
-        val drmInfo = drmDeferred.await().filter {
+        val drmInfo = drmDeferred.await().fastFilter {
             it.matches(queryWords)
-        }.map {
+        }.fastMap {
             DrmSearchItem(it, getHighlightedText(it.drmName, query, primaryColor))
         }
         createListRow(3, R.string.category_drm, R.drawable.ic_lock, DrmPresenter(R.drawable.ic_lock), drmInfo)?.let {
@@ -176,13 +179,13 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         @StringRes titleRes: Int,
         @DrawableRes iconRes: Int,
         presenter: Presenter,
-        items: List<T>
+        items: ObjectList<T>
     ): ListRow? {
         if (items.isEmpty()) return null
 
         val header = HeaderItem(id, getString(titleRes))
         val adapter = ArrayObjectAdapter(presenter).apply {
-            addAll(0, items)
+            addAll(0, items.asList())
         }
         return ListRow(header, adapter)
     }

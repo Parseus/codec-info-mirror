@@ -6,15 +6,18 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.material3.SnackbarHostState
 import androidx.core.net.toUri
 import androidx.fragment.app.commit
 import androidx.leanback.app.GuidedStepSupportFragment
 import androidx.leanback.widget.GuidanceStylist
 import androidx.leanback.widget.GuidedAction
+import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.utils.ToastCompat
 import com.parseus.codecinfo.utils.copyToClipboard
 import com.parseus.codecinfo.utils.externalAppIntentFlags
+import kotlinx.coroutines.launch
 
 class TvAboutFragment : GuidedStepSupportFragment() {
 
@@ -96,7 +99,9 @@ class TvAboutFragment : GuidedStepSupportFragment() {
             startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
         } else if (isAdded) {
             try {
-                requireContext().copyToClipboard("email", feedbackEmail)
+                lifecycleScope.launch {
+                    requireContext().copyToClipboard("email", feedbackEmail, SnackbarHostState())
+                }
 
                 ToastCompat.makeText(
                     requireContext(),

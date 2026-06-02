@@ -19,23 +19,9 @@
     <string name="app_theme_battery_saver">Set by Battery Saver</string>
     <string name="app_theme_system_default">System default</string>
 
-    <string name="context_menu_copy_codec_name">Copy codec name</string>
-    <string name="context_menu_copy_codec_details">Copy codec details</string>
-    <string name="context_menu_copy_drm_name">Copy DRM name</string>
-    <string name="context_menu_copy_drm_details">Copy DRM details</string>
-
-    <string name="dynamic_theme_wallpaper_color_picker">Wallpaper Color Picker</string>
-    <string name="dynamic_theme_color_picker_unavailable">Unavailable for the current wallpaper or your current settings.</string>
-
     <string name="more_info">Tap here to see more info…</string>
 
     <string name="details_fragment_tag" translatable="false">item_details</string>
-
-    <string name="codec_row_content_description">%1$s codec - %2$s: %3$s for %4$s</string>
-    <string name="codec_row_hw_accelerated_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported.</string>
-    <string name="codec_row_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Known issue detected!</string>
-    <string name="codec_row_hw_accelerated_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported. Known issue detected!</string>
-    <string name="drm_row_content_description">DRM: %s</string>
 
     <string name="search_history">Recent searches</string>
     <string name="search_suggestions">Suggestions</string>

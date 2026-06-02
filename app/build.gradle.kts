@@ -140,7 +140,8 @@ kotlin {
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-            "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi"
+            "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
+            "androidx.tv.material3.ExperimentalTvMaterial3Api"
         )
     }
 }
@@ -191,6 +192,8 @@ dependencies {
 
     "tvImplementation"(libs.androidx.leanback)
     "tvImplementation"(libs.androidx.leanback.preference)
+    "tvImplementation"(libs.androidx.tv.foundation)
+    "tvImplementation"(libs.androidx.tv.material)
     nonFreeTvImplementation(libs.androidx.core.performance.play.services)
 
     standardMobileImplementation(libs.hiddenapibypass)

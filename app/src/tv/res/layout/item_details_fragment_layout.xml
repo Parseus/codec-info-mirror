@@ -23,7 +23,7 @@
             android:paddingRight="@dimen/list_content_horizontal_padding"
             android:accessibilityHeading="true"
             android:maxLines="1"
-            android:textColor="@color/purple_200"
+            android:textColor="@color/colorPrimary"
             android:textAppearance="@style/TextAppearance.MaterialComponents.Headline4"
             tools:text="Item full name"
             tools:ignore="UnusedAttribute" />

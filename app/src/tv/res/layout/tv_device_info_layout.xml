@@ -23,7 +23,7 @@
             android:accessibilityHeading="true"
             android:maxLines="1"
             android:text="@string/device_info"
-            android:textColor="@color/purple_200"
+            android:textColor="@color/colorPrimary"
             android:textAppearance="@style/TextAppearance.MaterialComponents.Headline4"
             tools:ignore="UnusedAttribute" />
 

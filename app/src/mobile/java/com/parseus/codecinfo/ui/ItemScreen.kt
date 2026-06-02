@@ -22,6 +22,8 @@ import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 @Composable
@@ -41,7 +43,11 @@ fun ItemScreen(
     val bottomPadding = safeDrawing.asPaddingValues().calculateBottomPadding()
 
     val context = LocalContext.current
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val showHwIcon by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.showHwIcon }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = true)
     val windowSize = currentWindowAdaptiveInfoV2()
     val isTwoPane = windowSize.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
@@ -79,41 +85,54 @@ fun ItemScreen(
                     .windowInsetsPadding(horizontalInsets),
                 contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)
             ) {
-                items(
-                    count = itemsCount,
-                    key = { index ->
-                        if (infoType == InfoType.DRM) drmList!![index].id else codecList!![index].id
-                    },
-                    contentType = {
-                        if (infoType == InfoType.DRM) "drm" else "codec"
+                if (infoType == InfoType.DRM) {
+                    drmList?.let { list ->
+                        items(
+                            count = list.size,
+                            key = { index -> list[index].id },
+                            contentType = { "drm" }
+                        ) { index ->
+                            val item = list[index]
+                            DrmItem(
+                                drm = item,
+                                isTwoPane = isTwoPane,
+                                onClick = { onItemClick(item) },
+                                onCopyName = { onCopyName(item) },
+                                onCopyDetails = { onCopyDetails(item) },
+                                onShare = { onShare(item) }
+                            )
+                            if (index < list.size - 1) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
+                        }
                     }
-                ) { index ->
-                    val item = if (infoType == InfoType.DRM) drmList!![index] else codecList!![index]
-                    if (item is CodecSimpleInfo) {
-                        CodecItem(
-                            codec = item,
-                            showHwIcon = settings.showHwIcon,
-                            isTwoPane = isTwoPane,
-                            onClick = { onItemClick(item) },
-                            onCopyName = { onCopyName(item) },
-                            onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) }
-                        )
-                    } else if (item is DrmSimpleInfo) {
-                        DrmItem(
-                            drm = item,
-                            isTwoPane = isTwoPane,
-                            onClick = { onItemClick(item) },
-                            onCopyName = { onCopyName(item) },
-                            onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) }
-                        )
-                    }
-                    if (index < itemsCount - 1) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
+                } else {
+                    codecList?.let { list ->
+                        items(
+                            count = list.size,
+                            key = { index -> list[index].id },
+                            contentType = { "codec" }
+                        ) { index ->
+                            val item = list[index]
+                            CodecItem(
+                                codec = item,
+                                showHwIcon = showHwIcon,
+                                isTwoPane = isTwoPane,
+                                onClick = { onItemClick(item) },
+                                onCopyName = { onCopyName(item) },
+                                onCopyDetails = { onCopyDetails(item) },
+                                onShare = { onShare(item) }
+                            )
+                            if (index < list.size - 1) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -28,7 +28,7 @@ class DrmPresenter(@DrawableRes private val drawable: Int) : Presenter() {
         val cardView = ImageCardView(parent.context).apply {
             isFocusable = true
             isFocusableInTouchMode = true
-            setBackgroundColor(parent.context.getColor(R.color.teal_700))
+            setBackgroundColor(parent.context.getColor(R.color.colorPrimary))
 
             cardType = ImageCardView.CARD_TYPE_INFO_UNDER
             infoVisibility = ImageCardView.CARD_REGION_VISIBLE_ALWAYS

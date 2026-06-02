@@ -8,12 +8,10 @@ import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 suspend fun getCodecAndDrmItemListString(context: Context): String = buildString {
     append(context.getString(R.string.codec_list)).append(":\n\n")
 
-    val audioCodecs = getSimpleCodecInfoList(context, true)
-    val videoCodecs = getSimpleCodecInfoList(context, false)
-
-    audioCodecs.joinTo(this, separator = "\n", postfix = "\n")
-    videoCodecs.joinTo(this, separator = "\n", postfix = "\n")
+    // Use + to create a new list instead of addAll to avoid mutating the cache
+    val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
+    allCodecs.joinTo(this, separator = "\n", postfix = "\n")
 
     append("\n\n").append(context.getString(R.string.drm_list)).append(":\n\n")
-    getSimpleDrmInfoList(context).joinTo(this, separator = "\n", postfix = "\n")
+    getSimpleDrmInfoList(context).joinToString(separator = "\n", postfix = "\n")
 }

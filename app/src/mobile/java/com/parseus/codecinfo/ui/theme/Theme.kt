@@ -2,13 +2,7 @@ package com.parseus.codecinfo.ui.theme
 
 import android.annotation.SuppressLint
 import android.app.UiModeManager
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
-import android.os.PowerManager
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -17,23 +11,17 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.ui.settings.AppTheme
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
-
+import com.parseus.codecinfo.utils.isContrastAvailable
+import com.parseus.codecinfo.utils.shouldUseDarkTheme
 private val lightColorScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
@@ -340,8 +328,6 @@ private val highContrastDarkColorScheme = darkColorScheme(
     onTertiaryFixedVariant = OnTertiaryFixedVariantHighContrast,
 )
 
-fun isContrastAvailable() = Build.VERSION.SDK_INT >= 34
-
 @Composable
 fun selectSchemeForContrast(isDark: Boolean): ColorScheme {
     val context = LocalContext.current
@@ -366,51 +352,6 @@ fun selectSchemeForContrast(isDark: Boolean): ColorScheme {
         }
         return colorScheme
     } else return colorScheme
-}
-
-@Composable
-fun rememberBatterySaverActive(): Boolean {
-    val context = LocalContext.current
-    val powerManager = remember { context.getSystemService(PowerManager::class.java) }
-    var isBatterySaverOn by remember { mutableStateOf(powerManager.isPowerSaveMode) }
-
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                isBatterySaverOn = powerManager.isPowerSaveMode
-            }
-        }
-
-        context.registerReceiver(
-            receiver,
-            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        )
-
-        onDispose {
-            context.unregisterReceiver(receiver)
-        }
-    }
-
-    return isBatterySaverOn
-}
-
-@Composable
-private fun shouldUseDarkTheme(): Boolean {
-    if (LocalInspectionMode.current) return isSystemInDarkTheme()
-
-    val context = LocalContext.current
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
-
-    val batterySaverActive = if (settings.darkTheme == AppTheme.BatterySaver.value) {
-        rememberBatterySaverActive()
-    } else false
-
-    return when (settings.darkTheme) {
-        AppTheme.Light.value -> false
-        AppTheme.Dark.value -> true
-        AppTheme.BatterySaver.value -> batterySaverActive
-        else -> isSystemInDarkTheme()
-    }
 }
 
 @SuppressLint("NewApi")

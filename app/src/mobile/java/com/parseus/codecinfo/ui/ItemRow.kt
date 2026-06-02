@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -169,15 +167,14 @@ fun CodecItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
 
-        if (showMenu) {
-            ItemContextMenu(
-                isDrm = false,
-                onDismissRequest = { showMenu = false },
-                onCopyName = { onCopyName(codec); showMenu = false },
-                onCopyDetails = { onCopyDetails(codec); showMenu = false },
-                onShare = { onShare(codec); showMenu = false }
-            )
-        }
+        ItemActionMenu(
+            expanded = showMenu,
+            isDrm = false,
+            onDismissRequest = { showMenu = false },
+            onCopyName = { onCopyName(codec); showMenu = false },
+            onCopyDetails = { onCopyDetails(codec); showMenu = false },
+            onShare = { onShare(codec); showMenu = false }
+        )
     }
 }
 
@@ -203,7 +200,10 @@ fun DrmItem(
         }
     }
 
-    val contentDesc = stringResource(R.string.drm_row_content_description, drm.drmName)
+    val resources = LocalResources.current
+    val contentDesc = remember(drm.drmName) {
+        resources.getString(R.string.drm_row_content_description, drm.drmName)
+    }
 
     Box {
         ListItem(
@@ -244,46 +244,13 @@ fun DrmItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
 
-        if (showMenu) {
-            ItemContextMenu(
-                isDrm = true,
-                onDismissRequest = { showMenu = false },
-                onCopyName = { onCopyName(drm); showMenu = false },
-                onCopyDetails = { onCopyDetails(drm); showMenu = false },
-                onShare = { onShare(drm); showMenu = false }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ItemContextMenu(
-    isDrm: Boolean,
-    onDismissRequest: () -> Unit,
-    onCopyName: () -> Unit,
-    onCopyDetails: () -> Unit,
-    onShare: () -> Unit
-) {
-    DropdownMenu(
-        expanded = true,
-        onDismissRequest = onDismissRequest,
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name)) },
-            onClick = onCopyName,
-            leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details)) },
-            onClick = onCopyDetails,
-            leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_share)) },
-            onClick = onShare,
-            leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) }
+        ItemActionMenu(
+            expanded = showMenu,
+            isDrm = true,
+            onDismissRequest = { showMenu = false },
+            onCopyName = { onCopyName(drm); showMenu = false },
+            onCopyDetails = { onCopyDetails(drm); showMenu = false },
+            onShare = { onShare(drm); showMenu = false }
         )
     }
 }

@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.data
 
 import android.content.Context
+import androidx.collection.ObjectList
+import androidx.collection.mutableObjectListOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.SharedPreferencesMigration
@@ -13,6 +15,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.preference.PreferenceDataStore
 import androidx.tracing.trace
 import okio.FileSystem
@@ -98,6 +101,17 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         )
     val settingsFlow: Flow<Settings> = settingsStateFlow
 
+    val searchHistory: Flow<ObjectList<String>> = preferencesStateFlow
+        .map { prefs ->
+            val list = mutableObjectListOf<String>()
+            val set = prefs[SEARCH_HISTORY] ?: emptySet()
+            val setList = set.toList()
+            for (i in setList.indices.reversed()) {
+                list.add(setList[i])
+            }
+            list
+        }
+
     fun getSettingsSync(): Settings = settingsStateFlow.value
 
     private fun mapSettings(preferences: Preferences): Settings = trace("Settings.map") {
@@ -112,6 +126,26 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
             showAliases = preferences[SHOW_ALIASES] ?: false,
             showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false
         )
+    }
+
+    suspend fun addSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query) // Move to top/latest
+            currentHistory.add(query)
+
+            // Keep a reasonable limit (10 for now, maybe more in the future)
+            val result = if (currentHistory.size > 10) currentHistory.toList().takeLast(10).toSet() else currentHistory
+            preferences[SEARCH_HISTORY] = result
+        }
+    }
+
+    suspend fun removeSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query)
+            preferences[SEARCH_HISTORY] = currentHistory
+        }
     }
 
     // PreferenceDataStore implementation
@@ -186,5 +220,6 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         val SORT_TYPE = stringPreferencesKey("sort_type")
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
+        val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
     }
 }

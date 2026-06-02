@@ -4,18 +4,18 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
-import android.widget.Toast
-import android.view.View
-import androidx.core.content.getSystemService
+import androidx.compose.material3.SnackbarHostState
 import com.parseus.codecinfo.R
 
-fun Context.copyToClipboard(label: String, text: String, view: View? = null) {
-    val clipboard = getSystemService<ClipboardManager>()
+suspend fun Context.copyToClipboard(label: String, text: String, snackbarHostState: SnackbarHostState) {
+    val clipboard = getSystemService(ClipboardManager::class.java)
     val clip = ClipData.newPlainText(label, text)
     clipboard?.setPrimaryClip(clip)
 
     if (Build.VERSION.SDK_INT < 33) {
-        ToastCompat.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+        snackbarHostState.showSnackbar(
+            message = getString(R.string.copied_to_clipboard)
+        )
     }
 }
 

@@ -1,0 +1,224 @@
+package com.parseus.codecinfo.ui
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+
+@Composable
+fun TvCodecItem(
+    modifier: Modifier = Modifier,
+    codec: CodecSimpleInfo,
+    showHwIcon: Boolean,
+    onClick: (CodecSimpleInfo) -> Unit,
+    onCopyName: (CodecSimpleInfo) -> Unit,
+    onCopyDetails: (CodecSimpleInfo) -> Unit,
+    onShare: (CodecSimpleInfo) -> Unit
+) {
+    var showMenu by rememberSaveable { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    val headlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface
+    else MaterialTheme.colorScheme.secondary
+    val overlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
+    else MaterialTheme.colorScheme.primary
+    val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
+    else MaterialTheme.colorScheme.onSurfaceVariant
+
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+
+    val contentDesc = remember(codec, showHwIcon, configuration) {
+        val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
+        val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
+
+        resources.getString(
+            when {
+                showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
+                showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
+                codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
+                else -> R.string.codec_row_content_description
+            },
+            category, type, codec.codecName, codec.codecId
+        )
+    }
+
+    Box {
+        ListItem(
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = contentDesc
+                    role = Role.Button
+                },
+            selected = false,
+            onClick = { onClick(codec) },
+            onLongClick = { showMenu = true },
+            headlineContent = {
+                Text(
+                    text = codec.codecName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            },
+            overlineContent = {
+                Text(
+                    text = codec.codecId,
+                    color = overlineColor
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = stringResource(R.string.more_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = supportingColor
+                )
+            },
+            trailingContent = {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = supportingColor
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (codec.hasKnownProblem) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warning),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (showHwIcon && codec.isHardwareAccelereated) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_hardware),
+                                contentDescription = null,
+                                tint = supportingColor,
+                                modifier = Modifier
+                                    .padding(start = 4.dp)
+                                    .size(20.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            interactionSource = interactionSource
+        )
+
+        ItemActionMenu(
+            expanded = showMenu,
+            isDrm = false,
+            onDismissRequest = { showMenu = false },
+            onCopyName = { onCopyName(codec); showMenu = false },
+            onCopyDetails = { onCopyDetails(codec); showMenu = false },
+            onShare = { onShare(codec); showMenu = false }
+        )
+    }
+}
+
+@Composable
+fun TvDrmItem(
+    modifier: Modifier = Modifier,
+    drm: DrmSimpleInfo,
+    onClick: (DrmSimpleInfo) -> Unit,
+    onCopyName: (DrmSimpleInfo) -> Unit,
+    onCopyDetails: (DrmSimpleInfo) -> Unit,
+    onShare: (DrmSimpleInfo) -> Unit
+) {
+    var showMenu by rememberSaveable { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    val headlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface
+    else MaterialTheme.colorScheme.secondary
+    val overlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
+    else MaterialTheme.colorScheme.primary
+    val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
+    else MaterialTheme.colorScheme.onSurfaceVariant
+
+    val resources = LocalResources.current
+    val contentDesc = remember(drm.drmName) {
+        resources.getString(R.string.drm_row_content_description, drm.drmName)
+    }
+
+    Box {
+        ListItem(
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = contentDesc
+                    role = Role.Button
+                },
+            selected = false,
+            onClick = { onClick(drm) },
+            onLongClick = { showMenu = true },
+            overlineContent = {
+                Text(
+                    text = stringResource(R.string.category_drm),
+                    color = overlineColor
+                )
+            },
+            headlineContent = {
+                Text(
+                    text = drm.drmName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = stringResource(R.string.more_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = supportingColor
+                )
+            },
+            interactionSource = interactionSource
+        )
+
+        ItemActionMenu(
+            expanded = showMenu,
+            isDrm = true,
+            onDismissRequest = { showMenu = false },
+            onCopyName = { onCopyName(drm); showMenu = false },
+            onCopyDetails = { onCopyDetails(drm); showMenu = false },
+            onShare = { onShare(drm); showMenu = false }
+        )
+    }
+}

@@ -9,12 +9,12 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.annotation.LayoutRes
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.SnackbarHostState
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.utils.copyToClipboard
@@ -89,24 +89,14 @@ open class BaseTvActivity: FragmentActivity {
                 val focusedView = window.currentFocus
                 val textToCopy = focusedView?.tag?.toString()
                 if (textToCopy != null) {
-                    copyToClipboard(getString(R.string.app_name), textToCopy)
+                    lifecycleScope.launch {
+                        copyToClipboard(getString(R.string.app_name), textToCopy, SnackbarHostState())
+                    }
                 }
                 return true
             }
             KeyEvent.KEYCODE_V -> {
                 handlePaste()
-                return true
-            }
-            KeyEvent.KEYCODE_1 -> {
-                selectTvRow(InfoType.Audio.tabPosition)
-                return true
-            }
-            KeyEvent.KEYCODE_2 -> {
-                selectTvRow(InfoType.Video.tabPosition)
-                return true
-            }
-            KeyEvent.KEYCODE_3 -> {
-                selectTvRow(InfoType.DRM.tabPosition)
                 return true
             }
         }
@@ -125,11 +115,6 @@ open class BaseTvActivity: FragmentActivity {
                 startActivity(intent)
             }
         }
-    }
-
-    private fun selectTvRow(position: Int) {
-        val fragment = supportFragmentManager.findFragmentById(R.id.main_tv_fragment) as? MainTvFragment
-        fragment?.selectRow(position)
     }
 
     @RequiresApi(24)
