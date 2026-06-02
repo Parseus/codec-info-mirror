@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -44,6 +45,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.shimmerEffect
 import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
@@ -82,9 +84,7 @@ fun DetailsScreen(
         },
     ) { innerPadding ->
         if (isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
-            }
+            DetailsScreenSkeleton(modifier = Modifier.padding(innerPadding))
         } else {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
@@ -324,3 +324,44 @@ private fun DetailsPropertyItemPreview() {
         }
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+fun DetailsScreenSkeleton(modifier: Modifier = Modifier) {
+    val screenWidth = LocalWindowInfo.current.containerDpSize.width
+    val isExpandedWidth = screenWidth >= 840.dp
+
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalItemSpacing = 12.dp,
+        userScrollEnabled = false
+    ) {
+        items(12) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.4f)
+                        .height(18.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmerEffect()
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(16.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmerEffect()
+                )
+            }
+        }
+    }
+}
+

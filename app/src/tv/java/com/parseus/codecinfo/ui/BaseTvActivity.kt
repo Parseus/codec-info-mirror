@@ -9,7 +9,6 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.annotation.LayoutRes
 import androidx.annotation.RequiresApi
-import androidx.compose.material3.SnackbarHostState
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -89,9 +88,7 @@ open class BaseTvActivity: FragmentActivity {
                 val focusedView = window.currentFocus
                 val textToCopy = focusedView?.tag?.toString()
                 if (textToCopy != null) {
-                    lifecycleScope.launch {
-                        copyToClipboard(getString(R.string.app_name), textToCopy, SnackbarHostState())
-                    }
+                    copyToClipboard(getString(R.string.app_name), textToCopy)
                 }
                 return true
             }

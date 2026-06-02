@@ -10,6 +10,8 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,6 +24,7 @@ import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.shimmerEffect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -52,15 +55,7 @@ fun ItemScreen(
     val isTwoPane = windowSize.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     if (isLoading) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .windowInsetsPadding(horizontalInsets)
-                .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom)),
-            contentAlignment = Alignment.Center
-        ) {
-            LoadingIndicator()
-        }
+        ItemScreenSkeleton(modifier)
     } else {
         val itemsCount = if (infoType == InfoType.DRM) drmList?.size ?: 0 else codecList?.size ?: 0
         if (itemsCount == 0) {
@@ -235,5 +230,65 @@ private fun ItemScreenDrmPreview() {
             onCopyDetails = {},
             onShare = {}
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
+    val bottomPadding = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = bottomPadding + 16.dp),
+        userScrollEnabled = false
+    ) {
+        items(10) {
+            Column {
+                ListItem(
+                    modifier = Modifier.fillMaxWidth(),
+                    overlineContent = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.2f)
+                                .height(12.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
+                        )
+                    },
+                    headlineContent = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.6f)
+                                .height(20.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .shimmerEffect()
+                        )
+                    },
+                    supportingContent = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.3f)
+                                .height(14.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
+                        )
+                    },
+                    trailingContent = {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp, 24.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
+        }
     }
 }

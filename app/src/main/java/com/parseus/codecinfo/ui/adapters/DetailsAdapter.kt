@@ -18,7 +18,6 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.CallSuper
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
-import androidx.compose.material3.SnackbarHostState
 import androidx.core.text.HtmlCompat
 import androidx.core.text.PrecomputedTextCompat
 import androidx.core.text.method.LinkMovementMethodCompat
@@ -183,13 +182,13 @@ open class DetailsAdapter(private val onHeaderClick: (Int) -> Unit = {}) : ListA
                     when (menuItem.itemId) {
                         0 -> {
                             (v.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
-                                v.context.copyToClipboard(v.context.getString(R.string.app_name), currentInfo, SnackbarHostState())
+//                                v.context.copyToClipboard(v.context.getString(R.string.app_name), currentInfo)
                             }
                             true
                         }
                         1 -> {
                             (v.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
-                                v.context.copyToClipboard(v.context.getString(R.string.app_name), "$currentName: $currentInfo", SnackbarHostState())
+//                                v.context.copyToClipboard(v.context.getString(R.string.app_name), "$currentName: $currentInfo")
                             }
                             true
                         }
@@ -213,13 +212,13 @@ open class DetailsAdapter(private val onHeaderClick: (Int) -> Unit = {}) : ListA
                     return when (action) {
                         0 -> {
                             (host.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
-                                host.context.copyToClipboard(host.context.getString(R.string.app_name), currentInfo, SnackbarHostState())
+//                                host.context.copyToClipboard(host.context.getString(R.string.app_name), currentInfo)
                             }
                             true
                         }
                         1 -> {
                             (host.context.getActivity() as? ComponentActivity)?.lifecycleScope?.launch {
-                                host.context.copyToClipboard(host.context.getString(R.string.app_name), "$currentName: $currentInfo", SnackbarHostState())
+//                                host.context.copyToClipboard(host.context.getString(R.string.app_name), "$currentName: $currentInfo")
                             }
                             true
                         }

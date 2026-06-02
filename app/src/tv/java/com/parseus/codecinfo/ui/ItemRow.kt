@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
@@ -34,6 +35,8 @@ import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import java.util.UUID
 
 @Composable
 fun TvCodecItem(
@@ -143,11 +146,18 @@ fun TvCodecItem(
 
         ItemActionMenu(
             expanded = showMenu,
-            isDrm = false,
             onDismissRequest = { showMenu = false },
-            onCopyName = { onCopyName(codec); showMenu = false },
-            onCopyDetails = { onCopyDetails(codec); showMenu = false },
-            onShare = { onShare(codec); showMenu = false }
+            actions = listOf(
+                MenuAction(R.string.context_menu_copy_codec_name, R.drawable.ic_copy) {
+                    onCopyName(codec)
+                },
+                MenuAction(R.string.context_menu_copy_codec_details, R.drawable.ic_copy_all) {
+                    onCopyDetails(codec)
+                },
+                MenuAction(R.string.action_share, R.drawable.ic_share) {
+                    onShare(codec)
+                }
+            )
         )
     }
 }
@@ -214,11 +224,96 @@ fun TvDrmItem(
 
         ItemActionMenu(
             expanded = showMenu,
-            isDrm = true,
             onDismissRequest = { showMenu = false },
-            onCopyName = { onCopyName(drm); showMenu = false },
-            onCopyDetails = { onCopyDetails(drm); showMenu = false },
-            onShare = { onShare(drm); showMenu = false }
+            actions = listOf(
+                MenuAction(R.string.context_menu_copy_drm_name, R.drawable.ic_copy) {
+                    onCopyName(drm)
+                },
+                MenuAction(R.string.context_menu_copy_drm_details, R.drawable.ic_copy_all) {
+                    onCopyDetails(drm)
+                },
+                MenuAction(R.string.action_share, R.drawable.ic_share) {
+                    onShare(drm)
+                }
+            )
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun TvCodecItemPreview() {
+    CodecInfoTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Standard Decoder
+            TvCodecItem(
+                codec = CodecSimpleInfo(
+                    id = 1L,
+                    codecId = "omx.google.h264.decoder",
+                    codecName = "H.264 Decoder",
+                    isAudio = false,
+                    isEncoder = false,
+                    isHardwareAccelereated = false,
+                    hasKnownProblem = false
+                ),
+                showHwIcon = true,
+                onClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {}
+            )
+            // Hardware Accelerated Encoder
+            TvCodecItem(
+                codec = CodecSimpleInfo(
+                    id = 2L,
+                    codecId = "c2.android.avc.encoder",
+                    codecName = "AVC Encoder",
+                    isAudio = false,
+                    isEncoder = true,
+                    isHardwareAccelereated = true,
+                    hasKnownProblem = false
+                ),
+                showHwIcon = true,
+                onClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {}
+            )
+            // Item with Known Problem
+            TvCodecItem(
+                codec = CodecSimpleInfo(
+                    id = 3L,
+                    codecId = "omx.google.aac.decoder",
+                    codecName = "AAC Decoder",
+                    isAudio = true,
+                    isEncoder = false,
+                    isHardwareAccelereated = false,
+                    hasKnownProblem = true
+                ),
+                showHwIcon = true,
+                onClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {}
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TvDrmItemPreview() {
+    CodecInfoTheme {
+        TvDrmItem(
+            drm = DrmSimpleInfo(
+                id = 1L,
+                drmName = "Widevine CDM",
+                drmUuid = UUID.randomUUID()
+            ),
+            onClick = {},
+            onCopyName = {},
+            onCopyDetails = {},
+            onShare = {}
         )
     }
 }

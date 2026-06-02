@@ -1,73 +1,74 @@
 package com.parseus.codecinfo.ui
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.parseus.codecinfo.R
+
+data class MenuAction(
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    val onClick: () -> Unit
+)
 
 @Composable
 fun ItemActionMenu(
     expanded: Boolean,
-    isDrm: Boolean,
     onDismissRequest: () -> Unit,
-    onCopyName: () -> Unit,
-    onCopyDetails: () -> Unit,
-    onShare: () -> Unit
+    actions: List<MenuAction>
 ) {
     if (expanded) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
             text = {
                 Column {
-                    ListItem(
-                        selected = false,
-                        onClick = onCopyName,
-                        headlineContent = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name))
-                        },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_copy),
-                                contentDescription = null
-                            )
-                        }
-                    )
+                    actions.forEach { action ->
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val isFocused by interactionSource.collectIsFocusedAsState()
 
-                    ListItem(
-                        selected = false,
-                        onClick = onCopyDetails,
-                        headlineContent = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details))
-                        },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_copy_all),
-                                contentDescription = null
-                            )
+                        val contentColor = if (isFocused) {
+                            MaterialTheme.colorScheme.inverseOnSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
                         }
-                    )
 
-                    ListItem(
-                        selected = false,
-                        onClick = onShare,
-                        headlineContent = {
-                            Text(stringResource(R.string.action_share))
-                        },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_share),
-                                contentDescription = null
-                            )
-                        }
-                    )
+                        ListItem(
+                            selected = false,
+                            onClick = {
+                                action.onClick()
+                                onDismissRequest()
+                            },
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(action.label),
+                                    color = contentColor
+                                )
+                            },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(action.icon),
+                                    contentDescription = null,
+                                    tint = contentColor
+                                )
+                            },
+                            interactionSource = interactionSource
+                        )
+                    }
                 }
             },
-            confirmButton = {}
+            confirmButton = {},
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }

@@ -1,4 +1,3 @@
 <resources>
     <dimen name="list_baseline_primary">0dp</dimen>
-    <dimen name="icon_size">20dp</dimen>
 </resources>

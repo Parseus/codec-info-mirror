@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
@@ -22,8 +21,6 @@ import kotlinx.coroutines.withContext
 class TvMainActivity : BaseTvActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
-
-    private val snackbarHostState = SnackbarHostState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,10 +42,8 @@ class TvMainActivity : BaseTvActivity() {
                         startActivity(intent)
                     },
                     onCopyName = { item ->
-                        lifecycleScope.launch {
-                            val text = if (item is CodecSimpleInfo) item.codecName else (item as DrmSimpleInfo).drmName
-                            copyToClipboard(getString(R.string.app_name), text, snackbarHostState)
-                        }
+                        val text = if (item is CodecSimpleInfo) item.codecName else (item as DrmSimpleInfo).drmName
+                        copyToClipboard(getString(R.string.app_name), text)
                     },
                     onCopyDetails = { item ->
                         lifecycleScope.launch {
@@ -60,7 +55,7 @@ class TvMainActivity : BaseTvActivity() {
                                     getSelectedDrmInfoString(this@TvMainActivity, drmItem.drmName, drmItem.drmUuid)
                                 }
                             }
-                            copyToClipboard(getString(R.string.app_name), textToCopy, snackbarHostState)
+                            copyToClipboard(getString(R.string.app_name), textToCopy)
                         }
                     },
                     onShare = { item ->

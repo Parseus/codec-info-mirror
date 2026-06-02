@@ -71,7 +71,7 @@ class CodecPresenter(@DrawableRes private val drawable: Int) : Presenter() {
             // Reset badge for every bind to handle recycling
             badgeImage = when {
                 hasKnownIssues -> {
-                    AppCompatResources.getDrawable(context, R.drawable.ic_error)
+                    AppCompatResources.getDrawable(context, R.drawable.ic_warning)
                 }
                 isHardwareAccelerated -> {
                     AppCompatResources.getDrawable(context, R.drawable.ic_hardware)
