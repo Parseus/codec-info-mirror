@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.RATE_SHOW_APP
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 
@@ -30,6 +31,7 @@ fun TvAboutScreen(
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onFeedbackClick: () -> Unit,
+    onRateClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
     onBackClick: () -> Unit
@@ -55,6 +57,7 @@ fun TvAboutScreen(
             onLicensesClick = onLicensesClick,
             onCodebergClick = onCodebergClick,
             onFeedbackClick = onFeedbackClick,
+            onRateClick = onRateClick,
             onBugReportClick = onBugReportClick,
             onBackClick = onBackClick
         )
@@ -131,6 +134,7 @@ private fun AboutActionSection(
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    onRateClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onBackClick: () -> Unit
@@ -148,6 +152,11 @@ private fun AboutActionSection(
         }
         item(key = "codeberg") {
             TvAboutListItem(stringResource(R.string.about_codeberg), R.drawable.ic_codeberg, onCodebergClick)
+        }
+        if (RATE_SHOW_APP) {
+            item(key = "rate") {
+                TvAboutListItem(stringResource(R.string.about_rate_app), R.drawable.ic_rate_app, onRateClick)
+            }
         }
         item(key = "feedback") {
             TvAboutListItem(stringResource(R.string.about_send_feedback), R.drawable.ic_email, onFeedbackClick)
@@ -170,6 +179,7 @@ private fun TvAboutScreenPreview() {
                 onChangelogClick = {},
                 onLicensesClick = {},
                 onFeedbackClick = {},
+                onRateClick = {},
                 onBugReportClick = {},
                 onCodebergClick = {},
                 onBackClick = {}

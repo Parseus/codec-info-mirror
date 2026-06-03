@@ -148,6 +148,28 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         }
     }
 
+    // Rate Bottom Sheet Preferences
+    val installDays: Flow<Long> = preferencesStateFlow.map { it[PREF_INSTALL_DAYS] ?: 0L }
+    val cptLaunchTimes: Flow<Int> = preferencesStateFlow.map { it[PREF_CPT_LAUNCH_TIMES] ?: 0 }
+    val isAgreeShowBottomSheet: Flow<Boolean> = preferencesStateFlow.map { it[PREF_IS_AGREE_SHOW_BOTTOM_SHEET] ?: true }
+    val remindInterval: Flow<Long> = preferencesStateFlow.map { it[PREF_REMIND_INTERVAL] ?: 0L }
+
+    suspend fun setInstallDays(days: Long) {
+        dataStore.edit { it[PREF_INSTALL_DAYS] = days }
+    }
+
+    suspend fun setCptLaunchTimes(times: Int) {
+        dataStore.edit { it[PREF_CPT_LAUNCH_TIMES] = times }
+    }
+
+    suspend fun setAgreeShowBottomSheet(agree: Boolean) {
+        dataStore.edit { it[PREF_IS_AGREE_SHOW_BOTTOM_SHEET] = agree }
+    }
+
+    suspend fun setRemindInterval(interval: Long) {
+        dataStore.edit { it[PREF_REMIND_INTERVAL] = interval }
+    }
+
     // PreferenceDataStore implementation
     override fun putString(key: String, value: String?) {
         val prefKey = stringPreferencesKey(key)
@@ -221,5 +243,10 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
         val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
+
+        private val PREF_INSTALL_DAYS = longPreferencesKey("pref_rate_install_days")
+        private val PREF_CPT_LAUNCH_TIMES = intPreferencesKey("pref_rate_cpt_launch_times")
+        private val PREF_IS_AGREE_SHOW_BOTTOM_SHEET = booleanPreferencesKey("pref_rate_is_agree_show_bottom_sheet")
+        private val PREF_REMIND_INTERVAL = longPreferencesKey("pref_rate_remind_interval")
     }
 }

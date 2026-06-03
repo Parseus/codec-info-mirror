@@ -11,12 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.externalLinks.TvFallbackWebBrowser
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.ToastCompat
 import com.parseus.codecinfo.utils.copyToClipboard
+import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.openUrlWithFallback
 
 class TvAboutActivity : BaseTvActivity() {
@@ -27,6 +29,7 @@ class TvAboutActivity : BaseTvActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             CodecInfoTheme {
+                val context = LocalContext.current
                 var currentScreen by rememberSaveable { mutableStateOf(AboutScreen.Main) }
                 var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -42,6 +45,9 @@ class TvAboutActivity : BaseTvActivity() {
                 } }
                 val onLicensesClick = remember { {
                     currentScreen = AboutScreen.Licenses
+                } }
+                val onRateClick = remember { {
+                    launchStoreIntent(context)
                 } }
                 val onFeedbackClick = remember { { sendFeedbackEmail() } }
                 val onBugReportClick = remember { {
@@ -64,6 +70,7 @@ class TvAboutActivity : BaseTvActivity() {
                                 onChangelogClick = onChangelogClick,
                                 onLicensesClick = onLicensesClick,
                                 onFeedbackClick = onFeedbackClick,
+                                onRateClick = onRateClick,
                                 onBugReportClick = onBugReportClick,
                                 onCodebergClick = onCodebergClick,
                                 onBackClick = onBackClick

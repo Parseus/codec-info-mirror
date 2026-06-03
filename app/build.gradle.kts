@@ -118,14 +118,6 @@ baselineProfile {
     }
 }
 
-androidComponents {
-    beforeVariants(selector().all()) { variantBuilder ->
-        if ("nonFreeWear" == variantBuilder.flavorName) {
-            variantBuilder.enable = false
-        }
-    }
-}
-
 kotlin {
     jvmToolchain(17)
 
@@ -195,6 +187,9 @@ dependencies {
     "tvImplementation"(libs.androidx.tv.foundation)
     "tvImplementation"(libs.androidx.tv.material)
     nonFreeTvImplementation(libs.androidx.core.performance.play.services)
+    nonFreeTvImplementation(libs.coroutines.play.services)
+    nonFreeTvImplementation(libs.review)
+    nonFreeTvImplementation(libs.review.ktx)
 
     standardMobileImplementation(libs.hiddenapibypass)
 

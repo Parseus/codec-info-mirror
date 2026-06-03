@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
@@ -13,7 +14,10 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.copyToClipboard
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
+import com.parseus.codecinfo.utils.initializeAppRating
+import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,11 +25,14 @@ import kotlinx.coroutines.withContext
 class TvMainActivity : BaseTvActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
+    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
+            val onRateClick = remember(this) {{ launchStoreIntent(this) }}
+
             CodecInfoTheme {
                 MainTvScreen(
                     viewModel = viewModel,
@@ -87,6 +94,10 @@ class TvMainActivity : BaseTvActivity() {
                     onShareClick = { startActivity(Intent(this, TvShareActivity::class.java)) }
                 )
             }
+
+            RateDialog(onRateClick = onRateClick)
         }
+
+        initializeAppRating(this, thirdPartyViewModel)
     }
 }
