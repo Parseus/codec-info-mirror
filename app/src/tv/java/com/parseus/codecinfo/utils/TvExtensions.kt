@@ -3,6 +3,8 @@ package com.parseus.codecinfo.utils
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,13 +13,17 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
+
+private const val TV_PACKAGE_STUB = "com.android.tv.frameworkpackagestubs"
 
 fun Context.copyToClipboard(label: String, text: String, showToast: Boolean = true) {
     val clipboard = getSystemService(ClipboardManager::class.java)
@@ -37,6 +43,22 @@ fun Context.isFireTv(): Boolean {
     val isFireTv = packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV)
     isFireTvResult = isFireTv
     return isFireTv
+}
+
+fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {
+    val intent = Intent(Intent.ACTION_VIEW, url)
+    intent.addFlags(externalAppIntentFlags)
+
+    val activityResolve = intent.resolveActivity(packageManager)
+    if (activityResolve != null && activityResolve.packageName != TV_PACKAGE_STUB) {
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            onFallback(url)
+        }
+    } else {
+        onFallback(url)
+    }
 }
 
 fun Modifier.shimmerEffect(): Modifier = composed {
@@ -65,3 +87,6 @@ fun Modifier.shimmerEffect(): Modifier = composed {
 
     this.background(brush)
 }
+
+// Applies 5% margins from a normal 64dp padding to be overscan-safe.
+fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 32.dp)

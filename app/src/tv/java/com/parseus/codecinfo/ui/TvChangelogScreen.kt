@@ -21,6 +21,7 @@ import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ChangelogEntry
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 
 @Composable
@@ -40,7 +41,7 @@ private fun TvChangelogScreenContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 58.dp, vertical = 32.dp)
+            .overscanSafePadding()
     ) {
         Text(
             text = stringResource(R.string.about_changelog),

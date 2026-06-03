@@ -224,8 +224,8 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
             actions = listOf(
-                MenuAction(R.string.context_menu_copy_property_value, R.drawable.ic_copy, onCopyValue),
-                MenuAction(R.string.context_menu_copy_property_full, R.drawable.ic_copy_all, onCopyFull)
+                MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
+                MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
             )
         )
     }

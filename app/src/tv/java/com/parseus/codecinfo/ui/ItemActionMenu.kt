@@ -17,7 +17,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
 data class MenuAction(
-    @StringRes val label: Int,
+    @StringRes val label: Int = -1,
+    val labelString: String? = null,
     @DrawableRes val icon: Int,
     val onClick: () -> Unit
 )
@@ -50,8 +51,13 @@ fun ItemActionMenu(
                                 onDismissRequest()
                             },
                             headlineContent = {
+                                val text = when {
+                                    action.label != -1 -> stringResource(action.label)
+                                    action.labelString != null -> action.labelString
+                                    else -> ""
+                                }
                                 Text(
-                                    text = stringResource(action.label),
+                                    text = text,
                                     color = contentColor
                                 )
                             },

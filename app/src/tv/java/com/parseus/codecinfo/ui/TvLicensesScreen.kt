@@ -16,6 +16,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.TV_LIBRARIES
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
 fun TvLicensesScreen(
@@ -26,7 +27,7 @@ fun TvLicensesScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 58.dp, vertical = 32.dp) // Overscan-safe margins
+            .overscanSafePadding()
     ) {
         Text(
             text = stringResource(R.string.about_licenses),

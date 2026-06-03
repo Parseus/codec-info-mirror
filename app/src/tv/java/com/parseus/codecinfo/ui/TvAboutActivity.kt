@@ -17,7 +17,7 @@ import com.parseus.codecinfo.ui.externalLinks.TvFallbackWebBrowser
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.ToastCompat
 import com.parseus.codecinfo.utils.copyToClipboard
-import com.parseus.codecinfo.utils.externalAppIntentFlags
+import com.parseus.codecinfo.utils.openUrlWithFallback
 
 class TvAboutActivity : BaseTvActivity() {
 
@@ -45,10 +45,10 @@ class TvAboutActivity : BaseTvActivity() {
                 } }
                 val onFeedbackClick = remember { { sendFeedbackEmail() } }
                 val onBugReportClick = remember { {
-                    openUrl(ISSUE_PAGE) { fallbackUrl = it }
+                    openUrlWithFallback(ISSUE_PAGE.toUri()) { fallbackUrl = it }
                 } }
                 val onCodebergClick = remember { {
-                    openUrl(REPOSITORY_PAGE) { fallbackUrl = it }
+                    openUrlWithFallback(REPOSITORY_PAGE.toUri()) { fallbackUrl = it }
                 } }
                 val onBackClick = remember { { finish() } }
 
@@ -72,7 +72,7 @@ class TvAboutActivity : BaseTvActivity() {
 
                         AboutScreen.Licenses -> {
                             TvLicensesScreen { library ->
-                                openUrl(library.url) { fallbackUrl = it }
+                                openUrlWithFallback(library.url.toUri()) { fallbackUrl = it }
                             }
                         }
 
@@ -83,24 +83,6 @@ class TvAboutActivity : BaseTvActivity() {
                 }
             }
         }
-    }
-
-    private fun openUrl(url: String, onFallback: (Uri) -> Unit) {
-        val uri = url.toUri()
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-        intent.addFlags(externalAppIntentFlags)
-
-        val activityResolve = intent.resolveActivity(packageManager)
-        if (activityResolve != null && activityResolve.packageName != TV_PACKAGE_STUB) {
-            try {
-                startActivity(intent)
-            } catch (_: Exception) {
-                onFallback(uri)
-            }
-        } else {
-            onFallback(uri)
-        }
-
     }
 
     private fun sendFeedbackEmail() {
@@ -125,7 +107,5 @@ class TvAboutActivity : BaseTvActivity() {
     companion object {
         private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
         private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
-
-        private const val TV_PACKAGE_STUB = "com.android.tv.frameworkpackagestubs"
     }
 }

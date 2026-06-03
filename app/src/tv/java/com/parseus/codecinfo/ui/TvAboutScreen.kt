@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 
 @Composable
@@ -39,7 +40,7 @@ fun TvAboutScreen(
     Row(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 58.dp, vertical = 32.dp), // Overscan-safe 5% margins
+            .overscanSafePadding(),
         horizontalArrangement = Arrangement.spacedBy(48.dp)
     ) {
         AboutInfoSection(

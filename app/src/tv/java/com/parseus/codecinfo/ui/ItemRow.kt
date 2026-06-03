@@ -148,13 +148,13 @@ fun TvCodecItem(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
             actions = listOf(
-                MenuAction(R.string.context_menu_copy_codec_name, R.drawable.ic_copy) {
+                MenuAction(label = R.string.context_menu_copy_codec_name, icon = R.drawable.ic_copy) {
                     onCopyName(codec)
                 },
-                MenuAction(R.string.context_menu_copy_codec_details, R.drawable.ic_copy_all) {
+                MenuAction(label = R.string.context_menu_copy_codec_details, icon = R.drawable.ic_copy_all) {
                     onCopyDetails(codec)
                 },
-                MenuAction(R.string.action_share, R.drawable.ic_share) {
+                MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
                     onShare(codec)
                 }
             )
@@ -226,13 +226,13 @@ fun TvDrmItem(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
             actions = listOf(
-                MenuAction(R.string.context_menu_copy_drm_name, R.drawable.ic_copy) {
+                MenuAction(label = R.string.context_menu_copy_drm_name, icon = R.drawable.ic_copy) {
                     onCopyName(drm)
                 },
-                MenuAction(R.string.context_menu_copy_drm_details, R.drawable.ic_copy_all) {
+                MenuAction(label = R.string.context_menu_copy_drm_details, icon = R.drawable.ic_copy_all) {
                     onCopyDetails(drm)
                 },
-                MenuAction(R.string.action_share, R.drawable.ic_share) {
+                MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
                     onShare(drm)
                 }
             )
