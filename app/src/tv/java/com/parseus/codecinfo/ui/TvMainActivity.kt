@@ -11,7 +11,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -109,5 +111,13 @@ class TvMainActivity : BaseTvActivity() {
         }
 
         initializeAppRating(this, thirdPartyViewModel)
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            clearCodecCaches()
+            clearDrmCaches()
+        }
+        super.onDestroy()
     }
 }

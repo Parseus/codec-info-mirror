@@ -1,13 +1,18 @@
 package com.parseus.codecinfo.ui
 
 import android.os.Bundle
-import androidx.leanback.app.GuidedStepSupportFragment
+import androidx.activity.compose.setContent
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 class TvShareActivity : BaseTvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        GuidedStepSupportFragment.addAsRoot(this, TvShareFragment(), android.R.id.content)
+        setContent {
+            CodecInfoTheme {
+                TvShareScreen(onDismiss = { finish() })
+            }
+        }
     }
 
 }

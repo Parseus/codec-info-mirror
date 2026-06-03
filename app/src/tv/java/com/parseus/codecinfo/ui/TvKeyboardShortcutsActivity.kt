@@ -1,16 +1,17 @@
 package com.parseus.codecinfo.ui
 
 import android.os.Bundle
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
-class TvKeyboardShortcutsActivity : FragmentActivity() {
+class TvKeyboardShortcutsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) {
-            val fragment = TvKeyboardShortcutsFragment()
-            supportFragmentManager.beginTransaction()
-                .add(android.R.id.content, fragment)
-                .commit()
+        setContent {
+            CodecInfoTheme {
+                TvKeyboardShortcutsScreen(onDismiss = { finish() })
+            }
         }
     }
 }
