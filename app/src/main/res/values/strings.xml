@@ -206,6 +206,11 @@
     <string name="about_changelog">What\'s new</string>
     <string name="about_report_bugs">Report bugs</string>
     <string name="about_send_feedback">Send feedback</string>
+    <string name="about_version_header">Version</string>
+    <string name="about_version_content_description">Version: %s</string>
+    <string name="about_codeberg">Visit the app\'s Codeberg page</string>
+    <string name="about_support">Support</string>
+    <string name="about_rate_app">Rate application</string>
 
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>

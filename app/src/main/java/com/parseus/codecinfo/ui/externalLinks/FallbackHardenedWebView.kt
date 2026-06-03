@@ -11,7 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import com.parseus.codecinfo.utils.ExternalLinksHelper
+import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -72,7 +72,7 @@ class FallbackHardenedWebView : HardenedWebView {
                 val urlConnection = url.openConnection() as HttpURLConnection
                 WebResourceResponse("text/html", "utf-8", urlConnection.getInputStream()).also {
                     it.responseHeaders = mapOf(
-                        "Permissions-Policy" to ExternalLinksHelper.HARDENED_FEATURE_POLICY,
+                        "Permissions-Policy" to HARDENED_FEATURE_POLICY,
                         "X-Content-Type-Options" to "nosniff"
                     )
                 }

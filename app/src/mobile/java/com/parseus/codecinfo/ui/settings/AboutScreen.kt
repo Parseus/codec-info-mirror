@@ -62,7 +62,6 @@ import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.SHOW_RATE_APP
-import com.parseus.codecinfo.utils.getAppVersionString
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 import kotlinx.coroutines.launch
@@ -80,7 +79,7 @@ fun AboutScreen(
     aboutViewModel: AboutViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val appVersion = remember { context.getAppVersionString() }
+    val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
     var isChangelogVisible by rememberSaveable { mutableStateOf(false) }
     var showLicensesDialog by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()

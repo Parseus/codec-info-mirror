@@ -1,0 +1,95 @@
+package com.parseus.codecinfo.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.*
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.Library
+import com.parseus.codecinfo.data.TV_LIBRARIES
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+
+@Composable
+fun TvLicensesScreen(
+    modifier: Modifier = Modifier,
+    libraries: List<Library> = TV_LIBRARIES,
+    onLibraryClick: (Library) -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 58.dp, vertical = 32.dp) // Overscan-safe margins
+    ) {
+        Text(
+            text = stringResource(R.string.about_licenses),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .padding(bottom = 24.dp)
+                .semantics { heading() }
+        )
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
+            items(
+                count = libraries.size,
+                key = { index -> libraries[index].name }
+            ) { index ->
+                val library = libraries[index]
+                TvLicenseListItem(
+                    library = library,
+                    onClick = { onLibraryClick(library) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvLicenseListItem(
+    library: Library,
+    onClick: () -> Unit
+) {
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        headlineContent = {
+            Text(text = library.name)
+        },
+        supportingContent = {
+            Text(
+                text = library.url,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        trailingContent = {
+            Icon(
+                painter = painterResource(R.drawable.ic_external_link),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    )
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvLicensesScreenPreview() {
+    CodecInfoTheme {
+        Surface {
+            TvLicensesScreen(onLibraryClick = {})
+        }
+    }
+}

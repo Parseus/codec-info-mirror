@@ -27,6 +27,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
 import kotlinx.coroutines.launch
 
 class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifecycleObserver {
@@ -275,39 +276,6 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         } else {
             queryIntentActivities(intent, 0)
         }
-    }
-
-    companion object {
-        const val HARDENED_FEATURE_POLICY =
-            "accelerometer=(), " +
-            "ambient-light-sensor=(), " +
-            "autoplay=(), " +
-            "battery=(), " +
-            "camera=(), " +
-            "clipboard-read=(), " +
-            "clipboard-write=(), " +
-            "display-capture=(), " +
-            "document-domain=(), " +
-            "encrypted-media=(), " +
-            "fullscreen=(), " +
-            "gamepad=(), " +
-            "geolocation=(), " +
-            "gyroscope=(), " +
-            "hid=(), " +
-            "idle-detection=(), " +
-            "interest-cohort=(), " +
-            "magnetometer=(), " +
-            "microphone=(), " +
-            "midi=(), " +
-            "payment=(), " +
-            "picture-in-picture=(), " +
-            "publickey-credentials-get=(), " +
-            "screen-wake-lock=(), " +
-            "serial=(), " +
-            "speaker-selection=(), " +
-            "sync-xhr=(), " +
-            "usb=(), " +
-            "xr-spatial-tracking=()"
     }
 
 }

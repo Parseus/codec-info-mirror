@@ -1,0 +1,178 @@
+package com.parseus.codecinfo.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.tv.material3.*
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.viewmodels.AboutViewModel
+
+@Composable
+fun TvAboutScreen(
+    modifier: Modifier = Modifier,
+    viewModel: AboutViewModel = viewModel(),
+    onChangelogClick: () -> Unit,
+    onLicensesClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    onBugReportClick: () -> Unit,
+    onCodebergClick: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
+    val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 58.dp, vertical = 32.dp), // Overscan-safe 5% margins
+        horizontalArrangement = Arrangement.spacedBy(48.dp)
+    ) {
+        AboutInfoSection(
+            modifier = Modifier.weight(0.4f).fillMaxHeight(),
+            appIcon = appIcon,
+            appVersion = appVersion
+        )
+
+        AboutActionSection(
+            modifier = Modifier.weight(0.6f).fillMaxHeight(),
+            onChangelogClick = onChangelogClick,
+            onLicensesClick = onLicensesClick,
+            onCodebergClick = onCodebergClick,
+            onFeedbackClick = onFeedbackClick,
+            onBugReportClick = onBugReportClick,
+            onBackClick = onBackClick
+        )
+    }
+}
+
+@Composable
+private fun TvAboutListItem(
+    title: String,
+    iconResId: Int,
+    onClick: () -> Unit
+) {
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        headlineContent = {
+            Text(text = title)
+        },
+        leadingContent = {
+            Icon(
+                painter = painterResource(iconResId),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    )
+}
+
+@Composable
+private fun AboutInfoSection(
+    modifier: Modifier = Modifier,
+    appIcon: Bitmap?,
+    appVersion: String?
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        appIcon?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(128.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.app_name),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() }
+        )
+        appVersion?.let {
+            Text(
+                text = stringResource(R.string.app_version, it),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.copyright),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun AboutActionSection(
+    modifier: Modifier = Modifier,
+    onChangelogClick: () -> Unit,
+    onLicensesClick: () -> Unit,
+    onCodebergClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    onBugReportClick: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 32.dp)
+    ) {
+        item(key = "changelog") {
+            TvAboutListItem(stringResource(R.string.about_changelog), R.drawable.ic_changelog, onChangelogClick)
+        }
+        item(key = "licenses") {
+            TvAboutListItem(stringResource(R.string.about_licenses), R.drawable.ic_licenses, onLicensesClick)
+        }
+        item(key = "codeberg") {
+            TvAboutListItem(stringResource(R.string.about_codeberg), R.drawable.ic_codeberg, onCodebergClick)
+        }
+        item(key = "feedback") {
+            TvAboutListItem(stringResource(R.string.about_send_feedback), R.drawable.ic_email, onFeedbackClick)
+        }
+        item(key = "bugs") {
+            TvAboutListItem(stringResource(R.string.about_report_bugs), R.drawable.ic_report_bugs, onBugReportClick)
+        }
+        item(key = "back") {
+            TvAboutListItem(stringResource(android.R.string.ok), R.drawable.ic_back, onBackClick)
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvAboutScreenPreview() {
+    CodecInfoTheme {
+        Surface {
+            TvAboutScreen(
+                onChangelogClick = {},
+                onLicensesClick = {},
+                onFeedbackClick = {},
+                onBugReportClick = {},
+                onCodebergClick = {},
+                onBackClick = {}
+            )
+        }
+    }
+}
