@@ -1,0 +1,509 @@
+package com.parseus.codecinfo.ui
+
+import androidx.collection.ObjectList
+import androidx.collection.objectListOf
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.Text as M3Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.tv.material3.*
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.getHighlightedText
+import com.parseus.codecinfo.utils.isVoiceSearchAvailable
+import com.parseus.codecinfo.utils.overscanSafePadding
+import com.parseus.codecinfo.utils.toAnnotatedString
+import com.parseus.codecinfo.viewmodels.SearchResultState
+import com.parseus.codecinfo.viewmodels.SearchSuggestionState
+import com.parseus.codecinfo.viewmodels.SearchViewModel
+import java.util.UUID
+
+@Composable
+fun TvSearchScreen(
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = viewModel(),
+    initialQuery: String? = null,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit,
+    onVoiceSearchClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
+    val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+
+    var query by rememberSaveable { mutableStateOf(initialQuery ?: "") }
+
+    LaunchedEffect(Unit) {
+        viewModel.initData(context)
+        if (query.isNotEmpty()) {
+            viewModel.setSearchQuery(query)
+        }
+    }
+
+    LaunchedEffect(query) {
+        viewModel.setSearchQuery(query)
+    }
+
+    TvSearchScreenContent(
+        modifier = modifier,
+        query = query,
+        onQueryChange = { query = it },
+        resultState = resultState,
+        suggestionState = suggestionState,
+        showHwIcon = settings.showHwIcon,
+        onItemClick = onItemClick,
+        onCopyName = onCopyName,
+        onCopyDetails = onCopyDetails,
+        onShare = onShare,
+        onVoiceSearchClick = onVoiceSearchClick,
+        onSearch = { viewModel.addToHistory(context, it) },
+        onRemoveHistory = { viewModel.removeFromHistory(context, it) }
+    )
+}
+
+@Composable
+private fun TvSearchScreenContent(
+    modifier: Modifier = Modifier,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    resultState: SearchResultState,
+    suggestionState: SearchSuggestionState,
+    showHwIcon: Boolean,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit,
+    onVoiceSearchClick: () -> Unit,
+    onSearch: (String) -> Unit,
+    onRemoveHistory: (String) -> Unit
+) {
+    Column(modifier = modifier
+        .fillMaxSize()
+        .overscanSafePadding()
+    ) {
+        TvSearchInput(
+            query = query,
+            onQueryChange = onQueryChange,
+            onVoiceSearchClick = onVoiceSearchClick,
+            onSearch = onSearch
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        AnimatedContent(
+            targetState = query.isEmpty(),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            label = "SearchContent"
+        ) { isQueryEmpty ->
+            if (isQueryEmpty && suggestionState.historySuggestions.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.search_hint),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else if (isQueryEmpty) {
+                TvSearchHistory(
+                    suggestions = suggestionState.historySuggestions,
+                    onSuggestionClick = {
+                        onQueryChange(it)
+                        onSearch(it)
+                    },
+                    onRemoveHistory = onRemoveHistory
+                )
+            } else {
+                TvSearchResults(
+                    state = resultState,
+                    showHwIcon = showHwIcon,
+                    onItemClick = onItemClick,
+                    onCopyName = onCopyName,
+                    onCopyDetails = onCopyDetails,
+                    onShare = onShare
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvSearchInput(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onVoiceSearchClick: () -> Unit,
+    onSearch: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val isVoiceAvailable by if (LocalInspectionMode.current) {
+        remember(context) { mutableStateOf(true) }
+    } else {
+        remember(context) { mutableStateOf(context.isVoiceSearchAvailable()) }
+    }
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester),
+            placeholder = { M3Text(stringResource(R.string.search_hint)) },
+            leadingIcon = { M3Icon(painterResource(R.drawable.ic_search), null) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+                onSearch(query)
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurface,
+                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface
+            )
+        )
+
+        if (isVoiceAvailable) {
+            Button(
+                onClick = onVoiceSearchClick,
+                modifier = Modifier.semantics { role = Role.Button }
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_voice_search),
+                    stringResource(R.string.action_voice_search)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvSearchHistory(
+    suggestions: ObjectList<String>,
+    onSuggestionClick: (String) -> Unit,
+    onRemoveHistory: (String) -> Unit
+) {
+    val removeLabel = stringResource(R.string.action_clear)
+
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item {
+            Text(
+                text = stringResource(R.string.search_history),
+                modifier = Modifier
+                    .padding(16.dp)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        items(
+            count = suggestions.size,
+            key = { index -> suggestions[index] }
+        ) { index ->
+            val suggestion = suggestions[index]
+            ListItem(
+                selected = false,
+                onClick = { onSuggestionClick(suggestion) },
+                headlineContent = { Text(suggestion) },
+                modifier = Modifier.semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(removeLabel) {
+                            onRemoveHistory(suggestion)
+                            true
+                        }
+                    )
+                },
+                leadingContent = { Icon(painterResource(R.drawable.ic_search_history), null) },
+                trailingContent = {
+                    IconButton(onClick = { onRemoveHistory(suggestion) }) {
+                        Icon(painterResource(R.drawable.ic_close), null)
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvSearchResults(
+    state: SearchResultState,
+    showHwIcon: Boolean,
+    onItemClick: (Any) -> Unit,
+    onCopyName: (Any) -> Unit,
+    onCopyDetails: (Any) -> Unit,
+    onShare: (Any) -> Unit
+) {
+    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+
+    if (state.audioResults.isEmpty() && state.videoResults.isEmpty() && state.drmResults.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Text(
+                text = stringResource(R.string.no_search_results, state.query),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 32.dp)
+            )
+        }
+    } else {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            if (state.audioResults.isNotEmpty()) {
+                stickyHeader(key = "header_audio") {
+                    TvSearchHeader(stringResource(R.string.category_audio))
+                }
+                items(
+                    count = state.audioResults.size,
+                    key = { index -> "audio_${state.audioResults[index].id}" }
+                ) { index ->
+                    val item = state.audioResults[index]
+                    val highlightedId = remember(item.id, state.query, highlightColor) {
+                        getHighlightedText(item.codecId, state.query, highlightColor).toAnnotatedString()
+                    }
+                    val highlightedName = remember(item.id, state.query, highlightColor) {
+                        getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
+                    }
+                    TvCodecItem(
+                        codec = item,
+                        showHwIcon = showHwIcon,
+                        highlightedId = highlightedId,
+                        highlightedName = highlightedName,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
+                }
+            }
+
+            if (state.videoResults.isNotEmpty()) {
+                stickyHeader(key = "header_video") {
+                    TvSearchHeader(stringResource(R.string.category_video))
+                }
+                items(
+                    count = state.videoResults.size,
+                    key = { index -> "video_${state.videoResults[index].id}" }
+                ) { index ->
+                    val item = state.videoResults[index]
+                    val highlightedId = remember(item.id, state.query, highlightColor) {
+                        getHighlightedText(item.codecId, state.query, highlightColor).toAnnotatedString()
+                    }
+                    val highlightedName = remember(item.id, state.query, highlightColor) {
+                        getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
+                    }
+                    TvCodecItem(
+                        modifier = Modifier.animateItem(),
+                        codec = item,
+                        showHwIcon = showHwIcon,
+                        highlightedId = highlightedId,
+                        highlightedName = highlightedName,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
+                }
+            }
+
+            if (state.drmResults.isNotEmpty()) {
+                stickyHeader(key = "header_drm") {
+                    TvSearchHeader(stringResource(R.string.category_drm))
+                }
+                items(
+                    count = state.drmResults.size,
+                    key = { index -> "drm_${state.drmResults[index].id}" }
+                ) { index ->
+                    val item = state.drmResults[index]
+                    val highlightedName = remember(item.id, state.query, highlightColor) {
+                        getHighlightedText(item.drmName, state.query, highlightColor).toAnnotatedString()
+                    }
+                    TvDrmItem(
+                        modifier = Modifier.animateItem(),
+                        drm = item,
+                        highlightedName = highlightedName,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvSearchHeader(text: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { heading() },
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvSearchEmptyPreview() {
+    CodecInfoTheme {
+        Surface {
+            TvSearchScreenContent(
+                query = "",
+                onQueryChange = {},
+                resultState = SearchResultState(),
+                suggestionState = SearchSuggestionState(),
+                showHwIcon = true,
+                onItemClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {},
+                onVoiceSearchClick = {},
+                onSearch = {},
+                onRemoveHistory = {}
+            )
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvSearchHistoryPreview() {
+    CodecInfoTheme {
+        Surface {
+            TvSearchScreenContent(
+                query = "",
+                onQueryChange = {},
+                resultState = SearchResultState(),
+                suggestionState = SearchSuggestionState(
+                    historySuggestions = objectListOf("h264", "vp9", "hevc")
+                ),
+                showHwIcon = true,
+                onItemClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {},
+                onVoiceSearchClick = {},
+                onSearch = {},
+                onRemoveHistory = {}
+            )
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvSearchResultsPreview() {
+    CodecInfoTheme {
+        Surface {
+            TvSearchScreenContent(
+                query = "avc",
+                onQueryChange = {},
+                resultState = SearchResultState(
+                    query = "avc",
+                    isQueryEmpty = false,
+                    audioResults = objectListOf(
+                        CodecSimpleInfo(
+                            id = 0L,
+                            codecId = "audio/mp4a-latm",
+                            codecName = "OMX.google.aac.decoder",
+                            isAudio = true,
+                            isEncoder = false,
+                            isHardwareAccelereated = false
+                        )
+                    ),
+                    videoResults = objectListOf(
+                        CodecSimpleInfo(
+                            id = 1L,
+                            codecId = "video/avc",
+                            codecName = "c2.android.avc.decoder",
+                            isAudio = false,
+                            isEncoder = false,
+                            isHardwareAccelereated = true
+                        )
+                    ),
+                    drmResults = objectListOf(
+                        DrmSimpleInfo(
+                            id = 2L,
+                            drmName = "Widevine",
+                            drmUuid = UUID.randomUUID()
+                        )
+                    )
+                ),
+                suggestionState = SearchSuggestionState(),
+                showHwIcon = true,
+                onItemClick = {},
+                onCopyName = {},
+                onCopyDetails = {},
+                onShare = {},
+                onVoiceSearchClick = {},
+                onSearch = {},
+                onRemoveHistory = {}
+            )
+        }
+    }
+}

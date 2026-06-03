@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_close">Close</string>
-    <string name="action_voice_search">Voice search</string>
 
     <string name="close_details">Close details</string>
 
@@ -16,10 +15,6 @@
     <string name="more_info">Tap here to see more info…</string>
 
     <string name="details_fragment_tag" translatable="false">item_details</string>
-
-    <string name="search_history">Recent searches</string>
-    <string name="search_suggestions">Suggestions</string>
-    <string name="action_clear">Clear query</string>
 
     <string name="settings_app_theme">App theme</string>
     <string name="settings_dynamic_theme">Dynamic theme</string>

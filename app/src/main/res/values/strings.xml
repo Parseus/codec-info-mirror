@@ -13,9 +13,13 @@
 
     <string name="action_filter_by_feature">Filter by feature</string>
     <string name="action_warning">Show device warnings</string>
+    <string name="action_voice_search">Voice search</string>
     <string name="action_search">Search</string>
     <string name="search_hint">Search codec/DRM info</string>
     <string name="search_settings_description">Codec/DRM info</string>
+    <string name="search_history">Recent searches</string>
+    <string name="search_suggestions">Suggestions</string>
+    <string name="action_clear">Clear query</string>
 
     <string name="codec_list">Codec list</string>
     <string name="codec_drm_all_info">All codecs and DRMs with details</string>

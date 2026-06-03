@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,8 @@ fun TvCodecItem(
     modifier: Modifier = Modifier,
     codec: CodecSimpleInfo,
     showHwIcon: Boolean,
+    highlightedId: AnnotatedString? = null,
+    highlightedName: AnnotatedString? = null,
     onClick: (CodecSimpleInfo) -> Unit,
     onCopyName: (CodecSimpleInfo) -> Unit,
     onCopyDetails: (CodecSimpleInfo) -> Unit,
@@ -90,7 +93,7 @@ fun TvCodecItem(
             onLongClick = { showMenu = true },
             headlineContent = {
                 Text(
-                    text = codec.codecName,
+                    text = highlightedName ?: AnnotatedString(codec.codecName),
                     color = headlineColor,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
@@ -98,7 +101,7 @@ fun TvCodecItem(
             },
             overlineContent = {
                 Text(
-                    text = codec.codecId,
+                    text = highlightedId ?: AnnotatedString(codec.codecId),
                     color = overlineColor
                 )
             },
@@ -166,6 +169,7 @@ fun TvCodecItem(
 fun TvDrmItem(
     modifier: Modifier = Modifier,
     drm: DrmSimpleInfo,
+    highlightedName: AnnotatedString? = null,
     onClick: (DrmSimpleInfo) -> Unit,
     onCopyName: (DrmSimpleInfo) -> Unit,
     onCopyDetails: (DrmSimpleInfo) -> Unit,
@@ -206,7 +210,7 @@ fun TvDrmItem(
             },
             headlineContent = {
                 Text(
-                    text = drm.drmName,
+                    text = highlightedName ?: AnnotatedString(drm.drmName),
                     color = headlineColor,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1

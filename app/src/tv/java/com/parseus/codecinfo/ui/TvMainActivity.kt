@@ -5,10 +5,14 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.remember
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.copyToClipboard
@@ -25,7 +29,13 @@ import kotlinx.coroutines.withContext
 class TvMainActivity : BaseTvActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
-    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels()
+    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                ThirdPartyViewModel(settingsRepository, createSavedStateHandle())
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
