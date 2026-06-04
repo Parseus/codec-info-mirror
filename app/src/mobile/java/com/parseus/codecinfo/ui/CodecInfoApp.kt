@@ -102,10 +102,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-const val LIST_DESTINATION = "list"
-const val SETTINGS_DESTINATION = "settings"
-const val ABOUT_DESTINATION = "about"
-
 enum class DialogShown {
     None, DeviceInfo, DeviceIssues, ShareOptions
 }
