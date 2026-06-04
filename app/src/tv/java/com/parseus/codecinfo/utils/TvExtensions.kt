@@ -88,5 +88,6 @@ fun Modifier.shimmerEffect(): Modifier = composed {
     this.background(brush)
 }
 
-// Applies 5% margins from a normal 64dp padding to be overscan-safe.
-fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 32.dp)
+// Applies 5% margin layout to protect primary elements from potential overscan issues.
+// Reference: https://developer.android.com/design/ui/tv/guides/styles/layouts#overscan-margins
+fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 28.dp)

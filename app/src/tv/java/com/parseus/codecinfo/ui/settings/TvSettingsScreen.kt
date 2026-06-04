@@ -1,0 +1,379 @@
+package com.parseus.codecinfo.ui.settings
+
+import android.os.Build
+import androidx.annotation.ArrayRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.RadioButton
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Switch
+import androidx.tv.material3.Text
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.Settings
+import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.overscanSafePadding
+import kotlinx.coroutines.launch
+
+@Composable
+fun TvSettingsScreen(
+    onSettingChanged: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val coroutineScope = rememberCoroutineScope()
+
+    val onSettingUpdate: (String, Any) -> Unit = remember(
+        context, onSettingChanged, coroutineScope
+    ) {
+        { key, value ->
+            coroutineScope.launch {
+                when (value) {
+                    is String -> context.settingsRepository.putString(key, value)
+                    is Boolean -> context.settingsRepository.putBoolean(key, value)
+                }
+                onSettingChanged(key)
+            }
+        }
+    }
+
+    TvSettingsScreenContent(
+        settings = settings,
+        onSettingUpdate = onSettingUpdate
+    )
+}
+
+@Composable
+private fun TvSettingsScreenContent(
+    settings: Settings,
+    onSettingUpdate: (String, Any) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .overscanSafePadding()
+    ) {
+        Text(
+            text = stringResource(R.string.action_settings),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRestorer(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            displayPreferences(settings, onSettingUpdate)
+            sortingFilteringPreferences(settings, onSettingUpdate)
+        }
+    }
+}
+
+private fun LazyListScope.displayPreferences(
+    settings: Settings,
+    onSettingUpdate: (String, Any) -> Unit
+) {
+    stickyHeader(key = "category_display", contentType = "category") {
+        PreferenceCategory(stringResource(R.string.settings_category_display))
+    }
+
+    item(key = "known_values_color_profiles", contentType = "list_preference") {
+        val colorProfilesOptions = rememberZippedOptions(
+            R.array.settings_show_for_known_titles,
+            R.array.settings_show_for_known_values
+        )
+        ListPreference(
+            title = stringResource(R.string.settings_known_values_color_profiles),
+            value = settings.knownValuesColorProfiles,
+            options = colorProfilesOptions,
+            onValueChange = { onSettingUpdate("known_values_color_profiles", it) }
+        )
+    }
+
+    item(key = "known_values_profile_levels", contentType = "list_preference") {
+        val profileLevelsOptions = rememberZippedOptions(
+            R.array.settings_show_for_known_titles,
+            R.array.settings_show_for_known_values
+        )
+        ListPreference(
+            title = stringResource(R.string.settings_known_values_profile_levels),
+            value = settings.knownValuesProfileLevels,
+            options = profileLevelsOptions,
+            onValueChange = { onSettingUpdate("known_values_profile_levels", it) }
+        )
+    }
+
+    item(key = "known_resolutions", contentType = "list_preference") {
+        val resolutionsOptions = rememberZippedOptions(
+            R.array.settings_show_resolutions_titles,
+            R.array.settings_show_resolutions_values
+        )
+        ListPreference(
+            title = stringResource(R.string.settings_known_resolutions),
+            value = settings.knownResolutions,
+            options = resolutionsOptions,
+            onValueChange = { onSettingUpdate("known_resolutions", it) }
+        )
+    }
+
+    item(key = "show_hw_icon", contentType = "switch_preference") {
+        SwitchPreference(
+            title = stringResource(R.string.settings_show_hw_icon),
+            checked = settings.showHwIcon,
+            onCheckedChange = { onSettingUpdate("show_hw_icon", it) }
+        )
+    }
+
+    item(key = "save_details_to_logcat", contentType = "switch_preference") {
+        SwitchPreference(
+            title = stringResource(R.string.settings_save_details_to_logcat),
+            checked = settings.saveDetailsToLogcat,
+            onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) }
+        )
+    }
+}
+
+private fun LazyListScope.sortingFilteringPreferences(
+    settings: Settings,
+    onSettingUpdate: (String, Any) -> Unit
+) {
+    stickyHeader(key = "category_sorting_filtering", contentType = "category") {
+        PreferenceCategory(stringResource(R.string.settings_category_sorting_filtering))
+    }
+
+    item(key = "filter_type", contentType = "list_preference") {
+        val filterOptions = rememberZippedOptions(
+            R.array.settings_filter_type_titles,
+            R.array.settings_filter_type_values
+        )
+        ListPreference(
+            title = stringResource(R.string.settings_filter_codec),
+            value = settings.filterType,
+            options = filterOptions,
+            onValueChange = { onSettingUpdate("filter_type", it) }
+        )
+    }
+
+    item(key = "sort_type", contentType = "list_preference") {
+        val sortOptions = rememberZippedOptions(
+            R.array.settings_sort_codecs_titles,
+            R.array.settings_sort_codecs_values
+        )
+        ListPreference(
+            title = stringResource(R.string.settings_sort_codecs),
+            value = settings.sortType,
+            options = sortOptions,
+            onValueChange = { onSettingUpdate("sort_type", it) }
+        )
+    }
+
+    if (Build.VERSION.SDK_INT >= 29) {
+        item(key = "show_aliases", contentType = "switch_preference") {
+            SwitchPreference(
+                title = stringResource(R.string.settings_show_aliases),
+                checked = settings.showAliases,
+                onCheckedChange = { onSettingUpdate("show_aliases", it) }
+            )
+        }
+    }
+
+    item(key = "show_hw_codecs_only", contentType = "switch_preference") {
+        SwitchPreference(
+            title = stringResource(R.string.settings_show_hw_codecs_only),
+            checked = settings.showHwCodecsOnly,
+            onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) }
+        )
+    }
+}
+
+@Composable
+private fun PreferenceCategory(title: String) {
+    Surface(
+        onClick = {},
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun SwitchPreference(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    ListItem(
+        selected = false,
+        onClick = { onCheckedChange(!checked) },
+        headlineContent = { Text(title) },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = null)
+        }
+    )
+}
+
+@Composable
+private fun ListPreference(
+    title: String,
+    value: String,
+    options: List<Pair<String, String>>,
+    onValueChange: (String) -> Unit
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    val currentLabel = remember(value, options) {
+        options.find { it.second == value }?.first ?: value
+    }
+
+    ListItem(
+        selected = false,
+        onClick = { showDialog = true },
+        headlineContent = { Text(title) },
+        supportingContent = { Text(currentLabel) }
+    )
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            confirmButton = {},
+            title = {
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Column(modifier = Modifier.selectableGroup()) {
+                    options.forEach { (label, optionValue) ->
+                        val isSelected = optionValue == value
+                        ListItem(
+                            selected = isSelected,
+                            onClick = {
+                                onValueChange(optionValue)
+                                showDialog = false
+                            },
+                            headlineContent = { Text(label) },
+                            leadingContent = {
+                                RadioButton(selected = isSelected, onClick = null)
+                            }
+                        )
+                    }
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+}
+
+@Composable
+private fun rememberZippedOptions(
+    @ArrayRes titlesResId: Int,
+    @ArrayRes valuesResId: Int
+): List<Pair<String, String>> {
+    val resources = LocalResources.current
+    return remember(resources, titlesResId, valuesResId) {
+        resources.getStringArray(titlesResId).zip(resources.getStringArray(valuesResId))
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun TvSettingsScreenPreview() {
+    val mockSettings = Settings(
+        knownValuesColorProfiles = "1",
+        knownValuesProfileLevels = "1",
+        knownResolutions = "0",
+        showHwIcon = true,
+        saveDetailsToLogcat = false,
+        filterType = "2",
+        sortType = "0",
+        showAliases = false,
+        showHwCodecsOnly = false
+    )
+    CodecInfoTheme {
+        Surface {
+            TvSettingsScreenContent(
+                settings = mockSettings,
+                onSettingUpdate = { _, _ -> }
+            )
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun PreferenceCategoryPreview() {
+    CodecInfoTheme {
+        Surface {
+            PreferenceCategory(title = "Category Title")
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun SwitchPreferencePreview() {
+    CodecInfoTheme {
+        Surface {
+            SwitchPreference(
+                title = "Switch Preference",
+                checked = true,
+                onCheckedChange = {}
+            )
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun ListPreferencePreview() {
+    CodecInfoTheme {
+        Surface {
+            ListPreference(
+                title = "List Preference",
+                value = "1",
+                options = listOf("Option 1" to "1", "Option 2" to "2"),
+                onValueChange = {}
+            )
+        }
+    }
+}

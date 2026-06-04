@@ -182,8 +182,6 @@ dependencies {
 
     debugImplementation(libs.leakcanary.android)
 
-    "tvImplementation"(libs.androidx.leanback)
-    "tvImplementation"(libs.androidx.leanback.preference)
     "tvImplementation"(libs.androidx.tv.foundation)
     "tvImplementation"(libs.androidx.tv.material)
     nonFreeTvImplementation(libs.androidx.core.performance.play.services)

@@ -1,27 +1,33 @@
 package com.parseus.codecinfo.ui.settings
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import androidx.activity.addCallback
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.remember
+import com.parseus.codecinfo.ui.BaseTvActivity
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
-class TvSettingsActivity : FragmentActivity() {
+class TvSettingsActivity : BaseTvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction().replace(android.R.id.content, TvSettingsFragment()).commit()
-        }
 
-        onBackPressedDispatcher.addCallback(this) {
-            if (Build.VERSION.SDK_INT == 29 && isTaskRoot && supportFragmentManager.backStackEntryCount == 0) {
-                // Workaround for a memory leak from https://issuetracker.google.com/issues/139738913
-                finishAfterTransition()
-            } else {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
+        setContent {
+            val onSettingChanged: (String) -> Unit = remember {
+                { key ->
+                    when (key) {
+                        "show_aliases" -> aliasesChanged = true
+                        "filter_type" -> filterTypeChanged = true
+                        "sort_type" -> sortingChanged = true
+                        "show_hw_icon" -> hwIconChanged = true
+                        "save_details_to_logcat" -> saveDetailsToLogcatChanged = true
+                        "show_hw_codecs_only" -> hwOnlyCodecsChanged = true
+                    }
+                }
+            }
+
+            CodecInfoTheme {
+                TvSettingsScreen(onSettingChanged = onSettingChanged)
             }
         }
     }
@@ -59,5 +65,4 @@ class TvSettingsActivity : FragmentActivity() {
         const val SAVE_DETAILS_TO_LOGCAT_CHANGED = "save_details_to_logcat_changed"
         const val HW_ONLY_CODECS_CHANGED = "hw_only_codecs_changed"
     }
-
 }

@@ -15,6 +15,7 @@ import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.copyToClipboard
@@ -29,6 +30,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class TvMainActivity : BaseTvActivity() {
+
+    private val settingsLauncher = registerForActivityResult(SettingsContract()) { result ->
+        if (result.shouldReloadLists()) {
+            viewModel.refreshData(this)
+        }
+    }
 
     private val viewModel: ItemsViewModel by viewModels()
     private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
@@ -97,7 +104,7 @@ class TvMainActivity : BaseTvActivity() {
                             startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
                         }
                     },
-                    onSettingsClick = { startActivity(Intent(this, TvSettingsActivity::class.java)) },
+                    onSettingsClick = { settingsLauncher.launch(null) },
                     onDeviceInfoClick = { startActivity(Intent(this, TvDeviceInfoActivity::class.java)) },
                     onDeviceIssuesClick = { startActivity(Intent(this, TvDeviceIssuesActivity::class.java)) },
                     onAboutClick = { startActivity(Intent(this, TvAboutActivity::class.java)) },

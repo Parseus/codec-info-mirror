@@ -6,13 +6,13 @@ import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
+import androidx.activity.ComponentActivity
 import androidx.annotation.RequiresApi
-import androidx.fragment.app.FragmentActivity
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.settings.TvSettingsActivity
 import com.parseus.codecinfo.utils.copyToClipboard
 
-open class BaseTvActivity: FragmentActivity() {
+open class BaseTvActivity: ComponentActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_MENU && event.repeatCount == 0) {

@@ -1,16 +1,5 @@
 <resources>
 
-    <style name="MyHeaderStyle" parent="@style/Widget.Leanback.Header" >
-        <item name="android:textAppearance">@style/MyHeaderStyle.MyHeaderText</item>
-    </style>
-
-    <style name="MyHeaderStyle.MyHeaderText" parent="TextAppearance.Leanback.Header">
-        <item name="android:textSize">20sp</item>
-        <item name="android:textColor">@color/teal_200</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-
     <style name="TextAppearance.MaterialComponents.Body1" parent="TextAppearance.AppCompat.Body2">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
