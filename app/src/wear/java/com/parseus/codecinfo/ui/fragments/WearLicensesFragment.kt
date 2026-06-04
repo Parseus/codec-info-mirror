@@ -7,10 +7,10 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.wear.widget.SwipeDismissFrameLayout
 import androidx.wear.widget.WearableLinearLayoutManager
-import com.parseus.codecinfo.data.WEAR_LIBRARIES
 import com.parseus.codecinfo.databinding.WearFragmentLicensesBinding
 import com.parseus.codecinfo.ui.adapters.WearLicensesAdapter
 import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.data.VARIANT_LIBRARIES
 
 class WearLicensesFragment : Fragment() {
 
@@ -39,7 +39,7 @@ class WearLicensesFragment : Fragment() {
             applyRotaryInput()
             requestFocus()
         }
-        adapter.submitList(WEAR_LIBRARIES)
+        adapter.submitList(VARIANT_LIBRARIES)
     }
 
     override fun onResume() {

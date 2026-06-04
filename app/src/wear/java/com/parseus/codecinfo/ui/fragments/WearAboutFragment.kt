@@ -6,67 +6,47 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
-import androidx.wear.widget.SwipeDismissFrameLayout
-import androidx.wear.widget.WearableLinearLayoutManager
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.databinding.WearFragmentAboutBinding
-import com.parseus.codecinfo.ui.adapters.MoreAction
-import com.parseus.codecinfo.ui.adapters.WearMoreAdapter
-import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.codecinfo.ui.WearAboutScreen
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.externalAppIntentFlags
+import com.parseus.codecinfo.viewmodels.AboutViewModel
 
 class WearAboutFragment : Fragment() {
 
-    private var _binding: WearFragmentAboutBinding? = null
-    private val binding get() = _binding!!
+    private val viewModel: AboutViewModel by viewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = WearFragmentAboutBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+        return ComposeView(requireContext()).apply {
+            setContent {
+                val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-            override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                parentFragmentManager.popBackStack()
-            }
-        })
-
-        val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-        binding.versionInfo.text = getString(R.string.app_version, packageInfo.versionName)
-
-        val actions = listOf(
-            MoreAction(ID_CHANGELOG, R.string.about_changelog, R.drawable.ic_changelog),
-            MoreAction(ID_LICENSES, R.string.about_licenses, R.drawable.ic_licenses),
-            MoreAction(ID_BUG_REPORT, R.string.about_report_bugs, R.drawable.ic_report_bugs),
-            MoreAction(ID_CODEBERG, R.string.source_code_link, R.drawable.ic_codeberg)
-        )
-
-        val adapter = WearMoreAdapter { action ->
-            when (action.id) {
-                ID_CHANGELOG -> parentFragmentManager.beginTransaction()
-                    .replace(android.R.id.content, WearChangelogFragment())
-                    .addToBackStack(null).commit()
-                ID_LICENSES -> parentFragmentManager.beginTransaction()
-                    .replace(android.R.id.content, WearLicensesFragment())
-                    .addToBackStack(null).commit()
-                ID_BUG_REPORT -> openUrl(ISSUE_PAGE)
-                ID_CODEBERG -> openUrl(REPOSITORY_PAGE)
+                CodecInfoTheme {
+                    WearAboutScreen(
+                        appVersion = appVersion,
+                        onChangelogClick = {
+                            parentFragmentManager.beginTransaction()
+                                .replace(android.R.id.content, WearChangelogFragment())
+                                .addToBackStack(null).commit()
+                        },
+                        onLicensesClick = {
+                            parentFragmentManager.beginTransaction()
+                                .replace(android.R.id.content, WearLicensesFragment())
+                                .addToBackStack(null).commit()
+                        },
+                        onBugReportClick = { openUrl(ISSUE_PAGE) },
+                        onCodebergClick = { openUrl(REPOSITORY_PAGE) },
+                        onDismiss = { parentFragmentManager.popBackStack() }
+                    )
+                }
             }
         }
-
-        binding.wearableRecyclerView.apply {
-            isEdgeItemsCenteringEnabled = true
-            layoutManager = WearableLinearLayoutManager(requireContext())
-            this.adapter = adapter
-            applyRotaryInput()
-            requestFocus()
-        }
-        adapter.submitList(actions)
     }
 
     private fun openUrl(url: String) {
@@ -80,17 +60,8 @@ class WearAboutFragment : Fragment() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.wearableRecyclerView.requestFocus()
-    }
-
     companion object {
         private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
         private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
-        private const val ID_CHANGELOG = 1
-        private const val ID_LICENSES = 2
-        private const val ID_BUG_REPORT = 3
-        private const val ID_CODEBERG = 4
     }
 }

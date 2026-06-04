@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.data
 
 import android.content.Context
+import androidx.collection.ObjectList
+import androidx.collection.mutableObjectListOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -12,6 +14,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.preference.PreferenceDataStore
 import androidx.tracing.trace
 import okio.FileSystem
@@ -19,11 +22,11 @@ import okio.Path.Companion.toOkioPath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onEach
@@ -55,6 +58,7 @@ val Context.settingsRepository: SettingsRepository
     }
 
 data class Settings(
+    val dynamicTheme: Boolean,
     val knownValuesColorProfiles: String,
     val knownValuesProfileLevels: String,
     val knownResolutions: String,
@@ -93,10 +97,22 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
             initialValue = mapSettings(preferencesStateFlow.value)
         )
 
+    val searchHistory: Flow<ObjectList<String>> = preferencesStateFlow
+        .map { prefs ->
+            val list = mutableObjectListOf<String>()
+            val set = prefs[SEARCH_HISTORY] ?: emptySet()
+            val setList = set.toList()
+            for (i in setList.indices.reversed()) {
+                list.add(setList[i])
+            }
+            list
+        }
+
     fun getSettingsSync(): Settings = settingsStateFlow.value
 
     private fun mapSettings(preferences: Preferences): Settings = trace("Settings.map") {
         return Settings(
+            dynamicTheme = preferences[DYNAMIC_THEME] ?: false,
             knownValuesColorProfiles = preferences[KNOWN_VALUES_COLOR_PROFILES] ?: "1",
             knownValuesProfileLevels = preferences[KNOWN_VALUES_PROFILE_LEVELS] ?: "1",
             knownResolutions = preferences[KNOWN_RESOLUTIONS] ?: "0",
@@ -143,6 +159,7 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         if (value != null) return value
 
         return when (key) {
+            DYNAMIC_THEME.name -> false
             SHOW_HW_ICON.name -> true
             SAVE_DETAILS_TO_LOGCAT.name -> false
             SHOW_ALIASES.name -> false
@@ -171,7 +188,28 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         return preferencesStateFlow.value[longPreferencesKey(key)] ?: defValue
     }
 
+    suspend fun addSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query) // Move to top/latest
+            currentHistory.add(query)
+
+            // Keep a reasonable limit (10 for now, maybe more in the future)
+            val result = if (currentHistory.size > 10) currentHistory.toList().takeLast(10).toSet() else currentHistory
+            preferences[SEARCH_HISTORY] = result
+        }
+    }
+
+    suspend fun removeSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            val currentHistory = preferences[SEARCH_HISTORY]?.toMutableSet() ?: mutableSetOf()
+            currentHistory.remove(query)
+            preferences[SEARCH_HISTORY] = currentHistory
+        }
+    }
+
     companion object {
+        val DYNAMIC_THEME = booleanPreferencesKey("dynamic_theme")
         val KNOWN_VALUES_COLOR_PROFILES = stringPreferencesKey("known_values_color_profiles")
         val KNOWN_VALUES_PROFILE_LEVELS = stringPreferencesKey("known_values_profile_levels")
         val KNOWN_RESOLUTIONS = stringPreferencesKey("known_resolutions")
@@ -181,5 +219,7 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         val SORT_TYPE = stringPreferencesKey("sort_type")
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
+
+        val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
     }
 }

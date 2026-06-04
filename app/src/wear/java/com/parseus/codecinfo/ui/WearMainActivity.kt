@@ -28,7 +28,7 @@ import com.parseus.codecinfo.ui.WearSearchActivity.Companion.EXTRA_QUERY
 import com.parseus.codecinfo.ui.adapters.WearPagerAdapter
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
 import com.parseus.codecinfo.ui.fragments.WearItemFragment
-import com.parseus.codecinfo.utils.TextSizeCache
+import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -65,6 +65,8 @@ class WearMainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?): Unit = trace("WearMainActivity.onCreate") {
         val splashScreen = installSplashScreen()
+
+        disableApiBlacklistOnPie()
 
         super.onCreate(savedInstanceState)
 
@@ -156,7 +158,6 @@ class WearMainActivity : AppCompatActivity() {
         if (isFinishing) {
             clearCodecCaches()
             clearDrmCaches()
-            TextSizeCache.clear()
         }
         super.onDestroy()
     }

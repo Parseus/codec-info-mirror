@@ -71,7 +71,7 @@ class WearItemFragment : Fragment() {
 
         if (currentList != null) {
             binding.loadingProgress.isVisible = false
-            displayData(currentList)
+            displayData(currentList.asList())
         } else {
             binding.loadingProgress.isVisible = !viewModel.isAmbientMode.value
         }
@@ -93,21 +93,21 @@ class WearItemFragment : Fragment() {
                         viewModel.updateAudioList(requireContext())
                         viewModel.allAudioState.collect { it?.let {
                             (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                            displayData(it)
+                            displayData(it.asList())
                         } }
                     }
                     InfoType.Video -> {
                         viewModel.updateVideoList(requireContext())
                         viewModel.allVideoState.collect { it?.let {
                             (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                            displayData(it)
+                            displayData(it.asList())
                         } }
                     }
                     InfoType.DRM -> {
                         viewModel.updateDrmList(requireContext())
                         viewModel.allDrmsState.collect { it?.let {
                             (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-                            displayData(it)
+                            displayData(it.asList())
                         } }
                     }
                 }
@@ -170,7 +170,7 @@ class WearItemFragment : Fragment() {
         }
         currentList?.let {
             (itemAdapter as? ListAdapter<*, *>)?.submitList(null)
-            displayData(it)
+            displayData(it.asList())
         }
     }
 

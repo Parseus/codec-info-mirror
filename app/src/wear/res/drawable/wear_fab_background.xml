@@ -3,7 +3,7 @@
     android:color="?android:attr/colorControlHighlight">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/purple_600" />
+            <solid android:color="@color/colorPrimary" />
         </shape>
     </item>
 </ripple>

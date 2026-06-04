@@ -121,9 +121,9 @@ class WearSearchActivity : AppCompatActivity() {
                         videoAdapter.submitList(emptyList())
                         drmAdapter.submitList(emptyList())
                     } else {
-                        audioAdapter.submitList(state.audioResults)
-                        videoAdapter.submitList(state.videoResults)
-                        drmAdapter.submitList(state.drmResults)
+                        audioAdapter.submitList(state.audioResults.asList())
+                        videoAdapter.submitList(state.videoResults.asList())
+                        drmAdapter.submitList(state.drmResults.asList())
                     }
                     removeFullyDrawnReporter()
                 }
