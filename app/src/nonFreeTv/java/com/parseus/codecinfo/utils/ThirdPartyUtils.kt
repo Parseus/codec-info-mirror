@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
@@ -47,10 +45,4 @@ fun launchStoreIntent(context: Context) {
             }
         }
     }
-}
-
-fun isGooglePlayServicesAvailable(context: Context): Boolean {
-    val availability = GoogleApiAvailabilityLight.getInstance()
-    val resultCode = availability.isGooglePlayServicesAvailable(context)
-    return resultCode == ConnectionResult.SUCCESS
 }

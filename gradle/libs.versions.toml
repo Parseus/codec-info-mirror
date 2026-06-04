@@ -27,6 +27,7 @@ lifecycle = "2.11.0-rc01"
 material = "1.14.0"
 navigation3 = "1.2.0-alpha03"
 okio = "3.17.0"
+play-services-basement = "18.10.0"
 preference = "1.2.1"
 profileinstaller = "1.4.1"
 recyclerview = "1.4.0"
@@ -99,6 +100,7 @@ hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", vers
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+play-services-basement = { group = "com.google.android.gms", name = "play-services-basement", version.ref = "play-services-basement" }
 plumber-android = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }
 review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "review-ktx" }
 review = { module = "com.google.android.play:review", version.ref = "review" }

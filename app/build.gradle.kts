@@ -184,17 +184,18 @@ dependencies {
 
     "tvImplementation"(libs.androidx.tv.foundation)
     "tvImplementation"(libs.androidx.tv.material)
-    nonFreeTvImplementation(libs.androidx.core.performance.play.services)
+
     nonFreeTvImplementation(libs.coroutines.play.services)
     nonFreeTvImplementation(libs.review)
     nonFreeTvImplementation(libs.review.ktx)
 
-    standardMobileImplementation(libs.hiddenapibypass)
+    "standardImplementation"(libs.hiddenapibypass)
+    "nonFreeImplementation"(libs.androidx.core.performance.play.services)
+    "nonFreeImplementation"(libs.play.services.basement)
 
     "mobileImplementation"(libs.androidx.browser)
     "mobileImplementation"(libs.androidx.core.splashscreen)
     "mobileImplementation"(libs.androidx.draganddrop)
-    "mobileImplementation"(libs.androidx.viewpager2)
 
     "wearImplementation"(libs.androidx.constraintlayout)
     "wearImplementation"(libs.androidx.core.splashscreen)
@@ -206,7 +207,6 @@ dependencies {
     "wearImplementation"(libs.androidx.wear.tiles)
     "wearImplementation"(libs.material)
 
-    nonFreeMobileImplementation(libs.androidx.core.performance.play.services)
     nonFreeMobileImplementation(libs.coroutines.play.services)
     nonFreeMobileImplementation(libs.app.update)
     nonFreeMobileImplementation(libs.app.update.ktx)
