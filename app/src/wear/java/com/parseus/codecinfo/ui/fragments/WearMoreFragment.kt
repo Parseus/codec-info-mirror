@@ -53,7 +53,7 @@ class WearMoreFragment : Fragment() {
             if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(requireContext(), null) }) {
                 add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
             }
-            add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_info))
+            add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))
             add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
             add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
         }

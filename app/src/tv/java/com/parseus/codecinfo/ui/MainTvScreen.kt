@@ -202,7 +202,7 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
                 if (hasDeviceIssues) {
                     add(DrawerItemData(R.drawable.ic_warning, R.string.known_issue_warning, onDeviceIssuesClick))
                 }
-                add(DrawerItemData(R.drawable.ic_info, R.string.device_info, onDeviceInfoClick))
+                add(DrawerItemData(R.drawable.ic_device_info, R.string.device_info, onDeviceInfoClick))
                 add(DrawerItemData(R.drawable.ic_share, R.string.action_share, onShareClick))
                 add(DrawerItemData(R.drawable.ic_keyboard, R.string.keyboard_shortcuts, onKeyboardShortcutsClick))
                 add(DrawerItemData(R.drawable.ic_settings, R.string.action_settings, onSettingsClick))

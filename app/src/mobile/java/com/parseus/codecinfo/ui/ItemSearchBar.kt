@@ -363,7 +363,7 @@ fun GlobalActions(
         )
     }
     TooltipIconButton(
-        painter = painterResource(R.drawable.ic_info),
+        painter = painterResource(R.drawable.ic_device_info),
         contentDescription = stringResource(R.string.device_info),
         onClick = onDeviceInfoClick
     )
