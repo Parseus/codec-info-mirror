@@ -79,7 +79,7 @@ fun AboutScreen(
     aboutViewModel: AboutViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
+    val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
     var isChangelogVisible by rememberSaveable { mutableStateOf(false) }
     var showLicensesDialog by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()

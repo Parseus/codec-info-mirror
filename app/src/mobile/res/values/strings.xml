@@ -20,4 +20,6 @@
     <string name="settings_dynamic_theme">Dynamic theme</string>
     <string name="settings_immersive_mode">Immersive mode</string>
     <string name="settings_open_external_links">Open external links in (if possible)</string>
+
+    <string name="update_flexible_progress_description">Downloading app update</string>
 </resources>

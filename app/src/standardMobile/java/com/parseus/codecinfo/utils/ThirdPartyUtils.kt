@@ -3,7 +3,6 @@
 package com.parseus.codecinfo.utils
 
 import androidx.activity.ComponentActivity
-import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 
 const val SHOW_RATE_APP = false
@@ -18,7 +17,7 @@ fun checkForUpdate(
     scope: kotlinx.coroutines.CoroutineScope
 ) {}
 fun handleAppUpdateOnActivityResult(
-    activity: Activity,
+    activity: android.app.Activity,
     resultCode: Int,
     snackbarHostState: androidx.compose.material3.SnackbarHostState,
     scope: kotlinx.coroutines.CoroutineScope

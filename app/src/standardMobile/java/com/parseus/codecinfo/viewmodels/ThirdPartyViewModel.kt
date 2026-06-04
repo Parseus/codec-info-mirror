@@ -9,6 +9,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class RateAppStep { Ask }
 
+sealed class AppUpdateStatus {
+    data object Idle : AppUpdateStatus()
+    data class Downloading(val progress: Int) : AppUpdateStatus()
+}
+
 class ThirdPartyViewModel(
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle
@@ -16,7 +21,7 @@ class ThirdPartyViewModel(
     val showBottomSheet = MutableStateFlow(false)
     val currentStep = MutableStateFlow(RateAppStep.Ask)
     var debugForceOpenEnable: Boolean = false
-    val inAppUpdateProgress = MutableStateFlow(-1)
+    val inAppUpdateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
 
     fun updateProgress(progress: Int) {}
     suspend fun monitor() {}
