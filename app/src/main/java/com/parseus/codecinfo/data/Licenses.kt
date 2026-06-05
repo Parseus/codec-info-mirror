@@ -3,6 +3,7 @@ package com.parseus.codecinfo.data
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.URLSpan
+import androidx.compose.runtime.Immutable
 
 enum class LicenseType(private val licenseText: String) {
     APACHE2(APACHE2_LICENSE),
@@ -22,6 +23,7 @@ enum class LicenseType(private val licenseText: String) {
     }
 }
 
+@Immutable
 data class Library(val name: String, val url: String, val license: LicenseType)
 
 const val APACHE2_URL = "https://www.apache.org/licenses/LICENSE-2.0"

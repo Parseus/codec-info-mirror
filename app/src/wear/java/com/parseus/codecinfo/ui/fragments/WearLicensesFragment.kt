@@ -1,55 +1,45 @@
 package com.parseus.codecinfo.ui.fragments
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
-import androidx.wear.widget.SwipeDismissFrameLayout
-import androidx.wear.widget.WearableLinearLayoutManager
-import com.parseus.codecinfo.databinding.WearFragmentLicensesBinding
-import com.parseus.codecinfo.ui.adapters.WearLicensesAdapter
-import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.ui.WearLicensesScreen
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.externalAppIntentFlags
 import com.parseus.data.VARIANT_LIBRARIES
 
 class WearLicensesFragment : Fragment() {
 
-    private var _binding: WearFragmentLicensesBinding? = null
-    private val binding get() = _binding!!
-
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = WearFragmentLicensesBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-            override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                parentFragmentManager.popBackStack()
+        return ComposeView(requireContext()).apply {
+            setContent {
+                CodecInfoTheme {
+                    WearLicensesScreen(
+                        libraries = VARIANT_LIBRARIES,
+                        onLibraryClick = { openUrl(it.url) },
+                        onDismiss = { parentFragmentManager.popBackStack() }
+                    )
+                }
             }
-        })
-
-        val adapter = WearLicensesAdapter()
-        binding.wearableRecyclerView.apply {
-            isEdgeItemsCenteringEnabled = true
-            layoutManager = WearableLinearLayoutManager(requireContext())
-            this.adapter = adapter
-            applyRotaryInput()
-            requestFocus()
         }
-        adapter.submitList(VARIANT_LIBRARIES)
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.wearableRecyclerView.requestFocus()
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
+    private fun openUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+            addFlags(externalAppIntentFlags)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(requireContext(), R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
+        }
     }
 
 }

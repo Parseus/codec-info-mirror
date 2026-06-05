@@ -9,6 +9,7 @@
 
     <style name="Theme.CodecInfo" parent="Theme.Material3Expressive.Dark.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="android:windowBackground" tools:ignore="PrivateResource">@color/black</item>
     </style>
 
 </resources>
