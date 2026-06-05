@@ -5,59 +5,54 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.collection.objectListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.wear.widget.SwipeDismissFrameLayout
-import androidx.wear.widget.WearableLinearLayoutManager
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.databinding.WearFragmentShareBinding
+import com.parseus.codecinfo.ui.WearShareScreen
 import com.parseus.codecinfo.ui.adapters.MoreAction
-import com.parseus.codecinfo.ui.adapters.WearMoreAdapter
-import com.parseus.codecinfo.utils.applyRotaryInput
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getAllInfoString
 import com.parseus.codecinfo.utils.getItemListString
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class WearShareFragment : Fragment() {
 
-    private var _binding: WearFragmentShareBinding? = null
-    private val binding get() = _binding!!
+    private val itemsViewModel: ItemsViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = WearFragmentShareBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+        return ComposeView(requireContext()).apply {
+            setContent {
+                val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+                val infoType = InfoType.currentInfoType
+                val titleResId = if (infoType == InfoType.DRM) R.string.drm_list else R.string.codec_list
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+                val actions = remember(titleResId) {
+                    objectListOf(
+                        MoreAction(ID_SHARE_ITEM_LIST, titleResId, R.drawable.ic_share),
+                        MoreAction(ID_SHARE_ALL_INFO, R.string.codec_drm_all_info, R.drawable.ic_share)
+                    )
+                }
 
-        binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-            override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                parentFragmentManager.popBackStack()
+                CodecInfoTheme {
+                    WearShareScreen(
+                        actions = actions,
+                        isAmbientMode = isAmbientMode,
+                        onActionClick = { action -> launchShareIntent(action.id) },
+                        onDismiss = { parentFragmentManager.popBackStack() }
+                    )
+                }
             }
-        })
-
-        val infoType = InfoType.currentInfoType
-        val titleResId = if (infoType == InfoType.DRM) R.string.drm_list else R.string.codec_list
-
-        val actions = listOf(
-            MoreAction(ID_SHARE_ITEM_LIST, titleResId, R.drawable.ic_share),
-            MoreAction(ID_SHARE_ALL_INFO, R.string.codec_drm_all_info, R.drawable.ic_share)
-        )
-
-        val adapter = WearMoreAdapter { action -> launchShareIntent(action.id) }
-
-        binding.wearableRecyclerView.apply {
-            isEdgeItemsCenteringEnabled = true
-            layoutManager = WearableLinearLayoutManager(requireContext())
-            this.adapter = adapter
-            applyRotaryInput()
-            requestFocus()
         }
-        adapter.submitList(actions)
     }
 
     private fun launchShareIntent(actionId: Int) {
@@ -81,16 +76,6 @@ class WearShareFragment : Fragment() {
             }
             startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        binding.wearableRecyclerView.requestFocus()
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
     }
 
     companion object {

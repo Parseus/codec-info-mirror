@@ -1,7 +1,9 @@
 package com.parseus.codecinfo.ui
 
 import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -186,7 +188,7 @@ fun WearDetailsScreen(
 }
 
 @Composable
-private fun TransformingLazyColumnItemScope.ExpandableHeader(
+internal fun TransformingLazyColumnItemScope.ExpandableHeader(
     text: String,
     isExpanded: Boolean,
     isAmbientMode: Boolean,
@@ -233,7 +235,7 @@ private fun TransformingLazyColumnItemScope.ExpandableHeader(
 }
 
 @Composable
-private fun TransformingLazyColumnItemScope.KnownProblemItem(
+internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     problem: KnownProblem,
     isAmbientMode: Boolean,
     transformationSpec: TransformationSpec
@@ -321,6 +323,25 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
             },
         transformation = SurfaceTransformation(transformationSpec)
     )
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearDeviceInfoScreenPreview() {
+    CodecInfoTheme {
+        WearDetailsScreen(
+            itemName = stringResource(R.string.device_info),
+            propertyList = objectListOf(
+                DetailsProperty(1, "Manufacturer", "Google"),
+                DetailsProperty(2, "Model", "Pixel Watch 3")
+            ),
+            knownProblems = emptyObjectList(),
+            isLoading = false,
+            isAmbientMode = false,
+            onShareClick = {},
+            onDismiss = {}
+        )
+    }
 }
 
 @WearPreviewDevices

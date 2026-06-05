@@ -4,42 +4,38 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import androidx.wear.widget.SwipeDismissFrameLayout
-import androidx.wear.widget.WearableLinearLayoutManager
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.ui.WearDeviceIssuesScreen
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.fastFilter
-import com.parseus.codecinfo.databinding.WearFragmentDeviceIssuesBinding
-import com.parseus.codecinfo.ui.adapters.DeviceIssuesAdapter
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
 
 class WearDeviceIssuesFragment : Fragment() {
 
-    private var _binding: WearFragmentDeviceIssuesBinding? = null
-    private val binding get() = _binding!!
+    private val itemsViewModel: ItemsViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = WearFragmentDeviceIssuesBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+        return ComposeView(requireContext()).apply {
+            setContent {
+                val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+                val deviceIssuesList = remember(DEVICE_PROBLEMS_DB) {
+                    DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+                }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-            override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                parentFragmentManager.popBackStack()
+                CodecInfoTheme {
+                    WearDeviceIssuesScreen(
+                        deviceIssuesList = deviceIssuesList,
+                        isAmbientMode = isAmbientMode,
+                        onDismiss = { parentFragmentManager.popBackStack() }
+                    )
+                }
             }
-        })
-
-        binding.wearableRecyclerView.apply {
-            isEdgeItemsCenteringEnabled = true
-            layoutManager = WearableLinearLayoutManager(requireContext())
-            adapter = DeviceIssuesAdapter(DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(requireContext(), null) })
         }
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
     }
 }

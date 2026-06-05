@@ -13,16 +13,6 @@
 
 -maximumremovedandroidloglevel 7
 
--keep public class androidx.recyclerview.widget.RecyclerView$LayoutManager {
-    public <init>(android.content.Context, android.util.AttributeSet, int, int);
-    public <init>();
-}
--keep class androidx.recyclerview.widget.LinearLayoutManager {
-    public <init>(android.content.Context, android.util.AttributeSet, int, int);
-    public <init>();
-}
--keep class com.parseus.codecinfo.ui.CustomLinearLayoutManager
-
 # Never inline methods, but allow shrinking and obfuscation.
 -keepclassmembernames,allowobfuscation,allowshrinking class androidx.core.view.ViewCompat$Api* {
   <methods>;
