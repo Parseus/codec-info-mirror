@@ -2,7 +2,6 @@ package com.parseus.codecinfo.ui
 
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,14 +13,19 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
-import com.google.android.horologist.compose.layout.ScalingLazyColumn
-import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ChangelogEntry
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -32,21 +36,24 @@ fun WearChangelogScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val columnState = rememberResponsiveColumnState(
-        contentPadding = { PaddingValues(horizontal = 8.dp, vertical = 32.dp) }
-    )
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
 
     SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
         if (!isBackground) {
-            ScreenScaffold(scrollState = columnState.state) {
-                ScalingLazyColumn(
-                    columnState = columnState,
+            ScreenScaffold(scrollState = columnState) { paddingValues ->
+                TransformingLazyColumn(
+                    state = columnState,
+                    contentPadding = paddingValues,
                     modifier = modifier.fillMaxSize()
                 ) {
                     for (i in 0 until changelogEntries.size) {
                         val entry = changelogEntries[i]
                         item(key = entry.version) {
-                            ListHeader {
+                            ListHeader(
+                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
                                 Text(
                                     text = stringResource(R.string.app_version, entry.version),
                                     style = MaterialTheme.typography.titleMedium,
@@ -59,7 +66,10 @@ fun WearChangelogScreen(
                             count = entry.changes.size,
                             key = { index -> "${entry.version}_$index" }
                         ) { index ->
-                            ChangelogChangeItem(change = entry.changes[index])
+                            ChangelogChangeItem(
+                                change = entry.changes[index],
+                                transformationSpec = transformationSpec
+                            )
                         }
                     }
                 }
@@ -69,11 +79,16 @@ fun WearChangelogScreen(
 }
 
 @Composable
-private fun ChangelogChangeItem(change: String) {
+private fun TransformingLazyColumnItemScope.ChangelogChangeItem(
+    change: String,
+    transformationSpec: TransformationSpec
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .transformedHeight(this, transformationSpec)
             .padding(horizontal = 16.dp, vertical = 2.dp)
+            .semantics(mergeDescendants = true) {}
     ) {
         Text(
             text = "• ",
@@ -120,6 +135,13 @@ private fun WearChangelogScreenPreview() {
 @Composable
 private fun ChangelogChangeItemPreview() {
     CodecInfoTheme {
-        ChangelogChangeItem(change = "This is a sample change description for preview purposes.")
+        TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
+            item {
+                ChangelogChangeItem(
+                    change = "This is a sample change description for preview purposes.",
+                    transformationSpec = rememberTransformationSpec()
+                )
+            }
+        }
     }
 }

@@ -11,15 +11,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
-import com.google.android.horologist.compose.layout.ScalingLazyColumn
-import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.adapters.MoreAction
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -31,19 +36,24 @@ fun WearMoreScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val columnState = rememberResponsiveColumnState()
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
 
     SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
         if (!isBackground) {
             ScreenScaffold(
-                scrollState = columnState.state
-            ) {
-                ScalingLazyColumn(
-                    columnState = columnState,
+                scrollState = columnState
+            ) { paddingValues ->
+                TransformingLazyColumn(
+                    state = columnState,
+                    contentPadding = paddingValues,
                     modifier = modifier.fillMaxSize()
                 ) {
                     item(key = "header") {
-                        ListHeader {
+                        ListHeader(
+                            modifier = Modifier.transformedHeight(this, transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        ) {
                             Text(
                                 text = stringResource(R.string.more_options),
                                 modifier = Modifier.semantics { heading() }
@@ -58,7 +68,8 @@ fun WearMoreScreen(
                         val action = actions[index]
                         MoreActionButton(
                             action = action,
-                            onClick = { onActionClick(action) }
+                            onClick = { onActionClick(action) },
+                            transformationSpec = transformationSpec
                         )
                     }
                 }
@@ -68,9 +79,10 @@ fun WearMoreScreen(
 }
 
 @Composable
-private fun MoreActionButton(
+private fun TransformingLazyColumnItemScope.MoreActionButton(
     action: MoreAction,
     onClick: () -> Unit,
+    transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier
 ) {
     val rememberedOnClick = remember(action) { onClick }
@@ -83,7 +95,10 @@ private fun MoreActionButton(
             )
         },
         onClick = rememberedOnClick,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec),
+        transformation = SurfaceTransformation(transformationSpec)
     )
 }
 
@@ -107,9 +122,14 @@ private fun WearMoreScreenPreview() {
 @Composable
 private fun MoreActionButtonPreview() {
     CodecInfoTheme {
-        MoreActionButton(
-            action = MoreAction(1, R.string.action_search, R.drawable.ic_search),
-            onClick = {}
-        )
+        TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
+            item {
+                MoreActionButton(
+                    action = MoreAction(1, R.string.action_search, R.drawable.ic_search),
+                    onClick = {},
+                    transformationSpec = rememberTransformationSpec()
+                )
+            }
+        }
     }
 }

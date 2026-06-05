@@ -11,14 +11,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
-import com.google.android.horologist.compose.layout.ScalingLazyColumn
-import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.LicenseType
@@ -31,19 +36,24 @@ fun WearLicensesScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val columnState = rememberResponsiveColumnState()
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
 
     SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
         if (!isBackground) {
             ScreenScaffold(
-                scrollState = columnState.state
-            ) {
-                ScalingLazyColumn(
-                    columnState = columnState,
+                scrollState = columnState
+            ) { paddingValues ->
+                TransformingLazyColumn(
+                    state = columnState,
+                    contentPadding = paddingValues,
                     modifier = modifier.fillMaxSize()
                 ) {
                     item(key = "header") {
-                        ListHeader {
+                        ListHeader(
+                            modifier = Modifier.transformedHeight(this, transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        ) {
                             Text(
                                 text = stringResource(R.string.about_licenses),
                                 modifier = Modifier.semantics { heading() }
@@ -58,7 +68,8 @@ fun WearLicensesScreen(
                         val library = libraries[index]
                         LicenseItem(
                             library = library,
-                            onClick = { onLibraryClick(library) }
+                            onClick = { onLibraryClick(library) },
+                            transformationSpec = transformationSpec
                         )
                     }
                 }
@@ -68,9 +79,10 @@ fun WearLicensesScreen(
 }
 
 @Composable
-private fun LicenseItem(
+private fun TransformingLazyColumnItemScope.LicenseItem(
     library: Library,
     onClick: () -> Unit,
+    transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier
 ) {
     val rememberedOnClick = remember(library) { onClick }
@@ -84,7 +96,10 @@ private fun LicenseItem(
             )
         },
         onClick = rememberedOnClick,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec),
+        transformation = SurfaceTransformation(transformationSpec)
     )
 }
 
@@ -107,9 +122,14 @@ private fun WearLicensesScreenPreview() {
 @Composable
 private fun LicenseItemPreview() {
     CodecInfoTheme {
-        LicenseItem(
-            library = Library("Example Library", "https://example.com/library", LicenseType.APACHE2),
-            onClick = {}
-        )
+        TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
+            item {
+                LicenseItem(
+                    library = Library("Example Library", "https://example.com/library", LicenseType.APACHE2),
+                    onClick = {},
+                    transformationSpec = rememberTransformationSpec()
+                )
+            }
+        }
     }
 }

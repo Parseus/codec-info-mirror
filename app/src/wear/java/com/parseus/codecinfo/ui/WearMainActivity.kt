@@ -27,7 +27,6 @@ import com.parseus.codecinfo.databinding.WearActivityMainBinding
 import com.parseus.codecinfo.ui.WearSearchActivity.Companion.EXTRA_QUERY
 import com.parseus.codecinfo.ui.adapters.WearPagerAdapter
 import com.parseus.codecinfo.ui.fragments.DetailsFragment
-import com.parseus.codecinfo.ui.fragments.WearItemFragment
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.flow.first
@@ -114,19 +113,6 @@ class WearMainActivity : AppCompatActivity() {
                 }
 
                 viewModel.loadData(this@WearMainActivity)
-            }
-        }
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.refreshDetailsTrigger.collect {
-                    for (i in 0 until (binding.pager.adapter?.itemCount ?: 0)) {
-                        val fragment = supportFragmentManager.findFragmentByTag("f$i")
-                        if (fragment is WearItemFragment) {
-                            fragment.updateView()
-                        }
-                    }
-                }
             }
         }
     }

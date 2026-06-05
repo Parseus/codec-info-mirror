@@ -134,8 +134,7 @@ kotlin {
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
             "androidx.tv.material3.ExperimentalTvMaterial3Api",
-            "androidx.wear.compose.material3.ExperimentalWearMaterial3Api",
-            "com.google.android.horologist.annotations.ExperimentalHorologistApi"
+            "androidx.wear.compose.material3.ExperimentalWearMaterial3Api"
         )
     }
 }
@@ -199,7 +198,6 @@ dependencies {
     "mobileImplementation"(libs.androidx.core.splashscreen)
     "mobileImplementation"(libs.androidx.draganddrop)
 
-    "wearImplementation"(libs.androidx.constraintlayout)
     "wearImplementation"(libs.androidx.core.splashscreen)
     "wearImplementation"(libs.androidx.viewpager2)
     "wearImplementation"(libs.androidx.wear)
@@ -211,8 +209,6 @@ dependencies {
     "wearImplementation"(libs.androidx.wear.protolayout)
     "wearImplementation"(libs.androidx.wear.protolayout.material3)
     "wearImplementation"(libs.androidx.wear.tiles)
-    "wearImplementation"(libs.horologist.compose.layout)
-    "wearImplementation"(libs.horologist.compose.material)
     "wearImplementation"(libs.material)
 
     nonFreeMobileImplementation(libs.coroutines.play.services)
