@@ -5,74 +5,39 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.collection.ObjectList
-import androidx.collection.emptyObjectList
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.os.BundleCompat
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.tracing.trace
-import androidx.wear.widget.SwipeDismissFrameLayout
-import androidx.wear.widget.WearableLinearLayoutManager
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.DetailsProperty
-import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
-import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
-import com.parseus.codecinfo.data.drm.DrmVendor
-import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
-import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
-import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.KnownProblem
-import com.parseus.codecinfo.data.knownproblems.loadDatabases
-import com.parseus.codecinfo.databinding.WearItemDetailsFragmentLayoutBinding
-import com.parseus.codecinfo.ui.adapters.DetailItem
-import com.parseus.codecinfo.ui.adapters.WearDetailsAdapter
-import com.parseus.codecinfo.ui.adapters.WearShareActionAdapter
-import com.parseus.codecinfo.utils.applyRotaryInput
-import com.parseus.codecinfo.utils.fastFilter
+import com.parseus.codecinfo.ui.WearDetailsScreen
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
-import com.parseus.codecinfo.utils.hasSecondaryButton
+import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.*
+import java.util.UUID
 
 class DetailsFragment : Fragment() {
-
-    private var _binding: WearItemDetailsFragmentLayoutBinding? = null
-    private val binding get() = _binding!!
-
-    private lateinit var propertyList: ObjectList<DetailsProperty>
-    private var knownProblems: ObjectList<KnownProblem> = emptyObjectList()
-    private var isKnownProblemsExpanded = true
-    private lateinit var detailsAdapter: WearDetailsAdapter
-    private lateinit var shareAdapter: WearShareActionAdapter
 
     private var codecId: String? = null
     private var codecName: String? = null
     private var drmName: String? = null
     private var drmUuid: UUID? = null
 
-    private var isFullyDrawnReporterAdded = false
-
-    private val viewModel: ItemsViewModel by activityViewModels()
+    private val itemsViewModel: ItemsViewModel by activityViewModels()
+    private val detailsViewModel: DetailsViewModel by viewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = WearItemDetailsFragmentLayoutBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        addFullyDrawnReporter()
-
         val bundle = savedInstanceState ?: arguments
         bundle?.let {
             codecId = it.getString("codecId")
@@ -81,108 +46,47 @@ class DetailsFragment : Fragment() {
             drmUuid = BundleCompat.getSerializable(it, "drmUuid", UUID::class.java)
         }
 
-        binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-            override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                parentFragmentManager.popBackStack()
+        return ComposeView(requireContext()).apply {
+            setContent {
+                val propertyList by detailsViewModel.propertyList.collectAsStateWithLifecycle()
+                val knownProblems by detailsViewModel.knownProblems.collectAsStateWithLifecycle()
+                val isLoading by detailsViewModel.isLoading.collectAsStateWithLifecycle()
+                val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+
+                CodecInfoTheme {
+                    WearDetailsScreen(
+                        itemName = (codecName ?: drmName) ?: "",
+                        propertyList = propertyList,
+                        knownProblems = knownProblems,
+                        isLoading = isLoading,
+                        isAmbientMode = isAmbientMode,
+                        onShareClick = { shareCurrentDetails() },
+                        onDismiss = { parentFragmentManager.popBackStack() }
+                    )
+                }
             }
-        })
+        }
+    }
 
-        if (!requireContext().hasSecondaryButton()) {
-            binding.shareFab.isVisible = true
-            binding.shareFab.setOnClickListener { shareCurrentDetails() }
-        }
-
-        shareAdapter = WearShareActionAdapter {
-            shareCurrentDetails()
-        }
-        detailsAdapter = WearDetailsAdapter {
-            isKnownProblemsExpanded = !isKnownProblemsExpanded
-            updateFullDetailsList()
-        }
-        val concatAdapter = ConcatAdapter(detailsAdapter, shareAdapter)
-        binding.itemDetailsRecyclerView.apply {
-            setHasFixedSize(true)
-            isEdgeItemsCenteringEnabled = true
-            layoutManager = WearableLinearLayoutManager(requireContext())
-            adapter = concatAdapter
-            applyRotaryInput()
-            requestFocus()
-        }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.refreshDetailsTrigger.collect {
-                        loadDetails()
+                    itemsViewModel.refreshDetailsTrigger.collect {
+                        detailsViewModel.loadDetails(requireContext(), codecId, codecName, drmName, drmUuid)
                     }
                 }
 
-                loadDetails()
+                detailsViewModel.loadDetails(requireContext(), codecId, codecName, drmName, drmUuid)
             }
         }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.isAmbientMode.collect { isAmbient ->
-                    binding.loadingProgress.isVisible = !isAmbient
-                }
-            }
-        }
-    }
-
-    private suspend fun loadDetails() = trace("DetailsFragment.loadDetails") {
-        binding.loadingProgress.isVisible = true
-
-        propertyList = if (codecId != null && codecName != null && isDetailedCodecInfoCached(codecId!!, codecName!!)) {
-            getDetailedCodecInfo(requireContext(), codecId!!, codecName!!)
-        } else if (drmName != null && drmUuid != null && isDetailedDrmInfoCached(drmUuid!!)) {
-            getDetailedDrmInfo(requireContext(), drmUuid!!, DrmVendor.getFromUuid(drmUuid!!))
-        } else {
-            withContext(Dispatchers.IO) {
-                when {
-                    codecId != null && codecName != null ->
-                        getDetailedCodecInfo(requireContext(), codecId!!, codecName!!)
-                    drmName != null && drmUuid != null ->
-                        getDetailedDrmInfo(requireContext(), drmUuid!!, DrmVendor.getFromUuid(drmUuid!!))
-                    else -> emptyObjectList()
-                }
-            }
-        }
-
-        if (codecName != null) {
-            loadDatabases(requireContext())
-        }
-        knownProblems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-            KNOWN_PROBLEMS_DB.fastFilter {
-                it.isAffected(requireContext(), codecName!!)
-            }
-        } else {
-            emptyObjectList()
-        }
-
-        binding.loadingProgress.isVisible = false
-        updateFullDetailsList()
-        removeFullyDrawnReporter()
-    }
-
-    private fun updateFullDetailsList() {
-        val fullList = mutableListOf<DetailItem>()
-        if (knownProblems.isNotEmpty()) {
-            fullList.add(DetailItem.Header(0L, R.string.known_issue_warning, isKnownProblemsExpanded))
-            if (isKnownProblemsExpanded) {
-                for (i in 0 until knownProblems.size) {
-                    fullList.add(DetailItem.KnownProblemItem(knownProblems[i]))
-                }
-            }
-        }
-        for (i in 0 until propertyList.size) {
-            fullList.add(DetailItem.PropertyItem(propertyList[i]))
-        }
-        detailsAdapter.submitList(fullList)
     }
 
     fun shareCurrentDetails() {
         viewLifecycleOwner.lifecycleScope.launch {
+            val propertyList = detailsViewModel.propertyList.value
             val (textToShare, title) = withContext(Dispatchers.IO) {
                 when {
                     codecId != null && codecName != null -> {
@@ -204,27 +108,6 @@ class DetailsFragment : Fragment() {
                 startActivity(shareIntent)
             }
         }
-    }
-
-    private fun addFullyDrawnReporter() {
-        if (!isFullyDrawnReporterAdded) {
-            requireActivity().fullyDrawnReporter.addReporter()
-            isFullyDrawnReporterAdded = true
-        }
-    }
-
-    private fun removeFullyDrawnReporter() {
-        if (isFullyDrawnReporterAdded) {
-            activity?.fullyDrawnReporter?.removeReporter()
-            isFullyDrawnReporterAdded = false
-        }
-    }
-
-    override fun onDestroyView() {
-        removeFullyDrawnReporter()
-        binding.itemDetailsRecyclerView.adapter = null
-        _binding = null
-        super.onDestroyView()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -1,0 +1,389 @@
+package com.parseus.codecinfo.ui
+
+import androidx.collection.ObjectList
+import androidx.collection.mutableObjectListOf
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.core.text.HtmlCompat
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.ScreenScaffoldDefaults
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.SwipeToDismissBox
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TitleCard
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.knownproblems.KnownProblem
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.toAnnotatedString
+
+@Composable
+fun WearDetailsScreen(
+    itemName: String,
+    propertyList: ObjectList<DetailsProperty>,
+    knownProblems: ObjectList<KnownProblem>,
+    isLoading: Boolean,
+    isAmbientMode: Boolean,
+    onShareClick: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppScaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
+            if (!isBackground) {
+                val columnState = rememberTransformingLazyColumnState()
+                val transformationSpec = rememberTransformationSpec()
+                val contentPadding = ScreenScaffoldDefaults.contentPadding
+
+                ScreenScaffold(
+                    scrollState = columnState,
+                    contentPadding = contentPadding,
+                    modifier = Modifier.fillMaxSize()
+                ) { paddingValues ->
+                    if (isLoading) {
+                        if (!isAmbientMode) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    } else {
+                        var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+
+                        TransformingLazyColumn(
+                            state = columnState,
+                            contentPadding = paddingValues,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            item {
+                                Text(
+                                    text = itemName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .semantics { heading() }
+                                )
+                            }
+
+                            if (knownProblems.isNotEmpty()) {
+                                item {
+                                    ExpandableHeader(
+                                        text = stringResource(R.string.known_issue_warning),
+                                        isExpanded = isKnownProblemsExpanded,
+                                        isAmbientMode = isAmbientMode,
+                                        onClick = {
+                                            if (!isAmbientMode) {
+                                                isKnownProblemsExpanded = !isKnownProblemsExpanded
+                                            }
+                                        },
+                                        transformationSpec = transformationSpec
+                                    )
+                                }
+
+                                if (isKnownProblemsExpanded) {
+                                    items(
+                                        count = knownProblems.size,
+                                        key = { index -> "problem_${knownProblems[index].id}" }
+                                    ) { index ->
+                                        KnownProblemItem(
+                                            problem = knownProblems[index],
+                                            isAmbientMode = isAmbientMode,
+                                            transformationSpec = transformationSpec
+                                        )
+                                    }
+                                }
+                            }
+
+                            items(
+                                count = propertyList.size,
+                                key = { index -> "property_${propertyList[index].id}" }
+                            ) { index ->
+                                DetailsPropertyItem(
+                                    property = propertyList[index],
+                                    transformationSpec = transformationSpec
+                                )
+                            }
+
+                            if (!isAmbientMode) {
+                                item {
+                                    Button(
+                                        onClick = onShareClick,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp)
+                                            .transformedHeight(this, transformationSpec),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_share),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.action_share),
+                                            modifier = Modifier.padding(start = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.ExpandableHeader(
+    text: String,
+    isExpanded: Boolean,
+    isAmbientMode: Boolean,
+    onClick: () -> Unit,
+    transformationSpec: TransformationSpec
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else 180f,
+        label = "rotation"
+    )
+
+    val stateDescription = stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
+
+    TitleCard(
+        onClick = onClick,
+        title = {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec)
+            .semantics {
+                heading()
+                this.stateDescription = stateDescription
+            },
+        transformation = SurfaceTransformation(transformationSpec)
+    ) {
+        if (!isAmbientMode) {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(rotation),
+                tint = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.KnownProblemItem(
+    problem: KnownProblem,
+    isAmbientMode: Boolean,
+    transformationSpec: TransformationSpec
+) {
+    val description = remember(problem.description) {
+        HtmlCompat.fromHtml(problem.description, HtmlCompat.FROM_HTML_MODE_LEGACY).toAnnotatedString()
+    }
+
+    TitleCard(
+        onClick = {},
+        title = {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec),
+        transformation = SurfaceTransformation(transformationSpec)
+    ) {
+        if (problem.urls.isNotEmpty()) {
+            val linkStyles = TextLinkStyles(
+                style = SpanStyle(
+                    color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline
+                )
+            )
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                problem.urls.forEach { url ->
+                    val bulletedUrl = remember(url, linkStyles) {
+                        buildAnnotatedString {
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append("\u2022 ")
+                            }
+                            append(url)
+                        }
+                    }
+                    Text(
+                        text = bulletedUrl,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
+    property: DetailsProperty,
+    transformationSpec: TransformationSpec
+) {
+    val resources = LocalResources.current
+    val contentDescription = remember(property) {
+        resources.getString(R.string.details_row_content_description, property.name, property.value)
+    }
+
+    TitleCard(
+        onClick = {},
+        title = {
+            if (property.name.isNotEmpty()) {
+                Text(
+                    text = property.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        subtitle = {
+            Text(
+                text = property.value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec)
+            .semantics {
+                this.contentDescription = contentDescription
+            },
+        transformation = SurfaceTransformation(transformationSpec)
+    )
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearDetailsScreenPreview() {
+    CodecInfoTheme {
+        WearDetailsScreen(
+            itemName = "c2.android.amrnb.decoder",
+            propertyList = mutableObjectListOf(
+                DetailsProperty(1, "Alignment", "2x2"),
+                DetailsProperty(2, "Block size", "16x16"),
+                DetailsProperty(3, "Frame rate", "1-960")
+            ),
+            knownProblems = mutableObjectListOf(
+                KnownProblem(
+                    id = 1,
+                    codecName = "c2.android.amrnb.decoder",
+                    description = "This codec has <b>known issues</b>.",
+                    urls = mutableObjectListOf("https://google.com")
+                )
+            ),
+            isLoading = false,
+            isAmbientMode = false,
+            onShareClick = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearDetailsScreenLoadingPreview() {
+    CodecInfoTheme {
+        WearDetailsScreen(
+            itemName = "Loading...",
+            propertyList = mutableObjectListOf(),
+            knownProblems = mutableObjectListOf(),
+            isLoading = true,
+            isAmbientMode = false,
+            onShareClick = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearDetailsScreenAmbientPreview() {
+    CodecInfoTheme {
+        WearDetailsScreen(
+            itemName = "c2.android.amrnb.decoder",
+            propertyList = mutableObjectListOf(
+                DetailsProperty(
+                    id = 1,
+                    name = "Alignment",
+                    value = "2x2"
+                )
+            ),
+            knownProblems = mutableObjectListOf(),
+            isLoading = false,
+            isAmbientMode = true,
+            onShareClick = {},
+            onDismiss = {}
+        )
+    }
+}
