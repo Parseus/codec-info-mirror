@@ -39,6 +39,7 @@ fun WearSearchScreen(
     viewModel: SearchViewModel,
     onSearchClick: () -> Unit,
     onItemClick: (Any) -> Unit,
+    isAmbientMode: Boolean,
     modifier: Modifier = Modifier
 ) {
     val searchResultState by viewModel.searchResultState.collectAsStateWithLifecycle()
@@ -47,6 +48,7 @@ fun WearSearchScreen(
         searchResultState = searchResultState,
         onSearchClick = onSearchClick,
         onItemClick = onItemClick,
+        isAmbientMode = isAmbientMode,
         modifier = modifier
     )
 }
@@ -56,6 +58,7 @@ fun WearSearchScreenContent(
     searchResultState: SearchResultState,
     onSearchClick: () -> Unit,
     onItemClick: (Any) -> Unit,
+    isAmbientMode: Boolean,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -72,21 +75,23 @@ fun WearSearchScreenContent(
             contentPadding = paddingValues,
             modifier = Modifier.fillMaxSize()
         ) {
-            item {
-                Button(
-                    label = { Text(stringResource(R.string.search_hint)) },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = null
-                        )
-                    },
-                    onClick = onSearchClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
-                    transformation = SurfaceTransformation(transformationSpec)
-                )
+            if (!isAmbientMode) {
+                item {
+                    Button(
+                        label = { Text(stringResource(R.string.search_hint)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_search),
+                                contentDescription = null
+                            )
+                        },
+                        onClick = onSearchClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
+                        transformation = SurfaceTransformation(transformationSpec)
+                    )
+                }
             }
 
             if (searchResultState.isQueryEmpty) {
@@ -157,7 +162,21 @@ private fun WearSearchScreenEmptyPreview() {
         WearSearchScreenContent(
             searchResultState = SearchResultState(isQueryEmpty = true),
             onSearchClick = {},
-            onItemClick = {}
+            onItemClick = {},
+            isAmbientMode = false
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearSearchScreenAmbientPreview() {
+    CodecInfoTheme {
+        WearSearchScreenContent(
+            searchResultState = SearchResultState(isQueryEmpty = true),
+            onSearchClick = {},
+            onItemClick = {},
+            isAmbientMode = true
         )
     }
 }
@@ -188,7 +207,8 @@ private fun WearSearchScreenResultsPreview() {
                 )
             ),
             onSearchClick = {},
-            onItemClick = {}
+            onItemClick = {},
+            isAmbientMode = false
         )
     }
 }

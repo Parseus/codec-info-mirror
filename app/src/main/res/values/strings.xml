@@ -250,6 +250,7 @@
     <string name="loading_changelog_content_description">Loading changelog</string>
 
     <string name="settings_category_display">Display</string>
+    <string name="settings_dynamic_theme">Dynamic theme</string>
     <string name="settings_known_values_color_profiles">Show values for color profiles</string>
     <string name="settings_known_values_profile_levels">Show values for profile levels</string>
     <string name="settings_known_resolutions">Show supported resolutions</string>

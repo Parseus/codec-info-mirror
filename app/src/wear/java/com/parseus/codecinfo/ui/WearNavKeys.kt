@@ -34,4 +34,6 @@ sealed interface WearNavKey {
     data object Share : WearNavKey
     data object DeviceIssues : WearNavKey
     data object DeviceInfo : WearNavKey
+    data object Settings : WearNavKey
+    data class Search(val initialQuery: String? = null) : WearNavKey
 }

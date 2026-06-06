@@ -7,7 +7,7 @@
         <item name="postSplashScreenTheme">@style/Theme.CodecInfo</item>
     </style>
 
-    <style name="Theme.CodecInfo" parent="Theme.Material3Expressive.Dark.NoActionBar">
+    <style name="Theme.CodecInfo" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="android:windowBackground" tools:ignore="PrivateResource">@color/black</item>
     </style>

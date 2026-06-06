@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -22,8 +21,6 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.ui.WearSearchActivity.Companion.EXTRA_QUERY
-import com.parseus.codecinfo.ui.settings.SettingsContract
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.getAllInfoString
@@ -33,6 +30,7 @@ import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -43,33 +41,32 @@ class WearMainActivity : ComponentActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
     private val detailsViewModel: DetailsViewModel by viewModels()
+    private val searchViewModel: SearchViewModel by viewModels()
+
+    private val backstack = mutableStateListOf<Any>(WearNavKey.Home)
 
     private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             val results = RemoteInput.getResultsFromIntent(it.data)
             val query = results?.getCharSequence(EXTRA_QUERY)?.toString()
             if (!query.isNullOrBlank()) {
-                val intent = Intent(this, WearSearchActivity::class.java).apply {
-                    putExtra("query", query)
+                val searchKey = WearNavKey.Search(query)
+                if (backstack.lastOrNull() != searchKey) {
+                    backstack.add(searchKey)
                 }
-                startActivity(intent)
             }
-        }
-    }
-
-    private val settingsLauncher = registerForActivityResult(SettingsContract()) { result ->
-        if (result.shouldReloadLists() || result.saveDetailsToLogcatChanged) {
-            viewModel.refreshData(this)
         }
     }
 
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
             viewModel.setAmbientMode(true)
+            searchViewModel.setAmbientMode(true)
         }
 
         override fun onExitAmbient() {
             viewModel.setAmbientMode(false)
+            searchViewModel.setAmbientMode(false)
         }
     }
 
@@ -90,18 +87,18 @@ class WearMainActivity : ComponentActivity() {
             isSettingsLoaded = true
 
             setContent {
-                val backstack = remember { mutableStateListOf<Any>(WearNavKey.Home) }
                 CodecInfoTheme {
                     WearApp(
                         backstack = backstack,
                         onVoiceSearchClick = { launchVoiceSearch() },
-                        onSettingsClick = { settingsLauncher.launch(null) },
+                        onSettingsClick = { backstack.add(WearNavKey.Settings) },
                         onShareDetails = { codecId, codecName, drmName, drmUuid ->
                             launchShareDetails(codecId, codecName, drmName, drmUuid)
                         },
                         onShareDeviceInfo = { launchShareDeviceInfo() },
                         onShareItemList = { isDrm -> launchShareItemList(isDrm) },
-                        onShareAllInfo = { launchShareAllInfo() }
+                        onShareAllInfo = { launchShareAllInfo() },
+                        searchViewModel = searchViewModel
                     )
                 }
 
@@ -111,6 +108,7 @@ class WearMainActivity : ComponentActivity() {
             }
             
             viewModel.loadData(this@WearMainActivity)
+            searchViewModel.initData(this@WearMainActivity)
         }
     }
 
@@ -124,6 +122,7 @@ class WearMainActivity : ComponentActivity() {
         val codecName = intent.getStringExtra("codecName")
         val drmName = intent.getStringExtra("drmName")
         val drmUuid = IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
+        val query = intent.getStringExtra("query")
 
         if ((codecId != null && codecName != null) || (drmName != null && drmUuid != null)) {
             val detailsKey = WearNavKey.Details(codecId, codecName, drmName, drmUuid)
@@ -136,6 +135,12 @@ class WearMainActivity : ComponentActivity() {
             intent.removeExtra("codecName")
             intent.removeExtra("drmName")
             intent.removeExtra("drmUuid")
+        } else if (!query.isNullOrBlank()) {
+            val searchKey = WearNavKey.Search(query)
+            if (backstack.lastOrNull() != searchKey) {
+                backstack.add(searchKey)
+            }
+            intent.removeExtra("query")
         }
     }
 
@@ -214,6 +219,10 @@ class WearMainActivity : ComponentActivity() {
             clearDrmCaches()
         }
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_QUERY = "extra_query"
     }
 
 }

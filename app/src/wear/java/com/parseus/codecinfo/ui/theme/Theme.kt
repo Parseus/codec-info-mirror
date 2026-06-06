@@ -3,9 +3,11 @@ package com.parseus.codecinfo.ui.theme
 import android.app.UiModeManager
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.MotionScheme
@@ -125,10 +127,11 @@ fun CodecInfoTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val dynamicColor = if (LocalInspectionMode.current) {
         true
     } else {
-        context.settingsRepository.getBoolean("dynamic_theme", false)
+        settings.dynamicTheme
     }
 
     val colorScheme = when {
