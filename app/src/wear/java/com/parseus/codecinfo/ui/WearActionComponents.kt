@@ -25,16 +25,19 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
     action: MoreAction,
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     val rememberedOnClick = remember(action) { onClick }
     Button(
         label = { Text(stringResource(action.titleResId)) },
         icon = {
-            Icon(
-                painter = painterResource(action.iconResId),
-                contentDescription = null
-            )
+            if (!isAmbientMode) {
+                Icon(
+                    painter = painterResource(action.iconResId),
+                    contentDescription = null
+                )
+            }
         },
         onClick = rememberedOnClick,
         modifier = modifier

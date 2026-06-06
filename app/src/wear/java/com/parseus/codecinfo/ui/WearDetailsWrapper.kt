@@ -22,6 +22,7 @@ fun WearDetailsWrapper(
     val propertyList by detailsViewModel.propertyList.collectAsStateWithLifecycle()
     val knownProblems by detailsViewModel.knownProblems.collectAsStateWithLifecycle()
     val isLoading by detailsViewModel.isLoading.collectAsStateWithLifecycle()
+    val isAmbientModeByViewModel by detailsViewModel.isAmbientMode.collectAsStateWithLifecycle()
 
     LaunchedEffect(key) {
         detailsViewModel.loadDetails(context, key.codecId, key.codecName, key.drmName, key.drmUuid)
@@ -38,7 +39,7 @@ fun WearDetailsWrapper(
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
-        isAmbientMode = isAmbientMode,
+        isAmbientMode = isAmbientMode || isAmbientModeByViewModel,
         onShareClick = onShareClick,
         onDismiss = onDismiss
     )

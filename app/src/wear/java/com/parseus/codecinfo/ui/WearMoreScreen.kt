@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -24,7 +25,8 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearMoreScreen(
     actions: ObjectList<MoreAction>,
     onActionClick: (MoreAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -45,7 +47,8 @@ fun WearMoreScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.more_options),
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
+                        color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -58,7 +61,8 @@ fun WearMoreScreen(
                 MoreActionButton(
                     action = action,
                     onClick = { onActionClick(action) },
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
                 )
             }
         }

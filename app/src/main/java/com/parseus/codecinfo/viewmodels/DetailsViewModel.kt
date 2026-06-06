@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -31,6 +32,13 @@ class DetailsViewModel : ViewModel() {
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _isAmbientMode = MutableStateFlow(false)
+    val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
+
+    fun setAmbientMode(isAmbient: Boolean) {
+        _isAmbientMode.update { isAmbient }
+    }
 
     fun loadDetails(
         context: Context,

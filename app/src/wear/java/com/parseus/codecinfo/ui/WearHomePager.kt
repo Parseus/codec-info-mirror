@@ -6,10 +6,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
@@ -25,6 +27,7 @@ fun WearHomePager(
     viewModel: ItemsViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
         InfoType.INFO_TYPE_COUNT + 1
     }
@@ -39,7 +42,8 @@ fun WearHomePager(
 
     HorizontalPager(
         state = pagerState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        userScrollEnabled = !isAmbientMode
     ) { page ->
         if (page < InfoType.INFO_TYPE_COUNT) {
             WearItemScreen(
@@ -62,7 +66,8 @@ fun WearHomePager(
             }
             WearMoreScreen(
                 actions = actions,
-                onActionClick = onMoreActionClick
+                onActionClick = onMoreActionClick,
+                isAmbientMode = isAmbientMode
             )
         }
     }

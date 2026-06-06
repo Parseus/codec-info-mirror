@@ -136,7 +136,8 @@ fun WearItemScreenContent(
                                 DrmItemRow(
                                     drm = item,
                                     onClick = { onItemClick(item) },
-                                    transformationSpec = transformationSpec
+                                    transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode
                                 )
                             }
                         }
@@ -151,7 +152,8 @@ fun WearItemScreenContent(
                                 CodecItemRow(
                                     codec = item,
                                     onClick = { onItemClick(item) },
-                                    transformationSpec = transformationSpec
+                                    transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode
                                 )
                             }
                         }

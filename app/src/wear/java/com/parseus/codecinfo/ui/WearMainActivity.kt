@@ -62,11 +62,13 @@ class WearMainActivity : ComponentActivity() {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
             viewModel.setAmbientMode(true)
             searchViewModel.setAmbientMode(true)
+            detailsViewModel.setAmbientMode(true)
         }
 
         override fun onExitAmbient() {
             viewModel.setAmbientMode(false)
             searchViewModel.setAmbientMode(false)
+            detailsViewModel.setAmbientMode(false)
         }
     }
 

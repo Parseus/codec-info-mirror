@@ -35,7 +35,8 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     codec: CodecSimpleInfo,
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     val resources = LocalResources.current
 
@@ -78,7 +79,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
             },
         transformation = SurfaceTransformation(transformationSpec)
     ) {
-        if (codec.isHardwareAccelereated || codec.hasKnownProblem) {
+        if (!isAmbientMode && (codec.isHardwareAccelereated || codec.hasKnownProblem)) {
             Row {
                 if (codec.hasKnownProblem) {
                     Icon(
@@ -106,7 +107,8 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     drm: DrmSimpleInfo,
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     val resources = LocalResources.current
     val contentDesc = remember(drm.drmName) {

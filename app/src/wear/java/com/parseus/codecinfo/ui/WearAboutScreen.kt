@@ -36,12 +36,16 @@ fun WearAboutScreen(
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
+    SwipeToDismissBox(
+        onDismissed = onDismiss,
+        userSwipeEnabled = !isAmbientMode
+    ) { isBackground ->
         if (!isBackground) {
             ScreenScaffold(
                 scrollState = columnState
@@ -71,7 +75,8 @@ fun WearAboutScreen(
                             label = stringResource(R.string.about_changelog),
                             iconResId = R.drawable.ic_changelog,
                             onClick = onClick,
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
 
@@ -81,7 +86,8 @@ fun WearAboutScreen(
                             label = stringResource(R.string.about_licenses),
                             iconResId = R.drawable.ic_licenses,
                             onClick = onClick,
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
 
@@ -91,7 +97,8 @@ fun WearAboutScreen(
                             label = stringResource(R.string.about_report_bugs),
                             iconResId = R.drawable.ic_report_bugs,
                             onClick = onClick,
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
 
@@ -101,7 +108,8 @@ fun WearAboutScreen(
                             label = stringResource(R.string.about_codeberg),
                             iconResId = R.drawable.ic_codeberg,
                             onClick = onClick,
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
                 }
@@ -116,15 +124,18 @@ private fun TransformingLazyColumnItemScope.AboutButton(
     iconResId: Int,
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false
 ) {
     Button(
         label = { Text(label) },
         icon = {
-            Icon(
-                painter = painterResource(iconResId),
-                contentDescription = null
-            )
+            if (!isAmbientMode) {
+                Icon(
+                    painter = painterResource(iconResId),
+                    contentDescription = null
+                )
+            }
         },
         onClick = onClick,
         modifier = modifier

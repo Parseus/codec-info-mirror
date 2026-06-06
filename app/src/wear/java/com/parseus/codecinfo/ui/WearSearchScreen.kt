@@ -120,7 +120,8 @@ fun WearSearchScreenContent(
                         CodecItemRow(
                             codec = list[index],
                             onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
                 }
@@ -133,7 +134,8 @@ fun WearSearchScreenContent(
                         CodecItemRow(
                             codec = list[index],
                             onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
                 }
@@ -146,7 +148,8 @@ fun WearSearchScreenContent(
                         DrmItemRow(
                             drm = list[index],
                             onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
                         )
                     }
                 }

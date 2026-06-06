@@ -81,7 +81,10 @@ fun WearApp(
 
                     is WearNavKey.Search -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            SwipeToDismissBox(
+                                onDismissed = { backstack.remove(key) },
+                                userSwipeEnabled = !isAmbientMode
+                            ) { isBackground ->
                                 if (!isBackground) {
                                     LaunchedEffect(key.initialQuery) {
                                         key.initialQuery?.let { searchViewModel.setSearchQuery(it) }
@@ -104,7 +107,10 @@ fun WearApp(
 
                     is WearNavKey.Details -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            SwipeToDismissBox(
+                                onDismissed = { backstack.remove(key) },
+                                userSwipeEnabled = !isAmbientMode
+                            ) { isBackground ->
                                 if (!isBackground) {
                                     WearDetailsWrapper(
                                         key = key,
@@ -119,7 +125,10 @@ fun WearApp(
 
                     is WearNavKey.About -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            SwipeToDismissBox(
+                                onDismissed = { backstack.remove(key) },
+                                userSwipeEnabled = !isAmbientMode
+                            ) { isBackground ->
                                 if (!isBackground) {
                                     val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
                                     WearAboutScreen(
@@ -128,7 +137,8 @@ fun WearApp(
                                         onLicensesClick = { backstack.add(WearNavKey.Licenses) },
                                         onBugReportClick = { openUrl(context, ISSUE_PAGE) },
                                         onCodebergClick = { openUrl(context, REPOSITORY_PAGE) },
-                                        onDismiss = { backstack.remove(key) }
+                                        onDismiss = { backstack.remove(key) },
+                                        isAmbientMode = isAmbientMode
                                     )
                                 }
                             }
