@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,10 +46,14 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonDefaults
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
+import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
@@ -55,6 +61,10 @@ import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
+import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
@@ -73,112 +83,101 @@ fun WearDetailsScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AppScaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-            if (!isBackground) {
-                val columnState = rememberTransformingLazyColumnState()
-                val transformationSpec = rememberTransformationSpec()
-                val contentPadding = ScreenScaffoldDefaults.contentPadding
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+    val contentPadding = ScreenScaffoldDefaults.contentPadding
+    val focusRequester = remember { FocusRequester() }
 
-                ScreenScaffold(
-                    scrollState = columnState,
-                    contentPadding = contentPadding,
-                    modifier = Modifier.fillMaxSize()
-                ) { paddingValues ->
-                    if (isLoading) {
-                        if (!isAmbientMode) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
-                        }
-                    } else {
-                        var isKnownProblemsExpanded by remember { mutableStateOf(true) }
-
-                        TransformingLazyColumn(
-                            state = columnState,
-                            contentPadding = paddingValues,
-                            modifier = Modifier.fillMaxSize()
+    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
+        if (!isBackground) {
+            ScreenScaffold(
+                scrollState = columnState,
+                contentPadding = contentPadding,
+                scrollIndicator = { ScrollIndicator(columnState) },
+                edgeButton = {
+                    if (!isAmbientMode && !isLoading) {
+                        EdgeButton(
+                            onClick = onShareClick
                         ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = null,
+                                modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
+                            )
+                        }
+                    }
+                },
+                modifier = modifier
+                    .fillMaxSize()
+                    .hierarchicalFocusGroup(active = true)
+            ) { paddingValues ->
+                if (isLoading) {
+                    if (!isAmbientMode) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                } else {
+                    var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+
+                    TransformingLazyColumn(
+                        state = columnState,
+                        contentPadding = paddingValues,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .requestFocusOnHierarchyActive()
+                            .focusRequester(focusRequester)
+                            .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                    ) {
+                        item {
+                            Text(
+                                text = itemName,
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .semantics { heading() }
+                            )
+                        }
+
+                        if (knownProblems.isNotEmpty()) {
                             item {
-                                Text(
-                                    text = itemName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .semantics { heading() }
-                                )
-                            }
-
-                            if (knownProblems.isNotEmpty()) {
-                                item {
-                                    ExpandableHeader(
-                                        text = stringResource(R.string.known_issue_warning),
-                                        isExpanded = isKnownProblemsExpanded,
-                                        isAmbientMode = isAmbientMode,
-                                        onClick = {
-                                            if (!isAmbientMode) {
-                                                isKnownProblemsExpanded = !isKnownProblemsExpanded
-                                            }
-                                        },
-                                        transformationSpec = transformationSpec
-                                    )
-                                }
-
-                                if (isKnownProblemsExpanded) {
-                                    items(
-                                        count = knownProblems.size,
-                                        key = { index -> "problem_${knownProblems[index].id}" }
-                                    ) { index ->
-                                        KnownProblemItem(
-                                            problem = knownProblems[index],
-                                            isAmbientMode = isAmbientMode,
-                                            transformationSpec = transformationSpec
-                                        )
-                                    }
-                                }
-                            }
-
-                            items(
-                                count = propertyList.size,
-                                key = { index -> "property_${propertyList[index].id}" }
-                            ) { index ->
-                                DetailsPropertyItem(
-                                    property = propertyList[index],
+                                ExpandableHeader(
+                                    text = stringResource(R.string.known_issue_warning),
+                                    isExpanded = isKnownProblemsExpanded,
+                                    isAmbientMode = isAmbientMode,
+                                    onClick = {
+                                        if (!isAmbientMode) {
+                                            isKnownProblemsExpanded = !isKnownProblemsExpanded
+                                        }
+                                    },
                                     transformationSpec = transformationSpec
                                 )
                             }
 
-                            if (!isAmbientMode) {
-                                item {
-                                    Button(
-                                        onClick = onShareClick,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 8.dp)
-                                            .transformedHeight(this, transformationSpec),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_share),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.action_share),
-                                            modifier = Modifier.padding(start = 8.dp)
-                                        )
-                                    }
+                            if (isKnownProblemsExpanded) {
+                                items(
+                                    count = knownProblems.size,
+                                    key = { index -> "problem_${knownProblems[index].id}" }
+                                ) { index ->
+                                    KnownProblemItem(
+                                        problem = knownProblems[index],
+                                        isAmbientMode = isAmbientMode,
+                                        transformationSpec = transformationSpec
+                                    )
                                 }
                             }
+                        }
+
+                        items(
+                            count = propertyList.size,
+                            key = { index -> "property_${propertyList[index].id}" }
+                        ) { index ->
+                            DetailsPropertyItem(
+                                property = propertyList[index],
+                                transformationSpec = transformationSpec
+                            )
                         }
                     }
                 }
