@@ -2,8 +2,6 @@ package com.parseus.codecinfo.ui
 
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.AnimatedPage
+import androidx.wear.compose.material3.HorizontalPagerScaffold
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
@@ -40,35 +42,42 @@ fun WearHomePager(
         }
     }
 
-    HorizontalPager(
-        state = pagerState,
-        modifier = modifier.fillMaxSize(),
-        userScrollEnabled = !isAmbientMode
-    ) { page ->
-        if (page < InfoType.INFO_TYPE_COUNT) {
-            WearItemScreen(
-                infoType = InfoType.fromInt(page),
-                viewModel = viewModel,
-                onItemClick = onItemClick
-            )
-        } else {
-            val actions = remember(context) {
-                mutableObjectListOf<MoreAction>().apply {
-                    add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
-                    add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share))
-                    if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }) {
-                        add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
+    HorizontalPagerScaffold(
+        pagerState = pagerState,
+        modifier = modifier.fillMaxSize()
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !isAmbientMode
+        ) { page ->
+            AnimatedPage(pageIndex = page, pagerState = pagerState) {
+                if (page < InfoType.INFO_TYPE_COUNT) {
+                    WearItemScreen(
+                        infoType = InfoType.fromInt(page),
+                        viewModel = viewModel,
+                        onItemClick = onItemClick
+                    )
+                } else {
+                    val actions = remember(context) {
+                        mutableObjectListOf<MoreAction>().apply {
+                            add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
+                            add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share))
+                            if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }) {
+                                add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
+                            }
+                            add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))
+                            add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
+                            add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
+                        }
                     }
-                    add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))
-                    add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
-                    add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
+                    WearMoreScreen(
+                        actions = actions,
+                        onActionClick = onMoreActionClick,
+                        isAmbientMode = isAmbientMode
+                    )
                 }
             }
-            WearMoreScreen(
-                actions = actions,
-                onActionClick = onMoreActionClick,
-                isAmbientMode = isAmbientMode
-            )
         }
     }
 }
