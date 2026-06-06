@@ -3,6 +3,7 @@ package com.parseus.codecinfo.viewmodels
 import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
+import androidx.collection.objectListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
@@ -21,17 +22,18 @@ import com.parseus.codecinfo.utils.isWear
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
+import kotlin.time.Duration.Companion.milliseconds
 
 class ItemsViewModel : ViewModel() {
 
@@ -56,7 +58,7 @@ class ItemsViewModel : ViewModel() {
     private var preCacheJob: Job? = null
 
     private fun getPreCacheDelay(context: Context) =
-        if (context.isTv() || context.isWear()) PRECACHE_DELAY_TV else PRECACHE_DELAY
+        if (context.isTv() || context.isWear()) PRECACHE_DELAY_TV_AND_WEAR else PRECACHE_DELAY
 
     fun loadData(context: Context) {
         if (_allAudioState.value != null) return
@@ -66,17 +68,17 @@ class ItemsViewModel : ViewModel() {
 
             val audioJob = launch(Dispatchers.IO) {
                 trace("loadAudioCodecs") {
-                    _allAudioState.value = getSimpleCodecInfoList(appContext, true)
+                    _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
                 }
             }
             val videoJob = launch(Dispatchers.IO) {
                 trace("loadVideoCodecs") {
-                    _allVideoState.value = getSimpleCodecInfoList(appContext, false)
+                    _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
                 }
             }
             val drmJob = launch(Dispatchers.IO) {
                 trace("loadDrmInfo") {
-                    _allDrmsState.value = getSimpleDrmInfoList(appContext)
+                    _allDrmsState.update { getSimpleDrmInfoList(appContext) }
                 }
             }
 
@@ -131,12 +133,19 @@ class ItemsViewModel : ViewModel() {
                 val video = _allVideoState.value ?: emptyObjectList()
                 val drms = _allDrmsState.value ?: emptyObjectList()
 
-                val highPriorityMimeTypes = listOf("avc", "hevc", "av01", "vp9", "aac", "mp3")
+                val highPriorityMimeTypes = objectListOf("avc", "hevc", "av01", "vp9", "aac", "mp3")
 
                 val prioritizedCodecs = (audio.asList() + video.asList()).sortedWith(
                     compareByDescending<CodecSimpleInfo> { it.isHardwareAccelereated }
                         .thenByDescending { info ->
-                            highPriorityMimeTypes.any { info.codecId.contains(it, ignoreCase = true) }
+                            var anyMatches = false
+                            for (i in 0 until highPriorityMimeTypes.size) {
+                                if (info.codecId.contains(highPriorityMimeTypes[i], ignoreCase = true)) {
+                                    anyMatches = true
+                                    break
+                                }
+                            }
+                            anyMatches
                         }
                 )
 
@@ -150,7 +159,7 @@ class ItemsViewModel : ViewModel() {
                         getDetailedCodecInfo(appContext, info.codecId, info.codecName)
                     }
                     yield()
-                    delay(getPreCacheDelay(appContext))
+                    delay(getPreCacheDelay(appContext).milliseconds)
                 }
                 for (info in prioritizedDrms) {
                     if (!isActive || _isAmbientMode.value) break
@@ -158,7 +167,7 @@ class ItemsViewModel : ViewModel() {
                         getDetailedDrmInfo(appContext, info.drmUuid, DrmVendor.getFromUuid(info.drmUuid))
                     }
                     yield()
-                    delay(getPreCacheDelay(appContext))
+                    delay(getPreCacheDelay(appContext).milliseconds)
                 }
             }
         }
@@ -205,7 +214,7 @@ class ItemsViewModel : ViewModel() {
         private const val PRECACHE_DELAY = 50L
         // Typically TV and wear devices feature an underpowered hardware, so I'm not confident
         // that mobile's 50 ms delay would be enough here.
-        private const val PRECACHE_DELAY_TV = 100L
+        private const val PRECACHE_DELAY_TV_AND_WEAR = 100L
     }
 
 }
