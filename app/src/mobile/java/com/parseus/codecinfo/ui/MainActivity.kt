@@ -226,6 +226,8 @@ class MainActivity : ComponentActivity() {
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_drm_tab), KeyEvent.KEYCODE_3, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_share), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_device_info), KeyEvent.KEYCODE_I, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_about_app), KeyEvent.KEYCODE_G, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_copy), KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_paste), KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON))

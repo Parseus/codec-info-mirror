@@ -62,6 +62,8 @@ private fun TvKeyboardShortcutsScreenContent(
             shortcutItem(R.string.keyboard_key_ctrl_3, R.string.keyboard_shortcut_drm_tab)
             shortcutItem(R.string.keyboard_key_ctrl_f, R.string.keyboard_shortcut_search)
             shortcutItem(R.string.keyboard_key_ctrl_s, R.string.keyboard_shortcut_share)
+            shortcutItem(R.string.keyboard_key_ctrl_i, R.string.keyboard_shortcut_device_info)
+            shortcutItem(R.string.keyboard_key_ctrl_g, R.string.keyboard_shortcut_about_app)
             shortcutItem(R.string.keyboard_key_ctrl_comma, R.string.keyboard_shortcut_settings)
             shortcutItem(R.string.keyboard_key_ctrl_c, R.string.keyboard_shortcut_copy)
             shortcutItem(R.string.keyboard_key_ctrl_v, R.string.keyboard_shortcut_paste)

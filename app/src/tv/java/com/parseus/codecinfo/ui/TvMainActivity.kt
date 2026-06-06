@@ -48,9 +48,28 @@ class TvMainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_MENU && event.repeatCount == 0) {
-            mainViewModel.pushBackstack(SETTINGS_DESTINATION)
-            return true
+        if (event.repeatCount == 0) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_MENU -> {
+                    mainViewModel.pushBackstack(SETTINGS_DESTINATION)
+                    return true
+                }
+
+                KeyEvent.KEYCODE_INFO -> {
+                    mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION)
+                    return true
+                }
+
+                KeyEvent.KEYCODE_SEARCH -> {
+                    mainViewModel.pushBackstack(SEARCH_DESTINATION)
+                    return true
+                }
+
+                KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_BOOKMARK -> {
+                    mainViewModel.pushBackstack(ABOUT_DESTINATION)
+                    return true
+                }
+            }
         }
         return super.onKeyDown(keyCode, event)
     }
@@ -72,6 +91,10 @@ class TvMainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_share),
                 KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_device_info),
+                KeyEvent.KEYCODE_I, KeyEvent.META_CTRL_ON))
+            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_about_app),
+                KeyEvent.KEYCODE_G, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_settings),
                 KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
             addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_copy),

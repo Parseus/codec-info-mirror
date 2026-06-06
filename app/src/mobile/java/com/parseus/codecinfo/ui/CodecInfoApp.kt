@@ -192,6 +192,16 @@ fun CodecInfoApp(
                             true
                         }
 
+                        Key.I -> {
+                            mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION)
+                            true
+                        }
+
+                        Key.G -> {
+                            mainViewModel.pushBackstack(ABOUT_DESTINATION)
+                            true
+                        }
+
                         Key.Comma -> {
                             onSettingsClick()
                             true

@@ -76,6 +76,8 @@ fun TvCodecInfoApp() {
                     Key.F -> { mainViewModel.pushBackstack(SEARCH_DESTINATION); true }
                     Key.S -> { mainViewModel.pushBackstack(SHARE_DESTINATION); true }
                     Key.Comma -> { mainViewModel.pushBackstack(SETTINGS_DESTINATION); true }
+                    Key.I -> { mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION); true }
+                    Key.G -> { mainViewModel.pushBackstack(ABOUT_DESTINATION); true }
                     Key.C -> {
                         val textToCopy = when (val current = backstack.lastOrNull()) {
                             is CodecSimpleInfo -> current.codecName
