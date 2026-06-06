@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import androidx.activity.enableEdgeToEdge
 import android.app.RemoteInput
 import android.content.Intent
 import android.os.Bundle
@@ -75,18 +76,15 @@ class WearMainActivity : ComponentActivity() {
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
 
     override fun onCreate(savedInstanceState: Bundle?): Unit = trace("WearMainActivity.onCreate") {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
+        enableEdgeToEdge()
         disableApiBlacklistOnPie()
         super.onCreate(savedInstanceState)
 
         lifecycle.addObserver(ambientObserver)
 
-        var isSettingsLoaded = false
-        splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
-
         lifecycleScope.launch {
             settingsRepository.isLoaded.first { it }
-            isSettingsLoaded = true
 
             setContent {
                 CodecInfoTheme {

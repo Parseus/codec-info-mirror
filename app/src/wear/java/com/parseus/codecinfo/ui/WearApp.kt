@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
@@ -54,7 +55,9 @@ fun WearApp(
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
 
     CodecInfoTheme {
-        AppScaffold {
+        AppScaffold(
+            timeText = { TimeText() }
+        ) {
             NavDisplay(
                 backStack = backstack,
                 onBack = { if (backstack.size > 1) backstack.removeAt(backstack.size - 1) },
