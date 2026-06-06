@@ -124,7 +124,8 @@ private fun TvSearchScreenContent(
             query = query,
             onQueryChange = onQueryChange,
             onVoiceSearchClick = onVoiceSearchClick,
-            onSearch = onSearch
+            onSearch = onSearch,
+            onClearClick = { onQueryChange("") }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -170,7 +171,8 @@ private fun TvSearchInput(
     query: String,
     onQueryChange: (String) -> Unit,
     onVoiceSearchClick: () -> Unit,
-    onSearch: (String) -> Unit
+    onSearch: (String) -> Unit,
+    onClearClick: () -> Unit
 ) {
     val context = LocalContext.current
     val isVoiceAvailable by if (LocalInspectionMode.current) {
@@ -198,6 +200,13 @@ private fun TvSearchInput(
                 .focusRequester(focusRequester),
             placeholder = { M3Text(stringResource(R.string.search_hint)) },
             leadingIcon = { M3Icon(painterResource(R.drawable.ic_search), null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = onClearClick) {
+                        M3Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_clear))
+                    }
+                }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
@@ -215,6 +224,8 @@ private fun TvSearchInput(
                 cursorColor = MaterialTheme.colorScheme.primary,
                 focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurface,
+                focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurface,
                 focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface
             )
@@ -303,6 +314,7 @@ private fun TvSearchResults(
         ) {
             Text(
                 text = stringResource(R.string.no_search_results, state.query),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 32.dp)
