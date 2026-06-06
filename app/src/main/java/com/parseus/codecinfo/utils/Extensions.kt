@@ -19,11 +19,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
-import android.util.TypedValue
-import androidx.activity.OnBackPressedCallback
-import androidx.annotation.AttrRes
 import androidx.core.content.getSystemService
-import androidx.fragment.app.FragmentActivity
 import androidx.collection.mutableObjectListOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -50,18 +46,6 @@ const val AMAZON_FEATURE_FIRE_TV = "amazon.hardware.fire_tv"
 private const val GOOGLE_ANDROID_TV_INSTALLED = "com.google.android.tv.installed"
 
 val WHITESPACE_REGEX = Regex("\\s+")
-
-// Workaround for a memory leak from https://issuetracker.google.com/issues/139738913
-fun Activity.getMemoryLeakFixBackDispatcher() = object : OnBackPressedCallback(false) {
-    override fun handleOnBackPressed() {
-        finishAfterTransition()
-    }
-}
-
-fun FragmentActivity.canEnableMemoryLeakFixBackDispatcher() = Build.VERSION.SDK_INT == 29
-        && isTaskRoot
-        && (supportFragmentManager.primaryNavigationFragment?.childFragmentManager?.backStackEntryCount ?: 0) == 0
-        && supportFragmentManager.backStackEntryCount == 0
 
 private var isTvResult: Boolean? = null
 private var isWearResult: Boolean? = null
@@ -99,18 +83,6 @@ fun Context.isWear(): Boolean {
 
     isWearResult = isWear
     return isWear
-}
-
-fun Context.getAttributeResourceId(@AttrRes attrResId: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attrResId, typedValue, true)
-    return typedValue.resourceId
-}
-
-fun Context.getAttributeColor(@AttrRes attrColor: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attrColor, typedValue, true)
-    return typedValue.data
 }
 
 fun Int.toKiloHertz(): Float {

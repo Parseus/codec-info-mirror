@@ -158,13 +158,11 @@ dependencies {
     implementation(libs.androidx.activity.compose)
 
     implementation(libs.androidx.activity)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.collection)
     implementation(libs.androidx.core)
     implementation(libs.androidx.core.performance)
     implementation(libs.androidx.datastore.okio)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.fragment)
     implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -172,7 +170,6 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.preference)
     implementation(libs.androidx.profileinstaller)
-    implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
     implementation(libs.androidx.window)
@@ -196,10 +193,8 @@ dependencies {
 
     "mobileImplementation"(libs.androidx.browser)
     "mobileImplementation"(libs.androidx.core.splashscreen)
-    "mobileImplementation"(libs.androidx.draganddrop)
 
     "wearImplementation"(libs.androidx.core.splashscreen)
-    "wearImplementation"(libs.androidx.viewpager2)
     "wearImplementation"(libs.androidx.wear)
     "wearImplementation"(libs.androidx.wear.compose.foundation)
     "wearImplementation"(libs.androidx.wear.compose.material3)
@@ -209,7 +204,6 @@ dependencies {
     "wearImplementation"(libs.androidx.wear.protolayout)
     "wearImplementation"(libs.androidx.wear.protolayout.material3)
     "wearImplementation"(libs.androidx.wear.tiles)
-    "wearImplementation"(libs.material)
 
     nonFreeMobileImplementation(libs.coroutines.play.services)
     nonFreeMobileImplementation(libs.app.update)
