@@ -20,7 +20,6 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.ui.adapters.MoreAction
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable

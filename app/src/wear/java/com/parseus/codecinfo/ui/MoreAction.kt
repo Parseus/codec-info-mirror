@@ -1,4 +1,4 @@
-package com.parseus.codecinfo.ui.adapters
+package com.parseus.codecinfo.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes

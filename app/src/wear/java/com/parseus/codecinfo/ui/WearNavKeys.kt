@@ -1,0 +1,37 @@
+package com.parseus.codecinfo.ui
+
+import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import java.util.UUID
+
+sealed interface WearNavKey {
+    data object Home : WearNavKey
+    data class Details(
+        val codecId: String? = null,
+        val codecName: String? = null,
+        val drmName: String? = null,
+        val drmUuid: UUID? = null
+    ) : WearNavKey {
+        companion object {
+            fun fromItem(item: Any): Details {
+                return when (item) {
+                    is CodecSimpleInfo -> Details(
+                        codecId = item.codecId,
+                        codecName = item.codecName
+                    )
+                    is DrmSimpleInfo -> Details(
+                        drmName = item.drmName,
+                        drmUuid = item.drmUuid
+                    )
+                    else -> Details()
+                }
+            }
+        }
+    }
+    data object About : WearNavKey
+    data object Changelog : WearNavKey
+    data object Licenses : WearNavKey
+    data object Share : WearNavKey
+    data object DeviceIssues : WearNavKey
+    data object DeviceInfo : WearNavKey
+}

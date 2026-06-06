@@ -5,39 +5,46 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_STEM_1
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
-import androidx.viewpager2.widget.ViewPager2
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.input.RemoteInputIntentHelper
-import androidx.wear.widget.SwipeDismissFrameLayout
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.databinding.WearActivityMainBinding
 import com.parseus.codecinfo.ui.WearSearchActivity.Companion.EXTRA_QUERY
-import com.parseus.codecinfo.ui.adapters.WearPagerAdapter
-import com.parseus.codecinfo.ui.fragments.DetailsFragment
+import com.parseus.codecinfo.ui.settings.SettingsContract
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
+import com.parseus.codecinfo.utils.getAllInfoString
+import com.parseus.codecinfo.utils.getDeviceInfoString
+import com.parseus.codecinfo.utils.getItemListString
+import com.parseus.codecinfo.utils.getSelectedCodecInfoString
+import com.parseus.codecinfo.utils.getSelectedDrmInfoString
+import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
-class WearMainActivity : AppCompatActivity() {
+class WearMainActivity : ComponentActivity() {
 
-    private lateinit var binding: WearActivityMainBinding
     private val viewModel: ItemsViewModel by viewModels()
+    private val detailsViewModel: DetailsViewModel by viewModels()
 
-    private val remoteInputLanucher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             val results = RemoteInput.getResultsFromIntent(it.data)
             val query = results?.getCharSequence(EXTRA_QUERY)?.toString()
@@ -47,6 +54,12 @@ class WearMainActivity : AppCompatActivity() {
                 }
                 startActivity(intent)
             }
+        }
+    }
+
+    private val settingsLauncher = registerForActivityResult(SettingsContract()) { result ->
+        if (result.shouldReloadLists() || result.saveDetailsToLogcatChanged) {
+            viewModel.refreshData(this)
         }
     }
 
@@ -64,9 +77,7 @@ class WearMainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?): Unit = trace("WearMainActivity.onCreate") {
         val splashScreen = installSplashScreen()
-
         disableApiBlacklistOnPie()
-
         super.onCreate(savedInstanceState)
 
         lifecycle.addObserver(ambientObserver)
@@ -75,57 +86,62 @@ class WearMainActivity : AppCompatActivity() {
         splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
 
         lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                settingsRepository.isLoaded.first { it }
-                isSettingsLoaded = true
+            settingsRepository.isLoaded.first { it }
+            isSettingsLoaded = true
 
-                binding = WearActivityMainBinding.inflate(layoutInflater)
-                setContentView(binding.root)
-
-                binding.swipeDismissRoot.addCallback(object : SwipeDismissFrameLayout.Callback() {
-                    override fun onDismissed(layout: SwipeDismissFrameLayout) {
-                        finish()
-                    }
-                })
-
-                val pagerBackCallback = object : OnBackPressedCallback(false) {
-                    override fun handleOnBackPressed() {
-                        binding.pager.currentItem--
-                    }
-                }
-                onBackPressedDispatcher.addCallback(this@WearMainActivity, pagerBackCallback)
-
-                val pagerAdapter = WearPagerAdapter(this@WearMainActivity)
-                binding.pager.run {
-                    adapter = pagerAdapter
-                    offscreenPageLimit = 1
-
-                    registerOnPageChangeCallback( object : ViewPager2.OnPageChangeCallback() {
-                        override fun onPageSelected(position: Int) {
-                            binding.swipeDismissRoot.isSwipeable = position == 0
-                            pagerBackCallback.isEnabled = position > 0
-                            // Ensure InfoType is in sync with the last viewed tab
-                            if (position < InfoType.INFO_TYPE_COUNT) {
-                                InfoType.currentInfoType = InfoType.fromInt(position)
-                            }
-                        }
-                    })
+            setContent {
+                val backstack = remember { mutableStateListOf<Any>(WearNavKey.Home) }
+                CodecInfoTheme {
+                    WearApp(
+                        backstack = backstack,
+                        onVoiceSearchClick = { launchVoiceSearch() },
+                        onSettingsClick = { settingsLauncher.launch(null) },
+                        onShareDetails = { codecId, codecName, drmName, drmUuid ->
+                            launchShareDetails(codecId, codecName, drmName, drmUuid)
+                        },
+                        onShareDeviceInfo = { launchShareDeviceInfo() },
+                        onShareItemList = { isDrm -> launchShareItemList(isDrm) },
+                        onShareAllInfo = { launchShareAllInfo() }
+                    )
                 }
 
-                viewModel.loadData(this@WearMainActivity)
+                LaunchedEffect(intent) {
+                    handleIntent(intent, backstack)
+                }
             }
+            
+            viewModel.loadData(this@WearMainActivity)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent, backstack: MutableList<Any>) {
+        val codecId = intent.getStringExtra("codecId")
+        val codecName = intent.getStringExtra("codecName")
+        val drmName = intent.getStringExtra("drmName")
+        val drmUuid = IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
+
+        if ((codecId != null && codecName != null) || (drmName != null && drmUuid != null)) {
+            val detailsKey = WearNavKey.Details(codecId, codecName, drmName, drmUuid)
+            if (backstack.lastOrNull() != detailsKey) {
+                backstack.add(detailsKey)
+            }
+
+            // Clear intent extras to avoid re-triggering navigation on recomposition/new intent
+            intent.removeExtra("codecId")
+            intent.removeExtra("codecName")
+            intent.removeExtra("drmName")
+            intent.removeExtra("drmUuid")
         }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KEYCODE_STEM_1 && event.repeatCount == 0) {
-            val detailsFragment = supportFragmentManager.findFragmentByTag(
-                getString(R.string.details_fragment_tag)) as? DetailsFragment
-            if (detailsFragment != null && detailsFragment.isVisible) {
-                detailsFragment.shareCurrentDetails()
-            } else {
-                launchVoiceSearch()
-            }
+            launchVoiceSearch()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -137,7 +153,59 @@ class WearMainActivity : AppCompatActivity() {
             .build()
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(remoteInput))
-        remoteInputLanucher.launch(intent)
+        remoteInputLauncher.launch(intent)
+    }
+
+    private fun launchShareDetails(codecId: String?, codecName: String?, drmName: String?, drmUuid: UUID?) {
+        lifecycleScope.launch {
+            val propertyList = detailsViewModel.propertyList.value
+            val (textToShare, title) = withContext(Dispatchers.IO) {
+                when {
+                    codecId != null && codecName != null -> {
+                        getSelectedCodecInfoString(this@WearMainActivity, codecId, codecName, propertyList) to "${getString(R.string.codec_details)}: $codecName"
+                    }
+                    drmName != null && drmUuid != null -> {
+                        getSelectedDrmInfoString(this@WearMainActivity, drmName, drmUuid, propertyList) to "${getString(R.string.drm_details)}: $drmName"
+                    }
+                    else -> "" to ""
+                }
+            }
+            shareText(textToShare, title)
+        }
+    }
+
+    private fun launchShareDeviceInfo() {
+        lifecycleScope.launch {
+            val textToShare = withContext(Dispatchers.IO) { getDeviceInfoString(this@WearMainActivity) }
+            shareText(textToShare, getString(R.string.device_info))
+        }
+    }
+
+    private fun launchShareItemList(isDrm: Boolean) {
+        lifecycleScope.launch {
+            val textToShare = withContext(Dispatchers.IO) { getItemListString(this@WearMainActivity) }
+            val titleResId = if (isDrm) R.string.drm_list else R.string.codec_list
+            shareText(textToShare, getString(titleResId))
+        }
+    }
+
+    private fun launchShareAllInfo() {
+        lifecycleScope.launch {
+            val textToShare = withContext(Dispatchers.IO) { getAllInfoString(this@WearMainActivity) }
+            shareText(textToShare, getString(R.string.codec_drm_all_info))
+        }
+    }
+
+    private fun shareText(textToShare: String, title: String) {
+        if (textToShare.isNotEmpty()) {
+            val shareIntent = Intent.createChooser(Intent().apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, textToShare)
+                putExtra(Intent.EXTRA_TITLE, title)
+            }, null)
+            startActivity(shareIntent)
+        }
     }
 
     override fun onDestroy() {

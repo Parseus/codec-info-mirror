@@ -1,0 +1,76 @@
+package com.parseus.codecinfo.ui
+
+import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.utils.fastAny
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
+
+@Composable
+fun WearHomePager(
+    onItemClick: (Any) -> Unit,
+    onMoreActionClick: (MoreAction) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ItemsViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val pagerState = rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
+        InfoType.INFO_TYPE_COUNT + 1
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            if (page < InfoType.INFO_TYPE_COUNT) {
+                InfoType.currentInfoType = InfoType.fromInt(page)
+            }
+        }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier.fillMaxSize()
+    ) { page ->
+        if (page < InfoType.INFO_TYPE_COUNT) {
+            WearItemScreen(
+                infoType = InfoType.fromInt(page),
+                viewModel = viewModel,
+                onItemClick = onItemClick
+            )
+        } else {
+            val actions = remember(context) {
+                mutableObjectListOf<MoreAction>().apply {
+                    add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
+                    add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share))
+                    if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }) {
+                        add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
+                    }
+                    add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))
+                    add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
+                    add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
+                }
+            }
+            WearMoreScreen(
+                actions = actions,
+                onActionClick = onMoreActionClick
+            )
+        }
+    }
+}
+
+private const val ID_SEARCH = 1
+private const val ID_SHARE = 2
+private const val ID_WARNINGS = 3
+private const val ID_SETTINGS = 4
+private const val ID_ABOUT = 5
+private const val ID_DEVICE_INFO = 6
