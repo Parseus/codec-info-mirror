@@ -12,15 +12,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
+import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
@@ -29,16 +39,14 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import androidx.wear.compose.foundation.hierarchicalFocusGroup
-import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
+import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import java.util.UUID
 
@@ -47,15 +55,22 @@ fun WearSearchScreen(
     viewModel: SearchViewModel,
     onSearchClick: () -> Unit,
     onItemClick: (Any) -> Unit,
+    onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val searchResultState by viewModel.searchResultState.collectAsStateWithLifecycle()
+    val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
     WearSearchScreenContent(
         searchResultState = searchResultState,
+        suggestionState = suggestionState,
+        showHwIcon = settings.showHwIcon,
         onSearchClick = onSearchClick,
         onItemClick = onItemClick,
+        onRemoveHistory = onRemoveHistory,
         isAmbientMode = isAmbientMode,
         modifier = modifier
     )
@@ -64,8 +79,11 @@ fun WearSearchScreen(
 @Composable
 fun WearSearchScreenContent(
     searchResultState: SearchResultState,
+    suggestionState: SearchSuggestionState,
+    showHwIcon: Boolean,
     onSearchClick: () -> Unit,
     onItemClick: (Any) -> Unit,
+    onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -111,62 +129,174 @@ fun WearSearchScreenContent(
             }
 
             if (searchResultState.isQueryEmpty) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
-                            .padding(top = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_hint),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium
+                if (suggestionState.historySuggestions.isNotEmpty()) {
+                    item {
+                        ListHeader(
+                            modifier = Modifier.transformedHeight(this, transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.search_history),
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        }
+                    }
+
+                    items(
+                        count = suggestionState.historySuggestions.size,
+                        key = { "history_${suggestionState.historySuggestions[it]}" }
+                    ) { index ->
+                        val suggestion = suggestionState.historySuggestions[index]
+                        val removeLabel = stringResource(R.string.action_clear)
+                        Button(
+                            label = { Text(suggestion) },
+                            icon = {
+                                if (!isAmbientMode) {
+                                    Icon(painterResource(R.drawable.ic_search_history), null)
+                                }
+                            },
+                            onClick = {
+                                onSearchClick()
+                                onItemClick(suggestion)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .semantics {
+                                    customActions = listOf(
+                                        CustomAccessibilityAction(removeLabel) {
+                                            onRemoveHistory(suggestion)
+                                            true
+                                        }
+                                    )
+                                },
+                            transformation = SurfaceTransformation(transformationSpec)
                         )
+                    }
+                } else {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .padding(top = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.search_hint),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             } else {
-                searchResultState.audioResults.let { list ->
-                    items(
-                        count = list.size,
-                        key = { index -> "audio_${list[index].id}" },
-                        contentType = { "codec" }
-                    ) { index ->
-                        CodecItemRow(
-                            codec = list[index],
-                            onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
+                val isAudioEmpty = searchResultState.audioResults.isEmpty()
+                val isVideoEmpty = searchResultState.videoResults.isEmpty()
+                val isDrmEmpty = searchResultState.drmResults.isEmpty()
+                val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
+
+                if (areResultsEmpty) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .padding(top = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.no_search_results, searchResultState.query),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
-                }
-                searchResultState.videoResults.let { list ->
-                    items(
-                        count = list.size,
-                        key = { index -> "video_${list[index].id}" },
-                        contentType = { "codec" }
-                    ) { index ->
-                        CodecItemRow(
-                            codec = list[index],
-                            onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
+                } else {
+                    if (!isAudioEmpty) {
+                        item {
+                            ListHeader(
+                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.category_audio),
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                            }
+                        }
+                        searchResultState.audioResults.let { list ->
+                            items(
+                                count = list.size,
+                                key = { index -> "audio_${list[index].id}" },
+                                contentType = { "codec" }
+                            ) { index ->
+                                CodecItemRow(
+                                    codec = list[index],
+                                    onClick = { onItemClick(list[index]) },
+                                    transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode,
+                                    showHwIcon = showHwIcon,
+                                    searchQuery = searchResultState.query
+                                )
+                            }
+                        }
                     }
-                }
-                searchResultState.drmResults.let { list ->
-                    items(
-                        count = list.size,
-                        key = { index -> "drm_${list[index].id}" },
-                        contentType = { "drm" }
-                    ) { index ->
-                        DrmItemRow(
-                            drm = list[index],
-                            onClick = { onItemClick(list[index]) },
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
+                    if (!isVideoEmpty) {
+                        item {
+                            ListHeader(
+                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.category_video),
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                            }
+                        }
+                        searchResultState.videoResults.let { list ->
+                            items(
+                                count = list.size,
+                                key = { index -> "video_${list[index].id}" },
+                                contentType = { "codec" }
+                            ) { index ->
+                                CodecItemRow(
+                                    codec = list[index],
+                                    onClick = { onItemClick(list[index]) },
+                                    transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode,
+                                    showHwIcon = showHwIcon,
+                                    searchQuery = searchResultState.query
+                                )
+                            }
+                        }
+                    }
+                    if (!isDrmEmpty) {
+                        item {
+                            ListHeader(
+                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.category_drm),
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                            }
+                        }
+                        searchResultState.drmResults.let { list ->
+                            items(
+                                count = list.size,
+                                key = { index -> "drm_${list[index].id}" },
+                                contentType = { "drm" }
+                            ) { index ->
+                                DrmItemRow(
+                                    drm = list[index],
+                                    onClick = { onItemClick(list[index]) },
+                                    transformationSpec = transformationSpec,
+                                    searchQuery = searchResultState.query
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -180,8 +310,11 @@ private fun WearSearchScreenEmptyPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
             searchResultState = SearchResultState(isQueryEmpty = true),
+            suggestionState = SearchSuggestionState(),
+            showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
+            onRemoveHistory = {},
             isAmbientMode = false
         )
     }
@@ -189,13 +322,18 @@ private fun WearSearchScreenEmptyPreview() {
 
 @WearPreviewDevices
 @Composable
-private fun WearSearchScreenAmbientPreview() {
+private fun WearSearchScreenHistoryPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
             searchResultState = SearchResultState(isQueryEmpty = true),
+            suggestionState = SearchSuggestionState(
+                historySuggestions = androidx.collection.objectListOf("h264", "vp9", "hevc")
+            ),
+            showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
-            isAmbientMode = true
+            onRemoveHistory = {},
+            isAmbientMode = false
         )
     }
 }
@@ -206,6 +344,7 @@ private fun WearSearchScreenResultsPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
             searchResultState = SearchResultState(
+                query = "avc",
                 isQueryEmpty = false,
                 audioResults = mutableObjectListOf(
                     CodecSimpleInfo(
@@ -225,8 +364,30 @@ private fun WearSearchScreenResultsPreview() {
                     )
                 )
             ),
+            suggestionState = SearchSuggestionState(),
+            showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
+            onRemoveHistory = {},
+            isAmbientMode = false
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearSearchScreenNoResultsPreview() {
+    CodecInfoTheme {
+        WearSearchScreenContent(
+            searchResultState = SearchResultState(
+                query = "nonexistent",
+                isQueryEmpty = false
+            ),
+            suggestionState = SearchSuggestionState(),
+            showHwIcon = true,
+            onSearchClick = {},
+            onItemClick = {},
+            onRemoveHistory = {},
             isAmbientMode = false
         )
     }

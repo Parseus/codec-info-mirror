@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +30,8 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.getHighlightedText
+import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun TransformingLazyColumnItemScope.CodecItemRow(
@@ -36,9 +39,19 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false
+    isAmbientMode: Boolean = false,
+    showHwIcon: Boolean = true,
+    searchQuery: String = ""
 ) {
     val resources = LocalResources.current
+    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+
+    val highlightedId = remember(codec.codecId, searchQuery, highlightColor) {
+        getHighlightedText(codec.codecId, searchQuery, highlightColor).toAnnotatedString()
+    }
+    val highlightedName = remember(codec.codecName, searchQuery, highlightColor) {
+        getHighlightedText(codec.codecName, searchQuery, highlightColor).toAnnotatedString()
+    }
 
     val contentDesc = remember(codec) {
         val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
@@ -59,14 +72,14 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
         onClick = onClick,
         title = {
             Text(
-                text = codec.codecId,
+                text = highlightedId,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         },
         subtitle = {
             Text(
-                text = codec.codecName,
+                text = highlightedName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -79,7 +92,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
             },
         transformation = SurfaceTransformation(transformationSpec)
     ) {
-        if (!isAmbientMode && (codec.isHardwareAccelereated || codec.hasKnownProblem)) {
+        if (!isAmbientMode && (showHwIcon && codec.isHardwareAccelereated || codec.hasKnownProblem)) {
             Row {
                 if (codec.hasKnownProblem) {
                     Icon(
@@ -89,7 +102,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
-                if (codec.isHardwareAccelereated) {
+                if (showHwIcon && codec.isHardwareAccelereated) {
                     Icon(
                         painter = painterResource(R.drawable.ic_hardware),
                         contentDescription = null,
@@ -108,9 +121,15 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false
+    searchQuery: String = ""
 ) {
     val resources = LocalResources.current
+    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+
+    val highlightedName = remember(drm.drmName, searchQuery, highlightColor) {
+        getHighlightedText(drm.drmName, searchQuery, highlightColor).toAnnotatedString()
+    }
+
     val contentDesc = remember(drm.drmName) {
         resources.getString(R.string.drm_row_content_description, drm.drmName)
     }
@@ -118,7 +137,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
         onClick = onClick,
         title = {
             Text(
-                text = drm.drmName,
+                text = highlightedName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -136,7 +155,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
 @WearPreviewDevices
 @WearPreviewFontScales
 @Composable
-private fun CodecItemRowPreview() {
+private fun CodecItemRowHighlightedPreview() {
     CodecInfoTheme {
         TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
             item {
@@ -151,7 +170,8 @@ private fun CodecItemRowPreview() {
                         hasKnownProblem = true
                     ),
                     onClick = {},
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
+                    searchQuery = "avc"
                 )
             }
         }
@@ -160,7 +180,7 @@ private fun CodecItemRowPreview() {
 
 @WearPreviewDevices
 @Composable
-private fun DrmItemRowPreview() {
+private fun DrmItemRowHighlightedPreview() {
     CodecInfoTheme {
         TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
             item {
@@ -171,7 +191,8 @@ private fun DrmItemRowPreview() {
                         drmUuid = java.util.UUID.randomUUID()
                     ),
                     onClick = {},
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
+                    searchQuery = "vine"
                 )
             }
         }

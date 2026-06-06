@@ -96,10 +96,18 @@ fun WearApp(
                                         viewModel = searchViewModel,
                                         onSearchClick = onVoiceSearchClick,
                                         onItemClick = { item ->
-                                            val detailsKey = WearNavKey.Details.fromItem(item)
-                                            if (backstack.lastOrNull() != detailsKey) {
-                                                backstack.add(detailsKey)
+                                            if (item is String) {
+                                                searchViewModel.setSearchQuery(item)
+                                            } else {
+                                                searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
+                                                val detailsKey = WearNavKey.Details.fromItem(item)
+                                                if (backstack.lastOrNull() != detailsKey) {
+                                                    backstack.add(detailsKey)
+                                                }
                                             }
+                                        },
+                                        onRemoveHistory = { query ->
+                                            searchViewModel.removeFromHistory(context, query)
                                         },
                                         isAmbientMode = isAmbientMode
                                     )
