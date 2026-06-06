@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +38,7 @@ import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.utils.shimmerEffect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -67,6 +71,7 @@ fun ItemScreen(
             Box(
                 modifier = modifier
                     .fillMaxSize()
+                    .overscanSafePadding()
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -79,7 +84,7 @@ fun ItemScreen(
         } else {
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 58.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(start = 58.dp, end = 58.dp, bottom = 28.dp, top = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (infoType == InfoType.DRM) {
@@ -89,13 +94,17 @@ fun ItemScreen(
                             key = { index -> list[index].id },
                             contentType = { "drm" }
                         ) { index ->
-                            TvDrmItem(
-                                drm = list[index],
-                                onClick = onItemClick,
-                                onCopyName = onCopyName,
-                                onCopyDetails = onCopyDetails,
-                                onShare = onShare
-                            )
+                            Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                                role = Role.Button
+                            }) {
+                                TvDrmItem(
+                                    drm = list[index],
+                                    onClick = onItemClick,
+                                    onCopyName = onCopyName,
+                                    onCopyDetails = onCopyDetails,
+                                    onShare = onShare
+                                )
+                            }
                         }
                     }
                 } else {
@@ -105,14 +114,18 @@ fun ItemScreen(
                             key = { index -> list[index].id },
                             contentType = { "codec" }
                         ) { index ->
-                            TvCodecItem(
-                                codec = list[index],
-                                showHwIcon = showHwIcon,
-                                onClick = onItemClick,
-                                onCopyName = onCopyName,
-                                onCopyDetails = onCopyDetails,
-                                onShare = onShare
-                            )
+                            Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                                role = Role.Button
+                            }) {
+                                TvCodecItem(
+                                    codec = list[index],
+                                    showHwIcon = showHwIcon,
+                                    onClick = onItemClick,
+                                    onCopyName = onCopyName,
+                                    onCopyDetails = onCopyDetails,
+                                    onShare = onShare
+                                )
+                            }
                         }
                     }
                 }

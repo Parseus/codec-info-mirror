@@ -258,25 +258,29 @@ private fun TvSearchHistory(
             key = { index -> suggestions[index] }
         ) { index ->
             val suggestion = suggestions[index]
-            ListItem(
-                selected = false,
-                onClick = { onSuggestionClick(suggestion) },
-                headlineContent = { Text(suggestion) },
-                modifier = Modifier.semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(removeLabel) {
-                            onRemoveHistory(suggestion)
-                            true
+            Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                role = Role.Button
+            }) {
+                ListItem(
+                    selected = false,
+                    onClick = { onSuggestionClick(suggestion) },
+                    headlineContent = { Text(suggestion) },
+                    modifier = Modifier.semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(removeLabel) {
+                                onRemoveHistory(suggestion)
+                                true
+                            }
+                        )
+                    },
+                    leadingContent = { Icon(painterResource(R.drawable.ic_search_history), null) },
+                    trailingContent = {
+                        IconButton(onClick = { onRemoveHistory(suggestion) }) {
+                            Icon(painterResource(R.drawable.ic_close), null)
                         }
-                    )
-                },
-                leadingContent = { Icon(painterResource(R.drawable.ic_search_history), null) },
-                trailingContent = {
-                    IconButton(onClick = { onRemoveHistory(suggestion) }) {
-                        Icon(painterResource(R.drawable.ic_close), null)
                     }
-                }
-            )
+                )
+            }
         }
     }
 }
@@ -321,16 +325,20 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
                     }
-                    TvCodecItem(
-                        codec = item,
-                        showHwIcon = showHwIcon,
-                        highlightedId = highlightedId,
-                        highlightedName = highlightedName,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
+                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                        role = Role.Button
+                    }) {
+                        TvCodecItem(
+                            codec = item,
+                            showHwIcon = showHwIcon,
+                            highlightedId = highlightedId,
+                            highlightedName = highlightedName,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
                 }
             }
 
@@ -349,17 +357,21 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
                     }
-                    TvCodecItem(
-                        modifier = Modifier.animateItem(),
-                        codec = item,
-                        showHwIcon = showHwIcon,
-                        highlightedId = highlightedId,
-                        highlightedName = highlightedName,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
+                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                        role = Role.Button
+                    }) {
+                        TvCodecItem(
+                            modifier = Modifier.animateItem(),
+                            codec = item,
+                            showHwIcon = showHwIcon,
+                            highlightedId = highlightedId,
+                            highlightedName = highlightedName,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
                 }
             }
 
@@ -375,15 +387,19 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.drmName, state.query, highlightColor).toAnnotatedString()
                     }
-                    TvDrmItem(
-                        modifier = Modifier.animateItem(),
-                        drm = item,
-                        highlightedName = highlightedName,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
+                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
+                        role = Role.Button
+                    }) {
+                        TvDrmItem(
+                            modifier = Modifier.animateItem(),
+                            drm = item,
+                            highlightedName = highlightedName,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
                 }
             }
         }

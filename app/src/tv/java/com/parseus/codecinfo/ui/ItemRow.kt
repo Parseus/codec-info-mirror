@@ -80,14 +80,12 @@ fun TvCodecItem(
         )
     }
 
-    Box {
+    Box(modifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = contentDesc
+        role = Role.Button
+    }) {
         ListItem(
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = contentDesc
-                    role = Role.Button
-                },
+            modifier = modifier.fillMaxWidth(),
             selected = false,
             onClick = { onClick(codec) },
             onLongClick = { showMenu = true },
@@ -191,14 +189,12 @@ fun TvDrmItem(
         resources.getString(R.string.drm_row_content_description, drm.drmName)
     }
 
-    Box {
+    Box(modifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = contentDesc
+        role = Role.Button
+    }) {
         ListItem(
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = contentDesc
-                    role = Role.Button
-                },
+            modifier = modifier.fillMaxWidth(),
             selected = false,
             onClick = { onClick(drm) },
             onLongClick = { showMenu = true },

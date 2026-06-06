@@ -246,7 +246,7 @@ private fun MainTvContent(
 
     Box(modifier = modifier
         .fillMaxSize()
-        .padding(start = 16.dp)) {
+    ) {
         ItemScreen(
             infoType = infoType,
             codecList = codecList,
