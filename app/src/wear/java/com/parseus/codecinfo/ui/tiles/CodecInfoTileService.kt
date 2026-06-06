@@ -17,11 +17,12 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.ui.WearMainActivity
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
-@Suppress("KotlinConstantConditions")
 private val colorScheme = if (BuildConfig.DEBUG) {
     ColorScheme(
-        primary = Color.rgb(0, 107, 90).argb,
+        primary = Color.rgb(0, 107, 100).argb,
         onPrimary = Color.WHITE.argb
     )
 } else {
@@ -34,9 +35,12 @@ private val colorScheme = if (BuildConfig.DEBUG) {
 class CodecInfoTileService : Material3TileService(defaultColorScheme = colorScheme) {
 
     override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
-        val codecCount = (getSimpleCodecInfoList(context, true).size
-                + getSimpleCodecInfoList(context, false).size)
-        val drmCount = getSimpleDrmInfoList(context).size
+        val (codecCount, drmCount) = coroutineScope {
+            val audioCodecs = async { getSimpleCodecInfoList(context, true) }
+            val videoCodecs = async { getSimpleCodecInfoList(context, false) }
+            val drmInfo = async { getSimpleDrmInfoList(context) }
+            (audioCodecs.await().size + videoCodecs.await().size) to drmInfo.await().size
+        }
 
         return TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
@@ -65,7 +69,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = colorSche
             mainSlot = {
                 textDataCard(
                     onClick = launchAppAction(),
-                    title = { LayoutElementBuilders.Row.Builder().build() },
+                    title = { LayoutElementBuilders.Box.Builder().build() },
                     content = {
                         LayoutElementBuilders.Column.Builder()
                             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
