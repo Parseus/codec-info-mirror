@@ -242,6 +242,9 @@
     <string name="wide_color_gamut">Wide color gamut</string>
     <string name="preferred_wide_color_gamut">Preferred wide color gamut</string>
     <string name="display_modes">Supported display modes</string>
+    <string name="minimal_post_processing">Minimal post-processing (Auto Low-Latency Mode/Game Mode) support</string>
+    <string name="volume_fixed">Volume is fixed</string>
+    <string name="tv_features">TV features</string>
 
     <string name="pcm_encoding">PCM encoding</string>
     <string name="pcm_encoding_8bit">8-bit</string>

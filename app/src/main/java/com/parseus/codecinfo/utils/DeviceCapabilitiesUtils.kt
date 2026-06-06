@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.utils
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat.*
 import android.media.AudioManager
@@ -9,6 +10,7 @@ import android.view.Display
 import androidx.collection.MutableObjectList
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.collection.mutableScatterMapOf
 import androidx.core.content.ContextCompat
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
@@ -18,9 +20,11 @@ fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> {
 
     addGeneralInfo(context, propertyList)
     addMediaPerformanceClass(context, propertyList)
+    addTvSpecificInfo(context, propertyList)
     addDisplayModesInfo(context, propertyList)
     addDisplayHdrCapabilities(context, propertyList)
     addWideColorGamutInfo(context, propertyList)
+    addFixedVolumeInfo(context, propertyList)
     addSpatializerInfo(context, propertyList)
     addDirectPlaybackInfo(context, propertyList)
 
@@ -129,15 +133,16 @@ private fun getReadableOutputChannelMask(context: Context, channelMask: Int) = w
 private fun addDirectPlaybackInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
     if (Build.VERSION.SDK_INT >= 33) {
         // Check support for common high-end formats
-        val formatsToCheck = mapOf(
-            "AC3" to ENCODING_AC3,
-            "E-AC3" to ENCODING_E_AC3,
-            "DTS" to ENCODING_DTS,
-            "DTS-HD" to ENCODING_DTS_HD,
-            "TrueHD" to ENCODING_DOLBY_TRUEHD
-        )
+        val formatsToCheck = mutableScatterMapOf<String, Int>().apply {
+            put("AC3", ENCODING_AC3)
+            put("E-AC3", ENCODING_E_AC3)
+            put("DTS", ENCODING_DTS)
+            put("DTS-HD", ENCODING_DTS_HD)
+            put("TrueHD", ENCODING_DOLBY_TRUEHD)
+        }
 
-        val supportedFormats = formatsToCheck.filter { (_, encoding) ->
+        val supportedFormats = mutableListOf<String>()
+        formatsToCheck.forEach { name: String, encoding: Int ->
             val format = Builder()
                 .setEncoding(encoding)
                 .setSampleRate(48000)
@@ -147,8 +152,10 @@ private fun addDirectPlaybackInfo(context: Context, propertyList: MutableObjectL
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
                 .build()
-            AudioManager.getDirectPlaybackSupport(format, attributes) != AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
-        }.keys
+            if (AudioManager.getDirectPlaybackSupport(format, attributes) != AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED) {
+                supportedFormats.add(name)
+            }
+        }
 
         if (supportedFormats.isNotEmpty()) {
             propertyList.add(DetailsProperty(propertyList.size.toLong(),
@@ -156,6 +163,12 @@ private fun addDirectPlaybackInfo(context: Context, propertyList: MutableObjectL
                 supportedFormats.joinToString(", ")))
         }
     }
+}
+
+private fun addFixedVolumeInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
+    val audioManager = context.getSystemService(AudioManager::class.java)
+    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+        context.getString(R.string.volume_fixed), audioManager.isVolumeFixed.toString()))
 }
 
 private fun addDisplayModesInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
@@ -167,6 +180,39 @@ private fun addDisplayModesInfo(context: Context, propertyList: MutableObjectLis
         }
         propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.display_modes), modesString))
+    }
+
+    if (Build.VERSION.SDK_INT >= 30) {
+        try {
+            if (display.isMinimalPostProcessingSupported) {
+                propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                    context.getString(R.string.minimal_post_processing), true.toString()))
+            }
+        } catch (_: Exception) {}
+    }
+}
+
+private fun addTvSpecificInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
+    if (context.isTv()) {
+        @Suppress("DEPRECATION")
+        val tvInfo = buildString {
+            val features = mapOf(
+                PackageManager.FEATURE_LEANBACK to "Leanback",
+                PackageManager.FEATURE_TELEVISION to "Television",
+                PackageManager.FEATURE_LIVE_TV to "Live TV",
+                "android.hardware.hdmi.cec" to "HDMI-CEC"
+            )
+            val supportedFeatures = features.filter { (feature, _) ->
+                context.packageManager.hasSystemFeature(feature)
+            }.values
+            if (supportedFeatures.isNotEmpty()) {
+                append(supportedFeatures.joinToString(", "))
+            }
+        }
+        if (tvInfo.isNotEmpty()) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                context.getString(R.string.tv_features), tvInfo))
+        }
     }
 }
 
