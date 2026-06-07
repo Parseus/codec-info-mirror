@@ -17,13 +17,13 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
@@ -35,7 +35,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.asFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -52,6 +52,7 @@ import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
+import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
 
         disableApiBlacklistOnPie()
 
-        WindowCompat.enableEdgeToEdge(window)
+        enableEdgeToEdge()
 
         super.onCreate(savedInstanceState)
 
@@ -116,11 +117,6 @@ class MainActivity : ComponentActivity() {
         }
 
         externalLinksHelper = ExternalLinksHelper(this, lifecycle)
-        externalLinksViewModel.prefetchExternalLink.observe(this) {
-            if (it != null) {
-                externalLinksHelper.prefetchUrl(it)
-            }
-        }
 
         jankStats = createJankStats(window)
 
@@ -178,15 +174,29 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                val launchUri by externalLinksViewModel.launchExternalLink.asFlow().collectAsState(null)
+                val launchUri by externalLinksViewModel.launchExternalLink.collectAsStateWithLifecycle(null)
                 LaunchedEffect(launchUri) {
                     launchUri?.let { uri ->
                         externalLinksHelper.launchInBrowser(
                             this@MainActivity, uri, mainViewModel.snackbarHostState, colorPrimary, colorSurface
                         ) { fallbackUri ->
-                            externalLinksViewModel.urlOpened = fallbackUri
+                            externalLinksViewModel.setUrlOpened(fallbackUri)
                         }
-                        externalLinksViewModel.launchExternalLink.value = null
+                        externalLinksViewModel.setLaunchedExternalLink(null)
+                    }
+                }
+
+                val prefetchedUri by externalLinksViewModel.prefetchExternalLink.collectAsStateWithLifecycle(null)
+                LaunchedEffect(prefetchedUri) {
+                    prefetchedUri?.let {
+                        externalLinksHelper.prefetchUrl(it)
+                    }
+                }
+
+                val openedUrl by externalLinksViewModel.urlOpened.collectAsStateWithLifecycle()
+                openedUrl?.let {
+                    FallbackWebBrowserDialog(it) {
+                        externalLinksViewModel.setUrlOpened(null)
                     }
                 }
 

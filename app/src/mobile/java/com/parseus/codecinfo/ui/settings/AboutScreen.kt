@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -87,9 +86,9 @@ fun AboutScreen(
 
     if (!hasPrefetched) {
         LaunchedEffect(Unit) {
-            externalLinksViewModel.prefetchExternalLink.value = REPOSITORY_PAGE.toUri()
+            externalLinksViewModel.setPrefetchedExternalLink(REPOSITORY_PAGE.toUri())
             coroutineScope.launch {
-                externalLinksViewModel.prefetchExternalLink.value = ISSUE_PAGE.toUri()
+                externalLinksViewModel.setPrefetchedExternalLink(ISSUE_PAGE.toUri())
             }
             hasPrefetched = true
         }
@@ -186,7 +185,7 @@ fun AboutScreen(
                         iconResId = R.drawable.ic_codeberg,
                         title = stringResource(R.string.about_codeberg),
                         onClick = {
-                            externalLinksViewModel.launchExternalLink.value = REPOSITORY_PAGE.toUri()
+                            externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
                         }
                     )
                 }
@@ -222,7 +221,7 @@ fun AboutScreen(
                         iconResId = R.drawable.ic_report_bugs,
                         title = stringResource(R.string.about_report_bugs),
                         onClick = {
-                            externalLinksViewModel.launchExternalLink.value = ISSUE_PAGE.toUri()
+                            externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
                         }
                     )
                     AboutItem(
@@ -253,10 +252,10 @@ fun AboutScreen(
             libraries = VARIANT_LIBRARIES,
             onDismiss = { showLicensesDialog = false },
             onLinkClicked = { url ->
-                externalLinksViewModel.launchExternalLink.value = url.toUri()
+                externalLinksViewModel.setLaunchedExternalLink(url.toUri())
             },
             onPrefetchUrl = { url ->
-                externalLinksViewModel.prefetchExternalLink.value = url.toUri()
+                externalLinksViewModel.setPrefetchedExternalLink(url.toUri())
             }
         )
     }

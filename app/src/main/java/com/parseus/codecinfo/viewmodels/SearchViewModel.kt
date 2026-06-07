@@ -43,29 +43,43 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
 
     private val searchQuery = savedStateHandle.getStateFlow("search_query", "")
 
-    private val _searchResultState = MutableStateFlow(SearchResultState())
-    val searchResultState: StateFlow<SearchResultState> = _searchResultState.asStateFlow()
+    private val _isAmbientMode = MutableStateFlow(false)
+    val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
+
+    private val _allAudio = MutableStateFlow<ObjectList<CodecSimpleInfo>>(emptyObjectList())
+    private val _allVideo = MutableStateFlow<ObjectList<CodecSimpleInfo>>(emptyObjectList())
+    private val _allDrms = MutableStateFlow<ObjectList<DrmSimpleInfo>>(emptyObjectList())
+
+    val searchResultState: StateFlow<SearchResultState> = combine(
+        searchQuery.debounce(100L),
+        _isAmbientMode,
+        _allAudio,
+        _allVideo,
+        _allDrms
+    ) { query, isAmbient, audio, video, drms ->
+        if (isAmbient || query.isBlank()) {
+            SearchResultState(isQueryEmpty = true, query = query)
+        } else {
+            trace("Search:filter") {
+                val queryWords = query.trim().split(WHITESPACE_REGEX)
+                val filteredAudio = mutableObjectListOf<CodecSimpleInfo>()
+                audio.forEach { if (it.matches(queryWords)) filteredAudio.add(it) }
+                val filteredVideo = mutableObjectListOf<CodecSimpleInfo>()
+                video.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
+                val filteredDrms = mutableObjectListOf<DrmSimpleInfo>()
+                drms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
+                SearchResultState(filteredAudio, filteredVideo, filteredDrms, false, query)
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchResultState())
 
     private val _suggestionState = MutableStateFlow(SearchSuggestionState())
     val suggestionState: StateFlow<SearchSuggestionState> = _suggestionState.asStateFlow()
 
-    private val _isAmbientMode = MutableStateFlow(false)
-    val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
-
-    fun setAmbientMode(isAmbient: Boolean) {
-        _isAmbientMode.update { isAmbient }
-    }
-
-    private var allAudio: ObjectList<CodecSimpleInfo> = emptyObjectList()
-    private var allVideo: ObjectList<CodecSimpleInfo> = emptyObjectList()
-    private var allDrms: ObjectList<DrmSimpleInfo> = emptyObjectList()
-
-    private var allNames: ObjectList<String> = emptyObjectList()
-
     private var initJob: Job? = null
 
     fun initData(context: Context) {
-        if (allAudio.isNotEmpty() || initJob?.isActive == true) return
+        if (_allAudio.value.isNotEmpty() || initJob?.isActive == true) return
         val appContext = context.applicationContext
 
         initJob = viewModelScope.launch(Dispatchers.IO) {
@@ -82,44 +96,15 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
                 val videoDeferred = async { trace("Search:loadVideo") { getSimpleCodecInfoList(appContext, false) } }
                 val drmDeferred = async { trace("Search:loadDrm") { getSimpleDrmInfoList(appContext) } }
 
-                allAudio = audioDeferred.await()
-                allVideo = videoDeferred.await()
-                allDrms = drmDeferred.await()
-
-                val namesSet = mutableScatterSetOf<String>()
-                allAudio.forEach { namesSet.add(it.codecName) }
-                allVideo.forEach { namesSet.add(it.codecName) }
-                allDrms.forEach { namesSet.add(it.drmName) }
-
-                val namesList = mutableObjectListOf<String>()
-                namesSet.forEach { namesList.add(it) }
-                allNames = namesList
-
-                searchQuery
-                    .debounce(100L)
-                    .filter { !_isAmbientMode.value }
-                    .map { query ->
-                        if (query.isBlank()) {
-                            SearchResultState(isQueryEmpty = true, query = query)
-                        } else {
-                            trace("Search:filter") {
-                                val queryWords = query.trim().split(WHITESPACE_REGEX)
-                                val filteredAudio = mutableObjectListOf<CodecSimpleInfo>()
-                                allAudio.forEach { if (it.matches(queryWords)) filteredAudio.add(it) }
-                                val filteredVideo = mutableObjectListOf<CodecSimpleInfo>()
-                                allVideo.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
-                                val filteredDrms = mutableObjectListOf<DrmSimpleInfo>()
-                                allDrms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
-                                SearchResultState(filteredAudio, filteredVideo, filteredDrms, false, query)
-                            }
-                        }
-                    }
-                    .flowOn(Dispatchers.Default)
-                    .collect { state ->
-                        _searchResultState.update { state }
-                    }
+                _allAudio.value = audioDeferred.await()
+                _allVideo.value = videoDeferred.await()
+                _allDrms.value = drmDeferred.await()
             } catch (_: Exception) {}
         }
+    }
+
+    fun setAmbientMode(isAmbient: Boolean) {
+        _isAmbientMode.update { isAmbient }
     }
 
     fun setSearchQuery(query: String) {
