@@ -5,6 +5,7 @@ import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.tracing.trace
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.drm.DrmVendor
@@ -46,8 +47,8 @@ class DetailsViewModel : ViewModel() {
         codecName: String?,
         drmName: String?,
         drmUuid: UUID?
-    ) {
-        if (_propertyList.value.isNotEmpty() || _isLoading.value) return
+    ) = trace("loadDetails") {
+        if (_propertyList.value.isNotEmpty() || _isLoading.value) return@trace
 
         viewModelScope.launch {
             _isLoading.value = true

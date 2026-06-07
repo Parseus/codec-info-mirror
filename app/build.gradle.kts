@@ -32,7 +32,6 @@ android {
 
             optimization.keepRules {
                 ignoreFrom("androidx.core:core")
-                ignoreFrom("androidx.recyclerview:recyclerview")
             }
 
             packaging {
@@ -123,7 +122,7 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.addAll(
-            "-Xannotation-default-target=param-property",
+            "-Xintrinsic-const-evaluation",
             "-Xjsr305=strict",
             "-Xemit-jvm-type-annotations",
             "-jvm-default=enable",
@@ -166,6 +165,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.metrics.performance)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.preference)

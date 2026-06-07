@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.runtime.Immutable
+import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.utils.*
@@ -29,27 +30,29 @@ suspend fun loadDatabases(context: Context) {
     databaseMutex.withLock {
         if (DATABASES_INITIALIZED) return@withLock
 
-        try {
-            context.resources.openRawResource(R.raw.known_problems_list).use {
-                val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
-                KNOWN_PROBLEMS_DB = list.toObjectList()
+        trace("loadDatabases") {
+            try {
+                context.resources.openRawResource(R.raw.known_problems_list).use {
+                    val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                    KNOWN_PROBLEMS_DB = list.toObjectList()
+                }
+            } catch (e: Exception) {
+                KNOWN_PROBLEMS_DB = emptyObjectList()
+                if (BuildConfig.DEBUG) e.printStackTrace()
             }
-        } catch (e: Exception) {
-            KNOWN_PROBLEMS_DB = emptyObjectList()
-            if (BuildConfig.DEBUG) e.printStackTrace()
-        }
 
-        try {
-            context.resources.openRawResource(R.raw.device_problem_list).use {
-                val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
-                DEVICE_PROBLEMS_DB = list.toObjectList()
+            try {
+                context.resources.openRawResource(R.raw.device_problem_list).use {
+                    val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                    DEVICE_PROBLEMS_DB = list.toObjectList()
+                }
+            } catch (e: Exception) {
+                DEVICE_PROBLEMS_DB = emptyObjectList()
+                if (BuildConfig.DEBUG) e.printStackTrace()
             }
-        } catch (e: Exception) {
-            DEVICE_PROBLEMS_DB = emptyObjectList()
-            if (BuildConfig.DEBUG) e.printStackTrace()
-        }
 
-        DATABASES_INITIALIZED = true
+            DATABASES_INITIALIZED = true
+        }
     }
 }
 

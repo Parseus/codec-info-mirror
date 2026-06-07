@@ -41,6 +41,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.metrics.performance.JankStats
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private val itemsViewModel: ItemsViewModel by viewModels()
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
+    private var jankStats: JankStats? = null
 
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
@@ -119,6 +121,8 @@ class MainActivity : ComponentActivity() {
                 externalLinksHelper.prefetchUrl(it)
             }
         }
+
+        jankStats = createJankStats(window)
 
         setContent {
             CodecInfoTheme {
@@ -288,10 +292,17 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
+        jankStats?.isTrackingEnabled = true
+
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
             handleAppUpdateOnResume(this, mainViewModel.snackbarHostState, lifecycleScope)
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        jankStats?.isTrackingEnabled = false
     }
 
     override fun recreate() {

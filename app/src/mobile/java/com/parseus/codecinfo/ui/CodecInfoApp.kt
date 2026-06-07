@@ -89,6 +89,7 @@ import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.shareItem
@@ -181,6 +182,8 @@ fun CodecInfoApp(
     val onShare = remember(context, onShareSingleItem) {{ item: Any ->
         shareItem(context, lifecycleOwner, item, onShareSingleItem)
     }}
+
+    TrackScreenState(backstack.last().toString())
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()

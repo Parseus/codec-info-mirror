@@ -52,6 +52,8 @@ fun TvCodecInfoApp() {
     val searchViewModel: SearchViewModel = viewModel()
     val backstack = mainViewModel.backstack
 
+    TrackScreenState(backstack.last().toString())
+
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
     val onBackClick = remember { {

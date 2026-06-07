@@ -31,6 +31,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.externalAppIntentFlags
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -53,6 +54,8 @@ fun WearApp(
 ) {
     val context = LocalContext.current
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+
+    TrackScreenState(backstack.last().toString())
 
     CodecInfoTheme {
         AppScaffold(

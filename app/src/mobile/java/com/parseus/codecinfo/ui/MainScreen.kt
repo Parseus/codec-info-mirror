@@ -38,6 +38,7 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ fun MainScreen(
     onShareDialogClick: () -> Unit
 ) {
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
+    TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize()) {

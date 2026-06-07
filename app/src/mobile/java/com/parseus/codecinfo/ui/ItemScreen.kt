@@ -25,6 +25,7 @@ import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.shimmerEffect
+import com.parseus.codecinfo.utils.TrackScrollState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -74,6 +75,7 @@ fun ItemScreen(
                 )
             }
         } else {
+            TrackScrollState(listState, "ItemList")
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()

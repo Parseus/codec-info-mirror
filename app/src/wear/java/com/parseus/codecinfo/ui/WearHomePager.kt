@@ -19,6 +19,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.utils.fastAny
+import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 
 @Composable
@@ -33,6 +34,7 @@ fun WearHomePager(
     val pagerState = rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
         InfoType.INFO_TYPE_COUNT + 1
     }
+    TrackScrollState(pagerState, "WearHomePager")
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->

@@ -12,10 +12,11 @@ import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.collection.mutableScatterMapOf
 import androidx.core.content.ContextCompat
+import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 
-fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> {
+fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> = trace("getDeviceInfoCapabilities") {
     val propertyList = mutableObjectListOf<DetailsProperty>()
 
     addGeneralInfo(context, propertyList)
@@ -28,7 +29,7 @@ fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> {
     addSpatializerInfo(context, propertyList)
     addDirectPlaybackInfo(context, propertyList)
 
-    return propertyList
+    propertyList
 }
 
 private fun addGeneralInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {

@@ -2,6 +2,7 @@ package com.parseus.codecinfo.ui.tiles
 
 import android.content.Context
 import android.graphics.Color
+import androidx.tracing.trace
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
@@ -34,7 +35,7 @@ private val colorScheme = if (BuildConfig.DEBUG) {
 
 class CodecInfoTileService : Material3TileService(defaultColorScheme = colorScheme) {
 
-    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
+    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile = trace("tileResponse") {
         val (codecCount, drmCount) = coroutineScope {
             val audioCodecs = async { getSimpleCodecInfoList(context, true) }
             val videoCodecs = async { getSimpleCodecInfoList(context, false) }
@@ -42,7 +43,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = colorSche
             (audioCodecs.await().size + videoCodecs.await().size) to drmInfo.await().size
         }
 
-        return TileBuilders.Tile.Builder()
+        TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
             .setTileTimeline(
                 TimelineBuilders.Timeline.Builder()

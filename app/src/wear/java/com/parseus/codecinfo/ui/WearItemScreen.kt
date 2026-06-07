@@ -40,6 +40,7 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import java.util.UUID
 
@@ -93,6 +94,7 @@ fun WearItemScreenContent(
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
+    TrackScrollState(columnState, "WearItemList")
     val transformationSpec = rememberTransformationSpec()
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }

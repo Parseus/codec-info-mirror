@@ -12,11 +12,14 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.metrics.performance.JankStats
+import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.createJankStats
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.initializeAppRating
 import com.parseus.codecinfo.viewmodels.MainViewModel
@@ -32,11 +35,14 @@ class TvMainActivity : ComponentActivity() {
             }
         }
     }
+    private var jankStats: JankStats? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) = trace("TvMainActivity.onCreate") {
         disableApiBlacklistOnPie()
 
         super.onCreate(savedInstanceState)
+
+        jankStats = createJankStats(window)
 
         setContent {
             CodecInfoTheme {
@@ -103,6 +109,16 @@ class TvMainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON))
         }
         data.add(group)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        jankStats?.isTrackingEnabled = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        jankStats?.isTrackingEnabled = false
     }
 
     override fun onDestroy() {

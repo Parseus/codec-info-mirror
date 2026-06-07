@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import androidx.metrics.performance.JankStats
 import androidx.tracing.trace
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.input.RemoteInputIntentHelper
@@ -23,6 +24,7 @@ import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.createJankStats
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.getAllInfoString
 import com.parseus.codecinfo.utils.getDeviceInfoString
@@ -45,6 +47,7 @@ class WearMainActivity : ComponentActivity() {
     private val searchViewModel: SearchViewModel by viewModels()
 
     private val backstack = mutableStateListOf<Any>(WearNavKey.Home)
+    private var jankStats: JankStats? = null
 
     private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
@@ -80,6 +83,8 @@ class WearMainActivity : ComponentActivity() {
         enableEdgeToEdge()
         disableApiBlacklistOnPie()
         super.onCreate(savedInstanceState)
+
+        jankStats = createJankStats(window)
 
         lifecycle.addObserver(ambientObserver)
 
@@ -211,6 +216,16 @@ class WearMainActivity : ComponentActivity() {
             }, null)
             startActivity(shareIntent)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        jankStats?.isTrackingEnabled = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        jankStats?.isTrackingEnabled = false
     }
 
     override fun onDestroy() {

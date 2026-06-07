@@ -326,11 +326,11 @@ fun isDetailedCodecInfoCached(codecId: String, codecName: String): Boolean {
     }
 }
 
-suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): ObjectList<DetailsProperty> {
+suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): ObjectList<DetailsProperty> = trace("getDetailedCodecInfo") {
     val combinedCodecName = "$codecId/$codecName"
     synchronized(detailedCodecInfos) {
         if (detailedCodecInfos[combinedCodecName] != null) {
-            return detailedCodecInfos[combinedCodecName]!!.also {
+            return@trace detailedCodecInfos[combinedCodecName]!!.also {
                 saveToLogcat(context, codecId, codecName, it)
             }
         }
@@ -338,7 +338,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
 
     loadDatabases(context)
 
-    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return emptyObjectList()
+    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return@trace emptyObjectList()
 
     // Google uses the same decoder for both DP and non-DP content for MPEG-4,
     // but in the first case codec capabilities can't be queried properly,
@@ -537,7 +537,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
         detailedCodecInfos[combinedCodecName] = propertyList
     }
 
-    return propertyList.also {
+    propertyList.also {
         saveToLogcat(context, codecId, codecName, it)
     }
 }

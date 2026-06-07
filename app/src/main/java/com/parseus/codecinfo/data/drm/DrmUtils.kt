@@ -74,10 +74,10 @@ fun isDetailedDrmInfoCached(uuid: UUID): Boolean {
     }
 }
 
-fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): ObjectList<DetailsProperty> {
+fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): ObjectList<DetailsProperty> = trace("getDetailedDrmInfo") {
     synchronized(detailedDrmInfo) {
         if (detailedDrmInfo[uuid] != null) {
-            return detailedDrmInfo[uuid]!!.also {
+            return@trace detailedDrmInfo[uuid]!!.also {
                 saveToLogcat(context, uuid, drmVendor, it)
             }
         }
@@ -86,7 +86,7 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Obj
     val mediaDrm = try {
         trace("MediaDRM init") { MediaDrm(uuid) }
     } catch (_: Exception) {
-        return emptyObjectList()
+        return@trace emptyObjectList()
     }
 
     val drmPropertyList = mutableObjectListOf<DetailsProperty>()
@@ -186,7 +186,7 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Obj
         detailedDrmInfo[uuid] = drmPropertyList
     }
 
-    return drmPropertyList.also {
+    drmPropertyList.also {
         saveToLogcat(context, uuid, drmVendor, it)
     }
 }

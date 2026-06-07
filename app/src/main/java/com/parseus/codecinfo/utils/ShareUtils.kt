@@ -2,6 +2,7 @@ package com.parseus.codecinfo.utils
 
 import android.content.Context
 import androidx.collection.ObjectList
+import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
@@ -10,40 +11,44 @@ import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
-import java.util.*
+import java.util.UUID
 
-suspend fun getItemListString(context: Context): String = buildString {
-    val infoType = InfoType.currentInfoType
-    val isDrm = infoType == InfoType.DRM
+suspend fun getItemListString(context: Context): String = trace("getItemListString") {
+    buildString {
+        val infoType = InfoType.currentInfoType
+        val isDrm = infoType == InfoType.DRM
 
-    val titleRes = if (isDrm) R.string.drm_list else R.string.codec_list
-    append(context.getString(titleRes), ":\n\n")
+        val titleRes = if (isDrm) R.string.drm_list else R.string.codec_list
+        append(context.getString(titleRes), ":\n\n")
 
-    if (isDrm) {
-        getSimpleDrmInfoList(context).joinToString(separator = "\n", postfix = "\n")
-    } else {
-        // Use + to create a new list instead of addAll to avoid mutating the cache
-        val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
-        allCodecs.joinTo(this, separator = "\n", postfix = "\n")
+        if (isDrm) {
+            getSimpleDrmInfoList(context).joinToString(separator = "\n", postfix = "\n")
+        } else {
+            // Use + to create a new list instead of addAll to avoid mutating the cache
+            val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
+            allCodecs.joinTo(this, separator = "\n", postfix = "\n")
+        }
     }
 }
 
-suspend fun getAllInfoString(context: Context): String = buildString {
-    appendLine("${context.getString(R.string.codec_list)}:")
+suspend fun getAllInfoString(context: Context): String = trace("getAllInfoString") {
+    buildString {
+        appendLine("${context.getString(R.string.codec_list)}:")
 
-    // Use + to create a new list instead of addAll to avoid mutating the internal cache
-    val codecSimpleInfoList = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
+        // Use + to create a new list instead of addAll to avoid mutating the internal cache
+        val codecSimpleInfoList = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
 
-    for (info in codecSimpleInfoList) {
-        appendLine("\n$info")
-        getDetailedCodecInfo(context, info.codecId, info.codecName).forEach { appendLine(it) }
-    }
+        for (info in codecSimpleInfoList) {
+            appendLine("\n$info")
+            getDetailedCodecInfo(context, info.codecId, info.codecName).forEach { appendLine(it) }
+        }
 
-    appendLine("\n\n${context.getString(R.string.drm_list)}:")
-    getSimpleDrmInfoList(context).forEach { infoItem ->
-        appendLine("\n$infoItem")
-        val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
-        getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor).forEach { appendLine(it) }
+        appendLine("\n\n${context.getString(R.string.drm_list)}:")
+        getSimpleDrmInfoList(context).forEach { infoItem ->
+            appendLine("\n$infoItem")
+            val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
+            getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor).forEach { appendLine(it) }
+        }
     }
 }
 
