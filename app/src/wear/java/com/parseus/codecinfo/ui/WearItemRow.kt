@@ -121,6 +121,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
     searchQuery: String = ""
 ) {
     val resources = LocalResources.current
