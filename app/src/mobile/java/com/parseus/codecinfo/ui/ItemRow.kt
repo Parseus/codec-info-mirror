@@ -98,7 +98,7 @@ fun CodecItem(
         ListItem(
             modifier = modifier
                 .fillMaxWidth()
-                .semantics {
+                .semantics(mergeDescendants = true) {
                     contentDescription = contentDesc
                     role = Role.Button
                 }
@@ -209,7 +209,7 @@ fun DrmItem(
         ListItem(
             modifier = modifier
                 .fillMaxWidth()
-                .semantics {
+                .semantics(mergeDescendants = true) {
                     contentDescription = contentDesc
                     role = Role.Button
                 }

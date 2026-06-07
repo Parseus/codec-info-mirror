@@ -410,7 +410,7 @@ private fun SuggestionItem(
         trailingContent = onRemove?.let {
             {
                 IconButton(onClick = it) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = null)
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = removeLabel)
                 }
             }
         },
