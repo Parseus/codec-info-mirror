@@ -260,7 +260,8 @@ fun CodecInfoApp(
                                 Text(stringResource(R.string.app_name))
                             },
                             navigationIcon = {
-                                if (!isWideScreen && currentScreen != LIST_DESTINATION) {
+                                val isTwoPane = listDetailStrategy.directive.maxHorizontalPartitions > 1
+                                if (!isTwoPane && currentScreen != LIST_DESTINATION) {
                                     TooltipIconButton(
                                         painter = painterResource(R.drawable.ic_back),
                                         contentDescription = stringResource(R.string.action_back)
