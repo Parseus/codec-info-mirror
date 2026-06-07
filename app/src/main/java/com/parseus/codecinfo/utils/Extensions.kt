@@ -21,6 +21,14 @@ import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
 import androidx.core.content.getSystemService
 import androidx.collection.mutableObjectListOf
+import androidx.compose.animation.core.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -238,4 +246,34 @@ fun Context.getAppVersionString() = try {
 fun Context.isVoiceSearchAvailable(): Boolean {
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     return packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+}
+
+fun Modifier.shimmerEffect(): Modifier = composed {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val translateAnimState = transition.animateFloat(
+        initialValue = -1000f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer"
+    )
+
+    val colorStart = MaterialTheme.colorScheme.surfaceVariant
+    val colorEnd = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+    val shimmerColors = remember(colorStart, colorEnd) {
+        listOf(colorStart, colorEnd, colorStart)
+    }
+
+    drawWithContent {
+        val translateAnim = translateAnimState.value
+        val brush = Brush.linearGradient(
+            colors = shimmerColors,
+            start = Offset(translateAnim, translateAnim),
+            end = Offset(translateAnim + 500f, translateAnim + 500f)
+        )
+        drawContent()
+        drawRect(brush)
+    }
 }
