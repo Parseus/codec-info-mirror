@@ -158,18 +158,29 @@ fun CodecInfoApp(
     val updateStatus by thirdPartyViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
     var openDialog by remember { mutableStateOf(DialogShown.None) }
-    val onDeviceInfoClick = { openDialog = DialogShown.DeviceInfo }
-    val onDeviceIssuesClick = { openDialog = DialogShown.DeviceIssues }
-    val onShareDetailed = {
+    val onDeviceInfoClick = remember { { openDialog = DialogShown.DeviceInfo } }
+    val onDeviceIssuesClick = remember { { openDialog = DialogShown.DeviceIssues } }
+    val onShareDetailed = remember(backstack.lastOrNull()) {{
         if (Build.VERSION.SDK_INT >= 34) {
             onShareOptionSelected(if (backstack.lastOrNull() != LIST_DESTINATION) 2 else 0)
         } else {
             openDialog = DialogShown.ShareOptions
         }
-    }
-    val onItemClick = { item: Any ->
+    }}
+    val onItemClick = remember(isWideScreen) {{ item: Any ->
         mainViewModel.pushBackstack(item, isWideScreen)
-    }
+    }}
+
+    val onCopyName = remember(context, snackbarHostState) {{ item: Any ->
+        lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) }
+        Unit
+    }}
+    val onCopyDetails = remember(context, snackbarHostState) {{ item: Any ->
+        copyDetails(context, lifecycleOwner, item, snackbarHostState)
+    }}
+    val onShare = remember(context, onShareSingleItem) {{ item: Any ->
+        shareItem(context, lifecycleOwner, item, onShareSingleItem)
+    }}
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()
@@ -276,11 +287,9 @@ fun CodecInfoApp(
                             viewModel = searchViewModel,
                             modifier = Modifier.focusRequester(searchFocusRequester),
                             onItemClick = onItemClick,
-                            onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
-                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
-                            onShare = { item ->
-                                shareItem(context, lifecycleOwner, item, onShareSingleItem)
-                            },
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare,
                             onSettingsClick = onSettingsClick,
                             onDeviceInfoClick = onDeviceInfoClick,
                             onDeviceIssuesClick = onDeviceIssuesClick,
@@ -342,11 +351,9 @@ fun CodecInfoApp(
                             modifier = Modifier.focusRequester(searchFocusRequester),
                             isWideScreen = isWideScreen,
                             onItemClick = onItemClick,
-                            onCopyName = { item -> lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) } },
-                            onCopyDetails = { item -> copyDetails(context, lifecycleOwner, item, snackbarHostState) },
-                            onShare = { item ->
-                                shareItem(context, lifecycleOwner, item, onShareSingleItem)
-                            },
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare,
                             onSettingsClick = onSettingsClick,
                             onDeviceInfoClick = onDeviceInfoClick,
                             onDeviceIssuesClick = onDeviceIssuesClick,

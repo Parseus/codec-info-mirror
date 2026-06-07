@@ -88,13 +88,17 @@ fun ItemScreen(
                             contentType = { "drm" }
                         ) { index ->
                             val item = list[index]
+                            val onItemClickStable = remember(item) { { onItemClick(item) } }
+                            val onCopyNameStable = remember(item) { { onCopyName(item) } }
+                            val onCopyDetailsStable = remember(item) { { onCopyDetails(item) } }
+                            val onShareStable = remember(item) { { onShare(item) } }
                             DrmItem(
                                 drm = item,
                                 isTwoPane = isTwoPane,
-                                onClick = { onItemClick(item) },
-                                onCopyName = { onCopyName(item) },
-                                onCopyDetails = { onCopyDetails(item) },
-                                onShare = { onShare(item) }
+                                onClick = onItemClickStable,
+                                onCopyName = onCopyNameStable,
+                                onCopyDetails = onCopyDetailsStable,
+                                onShare = onShareStable
                             )
                             if (index < list.size - 1) {
                                 HorizontalDivider(
@@ -112,14 +116,18 @@ fun ItemScreen(
                             contentType = { "codec" }
                         ) { index ->
                             val item = list[index]
+                            val onItemClickStable = remember(item) { { onItemClick(item) } }
+                            val onCopyNameStable = remember(item) { { onCopyName(item) } }
+                            val onCopyDetailsStable = remember(item) { { onCopyDetails(item) } }
+                            val onShareStable = remember(item) { { onShare(item) } }
                             CodecItem(
                                 codec = item,
                                 showHwIcon = showHwIcon,
                                 isTwoPane = isTwoPane,
-                                onClick = { onItemClick(item) },
-                                onCopyName = { onCopyName(item) },
-                                onCopyDetails = { onCopyDetails(item) },
-                                onShare = { onShare(item) }
+                                onClick = onItemClickStable,
+                                onCopyName = onCopyNameStable,
+                                onCopyDetails = onCopyDetailsStable,
+                                onShare = onShareStable
                             )
                             if (index < list.size - 1) {
                                 HorizontalDivider(

@@ -53,10 +53,10 @@ fun CodecItem(
     showHwIcon: Boolean,
     isTwoPane: Boolean,
     searchQuery: String = "",
-    onClick: (CodecSimpleInfo) -> Unit,
-    onCopyName: (CodecSimpleInfo) -> Unit,
-    onCopyDetails: (CodecSimpleInfo) -> Unit,
-    onShare: (CodecSimpleInfo) -> Unit
+    onClick: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
 
@@ -103,7 +103,7 @@ fun CodecItem(
                     role = Role.Button
                 }
                 .combinedClickable(
-                    onClick = { onClick(codec) },
+                    onClick = onClick,
                     onLongClick = { showMenu = true }
                 )
                 .pointerHoverIcon(PointerIcon.Hand),
@@ -171,9 +171,9 @@ fun CodecItem(
             expanded = showMenu,
             isDrm = false,
             onDismissRequest = { showMenu = false },
-            onCopyName = { onCopyName(codec); showMenu = false },
-            onCopyDetails = { onCopyDetails(codec); showMenu = false },
-            onShare = { onShare(codec); showMenu = false }
+            onCopyName = { onCopyName(); showMenu = false },
+            onCopyDetails = { onCopyDetails(); showMenu = false },
+            onShare = { onShare(); showMenu = false }
         )
     }
 }
@@ -184,10 +184,10 @@ fun DrmItem(
     drm: DrmSimpleInfo,
     isTwoPane: Boolean,
     searchQuery: String = "",
-    onClick: (DrmSimpleInfo) -> Unit,
-    onCopyName: (DrmSimpleInfo) -> Unit,
-    onCopyDetails: (DrmSimpleInfo) -> Unit,
-    onShare: (DrmSimpleInfo) -> Unit
+    onClick: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
 
@@ -214,7 +214,7 @@ fun DrmItem(
                     role = Role.Button
                 }
                 .combinedClickable(
-                    onClick = { onClick(drm) },
+                    onClick = onClick,
                     onLongClick = { showMenu = true }
                 )
                 .pointerHoverIcon(PointerIcon.Hand),
@@ -248,9 +248,9 @@ fun DrmItem(
             expanded = showMenu,
             isDrm = true,
             onDismissRequest = { showMenu = false },
-            onCopyName = { onCopyName(drm); showMenu = false },
-            onCopyDetails = { onCopyDetails(drm); showMenu = false },
-            onShare = { onShare(drm); showMenu = false }
+            onCopyName = { onCopyName(); showMenu = false },
+            onCopyDetails = { onCopyDetails(); showMenu = false },
+            onShare = { onShare(); showMenu = false }
         )
     }
 }

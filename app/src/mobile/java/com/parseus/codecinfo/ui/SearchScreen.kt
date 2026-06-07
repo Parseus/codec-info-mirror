@@ -94,16 +94,20 @@ fun SearchScreen(
                     key = { index -> "audio_${state.audioResults[index].id}" }
                 ) { index ->
                     val item = state.audioResults[index]
+                    val onItemClickStable = remember(item) { { onItemClick(item) } }
+                    val onCopyNameStable = remember(item) { { onCopyName(item) } }
+                    val onCopyDetailsStable = remember(item) { { onCopyDetails(item) } }
+                    val onShareStable = remember(item) { { onShare(item) } }
                     CodecItem(
                         modifier = Modifier.animateItem(),
                         codec = item,
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
-                        onClick = { onItemClick(item) },
-                        onCopyName = { onCopyName(item) },
-                        onCopyDetails = { onCopyDetails(item) },
-                        onShare = { onShare(item) }
+                        onClick = onItemClickStable,
+                        onCopyName = onCopyNameStable,
+                        onCopyDetails = onCopyDetailsStable,
+                        onShare = onShareStable
                     )
                 }
             }
@@ -117,16 +121,20 @@ fun SearchScreen(
                     key = { index -> "video_${state.videoResults[index].id}" }
                 ) { index ->
                     val item = state.videoResults[index]
+                    val onItemClickStable = remember(item) { { onItemClick(item) } }
+                    val onCopyNameStable = remember(item) { { onCopyName(item) } }
+                    val onCopyDetailsStable = remember(item) { { onCopyDetails(item) } }
+                    val onShareStable = remember(item) { { onShare(item) } }
                     CodecItem(
                         modifier = Modifier.animateItem(),
                         codec = item,
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
-                        onClick = { onItemClick(item) },
-                        onCopyName = { onCopyName(item) },
-                        onCopyDetails = { onCopyDetails(item) },
-                        onShare = { onShare(item) }
+                        onClick = onItemClickStable,
+                        onCopyName = onCopyNameStable,
+                        onCopyDetails = onCopyDetailsStable,
+                        onShare = onShareStable
                     )
                 }
             }
@@ -140,15 +148,19 @@ fun SearchScreen(
                     key = { index -> "drm_${state.drmResults[index].id}" }
                 ) { index ->
                     val item = state.drmResults[index]
+                    val onItemClickStable = remember(item) { { onItemClick(item) } }
+                    val onCopyNameStable = remember(item) { { onCopyName(item) } }
+                    val onCopyDetailsStable = remember(item) { { onCopyDetails(item) } }
+                    val onShareStable = remember(item) { { onShare(item) } }
                     DrmItem(
                         modifier = Modifier.animateItem(),
                         drm = item,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
-                        onClick = { onItemClick(item) },
-                        onCopyName = { onCopyName(item) },
-                        onCopyDetails = { onCopyDetails(item) },
-                        onShare = { onShare(item) }
+                        onClick = onItemClickStable,
+                        onCopyName = onCopyNameStable,
+                        onCopyDetails = onCopyDetailsStable,
+                        onShare = onShareStable
                     )
                 }
             }
