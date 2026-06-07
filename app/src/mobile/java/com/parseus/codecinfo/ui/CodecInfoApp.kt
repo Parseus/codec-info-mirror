@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
@@ -37,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -47,13 +51,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
@@ -66,6 +70,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
@@ -137,11 +142,17 @@ fun CodecInfoApp(
     )
 
     val snackbarHostState = mainViewModel.snackbarHostState
-
-    val isWideScreen = LocalWindowInfo.current.containerDpSize.width >= 600.dp
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isTwoPane = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val twoPaneDirective = remember(adaptiveInfo, isTwoPane) {
+        calculatePaneScaffoldDirective(adaptiveInfo).let {
+            if (isTwoPane) it.copy(maxHorizontalPartitions = 2) else it
+        }
+    }
 
     val backstack = mainViewModel.backstack
     val listDetailStrategy = rememberListDetailSceneStrategy<Any>(
+        directive = twoPaneDirective,
         paneExpansionDragHandle = {
             VerticalDivider(
                 modifier = Modifier
@@ -151,6 +162,8 @@ fun CodecInfoApp(
             )
         }
     )
+
+    val textMeasurer = rememberTextMeasurer()
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
@@ -168,8 +181,8 @@ fun CodecInfoApp(
             openDialog = DialogShown.ShareOptions
         }
     }}
-    val onItemClick = remember(isWideScreen) {{ item: Any ->
-        mainViewModel.pushBackstack(item, isWideScreen)
+    val onItemClick = remember(isTwoPane) {{ item: Any ->
+        mainViewModel.pushBackstack(item, isTwoPane)
     }}
 
     val onCopyName = remember(context, snackbarHostState) {{ item: Any ->
@@ -254,13 +267,12 @@ fun CodecInfoApp(
             val currentScreen = backstack.lastOrNull()
             if (currentScreen != SETTINGS_DESTINATION && currentScreen != ABOUT_DESTINATION) {
                 Column {
-                    if (isWideScreen || currentScreen != LIST_DESTINATION) {
+                    if (isTwoPane || currentScreen != LIST_DESTINATION) {
                         TopAppBar(
                             title = {
                                 Text(stringResource(R.string.app_name))
                             },
                             navigationIcon = {
-                                val isTwoPane = listDetailStrategy.directive.maxHorizontalPartitions > 1
                                 if (!isTwoPane && currentScreen != LIST_DESTINATION) {
                                     TooltipIconButton(
                                         painter = painterResource(R.drawable.ic_back),
@@ -290,6 +302,7 @@ fun CodecInfoApp(
                         ItemSearchBar(
                             viewModel = searchViewModel,
                             modifier = Modifier.focusRequester(searchFocusRequester),
+                            textMeasurer = textMeasurer,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -349,11 +362,21 @@ fun CodecInfoApp(
                 LIST_DESTINATION -> {
                     NavEntry(
                         key = key,
-                        metadata = ListDetailSceneStrategy.listPane() + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
+                        metadata = ListDetailSceneStrategy.listPane(
+                            detailPlaceholder = {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(stringResource(R.string.no_item_selected))
+                                }
+                            }
+                        ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
                     ) {
                         MainScreen(
                             modifier = Modifier.focusRequester(searchFocusRequester),
-                            isWideScreen = isWideScreen,
+                            isWideScreen = isTwoPane,
+                            textMeasurer = textMeasurer,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,

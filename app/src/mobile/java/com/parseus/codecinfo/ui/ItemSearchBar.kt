@@ -34,7 +34,10 @@ import com.parseus.codecinfo.viewmodels.SearchViewModel
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 
@@ -43,6 +46,7 @@ fun ItemSearchBar(
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean = false,
+    textMeasurer: TextMeasurer,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
@@ -75,6 +79,7 @@ fun ItemSearchBar(
     ItemSearchBarContent(
         modifier = modifier,
         isWideScreen = isWideScreen,
+        textMeasurer = textMeasurer,
         query = query,
         onQueryChange = { query = it },
         active = active,
@@ -103,6 +108,7 @@ fun ItemSearchBar(
 fun ItemSearchBarContent(
     modifier: Modifier = Modifier,
     isWideScreen: Boolean = false,
+    textMeasurer: TextMeasurer,
     query: String,
     onQueryChange: (String) -> Unit,
     active: Boolean,
@@ -165,6 +171,7 @@ fun ItemSearchBarContent(
                         query = query,
                         suggestionState = suggestionState,
                         resultState = resultState,
+                        textMeasurer = textMeasurer,
                         onItemClick = onItemClick,
                         onCopyName = onCopyName,
                         onCopyDetails = onCopyDetails,
@@ -205,6 +212,7 @@ fun ItemSearchBarContent(
                         query = query,
                         suggestionState = suggestionState,
                         resultState = resultState,
+                        textMeasurer = textMeasurer,
                         onItemClick = onItemClick,
                         onCopyName = onCopyName,
                         onCopyDetails = onCopyDetails,
@@ -225,6 +233,7 @@ private fun SearchBarResults(
     query: String,
     suggestionState: SearchSuggestionState,
     resultState: SearchResultState,
+    textMeasurer: TextMeasurer,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
@@ -251,6 +260,7 @@ private fun SearchBarResults(
         } else if (!empty && resultState.query == query) {
             SearchScreen(
                 state = resultState,
+                textMeasurer = textMeasurer,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
@@ -428,7 +438,8 @@ private fun SuggestionItem(
                         )
                     )
                 }
-            }
+            },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
@@ -472,6 +483,7 @@ private fun PreviewItemSearchBarInactive() {
         Surface {
             ItemSearchBarContent(
                 query = "", onQueryChange = {}, active = false, onActiveChange = {},
+                textMeasurer = rememberTextMeasurer(),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(),
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
@@ -490,6 +502,7 @@ private fun PreviewItemSearchBarActiveEmpty() {
         Surface {
             ItemSearchBarContent(
                 query = "", onQueryChange = {}, active = true, onActiveChange = {},
+                textMeasurer = rememberTextMeasurer(),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(),
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
@@ -508,6 +521,7 @@ private fun PreviewItemSearchBarWithHistory() {
         Surface {
             ItemSearchBarContent(
                 query = "", onQueryChange = {}, active = true, onActiveChange = {},
+                textMeasurer = rememberTextMeasurer(),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(
                     historySuggestions = objectListOf("h264", "vp9", "hevc")
@@ -545,6 +559,7 @@ private fun PreviewItemSearchBarWithResults() {
                     drmResults = emptyObjectList()
                 ),
                 suggestionState = SearchSuggestionState(),
+                textMeasurer = rememberTextMeasurer(),
                 onSearch = {}, onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},

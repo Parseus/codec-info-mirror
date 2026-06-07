@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import java.util.UUID
 @Composable
 fun SearchScreen(
     state: SearchResultState,
+    textMeasurer: TextMeasurer,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
@@ -104,6 +107,7 @@ fun SearchScreen(
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
+                        textMeasurer = textMeasurer,
                         onClick = onItemClickStable,
                         onCopyName = onCopyNameStable,
                         onCopyDetails = onCopyDetailsStable,
@@ -131,6 +135,7 @@ fun SearchScreen(
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
+                        textMeasurer = textMeasurer,
                         onClick = onItemClickStable,
                         onCopyName = onCopyNameStable,
                         onCopyDetails = onCopyDetailsStable,
@@ -157,6 +162,7 @@ fun SearchScreen(
                         drm = item,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
+                        textMeasurer = textMeasurer,
                         onClick = onItemClickStable,
                         onCopyName = onCopyNameStable,
                         onCopyDetails = onCopyDetailsStable,
@@ -223,6 +229,7 @@ private fun SearchScreenPreview() {
                     isQueryEmpty = false,
                     query = "aac"
                 ),
+                textMeasurer = rememberTextMeasurer(),
                 onItemClick = {},
                 onCopyName = {},
                 onCopyDetails = {},
@@ -240,6 +247,7 @@ private fun EmptySearchScreenPreview() {
         Surface {
             SearchScreen(
                 state = SearchResultState(),
+                textMeasurer = rememberTextMeasurer(),
                 onItemClick = {},
                 onCopyName = {},
                 onCopyDetails = {},

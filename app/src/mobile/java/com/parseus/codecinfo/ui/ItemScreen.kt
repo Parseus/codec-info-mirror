@@ -5,6 +5,7 @@ import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
@@ -14,6 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +36,7 @@ import java.util.UUID
 @Composable
 fun ItemScreen(
     modifier: Modifier = Modifier,
+    textMeasurer: TextMeasurer,
     infoType: InfoType,
     codecList: ObjectList<CodecSimpleInfo>? = null,
     drmList: ObjectList<DrmSimpleInfo>? = null,
@@ -75,11 +79,13 @@ fun ItemScreen(
                 )
             }
         } else {
+            val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()
                     .windowInsetsPadding(horizontalInsets),
+                state = listState,
                 contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)
             ) {
                 if (infoType == InfoType.DRM) {
@@ -97,6 +103,7 @@ fun ItemScreen(
                             DrmItem(
                                 drm = item,
                                 isTwoPane = isTwoPane,
+                                textMeasurer = textMeasurer,
                                 onClick = onItemClickStable,
                                 onCopyName = onCopyNameStable,
                                 onCopyDetails = onCopyDetailsStable,
@@ -126,6 +133,7 @@ fun ItemScreen(
                                 codec = item,
                                 showHwIcon = showHwIcon,
                                 isTwoPane = isTwoPane,
+                                textMeasurer = textMeasurer,
                                 onClick = onItemClickStable,
                                 onCopyName = onCopyNameStable,
                                 onCopyDetails = onCopyDetailsStable,
@@ -150,6 +158,7 @@ fun ItemScreen(
 private fun ItemScreenLoadingPreview() {
     CodecInfoTheme {
         ItemScreen(
+            textMeasurer = rememberTextMeasurer(),
             infoType = InfoType.Video,
             isLoading = true,
             onItemClick = {},
@@ -165,6 +174,7 @@ private fun ItemScreenLoadingPreview() {
 private fun ItemScreenEmptyPreview() {
     CodecInfoTheme {
         ItemScreen(
+            textMeasurer = rememberTextMeasurer(),
             infoType = InfoType.Video,
             codecList = mutableObjectListOf(),
             onItemClick = {},
@@ -181,6 +191,7 @@ private fun ItemScreenEmptyPreview() {
 private fun ItemScreenCodecPreview() {
     CodecInfoTheme {
         ItemScreen(
+            textMeasurer = rememberTextMeasurer(),
             infoType = InfoType.Video,
             codecList = mutableObjectListOf(
                 element1 = CodecSimpleInfo(
@@ -222,6 +233,7 @@ private fun ItemScreenCodecPreview() {
 private fun ItemScreenDrmPreview() {
     CodecInfoTheme {
         ItemScreen(
+            textMeasurer = rememberTextMeasurer(),
             infoType = InfoType.DRM,
             drmList = mutableObjectListOf(
                 element1 = DrmSimpleInfo(

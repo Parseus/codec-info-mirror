@@ -34,7 +34,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.toAnnotatedString
 import java.util.UUID
@@ -53,6 +56,7 @@ fun CodecItem(
     showHwIcon: Boolean,
     isTwoPane: Boolean,
     searchQuery: String = "",
+    textMeasurer: TextMeasurer,
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -116,12 +120,11 @@ fun CodecItem(
                 )
             },
             headlineContent = {
-                Text(
+                AutoResizeText(
                     text = highlightedName,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    textMeasurer = textMeasurer
                 )
             },
             supportingContent = if (!isTwoPane) {
@@ -184,6 +187,7 @@ fun DrmItem(
     drm: DrmSimpleInfo,
     isTwoPane: Boolean,
     searchQuery: String = "",
+    textMeasurer: TextMeasurer,
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -225,12 +229,11 @@ fun DrmItem(
                 )
             },
             headlineContent = {
-                Text(
+                AutoResizeText(
                     text = highlightedName,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    textMeasurer = textMeasurer
                 )
             },
             supportingContent = if (!isTwoPane) {
@@ -271,6 +274,7 @@ private fun CodecItemPreview() {
             ),
             showHwIcon = true,
             isTwoPane = false,
+            textMeasurer = rememberTextMeasurer(),
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},
@@ -290,6 +294,7 @@ private fun DrmItemPreview() {
                 drmUuid = UUID.randomUUID()
             ),
             isTwoPane = false,
+            textMeasurer = rememberTextMeasurer(),
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},

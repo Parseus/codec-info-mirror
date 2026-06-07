@@ -123,6 +123,7 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.addAll(
             "-Xintrinsic-const-evaluation",
+            "-Xexplicit-backing-fields",
             "-Xjsr305=strict",
             "-Xemit-jvm-type-annotations",
             "-jvm-default=enable",

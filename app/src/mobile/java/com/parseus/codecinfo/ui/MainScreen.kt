@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +52,7 @@ fun MainScreen(
     viewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
+    textMeasurer: TextMeasurer,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
@@ -68,8 +71,11 @@ fun MainScreen(
         if (isWideScreen) {
             ItemSearchBar(
                 viewModel = searchViewModel,
-                modifier = modifier.fillMaxWidth().padding(top = 8.dp, start = 0.dp, end = 0.dp),
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, start = 0.dp, end = 0.dp),
                 isWideScreen = true,
+                textMeasurer = textMeasurer,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
@@ -88,6 +94,7 @@ fun MainScreen(
                 MainPagerContent(
                     page = page,
                     viewModel = viewModel,
+                    textMeasurer = textMeasurer,
                     onItemClick = onItemClick,
                     onCopyName = onCopyName,
                     onCopyDetails = onCopyDetails,
@@ -176,6 +183,7 @@ private fun MainScreenContent(
 private fun MainPagerContent(
     page: Int,
     viewModel: ItemsViewModel,
+    textMeasurer: TextMeasurer,
     onItemClick: (Any) -> Unit,
     onCopyName: (Any) -> Unit,
     onCopyDetails: (Any) -> Unit,
@@ -207,6 +215,7 @@ private fun MainPagerContent(
     ReportDrawnWhen { !isLoading }
 
     ItemScreen(
+        textMeasurer = textMeasurer,
         infoType = infoType,
         codecList = codecList,
         drmList = drmList,
@@ -251,6 +260,7 @@ private fun MainScreenWideTabletPreview() {
 private fun MainPagerContentPreviewItem(page: Int) {
     val infoType = InfoType.fromInt(page)
     ItemScreen(
+        textMeasurer = rememberTextMeasurer(),
         infoType = infoType,
         codecList = if (infoType != InfoType.DRM) mutableObjectListOf(
             element1 = CodecSimpleInfo(0L, "video/avc", "c2.android.avc.decoder", isAudio = false, isEncoder = false, isHardwareAccelereated = true)
