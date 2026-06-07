@@ -22,6 +22,7 @@ import android.text.style.UnderlineSpan
 import androidx.core.content.getSystemService
 import androidx.collection.mutableObjectListOf
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -249,6 +250,12 @@ fun Context.isVoiceSearchAvailable(): Boolean {
 }
 
 fun Modifier.shimmerEffect(): Modifier = composed {
+    val isBatterySaverActive = rememberBatterySaverActive()
+
+    if (isBatterySaverActive) {
+        return@composed background(MaterialTheme.colorScheme.surfaceVariant)
+    }
+
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnimState = transition.animateFloat(
         initialValue = -1000f,

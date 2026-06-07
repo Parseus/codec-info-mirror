@@ -1,19 +1,10 @@
 package com.parseus.codecinfo.utils
 
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
-import android.os.PowerManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,32 +42,6 @@ private fun getSamsungOneUiVersion(): Long {
         method.isAccessible = true
         method.invoke(null, "ro.build.version.oneui") as Long
     } catch (_: Exception) { -1L }
-}
-
-@Composable
-fun rememberBatterySaverActive(): Boolean {
-    val context = LocalContext.current
-    val powerManager = remember { context.getSystemService(PowerManager::class.java) }
-    var isBatterySaverOn by remember { mutableStateOf(powerManager.isPowerSaveMode) }
-
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                isBatterySaverOn = powerManager.isPowerSaveMode
-            }
-        }
-
-        context.registerReceiver(
-            receiver,
-            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        )
-
-        onDispose {
-            context.unregisterReceiver(receiver)
-        }
-    }
-
-    return isBatterySaverOn
 }
 
 @Composable
