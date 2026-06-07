@@ -17,6 +17,7 @@ import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.utils.isBatterySaverActive
 import com.parseus.codecinfo.utils.isTv
 import com.parseus.codecinfo.utils.isWear
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +155,7 @@ class ItemsViewModel : ViewModel() {
                 }
 
                 for (info in prioritizedCodecs) {
-                    if (!isActive || _isAmbientMode.value) break
+                    if (!isActive || _isAmbientMode.value || appContext.isBatterySaverActive()) break
                     trace("preCache: ${info.codecName}") {
                         getDetailedCodecInfo(appContext, info.codecId, info.codecName)
                     }
@@ -162,7 +163,7 @@ class ItemsViewModel : ViewModel() {
                     delay(getPreCacheDelay(appContext).milliseconds)
                 }
                 for (info in prioritizedDrms) {
-                    if (!isActive || _isAmbientMode.value) break
+                    if (!isActive || _isAmbientMode.value || appContext.isBatterySaverActive()) break
                     trace("preCache: ${info.drmName}") {
                         getDetailedDrmInfo(appContext, info.drmUuid, DrmVendor.getFromUuid(info.drmUuid))
                     }
