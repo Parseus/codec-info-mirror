@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.view.View
 import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -84,7 +85,10 @@ fun DetailsScreen(
         },
     ) { innerPadding ->
         if (isLoading) {
-            DetailsScreenSkeleton(modifier = Modifier.padding(innerPadding))
+            DetailsScreenSkeleton(
+                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
+                knownProblemsList = knownProblems
+            )
         } else {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
@@ -327,19 +331,49 @@ private fun DetailsPropertyItemPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun DetailsScreenSkeleton(modifier: Modifier = Modifier) {
+fun DetailsScreenSkeleton(
+    modifier: Modifier = Modifier,
+    propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
+    knownProblemsList: ObjectList<KnownProblem> = emptyObjectList()
+) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
 
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp, end = 16.dp,
+            top = 0.dp, bottom = 16.dp
+        ),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalItemSpacing = 12.dp,
         userScrollEnabled = false
     ) {
-        items(12) {
+        if (knownProblemsList.isNotEmpty()) {
+            item(span = StaggeredGridItemSpan.FullLine) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .height(24.dp)
+                        .padding(vertical = 8.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmerEffect()
+                )
+            }
+            item(span = StaggeredGridItemSpan.FullLine) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(80.dp).shimmerEffect())
+                }
+            }
+        }
+
+        val propertyCount = if (propertyList.isEmpty()) 12 else propertyList.size
+
+        items(propertyCount) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
