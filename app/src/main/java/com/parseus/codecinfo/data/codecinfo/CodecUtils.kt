@@ -564,6 +564,64 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
                 context.getString(R.string.latency), latency.toString()))
         }
     }
+
+    if (format.containsKey(MediaFormat.KEY_MAX_WIDTH)) {
+        val maxWidth = format.getInteger(MediaFormat.KEY_MAX_WIDTH)
+        if (maxWidth > 0) {
+            val maxResolutionProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.max_resolution) }
+            if (maxResolutionProperty == null || !maxResolutionProperty.value.startsWith("${maxWidth}x")) {
+                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_width), maxWidth.toString()))
+            }
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_MAX_HEIGHT)) {
+        val maxHeight = format.getInteger(MediaFormat.KEY_MAX_HEIGHT)
+        if (maxHeight > 0) {
+            val maxResolutionProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.max_resolution) }
+            if (maxResolutionProperty == null || !maxResolutionProperty.value.endsWith("x$maxHeight")) {
+                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_height), maxHeight.toString()))
+            }
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+        val maxInputSize = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+        if (maxInputSize > 0) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_input_size), maxInputSize.toString()))
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_STRIDE)) {
+        val stride = format.getInteger(MediaFormat.KEY_STRIDE)
+        if (stride > 0) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.stride), stride.toString()))
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_SLICE_HEIGHT)) {
+        val sliceHeight = format.getInteger(MediaFormat.KEY_SLICE_HEIGHT)
+        if (sliceHeight > 0) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.slice_height), sliceHeight.toString()))
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+        val frameRate = try { format.getInteger(MediaFormat.KEY_FRAME_RATE) } catch (_: Exception) { format.getFloat(MediaFormat.KEY_FRAME_RATE).toInt() }
+        if (frameRate > 0) {
+            val frameRateProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.frame_rate) }
+            if (frameRateProperty == null || !frameRateProperty.value.contains(frameRate.toString())) {
+                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.frame_rate), frameRate.toString()))
+            }
+        }
+    }
+
+    if (format.containsKey(MediaFormat.KEY_COLOR_FORMAT)) {
+        val colorFormat = format.getInteger(MediaFormat.KEY_COLOR_FORMAT)
+        if (colorFormat > 0) {
+            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.color_format), colorFormat.toString()))
+        }
+    }
 }
 
 @SuppressLint("SwitchIntDef")
@@ -844,6 +902,17 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
     if (maxResolution.isNotEmpty()) {
         propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.max_resolution), "${maxResolution[0]}x${maxResolution[1]}"))
+    }
+
+    val widthAlignment = videoCapabilities.widthAlignment
+    val heightAlignment = videoCapabilities.heightAlignment
+    if (widthAlignment > 1) {
+        propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            context.getString(R.string.width_alignment), widthAlignment.toString()))
+    }
+    if (heightAlignment > 1) {
+        propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            context.getString(R.string.height_alignment), heightAlignment.toString()))
     }
 
     val bitrateRange = videoCapabilities.bitrateRange
