@@ -25,8 +25,12 @@ enum class DrmVendor(val uuid: UUID,
         override fun getVendorStringProperties(): IntObjectMap<String> = WIDEVINE_STRING_PROPERTIES
         override fun getVendorByteArrayProperties(): IntObjectMap<String> = WIDEVINE_BYTE_ARRAY_PROPERTIES
     },
-    PlayReady(UUID(-0x65fb0f8667bfbd7aL, -0x546d19a41f77a06bL)),
-    WisePlay(UUID(0x3d5e6d359b9a41e8L, -0x47bc22c3918d3bd4L)),
+    PlayReady(UUID(-0x65fb0f8667bfbd7aL, -0x546d19a41f77a06bL)) {
+        override fun getVendorStringProperties(): IntObjectMap<String> = PLAYREADY_STRING_PROPERTIES
+    },
+    WisePlay(UUID(0x3d5e6d359b9a41e8L, -0x47bc22c3918d3bd4L)) {
+        override fun getVendorStringProperties(): IntObjectMap<String> = WISEPLAY_STRING_PROPERTIES
+    },
 
     // Those vendors are very uncommon on Android devices,
     // but they're still here for the sake of completeness.
@@ -54,6 +58,7 @@ enum class DrmVendor(val uuid: UUID,
         val STANDARD_STRING_PROPERTIES: IntObjectMap<String> = mutableIntObjectMapOf<String>().apply {
             put(R.string.drm_property_vendor, MediaDrm.PROPERTY_VENDOR)
             put(R.string.drm_property_version, MediaDrm.PROPERTY_VERSION)
+            put(R.string.drm_property_description, MediaDrm.PROPERTY_DESCRIPTION)
             put(R.string.drm_property_algorithms, MediaDrm.PROPERTY_ALGORITHMS)
         }
 
@@ -91,6 +96,16 @@ enum class DrmVendor(val uuid: UUID,
             put(R.string.drm_property_provisioning_id, "provisioningUniqueId")
             put(R.string.drm_property_service_certificate, "serviceCertificate")
             put(R.string.drm_property_provisioning_service_certificate, "provisioningServiceCertificate")
+        }
+
+        val PLAYREADY_STRING_PROPERTIES: IntObjectMap<String> = mutableIntObjectMapOf<String>().apply {
+            put(R.string.drm_property_security_level, "securityLevel")
+            put(R.string.drm_property_version, "version")
+            put(R.string.drm_property_device_id, "deviceUniqueId")
+        }
+
+        val WISEPLAY_STRING_PROPERTIES: IntObjectMap<String> = mutableIntObjectMapOf<String>().apply {
+            put(R.string.drm_property_security_level, "securityLevel")
         }
     }
 

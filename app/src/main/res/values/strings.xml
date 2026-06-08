@@ -111,6 +111,7 @@
     <string name="drm_details_selected">Selected DRM details</string>
 
     <string name="drm_property_uuid">UUID</string>
+    <string name="drm_property_description">Description</string>
     <string name="drm_property_vendor">Vendor</string>
     <string name="drm_property_version">Version</string>
     <string name="drm_property_device_id">Device unique ID</string>
