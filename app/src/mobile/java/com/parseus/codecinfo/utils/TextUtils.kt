@@ -17,6 +17,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 
 object TextSizeCache {
@@ -47,7 +48,12 @@ fun AutoResizeText(
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     maxLines: Int = 1,
-    minFontSize: TextUnit = maxOf(style.fontSize.value / 2, 10f).sp,
+    minFontSize: TextUnit = if (style.fontSize.isUnspecified) {
+        10.sp
+    } else {
+        maxOf(style.fontSize.value / 2, 10f).sp
+    },
+    overflow: TextOverflow = TextOverflow.Ellipsis,
     textMeasurer: TextMeasurer = rememberTextMeasurer()
 ) {
     val density = LocalDensity.current
@@ -56,7 +62,7 @@ fun AutoResizeText(
         val width = constraints.maxWidth
         val fontScale = density.fontScale
 
-        val fontSize = remember(text.text, width, style, fontScale) {
+        val fontSize = remember(text.text, width, style, fontScale, minFontSize) {
             val rawText = text.text
 
             val cachedSizePx = TextSizeCache.get(rawText, width, fontScale)
@@ -67,52 +73,29 @@ fun AutoResizeText(
                 style = style,
                 maxLines = maxLines,
                 softWrap = false,
-                constraints = Constraints(maxWidth = width)
+                constraints = Constraints()
             )
 
-            if (!defaultLayout.hasVisualOverflow) {
-                style.fontSize
+            val resolvedFontSize = if (style.fontSize.isUnspecified) {
+                16.sp
             } else {
-                var low = minFontSize.value
-                var high = style.fontSize.value
-                var bestSize = low
+                style.fontSize
+            }
 
-                val range = style.fontSize.value - minFontSize.value
-                // Choose steps based on range for a constant ~0.4sp precision
-                // (safe average based on Material 3 typography font sizes).
-                // Examples:
-                // 2.sp range -> 2 steps (0.25sp precision)
-                // 6.sp range -> 4 steps (0.37sp precision)
-                // 30.sp range -> 6 steps (0.46sp precision)
-                // Technically, 6 steps for bigger sizes like Display Large
-                // are ~40% slower than a previous solution I had in mind (fixed 4 steps),
-                // but it's a good trade-off between precision and performance.
-                val steps = when {
-                    range < 2f -> 2
-                    range < 10f -> 4
-                    else -> 6
-                }
+            val intrinsicWidth = defaultLayout.size.width
 
-                // Binary search should be on average faster than a linear step.
-                repeat(steps) {
-                    val mid = (low + high) / 2
-                    val layoutResult = textMeasurer.measure(
-                        text = text,
-                        style = style.copy(fontSize = mid.sp),
-                        maxLines = maxLines,
-                        softWrap = false,
-                        constraints = Constraints(maxWidth = width)
-                    )
+            if (intrinsicWidth <= width) {
+                val sizePx = with(density) { resolvedFontSize.toPx() }
+                TextSizeCache.put(rawText, width, fontScale, sizePx)
+                resolvedFontSize
+            } else {
+                // Calculate the ratio and scale down analytically in a single step
+                val ratio = width.toFloat() / intrinsicWidth.toFloat()
 
-                    if (!layoutResult.hasVisualOverflow) {
-                        bestSize = mid
-                        low = mid
-                    } else {
-                        high = mid
-                    }
-                }
+                // 0.98f safety buffer accounts for non-linear kerning/hinting variations
+                val scaledSize = (style.fontSize.value * ratio * 0.98f).sp
+                val finalSize = maxOf(scaledSize.value, minFontSize.value).sp
 
-                val finalSize = bestSize.sp
                 TextSizeCache.put(rawText, width, fontScale, with(density) { finalSize.toPx() })
                 finalSize
             }
@@ -123,7 +106,7 @@ fun AutoResizeText(
             color = color,
             fontWeight = fontWeight,
             maxLines = maxLines,
-            overflow = TextOverflow.Clip,
+            overflow = overflow,
             style = style,
             fontSize = fontSize
         )
