@@ -33,12 +33,19 @@ import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 
 @Composable
@@ -74,6 +81,21 @@ fun ItemSearchBar(
 
     LaunchedEffect(query) {
         viewModel.setSearchQuery(query)
+    }
+
+    val view = LocalView.current
+    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(active) {
+        if (!active && settings.immersiveMode) {
+            val window = context.getActivity()?.window ?: (view.context.getActivity())?.window
+            if (window != null) {
+                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                insetsController.hide(WindowInsetsCompat.Type.systemBars())
+                insetsController.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
     }
 
     ItemSearchBarContent(
@@ -139,7 +161,10 @@ fun ItemSearchBarContent(
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .focusable(),
         contentAlignment = Alignment.TopCenter
     ) {
         if (isWideScreen) {
