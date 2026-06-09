@@ -23,15 +23,31 @@ class ObjectListSerializer<T>(elementSerializer: KSerializer<T>) : KSerializer<O
 }
 
 fun <T> Iterable<T>.toObjectList(): ObjectList<T> {
-    if (this is ObjectList<*>) return this as ObjectList<T>
-    val result = mutableObjectListOf<T>()
-    forEach { result.add(it) }
+    if (this is ObjectList<*>) {
+        @Suppress("UNCHECKED_CAST")
+        return this as ObjectList<T>
+    }
+
+    val result = if (this is Collection<T>) {
+        MutableObjectList<T>(size).apply {
+            if (this@toObjectList is List<T>) {
+                addAll(this@toObjectList)
+            } else {
+                this@toObjectList.forEach { add(it) }
+            }
+        }
+    } else {
+        mutableObjectListOf<T>().apply {
+            forEach { add(it) }
+        }
+    }
     return result
 }
 
 fun <T> Array<out T>.toObjectList(): ObjectList<T> {
     val result = mutableObjectListOf<T>()
-    forEach { result.add(it) }
+    @Suppress("UNCHECKED_CAST")
+    result.addAll(this as Array<T>)
     return result
 }
 
@@ -66,14 +82,6 @@ inline fun <T, R> ObjectList<T>.fastMap(transform: (T) -> R): MutableObjectList<
     val result = mutableObjectListOf<R>()
     for (i in 0 until size) {
         result.add(transform(this[i]))
-    }
-    return result
-}
-
-inline fun <T, R> ObjectList<T>.fastMapIndexed(transform: (Int, T) -> R): MutableObjectList<R> {
-    val result = mutableObjectListOf<R>()
-    for (i in 0 until size) {
-        result.add(transform(i, this[i]))
     }
     return result
 }
