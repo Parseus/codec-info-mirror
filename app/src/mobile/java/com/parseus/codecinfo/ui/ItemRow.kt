@@ -99,7 +99,9 @@ fun CodecItem(
     }
 
     Box {
-        ListItem(
+        // Custom layout is used instead of a ListItem in order to give codec name much space
+        // (just like it was done before migration to Compose via ConstraintLayout).
+        Column(
             modifier = modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
@@ -110,43 +112,50 @@ fun CodecItem(
                     onClick = onClick,
                     onLongClick = { showMenu = true }
                 )
-                .pointerHoverIcon(PointerIcon.Hand),
-            overlineContent = {
-                Text(
+                .pointerHoverIcon(PointerIcon.Hand)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AutoResizeText(
                     text = highlightedId,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            headlineContent = {
+                Text(
+                    text = stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AutoResizeText(
                     text = highlightedName,
                     color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Medium,
-                    textMeasurer = textMeasurer
+                    style = MaterialTheme.typography.titleMedium,
+                    textMeasurer = textMeasurer,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            supportingContent = if (!isTwoPane) {
-                {
-                    Text(
-                        text = stringResource(R.string.more_info),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            } else null,
-            trailingContent = {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (codec.hasKnownProblem) {
+
+                val showWarningIcon = codec.hasKnownProblem
+                val showHardwareIcon = showHwIcon && codec.isHardwareAccelereated
+                if (showWarningIcon || showHardwareIcon) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 8.dp)
+                    ) {
+                        if (showWarningIcon) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_warning),
                                 contentDescription = null,
@@ -154,21 +163,28 @@ fun CodecItem(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        if (showHwIcon && codec.isHardwareAccelereated) {
+                        if (showHardwareIcon) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_hardware),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
-                                    .padding(start = 4.dp)
+                                    .padding(start = if (showWarningIcon) 4.dp else 0.dp)
                                     .size(20.dp)
                             )
                         }
                     }
                 }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
+            }
+
+            if (!isTwoPane) {
+                Text(
+                    text = stringResource(R.string.more_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         ItemActionMenu(
             expanded = showMenu,

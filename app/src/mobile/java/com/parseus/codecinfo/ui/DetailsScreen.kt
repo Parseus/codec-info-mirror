@@ -36,6 +36,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -46,6 +47,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.shimmerEffect
 import com.parseus.codecinfo.utils.toAnnotatedString
 
@@ -71,8 +73,10 @@ fun DetailsScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
+                    AutoResizeText(
                         text = itemName,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
