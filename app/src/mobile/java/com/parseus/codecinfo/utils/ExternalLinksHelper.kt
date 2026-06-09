@@ -27,7 +27,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
 import kotlinx.coroutines.launch
 
 class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifecycleObserver {
@@ -207,7 +206,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
                     setActivitySideSheetPosition(CustomTabsIntent.ACTIVITY_SIDE_SHEET_POSITION_END)
                     setActivitySideSheetDecorationType(CustomTabsIntent.ACTIVITY_SIDE_SHEET_DECORATION_TYPE_DIVIDER)
                 } else {
-                    setInitialActivityHeightPx((context.resources.displayMetrics.heightPixels * 0.7).toInt())
+                    setInitialActivityHeightPx((context.resources.displayMetrics.heightPixels * 0.7).toInt(),
+                        CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE)
                 }
             }.build()
         customTabsIntent.intent.putExtra(Browser.EXTRA_HEADERS, Bundle().apply {
