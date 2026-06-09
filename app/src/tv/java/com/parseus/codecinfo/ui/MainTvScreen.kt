@@ -16,9 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.fastAny
@@ -36,10 +37,10 @@ private data class DrawerItemData(
 fun MainTvScreen(
     modifier: Modifier = Modifier,
     viewModel: ItemsViewModel = viewModel(),
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
@@ -108,10 +109,10 @@ private fun MainTvScreenContent(
     hasDeviceIssues: Boolean,
     codecList: ObjectList<CodecSimpleInfo>?,
     drmList: ObjectList<DrmSimpleInfo>?,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
@@ -235,10 +236,10 @@ private fun MainTvContent(
     infoType: InfoType,
     codecList: ObjectList<CodecSimpleInfo>?,
     drmList: ObjectList<DrmSimpleInfo>?,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit
 ) {
     val isLoading by remember(infoType, codecList, drmList) {
         derivedStateOf { if (infoType == InfoType.DRM) drmList == null else codecList == null }

@@ -5,17 +5,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-suspend fun copyName(context: Context, item: Any, snackbarHostState: SnackbarHostState) {
+suspend fun copyName(context: Context, item: SimpleInfo, snackbarHostState: SnackbarHostState) {
     val name = when (item) {
         is CodecSimpleInfo -> item.codecName
         is DrmSimpleInfo -> item.drmName
-        else -> return
     }
     context.copyToClipboard(context.getString(R.string.app_name), name, snackbarHostState)
 }
@@ -23,7 +23,7 @@ suspend fun copyName(context: Context, item: Any, snackbarHostState: SnackbarHos
 fun copyDetails(
     context: Context,
     lifecycleOwner: LifecycleOwner,
-    item: Any,
+    item: SimpleInfo,
     snackbarHostState: SnackbarHostState
 ) {
     lifecycleOwner.lifecycleScope.launch {
@@ -31,7 +31,6 @@ fun copyDetails(
             when (item) {
                 is CodecSimpleInfo -> getSelectedCodecInfoString(context, item.codecId, item.codecName)
                 is DrmSimpleInfo -> getSelectedDrmInfoString(context, item.drmName, item.drmUuid)
-                else -> ""
             }
         }
         context.copyToClipboard(context.getString(R.string.app_name), details, snackbarHostState)
@@ -41,7 +40,7 @@ fun copyDetails(
 fun shareItem(
     context: Context,
     lifecycleOwner: LifecycleOwner,
-    item: Any,
+    item: SimpleInfo,
     onShare: (text: String, title: String) -> Unit
 ) {
     lifecycleOwner.lifecycleScope.launch {
@@ -49,13 +48,11 @@ fun shareItem(
             when (item) {
                 is CodecSimpleInfo -> getSelectedCodecInfoString(context, item.codecId, item.codecName)
                 is DrmSimpleInfo -> getSelectedDrmInfoString(context, item.drmName, item.drmUuid)
-                else -> ""
             }
         }
         val title = when (item) {
             is CodecSimpleInfo -> "${context.getString(R.string.codec_details)}: ${item.codecName}"
             is DrmSimpleInfo -> "${context.getString(R.string.drm_details)}: ${item.drmName}"
-            else -> ""
         }
         onShare(textToShare, title)
     }

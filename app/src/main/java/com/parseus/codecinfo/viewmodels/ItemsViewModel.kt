@@ -7,11 +7,11 @@ import androidx.collection.objectListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo

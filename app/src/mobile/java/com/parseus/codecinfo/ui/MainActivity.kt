@@ -45,10 +45,10 @@ import androidx.metrics.performance.JankStats
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel

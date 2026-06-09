@@ -27,8 +27,8 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.toAnnotatedString
@@ -121,7 +121,6 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false,
     searchQuery: String = ""
 ) {
     val resources = LocalResources.current

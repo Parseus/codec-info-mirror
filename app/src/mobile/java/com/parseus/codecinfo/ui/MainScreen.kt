@@ -36,9 +36,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
@@ -53,10 +54,10 @@ fun MainScreen(
     searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
     textMeasurer: TextMeasurer,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
@@ -184,10 +185,10 @@ private fun MainPagerContent(
     page: Int,
     viewModel: ItemsViewModel,
     textMeasurer: TextMeasurer,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit
 ) {
     val infoType = remember(page) { InfoType.fromInt(page) }
     val context = LocalContext.current
@@ -263,10 +264,21 @@ private fun MainPagerContentPreviewItem(page: Int) {
         textMeasurer = rememberTextMeasurer(),
         infoType = infoType,
         codecList = if (infoType != InfoType.DRM) mutableObjectListOf(
-            element1 = CodecSimpleInfo(0L, "video/avc", "c2.android.avc.decoder", isAudio = false, isEncoder = false, isHardwareAccelereated = true)
+            CodecSimpleInfo(
+                0L,
+                "video/avc",
+                "c2.android.avc.decoder",
+                isAudio = false,
+                isEncoder = false,
+                isHardwareAccelereated = true
+            )
         ) else null,
         drmList = if (infoType == InfoType.DRM) mutableObjectListOf(
-            element1 = DrmSimpleInfo(0L, "Widevine", UUID.randomUUID())
+            DrmSimpleInfo(
+                id = 0L,
+                drmName = "Widevine",
+                drmUuid = UUID.randomUUID()
+            )
         ) else null,
         isLoading = false,
         onItemClick = {},

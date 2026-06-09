@@ -17,6 +17,7 @@ import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.TrackScrollState
@@ -24,7 +25,7 @@ import com.parseus.codecinfo.viewmodels.ItemsViewModel
 
 @Composable
 fun WearHomePager(
-    onItemClick: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
     onMoreActionClick: (MoreAction) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ItemsViewModel = viewModel()

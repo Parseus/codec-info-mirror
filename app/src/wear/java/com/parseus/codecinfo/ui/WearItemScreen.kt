@@ -30,15 +30,15 @@ import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
-import androidx.wear.compose.foundation.rememberActiveFocusRequester
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
@@ -48,7 +48,7 @@ import java.util.UUID
 fun WearItemScreen(
     infoType: InfoType,
     viewModel: ItemsViewModel,
-    onItemClick: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -90,7 +90,7 @@ fun WearItemScreenContent(
     codecList: ObjectList<CodecSimpleInfo>?,
     drmList: ObjectList<DrmSimpleInfo>?,
     isAmbientMode: Boolean,
-    onItemClick: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -154,8 +154,7 @@ fun WearItemScreenContent(
                                 DrmItemRow(
                                     drm = item,
                                     onClick = { onItemClick(item) },
-                                    transformationSpec = transformationSpec,
-                                    isAmbientMode = isAmbientMode
+                                    transformationSpec = transformationSpec
                                 )
                             }
                         }

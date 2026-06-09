@@ -8,6 +8,7 @@ import androidx.collection.*
 import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.toHexString
 import java.util.*

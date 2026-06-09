@@ -25,6 +25,7 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.Settings
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -70,7 +71,7 @@ fun WearApp(
                     is WearNavKey.Home -> {
                         NavEntry(key) {
                             WearHomePager(
-                                onItemClick = { item -> backstack.add(WearNavKey.Details.fromItem(item)) },
+                                onItemClick = { item: SimpleInfo -> backstack.add(WearNavKey.Details.fromItem(item)) },
                                 onMoreActionClick = { action ->
                                     when (action.id) {
                                         ID_SEARCH -> backstack.add(WearNavKey.Search())
@@ -99,15 +100,14 @@ fun WearApp(
                                         viewModel = searchViewModel,
                                         onSearchClick = onVoiceSearchClick,
                                         onItemClick = { item ->
-                                            if (item is String) {
-                                                searchViewModel.setSearchQuery(item)
-                                            } else {
-                                                searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
-                                                val detailsKey = WearNavKey.Details.fromItem(item)
-                                                if (backstack.lastOrNull() != detailsKey) {
-                                                    backstack.add(detailsKey)
-                                                }
+                                            searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
+                                            val detailsKey = WearNavKey.Details.fromItem(item)
+                                            if (backstack.lastOrNull() != detailsKey) {
+                                                backstack.add(detailsKey)
                                             }
+                                        },
+                                        onHistoryClick = { query ->
+                                            searchViewModel.setSearchQuery(query)
                                         },
                                         onRemoveHistory = { query ->
                                             searchViewModel.removeFromHistory(context, query)

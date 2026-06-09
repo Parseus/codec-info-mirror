@@ -1,7 +1,8 @@
 package com.parseus.codecinfo.ui
 
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import java.util.UUID
 
 sealed interface WearNavKey {
@@ -13,7 +14,7 @@ sealed interface WearNavKey {
         val drmUuid: UUID? = null
     ) : WearNavKey {
         companion object {
-            fun fromItem(item: Any): Details {
+            fun fromItem(item: SimpleInfo): Details {
                 return when (item) {
                     is CodecSimpleInfo -> Details(
                         codecId = item.codecId,
@@ -23,7 +24,6 @@ sealed interface WearNavKey {
                         drmName = item.drmName,
                         drmUuid = item.drmUuid
                     )
-                    else -> Details()
                 }
             }
         }

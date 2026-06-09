@@ -4,15 +4,14 @@ import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
-import androidx.collection.mutableScatterSetOf
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.WHITESPACE_REGEX

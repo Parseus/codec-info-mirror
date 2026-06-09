@@ -1,13 +1,17 @@
-package com.parseus.codecinfo.data.drm
+package com.parseus.codecinfo.data
 
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
-import java.util.*
+import java.util.UUID
 
 @Immutable
 @Parcelize
-data class DrmSimpleInfo(val id: Long, val drmName: String, val drmUuid: UUID): Parcelable {
+data class DrmSimpleInfo(
+    override val id: Long,
+    val drmName: String,
+    val drmUuid: UUID
+): SimpleInfo, Parcelable {
 
     override fun toString(): String {
         return "$drmName (UUID: {$drmUuid})"

@@ -24,7 +24,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.fastAny
@@ -44,6 +43,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
@@ -54,10 +55,10 @@ fun ItemSearchBar(
     viewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean = false,
     textMeasurer: TextMeasurer,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
@@ -138,11 +139,11 @@ fun ItemSearchBarContent(
     resultState: SearchResultState,
     suggestionState: SearchSuggestionState,
     onSearch: (String) -> Unit,
-    onItemClick: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
     onRemoveHistory: (String) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
@@ -259,10 +260,10 @@ private fun SearchBarResults(
     suggestionState: SearchSuggestionState,
     resultState: SearchResultState,
     textMeasurer: TextMeasurer,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     historyPainter: Painter,
     onRemoveHistory: (String) -> Unit,
     onQueryChange: (String) -> Unit,

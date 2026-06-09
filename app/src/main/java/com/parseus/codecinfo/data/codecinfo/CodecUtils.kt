@@ -18,6 +18,7 @@ import androidx.annotation.StringRes
 import androidx.collection.*
 import androidx.tracing.trace
 import com.parseus.codecinfo.*
+import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.codecinfo.colorformats.*

@@ -27,9 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SettingsRepository
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
@@ -39,10 +40,10 @@ import java.util.UUID
 fun SearchScreen(
     state: SearchResultState,
     textMeasurer: TextMeasurer,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     showHwIcon: Boolean = true
 ) {
     val context = LocalContext.current

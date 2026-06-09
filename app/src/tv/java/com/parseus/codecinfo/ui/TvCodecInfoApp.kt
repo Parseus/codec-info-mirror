@@ -28,9 +28,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.ui.externalLinks.TvFallbackWebBrowser
 import com.parseus.codecinfo.ui.settings.TvSettingsScreen
@@ -197,9 +198,9 @@ private fun SearchRoute(
     TvSearchScreen(
         viewModel = searchViewModel,
         onItemClick = remember { { mainViewModel.pushBackstack(it) } },
-        onCopyName = remember { { item -> copyItemName(context, resources, item) } },
-        onCopyDetails = remember { { item -> copyItemDetails(context, resources, scope, item) } },
-        onShare = remember { { item -> shareItem(context, resources, scope, item) } },
+        onCopyName = remember { { item: SimpleInfo -> copyItemName(context, resources, item) } },
+        onCopyDetails = remember { { item: SimpleInfo -> copyItemDetails(context, resources, scope, item) } },
+        onShare = remember { { item: SimpleInfo -> shareItem(context, resources, scope, item) } },
         onVoiceSearchClick = remember {
             {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {

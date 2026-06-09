@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,9 +34,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.overscanSafePadding
@@ -51,10 +53,10 @@ fun ItemScreen(
     infoType: InfoType,
     codecList: ObjectList<CodecSimpleInfo>? = null,
     drmList: ObjectList<DrmSimpleInfo>? = null,
-    onItemClick: (Any) -> Unit,
-    onCopyName: (Any) -> Unit,
-    onCopyDetails: (Any) -> Unit,
-    onShare: (Any) -> Unit,
+    onItemClick: (SimpleInfo) -> Unit,
+    onCopyName: (SimpleInfo) -> Unit,
+    onCopyDetails: (SimpleInfo) -> Unit,
+    onShare: (SimpleInfo) -> Unit,
     isLoading: Boolean = false
 ) {
     val context = LocalContext.current
@@ -83,9 +85,11 @@ fun ItemScreen(
                 )
             }
         } else {
+            val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(start = 58.dp, end = 58.dp, bottom = 28.dp, top = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {

@@ -72,12 +72,13 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.CodecSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
-import com.parseus.codecinfo.data.drm.DrmSimpleInfo
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
@@ -118,7 +119,7 @@ fun CodecInfoApp(
     onVoiceSearchClick: () -> Unit,
     onShareSingleItem: (String, String) -> Unit,
     onShareOptionSelected: (Int) -> Unit,
-    onDetailItemChanged: (Any?) -> Unit,
+    onDetailItemChanged: (SimpleInfo?) -> Unit,
     onShareDeviceInfo: () -> Unit,
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Unit,
@@ -181,18 +182,18 @@ fun CodecInfoApp(
             openDialog = DialogShown.ShareOptions
         }
     }}
-    val onItemClick = remember(isTwoPane) {{ item: Any ->
+    val onItemClick = remember(isTwoPane) {{ item: SimpleInfo ->
         mainViewModel.pushBackstack(item, isTwoPane)
     }}
 
-    val onCopyName = remember(context, snackbarHostState) {{ item: Any ->
+    val onCopyName = remember(context, snackbarHostState) {{ item: SimpleInfo ->
         lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) }
         Unit
     }}
-    val onCopyDetails = remember(context, snackbarHostState) {{ item: Any ->
+    val onCopyDetails = remember(context, snackbarHostState) {{ item: SimpleInfo ->
         copyDetails(context, lifecycleOwner, item, snackbarHostState)
     }}
-    val onShare = remember(context, onShareSingleItem) {{ item: Any ->
+    val onShare = remember(context, onShareSingleItem) {{ item: SimpleInfo ->
         shareItem(context, lifecycleOwner, item, onShareSingleItem)
     }}
 
@@ -200,7 +201,7 @@ fun CodecInfoApp(
 
     LaunchedEffect(backstack.lastOrNull()) {
         val last = backstack.lastOrNull()
-        onDetailItemChanged(if (last != LIST_DESTINATION && last != SETTINGS_DESTINATION && last != ABOUT_DESTINATION) last else null)
+        onDetailItemChanged(last as? SimpleInfo)
     }
 
     Scaffold(
@@ -437,10 +438,12 @@ fun CodecInfoApp(
                         key = key,
                         metadata = ListDetailSceneStrategy.detailPane()
                     ) {
-                        DetailsScreenWrapper(
-                            item = key,
-                            itemsViewModel = itemsViewModel
-                        )
+                        (key as? SimpleInfo)?.let { item ->
+                            DetailsScreenWrapper(
+                                item = item,
+                                itemsViewModel = itemsViewModel
+                            )
+                        }
                     }
                 }
             }
@@ -500,7 +503,7 @@ fun CodecInfoApp(
 
 @Composable
 private fun DetailsScreenWrapper(
-    item: Any,
+    item: SimpleInfo,
     itemsViewModel: ItemsViewModel
 ) {
     val context = LocalContext.current
@@ -511,7 +514,6 @@ private fun DetailsScreenWrapper(
     val itemName = when (item) {
         is CodecSimpleInfo -> item.codecName
         is DrmSimpleInfo -> item.drmName
-        else -> ""
     }
 
     ReportDrawnAfter {
