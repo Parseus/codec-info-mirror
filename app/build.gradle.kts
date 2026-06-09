@@ -150,9 +150,6 @@ dependencies {
     implementation(composeBom)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.adaptive)
-    implementation(libs.androidx.compose.material3.adaptive.layout)
-    implementation(libs.androidx.compose.material3.adaptive.navigation3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
@@ -163,7 +160,6 @@ dependencies {
     implementation(libs.androidx.core.performance)
     implementation(libs.androidx.datastore.okio)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.metrics.performance)
@@ -173,7 +169,6 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
-    implementation(libs.androidx.window)
 
     implementation(libs.plumber.android)
     implementation(libs.okio)
@@ -193,7 +188,11 @@ dependencies {
     "nonFreeImplementation"(libs.play.services.basement)
 
     "mobileImplementation"(libs.androidx.browser)
+    "mobileImplementation"(libs.androidx.compose.material3.adaptive)
+    "mobileImplementation"(libs.androidx.compose.material3.adaptive.layout)
+    "mobileImplementation"(libs.androidx.compose.material3.adaptive.navigation3)
     "mobileImplementation"(libs.androidx.core.splashscreen)
+    "mobileImplementation"(libs.androidx.window)
 
     "wearImplementation"(libs.androidx.core.splashscreen)
     "wearImplementation"(libs.androidx.wear)
