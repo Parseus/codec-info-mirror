@@ -48,7 +48,6 @@ fun ItemScreen(
 ) {
     val safeDrawing = WindowInsets.safeDrawing
     val horizontalInsets = safeDrawing.only(WindowInsetsSides.Horizontal)
-    val bottomPadding = safeDrawing.asPaddingValues().calculateBottomPadding()
 
     val context = LocalContext.current
     val showHwIcon by remember(context) {
@@ -86,7 +85,7 @@ fun ItemScreen(
                     .fillMaxSize()
                     .windowInsetsPadding(horizontalInsets),
                 state = listState,
-                contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)
+                contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 if (infoType == InfoType.DRM) {
                     drmList?.let { list ->
@@ -258,11 +257,9 @@ private fun ItemScreenDrmPreview() {
 @Preview(showBackground = true)
 @Composable
 fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
-    val bottomPadding = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = bottomPadding + 16.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
         userScrollEnabled = false
     ) {
         items(10) {
