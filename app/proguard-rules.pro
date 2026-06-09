@@ -11,7 +11,7 @@
 }
 -checkdiscard class kotlin.coroutines.jvm.internal.DebugMetadata
 
--maximumremovedandroidloglevel 7
+-maximumremovedandroidloglevel 3
 
 # Never inline methods, but allow shrinking and obfuscation.
 -keepclassmembernames,allowobfuscation,allowshrinking class androidx.core.view.ViewCompat$Api* {
