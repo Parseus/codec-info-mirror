@@ -45,6 +45,8 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_3, R.string.keyboard_shortcut_drm_tab)
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_f, R.string.keyboard_shortcut_search)
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_s, R.string.keyboard_shortcut_share)
+                KeyboardShortcutRow(R.string.keyboard_key_ctrl_i, R.string.keyboard_shortcut_device_info)
+                KeyboardShortcutRow(R.string.keyboard_key_ctrl_g, R.string.keyboard_shortcut_about_app)
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_comma, R.string.keyboard_shortcut_settings)
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_c, R.string.keyboard_shortcut_copy)
                 KeyboardShortcutRow(R.string.keyboard_key_ctrl_v, R.string.keyboard_shortcut_paste)
