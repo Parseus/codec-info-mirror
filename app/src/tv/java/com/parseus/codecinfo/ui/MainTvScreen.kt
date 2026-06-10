@@ -6,7 +6,6 @@ import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -139,30 +138,7 @@ private fun MainTvScreenContent(
                 onAboutClick = onAboutClick
             )
         },
-        modifier = modifier
-            .fillMaxSize()
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
-                    when (event.key) {
-                        Key.One -> {
-                            onSelectTab(InfoType.Audio.tabPosition)
-                            true
-                        }
-
-                        Key.Two -> {
-                            onSelectTab(InfoType.Video.tabPosition)
-                            true
-                        }
-
-                        Key.Three -> {
-                            onSelectTab(InfoType.DRM.tabPosition)
-                            true
-                        }
-
-                        else -> false
-                    }
-                } else false
-            },
+        modifier = modifier.fillMaxSize()
     ) {
         MainTvContent(
             modifier = modifier,
