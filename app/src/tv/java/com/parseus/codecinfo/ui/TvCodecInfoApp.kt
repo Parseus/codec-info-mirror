@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -121,7 +122,8 @@ fun TvCodecInfoApp() {
                     ListRoute(mainViewModel, itemsViewModel, lifecycleOwner.lifecycleScope)
                 }
                 SETTINGS_DESTINATION -> NavEntry(key) {
-                    TvSettingsScreen(onSettingChanged = { needsRefresh = true })
+                    val onSettingChanged = remember { { _: String -> needsRefresh = true } }
+                    TvSettingsScreen(onSettingChanged = onSettingChanged)
                 }
                 SEARCH_DESTINATION -> NavEntry(key) {
                     SearchRoute(mainViewModel, searchViewModel, lifecycleOwner.lifecycleScope)
@@ -142,7 +144,9 @@ fun TvCodecInfoApp() {
                     TvKeyboardShortcutsScreen(onDismiss = onBackClick)
                 }
                 else -> NavEntry(key) {
-                    TvDetailsScreenWrapper(item = key)
+                    (key as? SimpleInfo)?.let {
+                        TvDetailsScreenWrapper(item = key)
+                    }
                 }
             }
         }
@@ -285,7 +289,7 @@ private fun DeviceIssuesRoute() {
 }
 
 @Composable
-private fun TvDetailsScreenWrapper(item: Any) {
+private fun TvDetailsScreenWrapper(item: SimpleInfo) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val resources = LocalResources.current
@@ -302,11 +306,14 @@ private fun TvDetailsScreenWrapper(item: Any) {
 
     LaunchedEffect(item) { viewModel.loadDetails(context, codecId, codecName, drmName, drmUuid) }
 
+    val hasKnownProblems = (item as? CodecSimpleInfo)?.hasKnownProblem == true
+
     DetailsScreen(
         itemName = (codecName ?: drmName) ?: "",
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
+        hasKnownProblems = hasKnownProblems,
         onCopyValue = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.value) },
         onCopyFull = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.toString()) },
         onShare = {
@@ -326,7 +333,7 @@ private fun TvDetailsScreenWrapper(item: Any) {
     )
 }
 
-private fun launchShareIntent(context: Context, resources: android.content.res.Resources, text: String, title: String) {
+private fun launchShareIntent(context: Context, resources: Resources, text: String, title: String) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
@@ -350,12 +357,12 @@ private fun Context.sendFeedbackEmail() {
     }
 }
 
-private fun copyItemName(context: Context, resources: android.content.res.Resources, item: Any) {
+private fun copyItemName(context: Context, resources: Resources, item: SimpleInfo) {
     val text = if (item is CodecSimpleInfo) item.codecName else (item as DrmSimpleInfo).drmName
     context.copyToClipboard(resources.getString(R.string.app_name), text)
 }
 
-private fun copyItemDetails(context: Context, resources: android.content.res.Resources, scope: CoroutineScope, item: Any) {
+private fun copyItemDetails(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
     scope.launch {
         val text = withContext(Dispatchers.IO) {
             if (item is CodecSimpleInfo) getSelectedCodecInfoString(context, item.codecId, item.codecName)
@@ -365,7 +372,7 @@ private fun copyItemDetails(context: Context, resources: android.content.res.Res
     }
 }
 
-private fun shareItem(context: Context, resources: android.content.res.Resources, scope: CoroutineScope, item: Any) {
+private fun shareItem(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
     scope.launch {
         val (text, title) = withContext(Dispatchers.IO) {
             if (item is CodecSimpleInfo) {

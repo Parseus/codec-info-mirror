@@ -54,6 +54,19 @@ class DetailsViewModel : ViewModel() {
             _isLoading.value = true
             val appContext = context.applicationContext
 
+            val problems = withContext(Dispatchers.IO) {
+                if (codecName != null) {
+                    loadDatabases(appContext)
+                    if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
+                        KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(appContext, codecName) }
+                    } else emptyObjectList()
+                } else emptyObjectList()
+            }
+
+            if (problems.isNotEmpty()) {
+                _knownProblems.value = problems
+            }
+
             val properties = withContext(Dispatchers.IO) {
                 when {
                     codecId != null && codecName != null ->
@@ -62,15 +75,6 @@ class DetailsViewModel : ViewModel() {
                         getDetailedDrmInfo(appContext, drmUuid, DrmVendor.getFromUuid(drmUuid))
                     else -> emptyObjectList()
                 }
-            }
-
-            val problems = withContext(Dispatchers.IO) {
-                if (codecName != null) {
-                    loadDatabases(appContext)
-                    if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
-                        KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(appContext, codecName) }
-                    } else emptyObjectList()
-                } else emptyObjectList()
             }
 
             _propertyList.value = properties

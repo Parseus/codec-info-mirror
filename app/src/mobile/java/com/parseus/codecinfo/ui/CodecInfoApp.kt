@@ -108,6 +108,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 enum class DialogShown {
     None, DeviceInfo, DeviceIssues, ShareOptions
@@ -536,11 +537,14 @@ private fun DetailsScreenWrapper(
         }
     }
 
+    val hasKnownProblems = (item as? CodecSimpleInfo)?.hasKnownProblem == true
+
     DetailsScreen(
         itemName = itemName,
         propertyList = propertyList,
         knownProblems = knownProblems,
-        isLoading = isLoading
+        isLoading = isLoading,
+        hasKnownProblems = hasKnownProblems
     )
 }
 
@@ -555,6 +559,21 @@ private suspend fun loadDetails(
     val codecName = (item as? CodecSimpleInfo)?.codecName
     val drmName = (item as? DrmSimpleInfo)?.drmName
     val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
+
+    var problems: ObjectList<KnownProblem> = emptyObjectList()
+    if (codecName != null) {
+        loadDatabases(context)
+        problems = if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
+            KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(context, codecName) }
+        } else {
+            emptyObjectList()
+        }
+        // Update result with known problems while still loading properties
+        if (problems.isNotEmpty()) {
+            onResult(emptyObjectList(), problems, true)
+            yield()
+        }
+    }
 
     val properties = if (codecId != null && codecName != null && isDetailedCodecInfoCached(codecId, codecName)) {
         getDetailedCodecInfo(context, codecId, codecName)
@@ -572,17 +591,6 @@ private suspend fun loadDetails(
                 else -> emptyObjectList()
             }
         }
-    }
-
-    if (codecName != null) {
-        loadDatabases(context)
-    }
-    val problems = if (codecName != null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
-        KNOWN_PROBLEMS_DB.fastFilter {
-            it.isAffected(context, codecName)
-        }
-    } else {
-        emptyObjectList()
     }
 
     onResult(properties, problems, false)

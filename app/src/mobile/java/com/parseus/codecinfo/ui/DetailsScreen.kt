@@ -57,7 +57,8 @@ fun DetailsScreen(
     itemName: String,
     propertyList: ObjectList<DetailsProperty>,
     knownProblems: ObjectList<KnownProblem>,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    hasKnownProblems: Boolean = false
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
 
@@ -92,7 +93,9 @@ fun DetailsScreen(
         if (isLoading) {
             DetailsScreenSkeleton(
                 modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-                knownProblemsList = knownProblems
+                propertyList = propertyList,
+                knownProblemsList = knownProblems,
+                hasKnownProblems = hasKnownProblems
             )
         } else {
             LazyVerticalStaggeredGrid(
@@ -339,7 +342,8 @@ private fun DetailsPropertyItemPreview() {
 fun DetailsScreenSkeleton(
     modifier: Modifier = Modifier,
     propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
-    knownProblemsList: ObjectList<KnownProblem> = emptyObjectList()
+    knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
+    hasKnownProblems: Boolean = false
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
@@ -355,23 +359,37 @@ fun DetailsScreenSkeleton(
         verticalItemSpacing = 12.dp,
         userScrollEnabled = false
     ) {
-        if (knownProblemsList.isNotEmpty()) {
+        if (knownProblemsList.isNotEmpty() || hasKnownProblems) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 Box(
                     modifier = Modifier
+                        .padding(vertical = 8.dp)
                         .fillMaxWidth(0.5f)
                         .height(24.dp)
-                        .padding(vertical = 8.dp)
                         .clip(MaterialTheme.shapes.extraSmall)
                         .shimmerEffect()
                 )
             }
-            item(span = StaggeredGridItemSpan.FullLine) {
+
+            val knownProblemsCount = if (knownProblemsList.isEmpty()) 1 else knownProblemsList.size
+
+            items(
+                count = knownProblemsCount,
+                key = { index -> "problem_skeleton_$index" },
+                span = { StaggeredGridItemSpan.FullLine }
+            ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(80.dp).shimmerEffect())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp)
+                            .padding(16.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmerEffect()
+                    )
                 }
             }
         }
@@ -404,3 +422,19 @@ fun DetailsScreenSkeleton(
     }
 }
 
+@Preview(showBackground = true, name = "Skeleton with Known Problems")
+@Composable
+private fun DetailsScreenSkeletonWithProblemsPreview() {
+    CodecInfoTheme {
+        DetailsScreenSkeleton(
+            knownProblemsList = objectListOf(
+                KnownProblem(
+                    id = 1,
+                    codecName = "codec",
+                    description = "This is a known issue with this codec.",
+                    urls = objectListOf("https://url.address")
+                )
+            )
+        )
+    }
+}

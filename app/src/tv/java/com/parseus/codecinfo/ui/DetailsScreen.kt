@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,7 +70,8 @@ fun DetailsScreen(
     onCopyValue: (DetailsProperty) -> Unit,
     onCopyFull: (DetailsProperty) -> Unit,
     onShare: () -> Unit,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    hasKnownProblems: Boolean = false,
 ) {
     var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
 
@@ -79,7 +81,11 @@ fun DetailsScreen(
             .overscanSafePadding()
     ) {
         if (isLoading) {
-            DetailsScreenSkeleton()
+            DetailsScreenSkeleton(
+                propertyList = propertyList,
+                knownProblemsList = knownProblems,
+                hasKnownProblems = hasKnownProblems
+            )
         } else {
             DetailsHeader(itemName = itemName, onShare = onShare)
 
@@ -348,8 +354,13 @@ private fun DetailsPropertyItemPreview() {
 
 @Preview(device = "id:tv_1080p")
 @Composable
-private fun DetailsScreenSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize()) {
+private fun DetailsScreenSkeleton(
+    modifier: Modifier = Modifier,
+    propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
+    knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
+    hasKnownProblems: Boolean = false
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -371,12 +382,54 @@ private fun DetailsScreenSkeleton(modifier: Modifier = Modifier) {
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             userScrollEnabled = false
         ) {
-            items(8) {
+            if (knownProblemsList.isNotEmpty() || hasKnownProblems) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .fillMaxWidth(0.5f)
+                            .height(24.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmerEffect()
+                    )
+                }
+
+                val knownProblemsCount = if (knownProblemsList.isEmpty()) 1 else knownProblemsList.size
+
+                items(
+                    count = knownProblemsCount,
+                    key = { index -> "problem_skeleton_$index" }
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
+                        onClick = {}
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(60.dp)
+                                .padding(16.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
+                        )
+                    }
+                }
+            }
+
+            val propertyCount = if (propertyList.isEmpty()) 12 else propertyList.size
+
+            items(propertyCount) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
@@ -396,5 +449,22 @@ private fun DetailsScreenSkeleton(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Preview(device = "id:tv_1080p", name = "Skeleton with Known Problems")
+@Composable
+private fun DetailsScreenSkeletonWithProblemsPreview() {
+    CodecInfoTheme {
+        DetailsScreenSkeleton(
+            knownProblemsList = objectListOf(
+                KnownProblem(
+                    id = 1,
+                    codecName = "codec",
+                    description = "This is a known issue with this codec.",
+                    urls = objectListOf("https://url.address")
+                )
+            )
+        )
     }
 }
