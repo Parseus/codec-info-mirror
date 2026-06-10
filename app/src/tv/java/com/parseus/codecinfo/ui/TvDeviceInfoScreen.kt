@@ -91,10 +91,12 @@ fun TvDeviceInfoScreen(
                 contentType = { "device_info" }
             ) { index ->
                 val property = properties[index]
+                val onCopyValueRef = remember(property, onCopyValue) { { onCopyValue(property) } }
+                val onCopyFullRef = remember(property, onCopyFull) { { onCopyFull(property) } }
                 TvDeviceInfoItem(
                     property = property,
-                    onCopyValue = { onCopyValue(property) },
-                    onCopyFull = { onCopyFull(property) }
+                    onCopyValue = onCopyValueRef,
+                    onCopyFull = onCopyFullRef
                 )
             }
         }

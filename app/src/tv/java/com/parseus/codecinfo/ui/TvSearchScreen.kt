@@ -84,10 +84,14 @@ fun TvSearchScreen(
         viewModel.setSearchQuery(query)
     }
 
+    val onQueryChangeStable = remember { { it: String -> query = it } }
+    val onSearchStable = remember(context, viewModel) { { it: String -> viewModel.addToHistory(context, it) } }
+    val onRemoveHistoryStable = remember(context, viewModel) { { it: String -> viewModel.removeFromHistory(context, it) } }
+
     TvSearchScreenContent(
         modifier = modifier,
         query = query,
-        onQueryChange = { query = it },
+        onQueryChange = onQueryChangeStable,
         resultState = resultState,
         suggestionState = suggestionState,
         showHwIcon = settings.showHwIcon,
@@ -96,8 +100,8 @@ fun TvSearchScreen(
         onCopyDetails = onCopyDetails,
         onShare = onShare,
         onVoiceSearchClick = onVoiceSearchClick,
-        onSearch = { viewModel.addToHistory(context, it) },
-        onRemoveHistory = { viewModel.removeFromHistory(context, it) }
+        onSearch = onSearchStable,
+        onRemoveHistory = onRemoveHistoryStable
     )
 }
 
@@ -189,6 +193,14 @@ private fun TvSearchInput(
         focusRequester.requestFocus()
     }
 
+    val keyboardActions = remember(query, onSearch, focusManager, keyboardController) {
+        KeyboardActions(onSearch = {
+            onSearch(query)
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        })
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -210,11 +222,7 @@ private fun TvSearchInput(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {
-                onSearch(query)
-                focusManager.clearFocus()
-                keyboardController?.hide()
-            }),
+            keyboardActions = keyboardActions,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface,

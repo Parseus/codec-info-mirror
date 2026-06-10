@@ -80,6 +80,20 @@ fun TvCodecItem(
         )
     }
 
+    val actions = remember(codec, onCopyName, onCopyDetails, onShare) {
+        listOf(
+            MenuAction(label = R.string.context_menu_copy_codec_name, icon = R.drawable.ic_copy) {
+                onCopyName(codec)
+            },
+            MenuAction(label = R.string.context_menu_copy_codec_details, icon = R.drawable.ic_copy_all) {
+                onCopyDetails(codec)
+            },
+            MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                onShare(codec)
+            }
+        )
+    }
+
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = contentDesc
         role = Role.Button
@@ -148,17 +162,7 @@ fun TvCodecItem(
         ItemActionMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
-            actions = listOf(
-                MenuAction(label = R.string.context_menu_copy_codec_name, icon = R.drawable.ic_copy) {
-                    onCopyName(codec)
-                },
-                MenuAction(label = R.string.context_menu_copy_codec_details, icon = R.drawable.ic_copy_all) {
-                    onCopyDetails(codec)
-                },
-                MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                    onShare(codec)
-                }
-            )
+            actions = actions
         )
     }
 }
@@ -187,6 +191,20 @@ fun TvDrmItem(
     val resources = LocalResources.current
     val contentDesc = remember(drm.drmName) {
         resources.getString(R.string.drm_row_content_description, drm.drmName)
+    }
+
+    val actions = remember(drm, onCopyName, onCopyDetails, onShare) {
+        listOf(
+            MenuAction(label = R.string.context_menu_copy_drm_name, icon = R.drawable.ic_copy) {
+                onCopyName(drm)
+            },
+            MenuAction(label = R.string.context_menu_copy_drm_details, icon = R.drawable.ic_copy_all) {
+                onCopyDetails(drm)
+            },
+            MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                onShare(drm)
+            }
+        )
     }
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
@@ -225,17 +243,7 @@ fun TvDrmItem(
         ItemActionMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
-            actions = listOf(
-                MenuAction(label = R.string.context_menu_copy_drm_name, icon = R.drawable.ic_copy) {
-                    onCopyName(drm)
-                },
-                MenuAction(label = R.string.context_menu_copy_drm_details, icon = R.drawable.ic_copy_all) {
-                    onCopyDetails(drm)
-                },
-                MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                    onShare(drm)
-                }
-            )
+            actions = actions
         )
     }
 }

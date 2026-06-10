@@ -81,6 +81,8 @@ fun MainTvScreen(
         remember { mutableStateOf(null) }
     }
 
+    val onSelectTabStable = remember(viewModel) { { pos: Int -> viewModel.selectTab(pos) } }
+
     MainTvScreenContent(
         modifier = modifier,
         infoType = infoType,
@@ -98,7 +100,7 @@ fun MainTvScreen(
         onSearchClick = onSearchClick,
         onKeyboardShortcutsClick = onKeyboardShortcutsClick,
         onShareClick = onShareClick,
-        onSelectTab = viewModel::selectTab
+        onSelectTab = onSelectTabStable
     )
 }
 
