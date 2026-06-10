@@ -88,7 +88,8 @@ fun WearLicensesScreen(
                         LicenseItem(
                             library = library,
                             onClick = { onLibraryClick(library) },
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
+                            modifier = Modifier.transformedHeight(this, transformationSpec)
                         )
                     }
                 }

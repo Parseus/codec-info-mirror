@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.collection.emptyObjectList
@@ -21,6 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.SwipeToDismissBox
+import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
@@ -64,15 +66,18 @@ fun WearApp(
         ) {
             NavDisplay(
                 backStack = backstack,
+                sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
                 onBack = { if (backstack.size > 1) backstack.removeAt(backstack.size - 1) },
                 modifier = modifier
             ) { key ->
                 when (key) {
                     is WearNavKey.Home -> {
                         NavEntry(key) {
-                            WearHomePager(
-                                onItemClick = { item: SimpleInfo -> backstack.add(WearNavKey.Details.fromItem(item)) },
-                                onMoreActionClick = { action ->
+                            val onItemClickStable = remember(backstack) {
+                                { item: SimpleInfo -> backstack.add(WearNavKey.Details.fromItem(item)); Unit }
+                            }
+                            val onMoreActionClickStable = remember(backstack, onSettingsClick) {
+                                { action: MoreAction ->
                                     when (action.id) {
                                         ID_SEARCH -> backstack.add(WearNavKey.Search())
                                         ID_SHARE -> backstack.add(WearNavKey.Share)
@@ -81,15 +86,38 @@ fun WearApp(
                                         ID_SETTINGS -> onSettingsClick()
                                         ID_ABOUT -> backstack.add(WearNavKey.About)
                                     }
+                                    Unit
                                 }
+                            }
+                            WearHomePager(
+                                onItemClick = onItemClickStable,
+                                onMoreActionClick = onMoreActionClickStable
                             )
                         }
                     }
 
                     is WearNavKey.Search -> {
                         NavEntry(key) {
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            val onItemClickStable = remember(context, searchViewModel, backstack) {
+                                { item: SimpleInfo ->
+                                    searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
+                                    val detailsKey = WearNavKey.Details.fromItem(item)
+                                    if (backstack.lastOrNull() != detailsKey) {
+                                        backstack.add(detailsKey)
+                                    }
+                                    Unit
+                                }
+                            }
+                            val onHistoryClickStable = remember(searchViewModel) {
+                                { query: String -> searchViewModel.setSearchQuery(query) }
+                            }
+                            val onRemoveHistoryStable = remember(context, searchViewModel) {
+                                { query: String -> searchViewModel.removeFromHistory(context, query) }
+                            }
+
                             SwipeToDismissBox(
-                                onDismissed = { backstack.remove(key) },
+                                onDismissed = onDismissStable,
                                 userSwipeEnabled = !isAmbientMode
                             ) { isBackground ->
                                 if (!isBackground) {
@@ -99,19 +127,9 @@ fun WearApp(
                                     WearSearchScreen(
                                         viewModel = searchViewModel,
                                         onSearchClick = onVoiceSearchClick,
-                                        onItemClick = { item ->
-                                            searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
-                                            val detailsKey = WearNavKey.Details.fromItem(item)
-                                            if (backstack.lastOrNull() != detailsKey) {
-                                                backstack.add(detailsKey)
-                                            }
-                                        },
-                                        onHistoryClick = { query ->
-                                            searchViewModel.setSearchQuery(query)
-                                        },
-                                        onRemoveHistory = { query ->
-                                            searchViewModel.removeFromHistory(context, query)
-                                        },
+                                        onItemClick = onItemClickStable,
+                                        onHistoryClick = onHistoryClickStable,
+                                        onRemoveHistory = onRemoveHistoryStable,
                                         isAmbientMode = isAmbientMode
                                     )
                                 }
@@ -121,16 +139,21 @@ fun WearApp(
 
                     is WearNavKey.Details -> {
                         NavEntry(key) {
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            val onShareClickStable = remember(key, onShareDetails) {
+                                { onShareDetails(key.codecId, key.codecName, key.drmName, key.drmUuid) }
+                            }
+
                             SwipeToDismissBox(
-                                onDismissed = { backstack.remove(key) },
+                                onDismissed = onDismissStable,
                                 userSwipeEnabled = !isAmbientMode
                             ) { isBackground ->
                                 if (!isBackground) {
                                     WearDetailsWrapper(
                                         key = key,
                                         isAmbientMode = isAmbientMode,
-                                        onShareClick = { onShareDetails(key.codecId, key.codecName, key.drmName, key.drmUuid) },
-                                        onDismiss = { backstack.remove(key) }
+                                        onShareClick = onShareClickStable,
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -139,19 +162,25 @@ fun WearApp(
 
                     is WearNavKey.About -> {
                         NavEntry(key) {
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            val onChangelogClickStable = remember(backstack) { { backstack.add(WearNavKey.Changelog); Unit } }
+                            val onLicensesClickStable = remember(backstack) { { backstack.add(WearNavKey.Licenses); Unit } }
+                            val onBugReportClickStable = remember(context) { { openUrl(context, ISSUE_PAGE) } }
+                            val onCodebergClickStable = remember(context) { { openUrl(context, REPOSITORY_PAGE) } }
+
                             SwipeToDismissBox(
-                                onDismissed = { backstack.remove(key) },
+                                onDismissed = onDismissStable,
                                 userSwipeEnabled = !isAmbientMode
                             ) { isBackground ->
                                 if (!isBackground) {
                                     val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
                                     WearAboutScreen(
                                         appVersion = appVersion,
-                                        onChangelogClick = { backstack.add(WearNavKey.Changelog) },
-                                        onLicensesClick = { backstack.add(WearNavKey.Licenses) },
-                                        onBugReportClick = { openUrl(context, ISSUE_PAGE) },
-                                        onCodebergClick = { openUrl(context, REPOSITORY_PAGE) },
-                                        onDismiss = { backstack.remove(key) },
+                                        onChangelogClick = onChangelogClickStable,
+                                        onLicensesClick = onLicensesClickStable,
+                                        onBugReportClick = onBugReportClickStable,
+                                        onCodebergClick = onCodebergClickStable,
+                                        onDismiss = onDismissStable,
                                         isAmbientMode = isAmbientMode
                                     )
                                 }
@@ -161,12 +190,13 @@ fun WearApp(
 
                     is WearNavKey.Changelog -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
                                     val entries by aboutViewModel.changelogEntries.collectAsStateWithLifecycle()
                                     WearChangelogScreen(
                                         changelogEntries = entries,
-                                        onDismiss = { backstack.remove(key) }
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -175,12 +205,15 @@ fun WearApp(
 
                     is WearNavKey.Licenses -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            val onLibraryClickStable = remember(context) { { lib: com.parseus.codecinfo.data.Library -> openUrl(context, lib.url) } }
+
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
                                     WearLicensesScreen(
                                         libraries = VARIANT_LIBRARIES,
-                                        onLibraryClick = { openUrl(context, it.url) },
-                                        onDismiss = { backstack.remove(key) }
+                                        onLibraryClick = onLibraryClickStable,
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -189,7 +222,18 @@ fun WearApp(
 
                     is WearNavKey.Share -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            val onActionClickStable = remember(onShareItemList, onShareAllInfo) {
+                                { action: MoreAction ->
+                                    when (action.id) {
+                                        ID_SHARE_ITEM_LIST -> onShareItemList(InfoType.currentInfoType == InfoType.DRM)
+                                        ID_SHARE_ALL_INFO -> onShareAllInfo()
+                                    }
+                                    Unit
+                                }
+                            }
+
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
                                     WearShareScreen(
                                         actions = remember {
@@ -201,13 +245,8 @@ fun WearApp(
                                             )
                                         },
                                         isAmbientMode = isAmbientMode,
-                                        onActionClick = { action ->
-                                            when (action.id) {
-                                                ID_SHARE_ITEM_LIST -> onShareItemList(InfoType.currentInfoType == InfoType.DRM)
-                                                ID_SHARE_ALL_INFO -> onShareAllInfo()
-                                            }
-                                        },
-                                        onDismiss = { backstack.remove(key) }
+                                        onActionClick = onActionClickStable,
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -216,7 +255,8 @@ fun WearApp(
 
                     is WearNavKey.DeviceIssues -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
                                     val deviceIssuesList = remember(context) {
                                         DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
@@ -224,7 +264,7 @@ fun WearApp(
                                     WearDeviceIssuesScreen(
                                         deviceIssuesList = deviceIssuesList,
                                         isAmbientMode = isAmbientMode,
-                                        onDismiss = { backstack.remove(key) }
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -233,7 +273,8 @@ fun WearApp(
 
                     is WearNavKey.DeviceInfo -> {
                         NavEntry(key) {
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
                                     val properties = remember(context) { getDeviceInfoCapabilities(context) }
                                     WearDetailsScreen(
@@ -243,7 +284,7 @@ fun WearApp(
                                         isLoading = false,
                                         isAmbientMode = isAmbientMode,
                                         onShareClick = onShareDeviceInfo,
-                                        onDismiss = { backstack.remove(key) }
+                                        onDismiss = onDismissStable
                                     )
                                 }
                             }
@@ -252,6 +293,7 @@ fun WearApp(
 
                     is WearNavKey.Settings -> {
                         NavEntry(key) {
+                            val onDismissStable = remember(backstack, key) { { backstack.remove(key); Unit } }
                             val settingsRepository = context.settingsRepository
                             val initialSettings = remember { settingsRepository.getSettingsSync() }
                             DisposableEffect(key) {
@@ -262,9 +304,9 @@ fun WearApp(
                                     }
                                 }
                             }
-                            SwipeToDismissBox(onDismissed = { backstack.remove(key) }) { isBackground ->
+                            SwipeToDismissBox(onDismissed = onDismissStable) { isBackground ->
                                 if (!isBackground) {
-                                    WearSettingsScreen(onDismiss = { backstack.remove(key) })
+                                    WearSettingsScreen(onDismiss = onDismissStable)
                                 }
                             }
                         }
@@ -285,7 +327,7 @@ private fun shouldReload(old: Settings, new: Settings): Boolean {
             || old.saveDetailsToLogcat != new.saveDetailsToLogcat
 }
 
-private fun openUrl(context: android.content.Context, url: String) {
+private fun openUrl(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
         addFlags(externalAppIntentFlags)
     }
