@@ -99,22 +99,32 @@ fun ItemSearchBar(
         }
     }
 
+    val onQueryChangeStable: (String) -> Unit = remember { { query = it } }
+    val onActiveChangeStable: (Boolean) -> Unit = remember { { active = it } }
+    val onSearchStable: (String) -> Unit = remember(context, viewModel) { {
+        viewModel.addToHistory(context, it)
+    } }
+    val onItemClickStable: (SimpleInfo) -> Unit = remember(context, query, viewModel, onItemClick) { { item ->
+        viewModel.addToHistory(context, query)
+        onItemClick(item)
+    } }
+    val onRemoveHistoryStable: (String) -> Unit = remember(context, viewModel) { {
+        viewModel.removeFromHistory(context, it)
+    } }
+
     ItemSearchBarContent(
         modifier = modifier,
         isWideScreen = isWideScreen,
         textMeasurer = textMeasurer,
         query = query,
-        onQueryChange = { query = it },
+        onQueryChange = onQueryChangeStable,
         active = active,
-        onActiveChange = { active = it },
+        onActiveChange = onActiveChangeStable,
         resultState = resultState,
         suggestionState = suggestionState,
-        onSearch = { viewModel.addToHistory(context, it) },
-        onItemClick = { item ->
-            viewModel.addToHistory(context, query)
-            onItemClick(item)
-        },
-        onRemoveHistory = { viewModel.removeFromHistory(context, it) },
+        onSearch = onSearchStable,
+        onItemClick = onItemClickStable,
+        onRemoveHistory = onRemoveHistoryStable,
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,
         onShare = onShare,
@@ -126,7 +136,6 @@ fun ItemSearchBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemSearchBarContent(
     modifier: Modifier = Modifier,

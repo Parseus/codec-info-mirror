@@ -65,6 +65,7 @@ fun DetailsScreen(
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+    val onExpandableHeaderClick = remember { { isKnownProblemsExpanded = !isKnownProblemsExpanded } }
 
     Scaffold(
         modifier = modifier
@@ -109,7 +110,7 @@ fun DetailsScreen(
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
-                            onClick = { isKnownProblemsExpanded = !isKnownProblemsExpanded }
+                            onClick = onExpandableHeaderClick
                         )
                     }
                     if (isKnownProblemsExpanded) {

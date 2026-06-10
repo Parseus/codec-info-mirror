@@ -87,22 +87,27 @@ fun SettingsScreen(
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
+    val settingsRepository = context.settingsRepository
+    val onSettingUpdateStable: (String, Any, Boolean) -> Unit = remember(
+        settingsRepository, onSettingChangedStable, coroutineScope
+    ) { { key, value, triggerSideEffect ->
+        coroutineScope.launch {
+            when (value) {
+                is String -> settingsRepository.putString(key, value)
+                is Boolean -> settingsRepository.putBoolean(key, value)
+            }
+            if (triggerSideEffect) {
+                onSettingChangedStable(key)
+            }
+        }
+    } }
+
     SettingsScreenContent(
         settings = settings,
         onBackClick = onBackClickStable,
         onAboutClick = onAboutClickStable,
         onFeedbackClick = onFeedbackClickStable,
-        onSettingUpdate = { key, value, triggerSideEffect ->
-            coroutineScope.launch {
-                when (value) {
-                    is String -> context.settingsRepository.putString(key, value)
-                    is Boolean -> context.settingsRepository.putBoolean(key, value)
-                }
-                if (triggerSideEffect) {
-                    onSettingChangedStable(key)
-                }
-            }
-        }
+        onSettingUpdate = onSettingUpdateStable
     )
 }
 

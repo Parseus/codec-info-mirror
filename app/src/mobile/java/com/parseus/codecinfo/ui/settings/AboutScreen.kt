@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui.settings
 
+import android.graphics.Bitmap
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -79,6 +82,8 @@ fun AboutScreen(
 ) {
     val context = LocalContext.current
     val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
+    val appIcon by aboutViewModel.appIcon.collectAsStateWithLifecycle()
+    val changelogText by aboutViewModel.changelogText.collectAsStateWithLifecycle()
     var isChangelogVisible by rememberSaveable { mutableStateOf(false) }
     var showLicensesDialog by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -116,7 +121,7 @@ fun AboutScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    AppInfoHeader(aboutViewModel)
+                    AppInfoHeader(appIcon)
                 }
             }
 
@@ -163,12 +168,18 @@ fun AboutScreen(
                     var itemIndex = 0
                     val itemCount = 3
 
+                    val onChangelogClick = remember { { isChangelogVisible = true } }
+                    val onLicensesClick = remember { { showLicensesDialog = true } }
+                    val onCodebergClick = remember { {
+                        externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
+                    } }
+
                     AboutItem(
                         index = itemIndex++,
                         count = itemCount,
                         iconResId = R.drawable.ic_changelog,
                         title = stringResource(R.string.about_changelog),
-                        onClick = { isChangelogVisible = true }
+                        onClick = onChangelogClick
                     )
 
                     AboutItem(
@@ -176,7 +187,7 @@ fun AboutScreen(
                         count = itemCount,
                         iconResId = R.drawable.ic_licenses,
                         title = stringResource(R.string.about_licenses),
-                        onClick = { showLicensesDialog = true }
+                        onClick = onLicensesClick
                     )
 
                     AboutItem(
@@ -184,9 +195,7 @@ fun AboutScreen(
                         count = itemCount,
                         iconResId = R.drawable.ic_codeberg,
                         title = stringResource(R.string.about_codeberg),
-                        onClick = {
-                            externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
-                        }
+                        onClick = onCodebergClick
                     )
                 }
             }
@@ -206,6 +215,16 @@ fun AboutScreen(
                     var itemIndex = 0
                     val itemCount = 2 + (if (SHOW_RATE_APP) 1 else 0)
 
+                    val onReportBugsClick = remember { {
+                        externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
+                    } }
+                    val onSendFeedbackClick = remember(context, snackbarHostState, coroutineScope) { {
+                        coroutineScope.launch {
+                            context.sendFeedbackEmail(snackbarHostState)
+                        }
+                        Unit
+                    } }
+
                     if (SHOW_RATE_APP) {
                         AboutItem(
                             index = itemIndex++,
@@ -220,20 +239,14 @@ fun AboutScreen(
                         count = itemCount,
                         iconResId = R.drawable.ic_report_bugs,
                         title = stringResource(R.string.about_report_bugs),
-                        onClick = {
-                            externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
-                        }
+                        onClick = onReportBugsClick
                     )
                     AboutItem(
                         index = itemIndex,
                         count = itemCount,
                         iconResId = R.drawable.ic_email,
                         title = stringResource(R.string.about_send_feedback),
-                        onClick = {
-                            coroutineScope.launch {
-                                context.sendFeedbackEmail(snackbarHostState)
-                            }
-                        }
+                        onClick = onSendFeedbackClick
                     )
                 }
             }
@@ -242,7 +255,7 @@ fun AboutScreen(
 
     if (isChangelogVisible) {
         ChangelogBottomSheet(
-            viewModel = aboutViewModel,
+            changelogText = changelogText,
             onDismissRequest = { isChangelogVisible = false }
         )
     }
@@ -262,9 +275,8 @@ fun AboutScreen(
 }
 
 @Composable
-private fun AppInfoHeader(viewModel: AboutViewModel) {
+private fun AppInfoHeader(appIcon: Bitmap?) {
     val isPreview = LocalInspectionMode.current
-    val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
 
     Row(
         modifier = Modifier.padding(16.dp),
@@ -272,13 +284,13 @@ private fun AppInfoHeader(viewModel: AboutViewModel) {
     ) {
         if (appIcon != null) {
             Image(
-                bitmap = appIcon!!.asImageBitmap(),
+                bitmap = appIcon.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.size(64.dp)
             )
         } else if (isPreview) {
             Icon(
-                painter = painterResource(R.drawable.ic_info),
+                painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -328,13 +340,15 @@ private fun AboutItem(
 }
 
 @Composable
-private fun ChangelogBottomSheet(viewModel: AboutViewModel, onDismissRequest: () -> Unit) {
+private fun ChangelogBottomSheet(
+    changelogText: AnnotatedString?,
+    onDismissRequest: () -> Unit
+) {
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Expanded,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    val changelogText by viewModel.changelogText.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -417,7 +431,7 @@ private fun AboutItemPreview() {
         AboutItem(
             index = 0,
             count = 1,
-            iconResId = R.drawable.ic_info,
+            iconResId = R.drawable.ic_launcher_foreground,
             title = "Version",
             subtitle = "3.0.0",
             onClick = {}
@@ -429,6 +443,6 @@ private fun AboutItemPreview() {
 @Composable
 private fun AppInfoHeaderPreview() {
     CodecInfoTheme {
-        AppInfoHeader(viewModel<AboutViewModel>())
+        AppInfoHeader(null)
     }
 }
