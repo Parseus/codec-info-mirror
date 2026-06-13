@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -47,6 +48,7 @@ val Context.dataStore: DataStore<Preferences>
                 serializer = PreferencesSerializer,
                 producePath = { applicationContext.filesDir.resolve("datastore/settings.preferences_pb").toOkioPath() }
             ),
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             migrations = listOf(
                 SharedPreferencesMigration(applicationContext, "${applicationContext.packageName}_preferences"),
                 SharedPreferencesMigration(applicationContext, "rate_bottom_sheet_pref")
