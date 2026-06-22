@@ -13,11 +13,11 @@ fun disableApiBlacklistOnPie() {
         if (Build.VERSION.SDK_INT >= 36) {
             // LSPass will be blocked if core platform API restriction is enabled,
             // so use HiddenApiBypass to be safe.
-            HiddenApiBypass.addHiddenApiExemptions(signature)
+            HiddenApiBypass.setHiddenApiExemptions(signature)
         } else if (Build.VERSION.SDK_INT >= 28) {
-            val result = LSPass.addHiddenApiExemptions(signature)
+            val result = LSPass.setHiddenApiExemptions(signature)
             if (!result) {
-                HiddenApiBypass.addHiddenApiExemptions(signature)
+                HiddenApiBypass.setHiddenApiExemptions(signature)
             }
         }
     } catch (_: Throwable) {}
