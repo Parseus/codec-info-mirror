@@ -139,9 +139,9 @@ kotlin {
     }
 }
 
-val nonFreeMobileImplementation: Configuration by configurations.creating
-val standardMobileImplementation: Configuration by configurations.creating
-val nonFreeTvImplementation: Configuration by configurations.creating
+val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
+val standardMobileImplementation = configurations.create("standardMobileImplementation")
+val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
 
 dependencies {
     implementation(libs.coroutines)
