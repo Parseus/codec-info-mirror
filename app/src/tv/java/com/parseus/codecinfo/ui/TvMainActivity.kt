@@ -8,7 +8,6 @@ import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.annotation.RequiresApi
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -80,7 +79,6 @@ class TvMainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    @RequiresApi(24)
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
         menu: Menu?,

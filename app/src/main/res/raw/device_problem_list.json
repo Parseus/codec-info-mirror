@@ -126,75 +126,11 @@
     "devices": [
       {
         "op": "equals",
-        "value": "1601"
-      },
-      {
-        "op": "equals",
-        "value": "1713"
-      },
-      {
-        "op": "equals",
-        "value": "1714"
-      },
-      {
-        "op": "equals",
-        "value": "601LV"
-      },
-      {
-        "op": "equals",
-        "value": "602LV"
-      },
-      {
-        "op": "equals",
-        "value": "A10-70F"
-      },
-      {
-        "op": "equals",
-        "value": "A10-70L"
-      },
-      {
-        "op": "equals",
-        "value": "A1601"
-      },
-      {
-        "op": "equals",
-        "value": "A2016a40"
-      },
-      {
-        "op": "equals",
-        "value": "A7000-a"
-      },
-      {
-        "op": "equals",
-        "value": "A7000plus"
-      },
-      {
-        "op": "equals",
-        "value": "A7010a48"
-      },
-      {
-        "op": "equals",
-        "value": "A7020a48"
-      },
-      {
-        "op": "equals",
-        "value": "AquaPowerM"
-      },
-      {
-        "op": "equals",
-        "value": "ASUS_X00AD_2"
-      },
-      {
-        "op": "equals",
         "value": "Aura_Note_2"
       },
       {
         "op": "equals",
         "value": "b5"
-      },
-      {
-        "op": "equals",
-        "value": "BLACK-1X"
       },
       {
         "op": "equals",
@@ -206,19 +142,7 @@
       },
       {
         "op": "equals",
-        "value": "C1"
-      },
-      {
-        "op": "equals",
         "value": "ComioS1"
-      },
-      {
-        "op": "equals",
-        "value": "CP8676_I02"
-      },
-      {
-        "op": "equals",
-        "value": "CPH1609"
       },
       {
         "op": "equals",
@@ -226,19 +150,7 @@
       },
       {
         "op": "equals",
-        "value": "CPY83_I00"
-      },
-      {
-        "op": "equals",
-        "value": "cv1"
-      },
-      {
-        "op": "equals",
         "value": "cv3"
-      },
-      {
-        "op": "equals",
-        "value": "deb"
       },
       {
         "op": "equals",
@@ -254,23 +166,7 @@
       },
       {
         "op": "equals",
-        "value": "ELUGA_Note"
-      },
-      {
-        "op": "equals",
-        "value": "ELUGA_Prim"
-      },
-      {
-        "op": "equals",
-        "value": "ELUGA_Ray_X"
-      },
-      {
-        "op": "equals",
         "value": "EverStar_S"
-      },
-      {
-        "op": "equals",
-        "value": "F01H"
       },
       {
         "op": "equals",
@@ -287,10 +183,6 @@
       {
         "op": "equals",
         "value": "F04H"
-      },
-      {
-        "op": "equals",
-        "value": "F04J"
       },
       {
         "op": "equals",
@@ -318,23 +210,7 @@
       },
       {
         "op": "equals",
-        "value": "F3311"
-      },
-      {
-        "op": "equals",
-        "value": "flo"
-      },
-      {
-        "op": "equals",
         "value": "fugu"
-      },
-      {
-        "op": "equals",
-        "value": "GiONEE_CBL7513"
-      },
-      {
-        "op": "equals",
-        "value": "GiONEE_GBL7319"
       },
       {
         "op": "equals",
@@ -342,19 +218,7 @@
       },
       {
         "op": "equals",
-        "value": "GIONEE_SWW1609"
-      },
-      {
-        "op": "equals",
-        "value": "GIONEE_SWW1627"
-      },
-      {
-        "op": "equals",
         "value": "GIONEE_SWW1631"
-      },
-      {
-        "op": "equals",
-        "value": "GIONEE_WBL5708"
       },
       {
         "op": "equals",
@@ -367,14 +231,6 @@
       {
         "op": "equals",
         "value": "griffin"
-      },
-      {
-        "op": "equals",
-        "value": "htc_e56ml_dtul"
-      },
-      {
-        "op": "equals",
-        "value": "hwALE-H"
       },
       {
         "op": "equals",
@@ -394,14 +250,6 @@
       },
       {
         "op": "equals",
-        "value": "i9031"
-      },
-      {
-        "op": "equals",
-        "value": "iball8735_9806"
-      },
-      {
-        "op": "equals",
         "value": "Infinix-X572"
       },
       {
@@ -411,34 +259,6 @@
       {
         "op": "equals",
         "value": "itel_S41"
-      },
-      {
-        "op": "equals",
-        "value": "j2xlteins"
-      },
-      {
-        "op": "equals",
-        "value": "JGZ"
-      },
-      {
-        "op": "equals",
-        "value": "K50a40"
-      },
-      {
-        "op": "equals",
-        "value": "kate"
-      },
-      {
-        "op": "equals",
-        "value": "l5460"
-      },
-      {
-        "op": "equals",
-        "value": "le_x6"
-      },
-      {
-        "op": "equals",
-        "value": "LS-5017"
       },
       {
         "op": "equals",
@@ -455,10 +275,6 @@
       {
         "op": "equals",
         "value": "marino_f"
-      },
-      {
-        "op": "equals",
-        "value": "MEIZU_M5"
       },
       {
         "op": "equals",
@@ -482,27 +298,11 @@
       },
       {
         "op": "equals",
-        "value": "NX541J"
-      },
-      {
-        "op": "equals",
-        "value": "NX573J"
-      },
-      {
-        "op": "equals",
         "value": "OnePlus5T"
       },
       {
         "op": "equals",
         "value": "p212"
-      },
-      {
-        "op": "equals",
-        "value": "P681"
-      },
-      {
-        "op": "equals",
-        "value": "P85"
       },
       {
         "op": "equals",
@@ -526,30 +326,6 @@
       },
       {
         "op": "equals",
-        "value": "PB2-670M"
-      },
-      {
-        "op": "equals",
-        "value": "PGN528"
-      },
-      {
-        "op": "equals",
-        "value": "PGN610"
-      },
-      {
-        "op": "equals",
-        "value": "PGN611"
-      },
-      {
-        "op": "equals",
-        "value": "Phantom6"
-      },
-      {
-        "op": "equals",
-        "value": "Pixi4-7_3G"
-      },
-      {
-        "op": "equals",
         "value": "Pixi5-10_4G"
       },
       {
@@ -559,18 +335,6 @@
       {
         "op": "equals",
         "value": "PRO7S"
-      },
-      {
-        "op": "equals",
-        "value": "Q350"
-      },
-      {
-        "op": "equals",
-        "value": "Q4260"
-      },
-      {
-        "op": "equals",
-        "value": "Q427"
       },
       {
         "op": "equals",
@@ -598,51 +362,11 @@
       },
       {
         "op": "equals",
-        "value": "Slate_Pro"
-      },
-      {
-        "op": "equals",
-        "value": "SVP-DTV15"
-      },
-      {
-        "op": "equals",
         "value": "s905x018"
       },
       {
         "op": "equals",
-        "value": "taido_row"
-      },
-      {
-        "op": "equals",
-        "value": "TB3-730F"
-      },
-      {
-        "op": "equals",
-        "value": "TB3-730X"
-      },
-      {
-        "op": "equals",
-        "value": "TB3-850F"
-      },
-      {
-        "op": "equals",
-        "value": "TB3-850M"
-      },
-      {
-        "op": "equals",
         "value": "tcl_eu"
-      },
-      {
-        "op": "equals",
-        "value": "V1"
-      },
-      {
-        "op": "equals",
-        "value": "V23GB"
-      },
-      {
-        "op": "equals",
-        "value": "V5"
       },
       {
         "op": "equals",
@@ -666,14 +390,6 @@
       },
       {
         "op": "equals",
-        "value": "X3_HK"
-      },
-      {
-        "op": "equals",
-        "value": "XE2X"
-      },
-      {
-        "op": "equals",
         "value": "XT1663"
       },
       {
@@ -692,18 +408,14 @@
       }
     ],
     "urls": [
-      "https://github.com/google/ExoPlayer/issues/3236",
       "https://github.com/google/ExoPlayer/issues/3355",
       "https://github.com/google/ExoPlayer/issues/3439",
-      "https://github.com/google/ExoPlayer/issues/3724",
-      "https://github.com/google/ExoPlayer/issues/3835",
       "https://github.com/google/ExoPlayer/issues/4006",
       "https://github.com/google/ExoPlayer/issues/4084",
       "https://github.com/google/ExoPlayer/issues/4104",
       "https://github.com/google/ExoPlayer/issues/4134",
       "https://github.com/google/ExoPlayer/issues/4315",
       "https://github.com/google/ExoPlayer/issues/4419",
-      "https://github.com/google/ExoPlayer/issues/4460",
       "https://github.com/google/ExoPlayer/issues/4468",
       "https://github.com/google/ExoPlayer/issues/5312",
       "https://github.com/google/ExoPlayer/issues/6503",
@@ -726,29 +438,6 @@
   },
   {
     "id": 6,
-    "description": "This device's audio decoders are known to not support setting the codec operating rate.",
-    "versions": [
-      {
-        "op": "=",
-        "value": 23
-      }
-    ],
-    "models": [
-      {
-        "op": "equals",
-        "value": "AXON 7 mini"
-      },
-      {
-        "op": "equals",
-        "value": "ZTE B2017G"
-      }
-    ],
-    "urls": [
-      "https://github.com/google/ExoPlayer/issues/5821"
-    ]
-  },
-  {
-    "id": 7,
     "description": "All Huawei devices based on hi6210sft or hi6250 CPUs will immediately hang during MediaCodec.setOutputSurface(). Additionally, Huawei P9 lite will, eventually, get the decoder into a bad state if SetSurface is called enough times.",
     "hardwares": [
       {
@@ -765,7 +454,7 @@
     ]
   },
   {
-    "id": 8,
+    "id": 7,
     "description": "The H.264/AVC encoder on this device produces B-frames when high profile is chosen even when configured to turn them off.",
     "versions": [
       {
@@ -788,7 +477,7 @@
     ]
   },
   {
-    "id": 9,
+    "id": 8,
     "description": "Setting an operating rate close to Integer.MAX_VALUE on this device will cause the encoder to throw at configuration time. Setting the operating rate to 1000 will avoid being close to an integer overflow limit while being higher than a maximum feasible operating rate.",
     "versions": [
       {
@@ -832,7 +521,7 @@
     ]
   },
   {
-    "id": 10,
+    "id": 9,
     "description": "Decoders and encoders in Redmi Note 9 Pro will fail if KEY_FRAME_RATE is set too high.",
     "versions": [
       {
@@ -851,20 +540,7 @@
     ]
   },
   {
-    "id": 11,
-    "description": "Decoders on FireTV Gen 2 are known to handle BUFFER_FLAG_END_OF_STREAM propagation incorrectly.",
-    "models": [
-      {
-        "op": "equals",
-        "value": "AFTS"
-      }
-    ],
-    "urls": [
-      "https://github.com/androidx/media/commit/2043d90a739b82b6222ca4d8b9d06710f0d37f46"
-    ]
-  },
-  {
-    "id": 12,
+    "id": 10,
     "description": "<i>MediaCodecInfo</i> on this device reports that the maximum supported resolution of <i>video/mp4v-es</i> is 174x174, even though <i>CamcorderProfile</i> indicates it can support resolutions 1280x720 and 640x480.",
     "models": [
       {
@@ -893,7 +569,7 @@
     ]
   },
   {
-    "id": 13,
+    "id": 11,
     "description": "<i>MediaCodecInfo</i> on this device doesn't indicate that it can support 3840x2160 (4K), even though its <i>CamcorderProfile</i> does.",
     "models": [
       {
@@ -911,7 +587,7 @@
     ]
   },
   {
-    "id": 14,
+    "id": 12,
     "description": "<i>MediaCodecInfo</i> on this device reports that the maximum supported resolution of <i>video/avc</i> is 1920x1072, even though <i>CamcorderProfile</i> indicates it can support 1920x1080.",
     "models": [
       {
@@ -968,7 +644,7 @@
     ]
   },
   {
-    "id": 15,
+    "id": 13,
     "description": "Xiaomi, Oppo, Realme, Motorola and Lenovo devices are known to have issues with the detached surface mode, including screen flickering.",
     "versions": [
       {
@@ -1003,7 +679,7 @@
     ]
   },
   {
-    "id": 16,
+    "id": 14,
     "description": "On devices with a Samsung Exynos 1380 or Qualcomm SA8155P SoC, decoder configuration fails if <i>KEY_OPERATING_RATE</i> is set but not <i>KEY_PRIORITY</i>.",
     "versions": [
       {
@@ -1026,7 +702,7 @@
     ]
   },
   {
-    "id": 17,
+    "id": 15,
     "description": "Some Samsung Galaxy Z Fold and Tab S8 devices report support for HLG tone mapping but the feature only works on PQ.",
     "models": [
       {
@@ -1051,7 +727,7 @@
     ]
   },
   {
-    "id": 18,
+    "id": 16,
     "description": "The Samsung Galaxy Fold 4 HDR10 codec plugin for tonemapping sets incorrect crop values on Android 13 and older.",
     "versions": [
       {
@@ -1070,7 +746,7 @@
     ]
   },
   {
-    "id": 19,
+    "id": 17,
     "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
     "versions": [
       {
@@ -1093,7 +769,7 @@
     ]
   },
   {
-    "id": 20,
+    "id": 18,
     "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
     "versions": [
       {
@@ -1112,7 +788,7 @@
     ]
   },
   {
-    "id": 21,
+    "id": 19,
     "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
     "versions": [
       {
@@ -1131,26 +807,7 @@
     ]
   },
   {
-    "id": 22,
-    "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
-    "versions": [
-      {
-        "op": "=",
-        "value": 23
-      }
-    ],
-    "devices": [
-      {
-        "op": "equals",
-        "value": "QM16XE_U"
-      }
-    ],
-    "urls": [
-      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
-    ]
-  },
-  {
-    "id": 23,
+    "id": 20,
     "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
     "versions": [
       {
@@ -1173,7 +830,7 @@
     ]
   },
   {
-    "id": 24,
+    "id": 21,
     "description": "Codecs on this device have broken tunneled video playback but claim to support it. This can cause a black video player surface while attempting to play a video, stuttering or even crashes.",
     "devices": [
       {

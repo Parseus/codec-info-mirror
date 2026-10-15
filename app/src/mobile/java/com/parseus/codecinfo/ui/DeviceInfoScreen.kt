@@ -1,7 +1,6 @@
 package com.parseus.codecinfo.ui
 
 import android.content.ClipData
-import android.os.Build
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
@@ -109,7 +108,7 @@ private fun DeviceInfoItem(property: DetailsProperty, modifier: Modifier = Modif
             .dragAndDropSource { _ ->
                 DragAndDropTransferData(
                     clipData = ClipData.newPlainText(property.name, fullText),
-                    flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
+                    flags = View.DRAG_FLAG_GLOBAL
                 )
             }
     ) {

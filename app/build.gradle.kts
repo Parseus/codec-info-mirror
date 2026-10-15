@@ -10,12 +10,12 @@ android {
     namespace = "com.parseus.codecinfo"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 2
         }
     }
     defaultConfig {
         applicationId = "com.parseus.codecinfo"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 37
         versionCode = 29
         versionName = "3.0.0"
@@ -26,12 +26,12 @@ android {
             applicationIdSuffix = ".debug"
         }
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            optimization {
+                enable = true
 
-            optimization.keepRules {
-                ignoreFrom("androidx.core:core")
+                keepRules {
+                    ignoreFrom("androidx.core:core")
+                }
             }
 
             packaging {
@@ -105,7 +105,7 @@ android {
 composeCompiler {
     reportsDestination = layout.buildDirectory.dir("compose_compiler")
     metricsDestination = layout.buildDirectory.dir("compose_compiler")
-    stabilityConfigurationFiles = listOf(rootProject.layout.projectDirectory.file("stability_config.conf"))
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
 baselineProfile {
@@ -126,8 +126,7 @@ kotlin {
             "-Xexplicit-backing-fields",
             "-Xjsr305=strict",
             "-Xemit-jvm-type-annotations",
-            "-jvm-default=enable",
-            "-Xjspecify-annotations=strict"
+            "-jvm-default=enable"
         )
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",

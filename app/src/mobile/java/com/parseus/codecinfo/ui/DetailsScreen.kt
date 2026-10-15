@@ -2,7 +2,6 @@ package com.parseus.codecinfo.ui
 
 import android.content.ClipData
 import android.content.res.Configuration
-import android.os.Build
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
@@ -243,7 +242,7 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
             .dragAndDropSource { _ ->
                 DragAndDropTransferData(
                     clipData = ClipData.newPlainText(property.name, fullText),
-                    flags = if (Build.VERSION.SDK_INT >= 24) View.DRAG_FLAG_GLOBAL else 0
+                    flags = View.DRAG_FLAG_GLOBAL
                 )
             }
     ) {

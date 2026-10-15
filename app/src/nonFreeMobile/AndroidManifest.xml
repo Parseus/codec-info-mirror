@@ -3,5 +3,4 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="ImpliedTouchscreenHardware">
     <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY" />
-    <uses-sdk tools:overrideLibrary="androidx.core.performance.play.services" />
 </manifest>

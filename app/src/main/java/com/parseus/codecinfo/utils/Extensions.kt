@@ -70,14 +70,12 @@ fun Context.isTv(): Boolean {
             || packageManager.hasSystemFeature(GOOGLE_ANDROID_TV_INSTALLED)
 
     // https://stackoverflow.com/a/58932366
-    if (Build.VERSION.SDK_INT >= 24) {
-        val isBatteryAbsent = getSystemService<BatteryManager>()!!
-            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0
-        isTv = isTv or (isBatteryAbsent
-                && !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-                && packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
-                && packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
-    }
+    val isBatteryAbsent = getSystemService<BatteryManager>()!!
+        .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0
+    isTv = isTv or (isBatteryAbsent
+            && !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+            && packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
+            && packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
 
     isTv = isTv or packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 

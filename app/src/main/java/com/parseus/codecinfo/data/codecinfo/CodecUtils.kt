@@ -23,7 +23,6 @@ import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.codecinfo.colorformats.*
 import com.parseus.codecinfo.data.codecinfo.profilelevels.*
-import com.parseus.codecinfo.data.codecinfo.profilelevels.VP9Levels.*
 import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
@@ -186,17 +185,6 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         // throw an exception when trying to list codecs.
                         // Return an empty list to inform the user abput it.
                         return emptyObjectList()
-                    }
-
-                    if (SDK_INT == 23 && mediaCodecInfos.find { it.name.endsWith("secure") } == null) {
-                        // Some devices may not list secure decoders on API 23 with a newer way of querying codecs.
-                        // In that case try the old way.
-                        try {
-                            @Suppress("DEPRECATION")
-                            val oldCodecInfos = Array(MediaCodecList.getCodecCount())
-                            { i -> MediaCodecList.getCodecInfoAt(i) }.filter { it.name.endsWith("secure") }
-                            mediaCodecInfos += oldCodecInfos
-                        } catch (_: Exception) {}
                     }
 
                     if (SDK_INT <= 25 && Build.DEVICE == "R9"
@@ -442,9 +430,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
                     propertyList.addFeature(context, capabilities, FEATURE_DynamicColorAspects, R.string.dynamic_color_aspects)
                 }
             } else {
-                if (SDK_INT >= 24) {
-                    propertyList.addFeature(context, capabilities, FEATURE_IntraRefresh, R.string.intra_refresh)
-                }
+                propertyList.addFeature(context, capabilities, FEATURE_IntraRefresh, R.string.intra_refresh)
+
                 if (SDK_INT >= 31) {
                     propertyList.addFeature(context, capabilities, FEATURE_QpBounds, R.string.qp_bounds)
                 }
@@ -545,7 +532,7 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
 
 private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
                                      propertyList: MutableObjectList<DetailsProperty>) {
-    if (SDK_INT >= 24 && format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+    if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
         val encodingString = when (val encoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING)) {
             ENCODING_PCM_8BIT -> context.getString(R.string.pcm_encoding_8bit)
             ENCODING_PCM_16BIT -> context.getString(R.string.pcm_encoding_16bit)
@@ -1120,14 +1107,6 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
                              capabilities: MediaCodecInfo.CodecCapabilities): String? {
     val profileLevels = capabilities.profileLevels
     if (profileLevels.isEmpty()) {
-        if (SDK_INT == 23 && codecId.endsWith("vp9")) {
-            val vp9Level = getMaxVP9ProfileLevel(capabilities)
-            val profile = VP9Profiles.VP9Profile0.name
-            val level = VP9Levels.from(vp9Level)!!
-            val settings = context.settingsRepository.getSettingsSync()
-            return getFormattedProfileLevelString(settings, context,
-                profile, VP9Profiles.VP9Profile0.value, level, vp9Level).trimEnd()
-        }
         return null
     }
 
@@ -1319,28 +1298,6 @@ private fun MutableObjectList<DetailsProperty>.addFeature(context: Context,
         false.toString()
     }
     add(DetailsProperty(size.toLong(), context.getString(featureResId), featureValue))
-}
-
-/**
- * Needed on M and older to get correct information about VP9 support.
- */
-private fun getMaxVP9ProfileLevel(capabilities: MediaCodecInfo.CodecCapabilities): Int {
-    val maxBitrate = capabilities.videoCapabilities!!.bitrateRange.upper
-
-    // https://www.webmproject.org/vp9/levels
-    return when {
-        maxBitrate >= 180_000_000 -> VP9Level52.value
-        maxBitrate >= 120_000_000 -> VP9Level51.value
-        maxBitrate >= 60_000_000  -> VP9Level5.value
-        maxBitrate >= 30_000_000  -> VP9Level41.value
-        maxBitrate >= 18_000_000  -> VP9Level4.value
-        maxBitrate >= 12_000_000  -> VP9Level31.value
-        maxBitrate >= 7_200_000   -> VP9Level3.value
-        maxBitrate >= 3_600_000   -> VP9Level21.value
-        maxBitrate >= 1_800_000   -> VP9Level2.value
-        maxBitrate >= 800_000     -> VP9Level11.value
-        else                      -> VP9Level1.value    // Assume level 1 is always supported.
-    }
 }
 
 private fun isVendor(codecInfo: MediaCodecInfo): Boolean {

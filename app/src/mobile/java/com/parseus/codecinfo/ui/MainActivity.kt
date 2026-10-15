@@ -17,7 +17,6 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.ColorInt
@@ -99,7 +98,7 @@ class MainActivity : ComponentActivity() {
 
         disableApiBlacklistOnPie()
 
-        enableEdgeToEdge()
+        WindowCompat.enableEdgeToEdge(window)
 
         super.onCreate(savedInstanceState)
 
@@ -228,7 +227,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @RequiresApi(24)
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
         menu: Menu?,

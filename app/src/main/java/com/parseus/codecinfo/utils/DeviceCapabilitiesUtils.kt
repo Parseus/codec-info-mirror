@@ -218,30 +218,28 @@ private fun addTvSpecificInfo(context: Context, propertyList: MutableObjectList<
 }
 
 private fun addDisplayHdrCapabilities(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
-    if (Build.VERSION.SDK_INT >= 24) {
-        val display = ContextCompat.getDisplayOrDefault(context)
-        display.hdrCapabilities?.let { capabilities ->
-            @Suppress("DEPRECATION")
-            val hdrTypes = if (Build.VERSION.SDK_INT >= 34) {
-                display.mode.supportedHdrTypes
-            } else {
-                capabilities.supportedHdrTypes
-            }
-            if (hdrTypes.isNotEmpty()) {
-                val hdrStrings = hdrTypes.map { type ->
-                    when (type) {
-                        Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> "Dolby Vision"
-                        Display.HdrCapabilities.HDR_TYPE_HDR10 -> "HDR10"
-                        Display.HdrCapabilities.HDR_TYPE_HLG -> "HLG"
-                        Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> "HDR10+"
-                        Display.HdrCapabilities.HDR_TYPE_HLG_PLUS -> "HLG+"
-                        else -> "${context.getString(R.string.unknown)} ($type)"
-                    }
+    val display = ContextCompat.getDisplayOrDefault(context)
+    display.hdrCapabilities?.let { capabilities ->
+        @Suppress("DEPRECATION")
+        val hdrTypes = if (Build.VERSION.SDK_INT >= 34) {
+            display.mode.supportedHdrTypes
+        } else {
+            capabilities.supportedHdrTypes
+        }
+        if (hdrTypes.isNotEmpty()) {
+            val hdrStrings = hdrTypes.map { type ->
+                when (type) {
+                    Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> "Dolby Vision"
+                    Display.HdrCapabilities.HDR_TYPE_HDR10 -> "HDR10"
+                    Display.HdrCapabilities.HDR_TYPE_HLG -> "HLG"
+                    Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> "HDR10+"
+                    Display.HdrCapabilities.HDR_TYPE_HLG_PLUS -> "HLG+"
+                    else -> "${context.getString(R.string.unknown)} ($type)"
                 }
-                propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                    context.getString(R.string.display_hdr_capabilities),
-                    hdrStrings.joinToString(", ")))
             }
+            propertyList.add(DetailsProperty(propertyList.size.toLong(),
+                context.getString(R.string.display_hdr_capabilities),
+                hdrStrings.joinToString(", ")))
         }
     }
 }

@@ -7,7 +7,7 @@ android {
     namespace = "pl.parseus.baselineprofile"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 2
         }
     }
 
@@ -35,6 +35,7 @@ android {
         create("standard") { dimension = "app" }
         create("mobile") { dimension = "platform" }
         create("tv") { dimension = "platform" }
+        create("wear") { dimension = "platform" }
     }
 
 }
@@ -44,7 +45,6 @@ baselineProfile {
 }
 
 dependencies {
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.junit)
     implementation(libs.androidx.espresso.core)
     implementation(libs.androidx.uiautomator)
@@ -52,11 +52,6 @@ dependencies {
 }
 
 androidComponents {
-    beforeVariants(selector().all()) { variantBuilder ->
-        if ("nonFreeTv" == variantBuilder.flavorName) {
-            variantBuilder.enable = false
-        }
-    }
     onVariants { v ->
         val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()
         v.instrumentationRunnerArguments.put(
