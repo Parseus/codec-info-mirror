@@ -10,7 +10,12 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -327,29 +332,35 @@ private val highContrastDarkColorScheme = darkColorScheme(
 )
 
 @Composable
-fun selectSchemeForContrast(isDark: Boolean): ColorScheme {
+fun rememberContrastLevel(): Float {
+    // TODO: UiModeManager is not available in previews yet.
+    if (LocalInspectionMode.current || !isContrastAvailable()) return 0.0f
+
     val context = LocalContext.current
-    var colorScheme = if (isDark) darkColorScheme else lightColorScheme
-    val isPreview = LocalInspectionMode.current
-    // TODO: UIModeManager is not yet supported in preview
-    if (!isPreview && isContrastAvailable()) {
-        val uiModeManager = context.getSystemService(UiModeManager::class.java)
-        val contrastLevel = uiModeManager.contrast
+    val uiModeManager = remember(context) { context.getSystemService(UiModeManager::class.java) }
+        ?: return 0.0f
 
-        colorScheme = when (contrastLevel) {
-            in 0.0f..0.33f -> if (isDark)
-                darkColorScheme else lightColorScheme
+    var contrast by remember(uiModeManager) { mutableFloatStateOf(uiModeManager.contrast) }
+    DisposableEffect(uiModeManager) {
+        val listener = UiModeManager.ContrastChangeListener { contrast = it }
+        uiModeManager.addContrastChangeListener(context.mainExecutor, listener)
+        onDispose { uiModeManager.removeContrastChangeListener(listener) }
+    }
 
-            in 0.34f..0.66f -> if (isDark)
-                mediumContrastDarkColorScheme else mediumContrastLightColorScheme
+    return contrast.coerceIn(0f, 1f)
+}
 
-            in 0.67f..1.0f -> if (isDark)
-                highContrastDarkColorScheme else highContrastLightColorScheme
+@Composable
+fun selectSchemeForContrast(isDark: Boolean): ColorScheme {
+    val contrastLevel = rememberContrastLevel()
 
-            else -> if (isDark) darkColorScheme else lightColorScheme
-        }
-        return colorScheme
-    } else return colorScheme
+    return if (contrastLevel <= 1f / 3f) {
+        if (isDark) darkColorScheme else lightColorScheme
+    } else if (contrastLevel <= 2f / 3f) {
+        if (isDark) mediumContrastDarkColorScheme else mediumContrastLightColorScheme
+    } else {
+        if (isDark) highContrastDarkColorScheme else highContrastLightColorScheme
+    }
 }
 
 @SuppressLint("NewApi")
@@ -359,11 +370,8 @@ fun CodecInfoTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val dynamicColor = if (LocalInspectionMode.current) {
-        true
-    } else {
-        context.settingsRepository.getBoolean("dynamic_theme", false)
-    }
+    val dynamicColor = LocalInspectionMode.current
+            || context.settingsRepository.getBoolean("dynamic_theme", false)
 
     val colorScheme = when {
         isNativeMonetAvailable() && dynamicColor -> {
