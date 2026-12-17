@@ -56,6 +56,10 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
                             allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
                             loadUrl(url.toString())
                         }
+                    },
+                    onRelease = { webView ->
+                        webView.stopLoading()
+                        webView.destroy()
                     }
                 )
             }

@@ -1,17 +1,20 @@
 package com.parseus.codecinfo.ui.externalLinks
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Parcel
 import android.os.Parcelable
 import android.util.AttributeSet
 import android.util.Log
-import android.webkit.MimeTypeMap
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
+import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -24,6 +27,9 @@ class FallbackHardenedWebView : HardenedWebView {
 
     var allowedHosts = arrayListOf<String>()
 
+    // WebSettings should only be accessed on the UI thread, while requests are intercepted on a background one.
+    private val userAgent: String
+
     init {
         setLayerType(LAYER_TYPE_HARDWARE, null)
         settings.run {
@@ -32,6 +38,7 @@ class FallbackHardenedWebView : HardenedWebView {
             builtInZoomControls = true
             displayZoomControls = true
         }
+        userAgent = settings.userAgentString
         webViewClient = HardenedUrlLoadingWebClient()
     }
 
@@ -50,65 +57,119 @@ class FallbackHardenedWebView : HardenedWebView {
         }
     }
 
+    private fun isAllowed(uri: Uri): Boolean {
+        if (uri.scheme != "https") return false
+        val host = uri.host ?: return false
+        // Mirrors includeSubdomains="true" from the network security config.
+        return allowedHosts.any { host.equals(it, true) || host.endsWith(".$it", true) }
+    }
+
+    private fun openExternally(context: Context, uri: Uri) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (_: ActivityNotFoundException) {}
+    }
+
     private inner class HardenedUrlLoadingWebClient : WebViewClient() {
 
+        // Called for link clicks and server-side redirects of the main frame.
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (isAllowed(request.url)) {
+                return false
+            }
+
+            Log.w(TAG, "Blocked navigation: ${request.url}")
+            // Only hand off user-initiated navigations, so scripts and redirects can't launch other apps.
+            if (request.hasGesture() && !request.isRedirect) {
+                openExternally(view.context, request.url)
+            }
+            return true
+        }
+
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            // Subresources are loaded normally; only the documents shown to the user are restricted.
+            if (!request.isForMainFrame) {
+                return null
+            }
+
+            if (!isAllowed(request.url)) {
+                Log.w(TAG, "Blocked request: ${request.url}")
+                return blockedResponse()
+            }
+
             if ("GET" != request.method) {
                 return null
             }
 
-            if (request.url.host !in allowedHosts) {
-                Log.w("HardenedWebView", "Failed request: ${request.url}")
-                return null
-            }
-
-            if (getMimeType(request.url.toString()) != null) {
-                return super.shouldInterceptRequest(view, request)
-            }
-
-            val url = URL(request.url.toString())
-
-            return try {
-                val urlConnection = url.openConnection() as HttpURLConnection
-                WebResourceResponse("text/html", "utf-8", urlConnection.getInputStream()).also {
-                    it.responseHeaders = mapOf(
-                        "Permissions-Policy" to HARDENED_FEATURE_POLICY,
-                        "X-Content-Type-Options" to "nosniff"
-                    )
-                }
-            } catch (_: Exception) {
-                super.shouldInterceptRequest(view, request)
-            }
+            return fetchWithHardenedHeaders(request)
         }
     }
 
-    private fun getMimeType(url: String?): String? {
-        var type: String? = null
-        val extension = MimeTypeMap.getFileExtensionFromUrl(url)
-        if (extension != null) {
-            when (extension) {
-                "js" -> {
-                    return "text/javascript"
-                }
-                "woff" -> {
-                    return "application/font-woff"
-                }
-                "woff2" -> {
-                    return "application/font-woff2"
-                }
-                "ttf" -> {
-                    return "application/x-font-ttf"
-                }
-                "eot" -> {
-                    return "application/vnd.ms-fontobject"
-                }
-                "svg" -> {
-                    return "image/svg+xml"
-                }
-                else -> type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
-            }
+    private fun blockedResponse() = WebResourceResponse("text/plain", "utf-8", 403, "Forbidden",
+        emptyMap(), ByteArrayInputStream(ByteArray(0)))
+
+    /**
+     * Fetches an HTML document of an allowed host and adds restrictive headers to the response.
+     * Anything else (redirects, errors, non-HTML content) is left for WebView to load by returning null,
+     * so redirects still go through [HardenedUrlLoadingWebClient.shouldOverrideUrlLoading].
+     */
+    private fun fetchWithHardenedHeaders(request: WebResourceRequest): WebResourceResponse? {
+        val connection = try {
+            URL(request.url.toString()).openConnection() as HttpURLConnection
+        } catch (_: Exception) {
+            return null
         }
-        return type
+
+        return try {
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            request.requestHeaders.forEach { (name, value) ->
+                // Let HttpURLConnection negotiate compression, so it can transparently decode the body.
+                if (!name.equals("Accept-Encoding", true)) {
+                    connection.setRequestProperty(name, value)
+                }
+            }
+            connection.setRequestProperty("User-Agent", userAgent)
+
+            val statusCode = connection.responseCode
+            val contentType = connection.contentType
+            if (statusCode !in 200..299 || contentType == null || !contentType.startsWith("text/html", true)) {
+                connection.disconnect()
+                return null
+            }
+
+            val charset = contentType.split(';')
+                .map { it.trim() }
+                .firstOrNull { it.startsWith("charset=", true) }
+                ?.substringAfter('=')
+                ?.trim('"')
+                ?: "utf-8"
+
+            val responseHeaders = buildMap {
+                connection.headerFields.forEach { (name, values) ->
+                    if (name != null && name.lowercase() !in EXCLUDED_RESPONSE_HEADERS) {
+                        put(name, values.joinToString(", "))
+                    }
+                }
+                put("Permissions-Policy", HARDENED_FEATURE_POLICY)
+                put("X-Content-Type-Options", "nosniff")
+            }
+
+            WebResourceResponse(
+                "text/html",
+                charset,
+                statusCode,
+                connection.responseMessage?.takeIf { it.isNotBlank() } ?: "OK",
+                responseHeaders,
+                connection.inputStream
+            )
+        } catch (_: Exception) {
+            connection.disconnect()
+            null
+        }
     }
 
     private class SavedState : BaseSavedState {
@@ -137,6 +198,15 @@ class FallbackHardenedWebView : HardenedWebView {
                 }
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "HardenedWebView"
+
+        // Body-related headers no longer match the decoded stream, and cookies are disabled anyway.
+        val EXCLUDED_RESPONSE_HEADERS = setOf(
+            "content-type", "content-length", "content-encoding", "transfer-encoding", "connection", "set-cookie"
+        )
     }
 
 }
