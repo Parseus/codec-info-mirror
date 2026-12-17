@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -208,6 +209,8 @@ fun CodecInfoApp(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
+            // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+            .semantics { testTagsAsResourceId = true }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
                     when (event.key) {

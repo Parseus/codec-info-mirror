@@ -5,6 +5,7 @@ import androidx.collection.objectListOf
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +45,9 @@ fun WearShareScreen(
                 TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
-                    modifier = modifier.fillMaxSize()
+                    modifier = modifier
+                        .fillMaxSize()
+                        .testTag("ShareList")
                 ) {
                     item(key = "header") {
                         ListHeader(

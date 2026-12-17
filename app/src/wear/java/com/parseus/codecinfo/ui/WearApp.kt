@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,6 +64,8 @@ fun WearApp(
 
     CodecInfoTheme {
         AppScaffold(
+            // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
             timeText = { TimeText() }
         ) {
             NavDisplay(

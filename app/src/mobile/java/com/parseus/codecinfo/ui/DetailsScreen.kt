@@ -27,28 +27,29 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.shimmerEffect
-import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun DetailsScreen(
@@ -99,7 +100,10 @@ fun DetailsScreen(
         } else {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
-                modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .testTag("DetailsList"),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
                     top = 0.dp, bottom = 16.dp
@@ -191,8 +195,7 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             val description = remember(problem.description) {
-                val spanned = HtmlCompat.fromHtml(problem.description, HtmlCompat.FROM_HTML_MODE_LEGACY)
-                spanned.toAnnotatedString()
+                AnnotatedString.fromHtml(problem.description)
             }
             Text(
                 text = description,

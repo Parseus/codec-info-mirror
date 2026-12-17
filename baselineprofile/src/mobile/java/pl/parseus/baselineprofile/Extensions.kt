@@ -1,101 +1,87 @@
 package pl.parseus.baselineprofile
 
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiAutomatorTestScope
-import androidx.test.uiautomator.Until
-import androidx.test.uiautomator.textAsString
+import androidx.test.uiautomator.onElements
 
-fun UiAutomatorTestScope.waitForAsyncContent() {
-    device.wait(Until.hasObject(By.res(APP_PACKAGE_NAME, "simpleCodecListView")), 5000L)
-    device.findObject(By.res(APP_PACKAGE_NAME, "simpleCodecListView"))
-        ?.wait(Until.hasObject(By.res(APP_PACKAGE_NAME, "simpleCodecRow")), 5000L)
+// The list stays next to the details on a two-pane layout, so back is pressed only on a single pane.
+// This matches the app's window size class even in split-screen or freeform windows.
+private fun UiAutomatorTestScope.closeDetails() {
+    if (!hasElement { hasTag("ItemList") }) {
+        pressBackKey()
+        device.waitForIdle()
+        requireObjectByTag("ItemList")
+    }
 }
 
-fun UiAutomatorTestScope.switchToTab(text: String) {
-    onElementOrNull { textAsString() == text }?.click()
+// Screens slide in and out with their own back buttons, so the UI has to settle to click the right one.
+private fun UiAutomatorTestScope.clickToolbarBack(screen: String) {
+    waitForStableInActiveWindow()
+    requireElement("Back button of the $screen screen") { isInApp() && hasDescription("Back") }.click()
     device.waitForIdle()
 }
 
+fun UiAutomatorTestScope.switchToTab(text: String) {
+    requireObjectByTag("Tab_$text").click()
+    device.waitForIdle()
+    requireTabContent(text)
+}
+
 fun UiAutomatorTestScope.clickThroughCodecList() {
-    val metrics = InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics
-    val dpWidth = metrics.widthPixels / metrics.density
+    for (i in 0 until 2) {
+        // The list has to be found again, as it leaves the composition while details are shown on a single pane.
+        val item = requireObjectByTag("ItemList").onElements { isCodecRow() }.getOrNull(i)
+        checkNotNull(item) { "Codec #$i not found in the list" }.click()
+        device.waitForIdle()
 
-    for (i in 0 until 3) {
-        onElements { viewIdResourceName == fullId("simpleCodecRow") }.getOrNull(i)?.let {
-            it.click()
-            device.waitForIdle()
-
-            val detailsList = onElement { viewIdResourceName == fullId("item_details_recycler_view") }
-            detailsList.setGestureMargin(device.displayWidth / 5)
-            detailsList.fling(Direction.DOWN)
-            detailsList.fling(Direction.DOWN) // Deep scroll
-            detailsList.fling(Direction.UP)
-
-            // Remember not to press back on a dual-pane layout.
-            if (dpWidth < 600) {
-                device.pressBack()
-                device.waitForIdle()
-            }
-        }
+        scrollAndFlingDetails()
+        closeDetails()
     }
 }
 
 fun UiAutomatorTestScope.clickThroughDrmList() {
-    val metrics = InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics
-    val dpWidth = metrics.widthPixels / metrics.density
+    // 1. Click the first item
+    requireObjectByTag("ItemList").requireElement("DRM row") { isDrmRow() }.click()
+    device.waitForIdle()
+    requireDetailsList()
+    closeDetails()
 
-    val count = onElements { viewIdResourceName == fullId("simpleDrmRow") }.size
-    for (i in 0 until count) {
-        onElements { viewIdResourceName == fullId("simpleDrmRow") }.getOrNull(i)?.let {
+    // 2. Scroll to Widevine, as it has enough info to make the details list scrollable
+    requireObjectByTag("ItemList")
+        .scrollToElementOrNullSafely(Direction.DOWN) { isDrmRow("Widevine") }
+        ?.let {
             it.click()
             device.waitForIdle()
 
-            // Other DRMs don't have enough info to be scrollable, might as well save a bit of time.
-            onElementOrNull { textAsString() == "Widevine CDM" }?.let {
-                val detailsList = onElement { viewIdResourceName == fullId("item_details_recycler_view") }
-                detailsList.setGestureMargin(device.displayWidth / 5)
-                detailsList.fling(Direction.DOWN)
-            }
-
-            // Remember not to press back on a dual-pane layout.
-            if (dpWidth < 600) {
-                device.pressBack()
-                device.waitForIdle()
-            }
-        }
-    }
+            scrollAndFlingDetails()
+            closeDetails()
+        } ?: logSkippedStep("Widevine details")
 }
 
 fun UiAutomatorTestScope.testSearch() {
-    onElementOrNull { viewIdResourceName == fullId("search_bar") }?.click() ?: return
+    requireObjectByTag("SearchField").click()
     device.waitForIdle()
 
-    val searchInput = onElementOrNull { viewIdResourceName == fullId("search_view_edit_text") } ?: return
-    searchInput.text = "avc"
+    // The input field is moved to a different layout after expanding the search bar.
+    requireObjectByTag("SearchField").text = "avc"
     device.waitForIdle()
 
-    onElements { viewIdResourceName == fullId("simpleCodecRow") }.firstOrNull()?.click()
+    requireObjectByTag("SearchList").requireElement("Search result") { isCodecRow() }.click()
     device.waitForIdle()
-    
-    val metrics = InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics
-    val dpWidth = metrics.widthPixels / metrics.density
-    if (dpWidth < 600) {
-        device.pressBack() // Exit details
-    }
-    
-    onElementOrNull { viewIdResourceName == fullId("search_view") }?.apply {
-        onElementOrNull { contentDescription?.contains("Clear", true) == true || viewIdResourceName?.contains("clear", true) == true }?.click()
-    }
-    device.pressBack() // Close search
+    requireDetailsList()
+    closeDetails()
+
+    // Exit search only if it's still expanded (it's collapsed after returning from details on a single pane).
+    // Pressing back on the main screen would leave the app instead.
+    onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Back") }?.click()
+    device.waitForIdle()
 }
 
 fun UiAutomatorTestScope.scrollMainList() {
-    onElementOrNull { viewIdResourceName == fullId("simpleCodecListView") }?.let {
-        it.fling(Direction.DOWN)
-        it.fling(Direction.UP)
+    requireObjectByTag("ItemList").let {
+        it.flingAndSettle(Direction.DOWN)
+        it.flingAndSettle(Direction.UP)
     }
 }
 
@@ -104,23 +90,120 @@ fun UiAutomatorTestScope.testHeaderNavigation() {
     // Not used in mobile
 }
 
-fun UiAutomatorTestScope.swipeToTab(direction: Direction) {
-    onElementOrNull { viewIdResourceName == fullId("pager") }?.fling(direction)
+fun UiAutomatorTestScope.swipeToTab(direction: Direction, targetTab: String) {
+    // Swiping between pages is disabled on wide screens, which use a navigation rail instead.
+    try {
+        findObjectByTag("MainPager", 0L)?.flingAndSettle(direction)
+    } catch (_: StaleObjectException) {}
     device.waitForIdle()
+
+    if (onElementOrNull(2000L) { hasTag("Tab_$targetTab") && isSelected } != null) {
+        requireTabContent(targetTab)
+    } else {
+        switchToTab(targetTab)
+    }
 }
 
 fun UiAutomatorTestScope.testSettingsRefresh() {
-    onElementOrNull { viewIdResourceName == fullId("menu_item_settings") }?.click() ?: return
+    requireObjectByTag("SettingsButton").click()
     device.waitForIdle()
 
-    // Toggle "Show HW Codecs Only"
-    try {
-        onElementOrNull { text?.contains("hardware", true) == true }?.click()
-    } catch (_: StaleObjectException) {
-        onElementOrNull { text?.contains("hardware", true) == true }?.click()
+    // Toggle "Show an indicator on hardware codecs"
+    val setting = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+        hasTextContaining("Show an indicator on hardware codecs")
     }
+    checkNotNull(setting) { "Hardware codec indicator setting not found" }.click()
     device.waitForIdle()
 
-    device.pressBack()
-    device.wait(Until.hasObject(By.res(APP_PACKAGE_NAME, "simpleCodecListView")), 5000L)
+    // Go back and wait for content to refresh (the current tab might not contain any codecs)
+    pressBackKey()
+    device.waitForIdle()
+    requireObjectByTag("ItemList", 10000L)
+}
+
+fun UiAutomatorTestScope.testOtherScreens() {
+    // 1. Item context menu
+    switchToTab("Audio")
+    requireObjectByTag("ItemList").requireElement("Codec row") { isCodecRow() }.longClick()
+    requireElement("Item context menu", 2000L) { hasText("Copy codec name") }
+    pressBackKey()
+    check(waitUntilGone(2000L) { hasText("Copy codec name") }) { "Item context menu wasn't closed" }
+
+    // 2. Device info dialog
+    requireElement("Device info button") { isInApp() && hasDescription("Device info") }.click()
+    requireElement("Device info dialog", 2000L) { hasText("Device info") }
+    pressBackKey()
+    check(waitUntilGone(2000L) { hasText("Device info") }) { "Device info dialog wasn't closed" }
+
+    // 3. Device issues dialog (the button is shown only on affected devices)
+    onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Show device warnings") }?.let {
+        it.click()
+        requireElement("Device issues dialog", 2000L) { hasText("Description:") }
+        pressBackKey()
+        check(waitUntilGone(2000L) { hasText("Description:") }) { "Device issues dialog wasn't closed" }
+    } ?: logSkippedStep("Device issues dialog")
+
+    // 4. Keyboard shortcuts dialog
+    requireObjectByTag("SettingsButton").click()
+    device.waitForIdle()
+
+    val shortcutsItem = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+        hasTextContaining("Keyboard shortcuts")
+    }
+    checkNotNull(shortcutsItem) { "Keyboard shortcuts item not found in settings" }.click()
+    // Every shortcut row merges its key and description into a single node.
+    requireElement("Keyboard shortcuts dialog", 2000L) { hasTextContaining("Switch to Audio tab") }
+    pressBackKey()
+    check(waitUntilGone(2000L) { hasTextContaining("Switch to Audio tab") }) { "Keyboard shortcuts dialog wasn't closed" }
+
+    // 5. About screen
+    val aboutItem = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+        hasTextContaining("About Codec Info")
+    }
+    checkNotNull(aboutItem) { "About item not found in settings" }.click()
+    device.waitForIdle()
+
+    // 6. Changelog bottom sheet. The changelog starts with a "Version x.y.z" header, unlike the plain "Version" header
+    // of the app version item, so a match means the changelog was loaded.
+    requireElement("Changelog item") { isInApp() && hasTextContaining("What's new") }.click()
+    requireElement("Changelog", 5000L) { hasTextContaining("Version ") }
+    pressBackKey()
+    check(waitUntilGone(2000L) { hasTextContaining("Version ") }) { "Changelog wasn't closed" }
+
+    // 7. Licenses dialog
+    requireElement("Licenses item") { isInApp() && hasTextContaining("Licenses") }.click()
+    requireElement("Licenses dialog", 2000L) { hasText("Notices for libraries:") }
+    pressBackKey()
+    check(waitUntilGone(2000L) { hasText("Notices for libraries:") }) { "Licenses dialog wasn't closed" }
+
+    clickToolbarBack("About")
+    clickToolbarBack("Settings")
+}
+
+fun UiAutomatorTestScope.testTwoPane() {
+    // A phone in landscape reaches the medium width class, so the list and details are shown side by side.
+    device.setOrientationLandscape()
+    try {
+        // The activity is recreated after rotating, so the old layout mustn't be used.
+        waitForStableInActiveWindow()
+        requireObjectByTag("ItemList", 10000L)
+
+        switchToTab("Audio")
+        clickThroughCodecList()
+
+        // closeDetails() leaves the details open only on a two-pane layout.
+        if (hasElement { hasTag("DetailsList") }) {
+            switchToTab("Video")
+            clickThroughCodecList()
+
+            // A selected item would be shown as a single pane after rotating back, so it's deselected first.
+            pressBackKey()
+            check(waitUntilGone(2000L) { hasTag("DetailsList") }) { "Details weren't closed" }
+        } else {
+            logSkippedStep("Two-pane layout (the window is too narrow in landscape)")
+        }
+    } finally {
+        device.setOrientationNatural()
+        device.unfreezeRotation()
+    }
 }

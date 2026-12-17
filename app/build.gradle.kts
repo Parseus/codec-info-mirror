@@ -117,13 +117,22 @@ baselineProfile {
     }
 }
 
+androidComponents {
+    // The Baseline Profile plugin creates nonMinified build types with initWith(), which also copies
+    // `optimization.enable`, but it disables only `isMinifyEnabled`. R8 would then obfuscate the app used
+    // for generating profiles, so the rules wouldn't match the release build. This runs after the plugin's callback.
+    finalizeDsl { extension ->
+        extension.buildTypes
+            .matching { it.name.startsWith("nonMinified") }
+            .configureEach { optimization.enable = false }
+    }
+}
+
 kotlin {
     jvmToolchain(17)
 
     compilerOptions {
         freeCompilerArgs.addAll(
-            "-Xintrinsic-const-evaluation",
-            "-Xexplicit-backing-fields",
             "-Xjsr305=strict",
             "-Xemit-jvm-type-annotations",
             "-jvm-default=enable"

@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,6 +111,8 @@ fun TvCodecInfoApp() {
 
     Box(modifier = Modifier
         .fillMaxSize()
+        // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+        .semantics { testTagsAsResourceId = true }
         .onPreviewKeyEvent(shortcutHandler)) {
         NavDisplay(
             backStack = backstack,
@@ -226,10 +230,16 @@ private fun SearchRoute(
 private fun AboutRoute(onBackClick: () -> Unit) {
     val context = LocalContext.current
     var currentSubScreen by rememberSaveable { mutableStateOf(AboutSubScreen.Main) }
+    var previousSubScreen by rememberSaveable { mutableStateOf(AboutSubScreen.Main) }
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     BackHandler(enabled = fallbackUrl != null || currentSubScreen != AboutSubScreen.Main) {
-        if (fallbackUrl != null) fallbackUrl = null else currentSubScreen = AboutSubScreen.Main
+        if (fallbackUrl != null) {
+            fallbackUrl = null
+        } else {
+            previousSubScreen = currentSubScreen
+            currentSubScreen = AboutSubScreen.Main
+        }
     }
 
     if (fallbackUrl != null) {
@@ -237,6 +247,7 @@ private fun AboutRoute(onBackClick: () -> Unit) {
     } else {
         when (currentSubScreen) {
             AboutSubScreen.Main -> TvAboutScreen(
+                returnedFrom = previousSubScreen,
                 onChangelogClick = { currentSubScreen = AboutSubScreen.Changelog },
                 onLicensesClick = { currentSubScreen = AboutSubScreen.Licenses },
                 onFeedbackClick = { context.sendFeedbackEmail() },

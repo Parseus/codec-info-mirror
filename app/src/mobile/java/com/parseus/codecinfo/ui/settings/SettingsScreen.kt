@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -138,7 +139,11 @@ private fun SettingsScreenContent(
             )
         },
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding)) {
+        LazyColumn(
+            modifier = Modifier
+                .padding(padding)
+                .testTag("SettingsList")
+        ) {
             displayPreferences(context, settings, onSettingUpdate)
             sortingFilteringPreferences(settings, onSettingUpdate)
             helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)

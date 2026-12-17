@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -38,7 +39,9 @@ fun WearMoreScreen(
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("MoreList")
         ) {
             item(key = "header") {
                 ListHeader(

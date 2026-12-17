@@ -19,23 +19,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.core.text.HtmlCompat
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -45,7 +47,6 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.fastMap
 import com.parseus.codecinfo.utils.overscanSafePadding
-import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun TvDeviceIssuesScreen(
@@ -68,7 +69,8 @@ fun TvDeviceIssuesScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .focusRestorer(),
+                .focusRestorer()
+                .testTag("DeviceIssuesList"),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
@@ -95,8 +97,7 @@ private fun TvDeviceIssueItem(
     var showMenu by rememberSaveable { mutableStateOf(false) }
 
     val annotatedDescription = remember(knownProblem.description) {
-        HtmlCompat.fromHtml(knownProblem.description, HtmlCompat.FROM_HTML_MODE_LEGACY)
-            .toAnnotatedString()
+        AnnotatedString.fromHtml(knownProblem.description)
     }
 
     val contentDesc = "${stringResource(R.string.known_issue_desc_header)}: ${annotatedDescription.text}"

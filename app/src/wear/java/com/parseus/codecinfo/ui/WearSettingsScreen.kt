@@ -15,6 +15,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -103,6 +104,7 @@ fun WearSettingsScreenContent(
                         .requestFocusOnHierarchyActive()
                         .focusRequester(focusRequester)
                         .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                        .testTag("SettingsList")
                 ) {
                     item {
                         ListHeader(

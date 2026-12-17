@@ -41,13 +41,13 @@ class TvMainActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
-        jankStats = createJankStats(window)
-
         setContent {
             CodecInfoTheme {
                 TvCodecInfoApp()
             }
         }
+
+        jankStats = createJankStats(window)
 
         initializeAppRating(this, thirdPartyViewModel)
     }

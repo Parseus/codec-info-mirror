@@ -7,7 +7,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -28,6 +31,7 @@ import com.parseus.codecinfo.viewmodels.AboutViewModel
 fun TvAboutScreen(
     modifier: Modifier = Modifier,
     viewModel: AboutViewModel = viewModel(),
+    returnedFrom: AboutSubScreen = AboutSubScreen.Main,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onFeedbackClick: () -> Unit,
@@ -53,6 +57,7 @@ fun TvAboutScreen(
 
         AboutActionSection(
             modifier = Modifier.weight(0.6f).fillMaxHeight(),
+            returnedFrom = returnedFrom,
             onChangelogClick = onChangelogClick,
             onLicensesClick = onLicensesClick,
             onCodebergClick = onCodebergClick,
@@ -68,11 +73,18 @@ fun TvAboutScreen(
 private fun TvAboutListItem(
     title: String,
     iconResId: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    requestInitialFocus: Boolean = false
 ) {
+    val focusRequester = remember { FocusRequester() }
+    if (requestInitialFocus) {
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    }
+
     ListItem(
         selected = false,
         onClick = onClick,
+        modifier = Modifier.focusRequester(focusRequester),
         headlineContent = {
             Text(text = title)
         },
@@ -131,6 +143,7 @@ private fun AboutInfoSection(
 @Composable
 private fun AboutActionSection(
     modifier: Modifier = Modifier,
+    returnedFrom: AboutSubScreen,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
@@ -140,15 +153,18 @@ private fun AboutActionSection(
     onBackClick: () -> Unit
 ) {
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.testTag("AboutList"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 32.dp)
     ) {
+        // Focus is lost after switching from a subscreen, so it's moved back to the item that opened it.
         item(key = "changelog") {
-            TvAboutListItem(stringResource(R.string.about_changelog), R.drawable.ic_changelog, onChangelogClick)
+            TvAboutListItem(stringResource(R.string.about_changelog), R.drawable.ic_changelog, onChangelogClick,
+                requestInitialFocus = returnedFrom == AboutSubScreen.Changelog)
         }
         item(key = "licenses") {
-            TvAboutListItem(stringResource(R.string.about_licenses), R.drawable.ic_licenses, onLicensesClick)
+            TvAboutListItem(stringResource(R.string.about_licenses), R.drawable.ic_licenses, onLicensesClick,
+                requestInitialFocus = returnedFrom == AboutSubScreen.Licenses)
         }
         item(key = "codeberg") {
             TvAboutListItem(stringResource(R.string.about_codeberg), R.drawable.ic_codeberg, onCodebergClick)

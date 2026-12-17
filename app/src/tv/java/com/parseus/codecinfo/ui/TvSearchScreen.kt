@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -210,7 +211,8 @@ private fun TvSearchInput(
             onValueChange = onQueryChange,
             modifier = Modifier
                 .weight(1f)
-                .focusRequester(focusRequester),
+                .focusRequester(focusRequester)
+                .testTag("SearchField"),
             placeholder = { M3Text(stringResource(R.string.search_hint)) },
             leadingIcon = { M3Icon(painterResource(R.drawable.ic_search), null) },
             trailingIcon = {
@@ -330,7 +332,11 @@ private fun TvSearchResults(
             )
         }
     } else {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("SearchList")
+        ) {
             if (state.audioResults.isNotEmpty()) {
                 stickyHeader(key = "header_audio") {
                     TvSearchHeader(stringResource(R.string.category_audio))

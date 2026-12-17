@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
@@ -139,7 +140,8 @@ private fun MainScreenContent(
                             coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
                         },
                         icon = { Icon(painterResource(infoType.tabIconResId), null) },
-                        label = { Text(stringResource(infoType.tabTextResId)) }
+                        label = { Text(stringResource(infoType.tabTextResId)) },
+                        modifier = Modifier.testTag("Tab_${infoType.name}")
                     )
                 }
             }
@@ -165,13 +167,16 @@ private fun MainScreenContent(
                             coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
                         },
                         text = { Text(stringResource(infoType.tabTextResId)) },
-                        icon = { Icon(painterResource(infoType.tabIconResId), null) }
+                        icon = { Icon(painterResource(infoType.tabIconResId), null) },
+                        modifier = Modifier.testTag("Tab_${infoType.name}")
                     )
                 }
             }
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("MainPager"),
                 userScrollEnabled = true
             ) { page ->
                 pagerContent(page)

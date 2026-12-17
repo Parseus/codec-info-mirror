@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -146,6 +147,7 @@ fun WearItemScreenContent(
                         .requestFocusOnHierarchyActive()
                         .focusRequester(focusRequester)
                         .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                        .testTag("WearItemList")
                 ) {
                     if (infoType == InfoType.DRM) {
                         drmList?.let { list ->

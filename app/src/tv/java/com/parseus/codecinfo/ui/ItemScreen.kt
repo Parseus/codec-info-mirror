@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -88,7 +89,9 @@ fun ItemScreen(
             val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
             LazyColumn(
-                modifier = modifier.fillMaxSize(),
+                modifier = modifier
+                    .fillMaxSize()
+                    .testTag("ItemList"),
                 state = listState,
                 contentPadding = PaddingValues(start = 58.dp, end = 58.dp, bottom = 28.dp, top = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

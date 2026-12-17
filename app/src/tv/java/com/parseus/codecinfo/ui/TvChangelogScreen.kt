@@ -6,8 +6,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -38,6 +43,13 @@ private fun TvChangelogScreenContent(
     entries: ObjectList<ChangelogEntry>,
     modifier: Modifier = Modifier
 ) {
+    // Focus is lost after switching from the About screen. The entries can be loaded later.
+    val focusRequester = remember { FocusRequester() }
+    val hasEntries = entries.isNotEmpty()
+    LaunchedEffect(hasEntries) {
+        if (hasEntries) focusRequester.requestFocus()
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -54,7 +66,10 @@ private fun TvChangelogScreenContent(
         )
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(focusRequester)
+                .testTag("ChangelogList"),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
             entries.forEach { entry ->

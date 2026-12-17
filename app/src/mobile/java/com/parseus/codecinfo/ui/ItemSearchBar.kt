@@ -14,12 +14,14 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -352,7 +354,9 @@ private fun SearchInputField(
         },
         expanded = active,
         onExpandedChange = onActiveChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("SearchField"),
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = {
             TooltipIconButton(
@@ -422,7 +426,8 @@ fun GlobalActions(
     TooltipIconButton(
         painter = painterResource(R.drawable.ic_settings),
         contentDescription = stringResource(R.string.action_settings),
-        onClick = onSettingsClick
+        onClick = onSettingsClick,
+        modifier = Modifier.testTag("SettingsButton")
     )
 }
 
@@ -498,12 +503,18 @@ fun TooltipIconButton(
             },
             state = rememberTooltipState(isPersistent = false)
         ) {
-            IconButton(onClick = onClick, modifier = modifier) {
+            IconButton(
+                onClick = onClick,
+                modifier = modifier.semantics(mergeDescendants = true) {}
+            ) {
                 Icon(painter = painter, contentDescription = contentDescription)
             }
         }
     } else {
-        IconButton(onClick = onClick, modifier = modifier) {
+        IconButton(
+            onClick = onClick,
+            modifier = modifier.semantics(mergeDescendants = true) {}
+        ) {
             Icon(painter = painter, contentDescription = contentDescription)
         }
     }

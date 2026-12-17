@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -200,7 +201,8 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
                 onClick = item.onClick,
                 leadingContent = {
                     Icon(painterResource(item.iconResId), stringResource(item.labelResId))
-                }
+                },
+                modifier = Modifier.testTag("TvDrawerItem_${stringResource(item.labelResId)}")
             ) {
                 Text(stringResource(item.labelResId))
             }

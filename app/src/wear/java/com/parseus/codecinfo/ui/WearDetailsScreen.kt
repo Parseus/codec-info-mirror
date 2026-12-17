@@ -22,22 +22,24 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -66,7 +68,6 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun WearDetailsScreen(
@@ -106,6 +107,7 @@ fun WearDetailsScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .hierarchicalFocusGroup(active = true)
+                    .testTag("DetailsScreen")
             ) { paddingValues ->
                 if (isLoading) {
                     if (!isAmbientMode) {
@@ -124,6 +126,7 @@ fun WearDetailsScreen(
                             .requestFocusOnHierarchyActive()
                             .focusRequester(focusRequester)
                             .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                            .testTag("DetailsList")
                     ) {
                         item {
                             Text(
@@ -236,7 +239,7 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     transformationSpec: TransformationSpec
 ) {
     val description = remember(problem.description) {
-        HtmlCompat.fromHtml(problem.description, HtmlCompat.FROM_HTML_MODE_LEGACY).toAnnotatedString()
+        AnnotatedString.fromHtml(problem.description)
     }
 
     TitleCard(

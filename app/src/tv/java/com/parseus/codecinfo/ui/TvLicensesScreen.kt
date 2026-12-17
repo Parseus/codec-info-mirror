@@ -3,7 +3,12 @@ package com.parseus.codecinfo.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -24,6 +29,10 @@ fun TvLicensesScreen(
     libraries: List<Library> = VARIANT_LIBRARIES,
     onLibraryClick: (Library) -> Unit
 ) {
+    // Focus is lost after switching from the About screen.
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -40,6 +49,9 @@ fun TvLicensesScreen(
         )
 
         LazyColumn(
+            modifier = Modifier
+                .focusRequester(focusRequester)
+                .testTag("LicensesList"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {

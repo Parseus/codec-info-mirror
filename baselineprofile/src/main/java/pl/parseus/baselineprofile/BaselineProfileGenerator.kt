@@ -1,5 +1,6 @@
 package pl.parseus.baselineprofile
 
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -16,34 +17,32 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generateBaselineProfile() {
-        rule.collect(
-            packageName = APP_PACKAGE_NAME,
-            includeInStartupProfile = false
-        ) {
-            pressHome()
-            startActivityAndWait()
+    fun generateListsProfile() = collect {
+        switchToTab("Audio")
+        scrollMainList()
+        clickThroughCodecList()
+        swipeToTab(Direction.RIGHT, "Video")
+        scrollMainList()
+        clickThroughCodecList()
+        swipeToTab(Direction.RIGHT, "DRM")
+        scrollMainList()
+        clickThroughDrmList()
+        testHeaderNavigation()
+    }
 
-            waitForAsyncContent()
+    @Test
+    fun generateSearchProfile() = collect {
+        testSearch()
+    }
 
-            switchToTab("Audio")
-            scrollMainList()
-            clickThroughCodecList()
-            swipeToTab(Direction.LEFT) // Swipe to Video
-            scrollMainList()
-            clickThroughCodecList()
-            swipeToTab(Direction.LEFT) // Swipe to DRM
-            scrollMainList()
-            clickThroughDrmList()
+    @Test
+    fun generateSettingsProfile() = collect {
+        testSettingsRefresh()
+    }
 
-            testSearch()
-            testHeaderNavigation()
-            testSettingsRefresh()
-
-            device.waitForIdle()
-            // Wait a bit to ensure profiles are flushed correctly.
-            Thread.sleep(500)
-        }
+    @Test
+    fun generateOtherScreensProfile() = collect {
+        testOtherScreens()
     }
 
     @Test
@@ -56,9 +55,25 @@ class BaselineProfileGenerator {
             startActivityAndWait()
             waitForAsyncContent()
             device.waitForIdle()
-            // Wait a bit to ensure profiles are flushed correctly.
-            Thread.sleep(500)
         }
     }
 
+    private fun collect(journey: MacrobenchmarkScope.() -> Unit) = rule.collectJourney(journey)
+
+}
+
+// Every journey is collected separately (the plugin merges the results), so a failure in one doesn't affect the others.
+fun BaselineProfileRule.collectJourney(journey: MacrobenchmarkScope.() -> Unit) {
+    collect(
+        packageName = APP_PACKAGE_NAME,
+        includeInStartupProfile = false
+    ) {
+        pressHome()
+        startActivityAndWait()
+        waitForAsyncContent()
+
+        journey()
+
+        device.waitForIdle()
+    }
 }

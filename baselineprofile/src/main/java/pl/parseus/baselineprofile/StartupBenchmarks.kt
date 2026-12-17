@@ -32,7 +32,7 @@ class StartupBenchmarks {
             metrics = listOf(StartupTimingMetric()),
             compilationMode = compilationMode,
             startupMode = StartupMode.COLD,
-            iterations = 1,
+            iterations = 10,
             setupBlock = {
                 pressHome()
             },
