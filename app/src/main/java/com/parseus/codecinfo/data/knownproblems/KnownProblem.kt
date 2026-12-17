@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.data.knownproblems
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import androidx.collection.ObjectList
@@ -17,8 +16,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromStream
 
+@Volatile
 var KNOWN_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
+@Volatile
 var DEVICE_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
+@Volatile
 var DATABASES_INITIALIZED = false
 
 private val databaseMutex = Mutex()
@@ -56,12 +58,12 @@ suspend fun loadDatabases(context: Context) {
     }
 }
 
-private var sdkVersion: Int = -1
-private var device: String? = null
-private var model: String? = null
-private var hardware: String? = null
-private var socModel: String? = null
-private var manufacturer: String? = null
+private val sdkVersion: Int = Build.VERSION.SDK_INT
+private val device: String = Build.DEVICE
+private val model: String = Build.MODEL
+private val hardware: String = Build.HARDWARE
+private val socModel: String? = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null
+private val manufacturer: String = Build.MANUFACTURER
 
 @Immutable
 @Serializable
@@ -78,41 +80,31 @@ data class KnownProblem(
     @Serializable(with = ObjectListSerializer::class) val urls: ObjectList<String>
 ) {
 
-    @SuppressLint("NewApi")
     fun isAffected(context: Context, codec: String? = null): Boolean {
         if (!codec.equals(codecName, true)) {
             return false
         }
 
-        if (sdkVersion == -1) {
-            sdkVersion = Build.VERSION.SDK_INT
-            device = Build.DEVICE
-            model = Build.MODEL
-            hardware = Build.HARDWARE
-            socModel = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null
-            manufacturer = Build.MANUFACTURER
-        }
-
-        val hardwareAffected = hardwares?.fastAny { matches(hardware!!, it.op, it.value) } ?: false
+        val hardwareAffected = hardwares?.fastAny { matches(hardware, it.op, it.value) } ?: false
         if (hardwareAffected && versions == null) return true
 
         val deviceAffected = devices?.fastAny {
-            matches(device!!, it.op, it.value) &&
-                    (it.manufacturer == null || manufacturer!!.equals(it.manufacturer, true))
+            matches(device, it.op, it.value) &&
+                    (it.manufacturer == null || manufacturer.equals(it.manufacturer, true))
         } ?: false
         if (deviceAffected && versions == null) return true
 
         val modelAffected = models?.fastAny {
-            matches(model!!, it.op, it.value) &&
-                    (it.manufacturer == null || manufacturer!!.equals(it.manufacturer, true))
+            matches(model, it.op, it.value) &&
+                    (it.manufacturer == null || manufacturer.equals(it.manufacturer, true))
         } ?: false
         if (modelAffected && versions == null) return true
 
-        val manufacturerAffected = manufacturers?.fastAny { matches(manufacturer!!, it.op, it.value) } ?: false
+        val manufacturerAffected = manufacturers?.fastAny { matches(manufacturer, it.op, it.value) } ?: false
         if (manufacturerAffected && versions == null) return true
 
-        val socModelAffected = if (sdkVersion >= 31) {
-            socModels?.fastAny { matches(socModel!!, it.op, it.value) } ?: false
+        val socModelAffected = if (socModel != null) {
+            socModels?.fastAny { matches(socModel, it.op, it.value) } ?: false
         } else false
         if (socModelAffected && versions == null) return true
 
