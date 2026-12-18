@@ -321,7 +321,6 @@ class MainActivity : ComponentActivity() {
     private fun clearSavedLists() {
         clearCodecCaches()
         clearDrmCaches()
-        TextSizeCache.clear()
     }
 
     @Suppress("USELESS_CAST")

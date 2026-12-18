@@ -34,9 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
@@ -55,7 +53,6 @@ fun CodecItem(
     showHwIcon: Boolean,
     isTwoPane: Boolean,
     searchQuery: String = "",
-    textMeasurer: TextMeasurer,
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -143,7 +140,6 @@ fun CodecItem(
                     text = highlightedName,
                     color = MaterialTheme.colorScheme.secondary,
                     style = MaterialTheme.typography.titleMedium,
-                    textMeasurer = textMeasurer,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -202,7 +198,6 @@ fun DrmItem(
     drm: DrmSimpleInfo,
     isTwoPane: Boolean,
     searchQuery: String = "",
-    textMeasurer: TextMeasurer,
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -247,8 +242,7 @@ fun DrmItem(
                 AutoResizeText(
                     text = highlightedName,
                     color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Medium,
-                    textMeasurer = textMeasurer
+                    fontWeight = FontWeight.Medium
                 )
             },
             supportingContent = if (!isTwoPane) {
@@ -289,7 +283,6 @@ private fun CodecItemPreview() {
             ),
             showHwIcon = true,
             isTwoPane = false,
-            textMeasurer = rememberTextMeasurer(),
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},
@@ -309,7 +302,6 @@ private fun DrmItemPreview() {
                 drmUuid = UUID.randomUUID()
             ),
             isTwoPane = false,
-            textMeasurer = rememberTextMeasurer(),
             onClick = {},
             onCopyName = {},
             onCopyDetails = {},

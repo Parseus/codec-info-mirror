@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
@@ -165,8 +164,6 @@ fun CodecInfoApp(
             )
         }
     )
-
-    val textMeasurer = rememberTextMeasurer()
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
@@ -307,7 +304,6 @@ fun CodecInfoApp(
                         ItemSearchBar(
                             viewModel = searchViewModel,
                             modifier = Modifier.focusRequester(searchFocusRequester),
-                            textMeasurer = textMeasurer,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -381,7 +377,6 @@ fun CodecInfoApp(
                         MainScreen(
                             modifier = Modifier.focusRequester(searchFocusRequester),
                             isWideScreen = isTwoPane,
-                            textMeasurer = textMeasurer,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
