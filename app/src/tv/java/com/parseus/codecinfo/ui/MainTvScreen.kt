@@ -142,7 +142,7 @@ private fun MainTvScreenContent(
         modifier = modifier.fillMaxSize()
     ) {
         MainTvContent(
-            modifier = modifier,
+            modifier = Modifier,
             infoType = infoType,
             codecList = codecList,
             drmList = drmList,
@@ -221,9 +221,7 @@ private fun MainTvContent(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit
 ) {
-    val isLoading by remember(infoType, codecList, drmList) {
-        derivedStateOf { if (infoType == InfoType.DRM) drmList == null else codecList == null }
-    }
+    val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
 
     Box(modifier = modifier
         .fillMaxSize()

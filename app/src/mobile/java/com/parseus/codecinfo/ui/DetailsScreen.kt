@@ -21,8 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -112,7 +112,7 @@ fun DetailsScreen(
                 verticalItemSpacing = 12.dp
             ) {
                 if (knownProblems.isNotEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
+                    item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
@@ -123,6 +123,7 @@ fun DetailsScreen(
                         items(
                             count = knownProblems.size,
                             key = { index -> "problem_${knownProblems[index].id}" },
+                            contentType = { "problem" },
                             span = { StaggeredGridItemSpan.FullLine }
                         ) { index ->
                             KnownProblemItem(
@@ -134,7 +135,8 @@ fun DetailsScreen(
                 }
                 items(
                     count = propertyList.size,
-                    key = { index -> "property_${propertyList[index].id}" }
+                    key = { index -> "property_${propertyList[index].id}" },
+                    contentType = { "property" }
                 ) { index ->
                     DetailsPropertyItem(
                         modifier = Modifier.animateItem(),
@@ -177,7 +179,7 @@ private fun ExpandableHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_arrow),
                 contentDescription = null,
-                modifier = Modifier.rotate(rotation),
+                modifier = Modifier.graphicsLayer { rotationZ = rotation },
                 tint = MaterialTheme.colorScheme.error
             )
         }

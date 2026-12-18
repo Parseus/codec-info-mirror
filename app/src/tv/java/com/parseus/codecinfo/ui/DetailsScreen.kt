@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,7 +98,7 @@ fun DetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (knownProblems.isNotEmpty()) {
-                    item {
+                    item(contentType = "header") {
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
@@ -109,7 +109,8 @@ fun DetailsScreen(
                     if (isKnownProblemsExpanded) {
                         items(
                             count = knownProblems.size,
-                            key = { index -> "problem_${knownProblems[index].id}" }
+                            key = { index -> "problem_${knownProblems[index].id}" },
+                            contentType = { "problem" }
                         ) { index ->
                             KnownProblemItem(problem = knownProblems[index])
                         }
@@ -118,7 +119,8 @@ fun DetailsScreen(
 
                 items(
                     count = propertyList.size,
-                    key = { index -> "property_${propertyList[index].id}" }
+                    key = { index -> "property_${propertyList[index].id}" },
+                    contentType = { "property" }
                 ) { index ->
                     val property = propertyList[index]
                     DetailsPropertyItem(
@@ -173,7 +175,7 @@ private fun ExpandableHeader(text: String, isExpanded: Boolean, onClick: () -> U
             Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
         },
         trailingContent = {
-            Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = null, modifier = Modifier.rotate(rotation), tint = textColor)
+            Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = rotation }, tint = textColor)
         }
     )
 }

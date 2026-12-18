@@ -18,9 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -225,7 +225,7 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
                 contentDescription = null,
                 modifier = Modifier
                     .size(24.dp)
-                    .rotate(rotation),
+                    .graphicsLayer { rotationZ = rotation },
                 tint = MaterialTheme.colorScheme.error
             )
         }
