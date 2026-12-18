@@ -27,7 +27,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifecycleObserver {
 
@@ -46,6 +49,11 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     private var customTabsClient: CustomTabsClient? = null
     private var customTabsConnection: CustomTabsServiceConnection? = null
     private var customTabsSession: CustomTabsSession? = null
+    private var customTabsBindJob: Job? = null
+    @Volatile
+    private var cachedPackageName: String? = null
+    @Volatile
+    private var hasResolvedPackageName = false
 
     private val session: CustomTabsSession?
         get() {
@@ -91,6 +99,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        customTabsBindJob?.cancel()
+        customTabsBindJob = null
         customTabsConnection?.let {
             appContext.unbindService(it)
             customTabsClient = null
@@ -100,20 +110,37 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     }
 
     override fun onStart(owner: LifecycleOwner) {
-        if (customTabsClient != null) return
+        if (customTabsClient != null || customTabsConnection != null || customTabsBindJob?.isActive == true) return
 
-        val packageName = getPackageNameToUse(appContext) ?: return
-        customTabsConnection = object : CustomTabsServiceConnection() {
-            override fun onCustomTabsServiceConnected(name: ComponentName, client: CustomTabsClient) {
-                customTabsClient = client.also { it.warmup(0L) }
+        customTabsBindJob = owner.lifecycleScope.launch {
+            val packageName = if (hasResolvedPackageName) {
+                cachedPackageName
+            } else {
+                withContext(Dispatchers.IO) {
+                    getPackageNameToUse(appContext)
+                }.also {
+                    cachedPackageName = it
+                    hasResolvedPackageName = true
+                }
+            } ?: return@launch
+
+            if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
+
+            val connection = object : CustomTabsServiceConnection() {
+                override fun onCustomTabsServiceConnected(name: ComponentName, client: CustomTabsClient) {
+                    customTabsClient = client.also { it.warmup(0L) }
+                }
+
+                override fun onServiceDisconnected(name: ComponentName) {
+                    customTabsClient = null
+                    customTabsSession = null
+                }
             }
-
-            override fun onServiceDisconnected(name: ComponentName) {
-                customTabsClient = null
-                customTabsSession = null
+            customTabsConnection = connection
+            if (!CustomTabsClient.bindCustomTabsService(appContext, packageName, connection)) {
+                customTabsConnection = null
             }
         }
-        CustomTabsClient.bindCustomTabsService(appContext, packageName, customTabsConnection!!)
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
