@@ -77,11 +77,14 @@ import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
+import com.parseus.codecinfo.data.codecinfo.getCachedDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
 import com.parseus.codecinfo.data.drm.DrmVendor
+import com.parseus.codecinfo.data.drm.getCachedDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
+import com.parseus.codecinfo.data.knownproblems.DATABASES_INITIALIZED
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
@@ -506,9 +509,15 @@ private fun DetailsScreenWrapper(
     itemsViewModel: ItemsViewModel
 ) {
     val context = LocalContext.current
-    var propertyList by remember { mutableStateOf<ObjectList<DetailsProperty>>(emptyObjectList()) }
-    var knownProblems by remember { mutableStateOf<ObjectList<KnownProblem>>(emptyObjectList()) }
-    var isLoading by rememberSaveable { mutableStateOf(true) }
+    // Already cached details are shown right away, without the loading skeleton
+    val cachedDetails = remember(item) { getCachedDetails(context, item) }
+    var propertyList by remember(item) {
+        mutableStateOf<ObjectList<DetailsProperty>>(cachedDetails?.first ?: emptyObjectList())
+    }
+    var knownProblems by remember(item) {
+        mutableStateOf<ObjectList<KnownProblem>>(cachedDetails?.second ?: emptyObjectList())
+    }
+    var isLoading by remember(item) { mutableStateOf(cachedDetails == null) }
 
     val itemName = when (item) {
         is CodecSimpleInfo -> item.codecName
@@ -551,23 +560,27 @@ private suspend fun loadDetails(
     item: Any,
     onResult: (ObjectList<DetailsProperty>, ObjectList<KnownProblem>, Boolean) -> Unit
 ) {
-    onResult(emptyObjectList(), emptyObjectList(), true)
-
     val codecId = (item as? CodecSimpleInfo)?.codecId
     val codecName = (item as? CodecSimpleInfo)?.codecName
     val drmName = (item as? DrmSimpleInfo)?.drmName
     val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
 
+    val isCached = when {
+        codecId != null && codecName != null -> isDetailedCodecInfoCached(codecId, codecName)
+        drmName != null && drmUuid != null -> isDetailedDrmInfoCached(drmUuid)
+        else -> false
+    }
+    // Cached details are already displayed, so there's no need to show the loading state
+    if (!isCached) {
+        onResult(emptyObjectList(), emptyObjectList(), true)
+    }
+
     var problems: ObjectList<KnownProblem> = emptyObjectList()
     if (codecName != null) {
         loadDatabases(context)
-        problems = if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
-            KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(context, codecName) }
-        } else {
-            emptyObjectList()
-        }
+        problems = findKnownProblems(context, codecName)
         // Update result with known problems while still loading properties
-        if (problems.isNotEmpty()) {
+        if (!isCached && problems.isNotEmpty()) {
             onResult(emptyObjectList(), problems, true)
             yield()
         }
@@ -593,3 +606,24 @@ private suspend fun loadDetails(
 
     onResult(properties, problems, false)
 }
+
+private fun getCachedDetails(
+    context: Context,
+    item: SimpleInfo
+): Pair<ObjectList<DetailsProperty>, ObjectList<KnownProblem>>? = when (item) {
+    is CodecSimpleInfo -> if (DATABASES_INITIALIZED) {
+        getCachedDetailedCodecInfo(item.codecId, item.codecName)?.let {
+            it to findKnownProblems(context, item.codecName)
+        }
+    } else {
+        null
+    }
+    is DrmSimpleInfo -> getCachedDetailedDrmInfo(item.drmUuid)?.let { it to emptyObjectList() }
+}
+
+private fun findKnownProblems(context: Context, codecName: String): ObjectList<KnownProblem> =
+    if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
+        KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(context, codecName) }
+    } else {
+        emptyObjectList()
+    }

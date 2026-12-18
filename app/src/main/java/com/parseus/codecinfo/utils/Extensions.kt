@@ -21,16 +21,21 @@ import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
 import androidx.core.content.getSystemService
 import androidx.collection.mutableObjectListOf
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireView
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -43,6 +48,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.tracing.trace
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 val externalAppIntentFlags: Int
@@ -247,32 +254,76 @@ fun Context.isVoiceSearchAvailable(): Boolean {
     return packageManager.queryIntentActivities(intent, 0).isNotEmpty()
 }
 
-fun Modifier.shimmerEffect(): Modifier = composed {
-    val isBatterySaverActive = rememberBatterySaverActive()
+// Colors are passed by the platform-specific overloads, as each platform uses a different Material theme.
+fun Modifier.shimmerEffect(baseColor: Color, highlightColor: Color): Modifier =
+    this then ShimmerElement(baseColor, highlightColor)
 
-    if (isBatterySaverActive) {
-        return@composed background(MaterialTheme.colorScheme.surfaceVariant)
+private const val SHIMMER_START = -1000f
+private const val SHIMMER_END = 1000f
+
+private data class ShimmerElement(
+    val baseColor: Color,
+    val highlightColor: Color
+) : ModifierNodeElement<ShimmerNode>() {
+    override fun create() = ShimmerNode(baseColor, highlightColor)
+
+    override fun update(node: ShimmerNode) = node.update(baseColor, highlightColor)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "shimmerEffect"
+        properties["baseColor"] = baseColor
+        properties["highlightColor"] = highlightColor
+    }
+}
+
+// A node instead of a composed modifier, as skeleton screens contain dozens of shimmers. All of them share a single
+// battery saver receiver, and the animation is read only in the draw phase.
+private class ShimmerNode(
+    private var baseColor: Color,
+    highlightColor: Color
+) : Modifier.Node(), DrawModifierNode {
+
+    private var shimmerColors = listOf(baseColor, highlightColor, baseColor)
+    private val translation = Animatable(SHIMMER_START)
+    private lateinit var context: Context
+
+    fun update(baseColor: Color, highlightColor: Color) {
+        this.baseColor = baseColor
+        shimmerColors = listOf(baseColor, highlightColor, baseColor)
     }
 
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val translateAnimState = transition.animateFloat(
-        initialValue = -1000f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmer"
-    )
+    override fun onAttach() {
+        context = requireView().context
+        BatterySaverMonitor.acquire(context)
 
-    val colorStart = MaterialTheme.colorScheme.surfaceVariant
-    val colorEnd = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-    val shimmerColors = remember(colorStart, colorEnd) {
-        listOf(colorStart, colorEnd, colorStart)
+        coroutineScope.launch {
+            snapshotFlow { BatterySaverMonitor.isActive(context) }.collectLatest { isBatterySaverActive ->
+                if (!isBatterySaverActive) {
+                    translation.snapTo(SHIMMER_START)
+                    translation.animateTo(
+                        targetValue = SHIMMER_END,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 1500, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                        )
+                    )
+                }
+            }
+        }
     }
 
-    drawWithContent {
-        val translateAnim = translateAnimState.value
+    override fun onDetach() {
+        BatterySaverMonitor.release(context)
+    }
+
+    override fun ContentDrawScope.draw() {
+        if (BatterySaverMonitor.isActive(context)) {
+            drawRect(baseColor)
+            drawContent()
+            return
+        }
+
+        val translateAnim = translation.value
         val brush = Brush.linearGradient(
             colors = shimmerColors,
             start = Offset(translateAnim, translateAnim),

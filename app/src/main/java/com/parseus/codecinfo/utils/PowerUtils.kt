@@ -7,38 +7,71 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 fun Context.isBatterySaverActive(): Boolean {
     return getSystemService(PowerManager::class.java)?.isPowerSaveMode ?: false
 }
 
-@Composable
-fun rememberBatterySaverActive(): Boolean {
-    val context = LocalContext.current
-    val powerManager = remember { context.getSystemService(PowerManager::class.java) } ?: return false
-    var isBatterySaverOn by remember { mutableStateOf(powerManager.isPowerSaveMode) }
+/**
+ * Shares a single receiver between all observers, as every registration is a binder call to the system
+ * (e.g. each shimmer of a skeleton screen would register its own one otherwise).
+ *
+ * The value is updated only while it's observed, so [acquire] and [release] have to be called on the main thread.
+ */
+internal object BatterySaverMonitor {
+    private var state: MutableState<Boolean>? = null
+    private var isStale = false
+    private var observers = 0
+    private var receiver: BroadcastReceiver? = null
 
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                isBatterySaverOn = powerManager.isPowerSaveMode
-            }
+    fun isActive(context: Context): Boolean {
+        // The state is always read, so its changes are observed once the receiver is registered.
+        val value = getState(context).value
+        return if (isStale) context.isBatterySaverActive() else value
+    }
+
+    fun acquire(context: Context) {
+        if (observers++ > 0) return
+
+        val appContext = context.applicationContext
+        val state = getState(appContext)
+        if (isStale) {
+            state.value = appContext.isBatterySaverActive()
+            isStale = false
         }
 
-        context.registerReceiver(
-            receiver,
-            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        )
-
-        onDispose {
-            context.unregisterReceiver(receiver)
+        receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent?) {
+                state.value = context.isBatterySaverActive()
+            }
+        }.also {
+            appContext.registerReceiver(it, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
         }
     }
 
-    return isBatterySaverOn
+    fun release(context: Context) {
+        if (--observers > 0) return
+
+        receiver?.let { context.applicationContext.unregisterReceiver(it) }
+        receiver = null
+        isStale = true
+    }
+
+    private fun getState(context: Context): MutableState<Boolean> =
+        state ?: mutableStateOf(context.isBatterySaverActive()).also { state = it }
+}
+
+@Composable
+fun rememberBatterySaverActive(): Boolean {
+    val context = LocalContext.current
+
+    DisposableEffect(context) {
+        BatterySaverMonitor.acquire(context)
+        onDispose { BatterySaverMonitor.release(context) }
+    }
+
+    return BatterySaverMonitor.isActive(context)
 }

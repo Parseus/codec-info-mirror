@@ -75,6 +75,12 @@ fun isDetailedDrmInfoCached(uuid: UUID): Boolean {
     }
 }
 
+fun getCachedDetailedDrmInfo(uuid: UUID): ObjectList<DetailsProperty>? {
+    synchronized(detailedDrmInfo) {
+        return detailedDrmInfo[uuid]
+    }
+}
+
 fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): ObjectList<DetailsProperty> = trace("getDetailedDrmInfo") {
     synchronized(detailedDrmInfo) {
         if (detailedDrmInfo[uuid] != null) {

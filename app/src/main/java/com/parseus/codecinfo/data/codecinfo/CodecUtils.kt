@@ -315,6 +315,13 @@ fun isDetailedCodecInfoCached(codecId: String, codecName: String): Boolean {
     }
 }
 
+fun getCachedDetailedCodecInfo(codecId: String, codecName: String): ObjectList<DetailsProperty>? {
+    val combinedCodecName = "$codecId/$codecName"
+    synchronized(detailedCodecInfos) {
+        return detailedCodecInfos[combinedCodecName]
+    }
+}
+
 suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): ObjectList<DetailsProperty> = trace("getDetailedCodecInfo") {
     val combinedCodecName = "$codecId/$codecName"
     synchronized(detailedCodecInfos) {

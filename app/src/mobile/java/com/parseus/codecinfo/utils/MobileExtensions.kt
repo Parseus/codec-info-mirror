@@ -5,8 +5,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.core.net.toUri
 import com.parseus.codecinfo.R
 
@@ -20,6 +23,13 @@ suspend fun Context.copyToClipboard(label: String, text: String, snackbarHostSta
             message = getString(R.string.copied_to_clipboard)
         )
     }
+}
+
+fun Modifier.shimmerEffect(): Modifier = composed {
+    shimmerEffect(
+        baseColor = MaterialTheme.colorScheme.surfaceVariant,
+        highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+    )
 }
 
 suspend fun Context.sendFeedbackEmail(snackbarHostState: SnackbarHostState) {
