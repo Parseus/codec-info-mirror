@@ -81,10 +81,11 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
     val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     private val preferencesStateFlow: StateFlow<Preferences> = dataStore.data
-        .onEach { _isLoaded.value = true }
         .catch { exception ->
             if (exception is IOException) emit(emptyPreferences()) else throw exception
         }
+        // After catch, so the fallback value also marks settings as loaded.
+        .onEach { _isLoaded.value = true }
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
