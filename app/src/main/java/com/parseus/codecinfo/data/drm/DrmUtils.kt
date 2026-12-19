@@ -82,11 +82,18 @@ fun getCachedDetailedDrmInfo(uuid: UUID): ObjectList<DetailsProperty>? {
     }
 }
 
-fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): ObjectList<DetailsProperty> = trace("getDetailedDrmInfo") {
+fun getDetailedDrmInfo(
+    context: Context,
+    uuid: UUID,
+    drmVendor: DrmVendor?,
+    logToLogcat: Boolean = true
+): ObjectList<DetailsProperty> = trace("getDetailedDrmInfo") {
     synchronized(detailedDrmInfo) {
         if (detailedDrmInfo[uuid] != null) {
             return@trace detailedDrmInfo[uuid]!!.also {
-                saveToLogcat(context, uuid, drmVendor, it)
+                if (logToLogcat) {
+                    saveToLogcat(context, uuid, drmVendor, it)
+                }
             }
         }
     }
@@ -195,7 +202,9 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Obj
     }
 
     drmPropertyList.also {
-        saveToLogcat(context, uuid, drmVendor, it)
+        if (logToLogcat) {
+            saveToLogcat(context, uuid, drmVendor, it)
+        }
     }
 }
 

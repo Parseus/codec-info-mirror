@@ -12,6 +12,7 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
+import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
@@ -55,14 +56,14 @@ suspend fun getAllInfoString(context: Context): String = trace("getAllInfoString
 
         for (info in codecSimpleInfoList) {
             appendLine("\n$info")
-            getDetailedCodecInfo(context, info.codecId, info.codecName).forEach { appendLine(it) }
+            getDetailedCodecInfo(context, info.codecId, info.codecName, logToLogcat = false).forEach { appendLine(it) }
         }
 
         appendLine("\n\n${context.getString(R.string.drm_list)}:")
         getSimpleDrmInfoList(context).forEach { infoItem ->
             appendLine("\n$infoItem")
             val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
-            getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor).forEach { appendLine(it) }
+            getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor, logToLogcat = false).forEach { appendLine(it) }
         }
     }
 }
@@ -88,7 +89,11 @@ suspend fun getSelectedCodecInfoString(
     propertyList: ObjectList<DetailsProperty>? = null
 ): String = buildString {
     appendLine("${context.getString(R.string.codec_details)}: $codecName\n")
-    val properties = propertyList ?: getDetailedCodecInfo(context, codecId, codecName)
+    val properties = if (propertyList != null && isDetailedCodecInfoComplete(codecId, codecName)) {
+        propertyList
+    } else {
+        getDetailedCodecInfo(context, codecId, codecName, logToLogcat = false)
+    }
     properties.forEach { appendLine(it) }
 }
 
@@ -99,7 +104,7 @@ suspend fun getSelectedDrmInfoString(
     propertyList: ObjectList<DetailsProperty>? = null
 ): String = buildString {
     appendLine("${context.getString(R.string.drm_details)}: $drmName\n")
-    val properties = propertyList ?: getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
+    val properties = propertyList ?: getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid), logToLogcat = false)
     properties.forEach { appendLine(it) }
 }
 

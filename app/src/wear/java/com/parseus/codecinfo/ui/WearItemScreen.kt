@@ -11,6 +11,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,6 +46,9 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.UUID
 
 @Composable
@@ -51,7 +56,8 @@ fun WearItemScreen(
     infoType: InfoType,
     viewModel: ItemsViewModel,
     onItemClick: (SimpleInfo) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isActivePage: Boolean = true
 ) {
     val context = LocalContext.current
 
@@ -76,13 +82,23 @@ fun WearItemScreen(
         }
     }
 
+    val onScrollStateChanged = remember(viewModel, infoType) {
+        { isScrolling: Boolean -> viewModel.setScrolling("WearItemList_${infoType.name}", isScrolling) }
+    }
+    val onVisibleItemsChanged = remember(viewModel, context) {
+        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+    }
+
     WearItemScreenContent(
         infoType = infoType,
         codecList = codecList,
         drmList = drmList,
         isAmbientMode = isAmbientMode,
         onItemClick = onItemClick,
-        modifier = modifier
+        modifier = modifier,
+        isActivePage = isActivePage,
+        onScrollStateChanged = onScrollStateChanged,
+        onVisibleItemsChanged = onVisibleItemsChanged
     )
 }
 
@@ -93,10 +109,51 @@ fun WearItemScreenContent(
     drmList: ObjectList<DrmSimpleInfo>?,
     isAmbientMode: Boolean,
     onItemClick: (SimpleInfo) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isActivePage: Boolean = true,
+    onScrollStateChanged: (Boolean) -> Unit = {},
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     val columnState = rememberTransformingLazyColumnState()
     TrackScrollState(columnState, "WearItemList")
+    val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
+    val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
+    LaunchedEffect(columnState) {
+        try {
+            snapshotFlow { columnState.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { currentOnScrollStateChanged(it) }
+        } finally {
+            currentOnScrollStateChanged(false)
+        }
+    }
+    val activeList: ObjectList<out SimpleInfo>? = if (infoType == InfoType.DRM) drmList else codecList
+    LaunchedEffect(columnState, isActivePage, isAmbientMode, activeList) {
+        if (!isActivePage || isAmbientMode || activeList == null || activeList.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            if (columnState.isScrollInProgress) {
+                null
+            } else {
+                val visible = columnState.layoutInfo.visibleItems
+                if (visible.isEmpty()) null else visible.first().index to visible.last().index
+            }
+        }
+            .distinctUntilChanged()
+            .collectLatest { range ->
+                if (range == null) return@collectLatest
+                delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
+                val startIndex = range.first.coerceAtLeast(0)
+                val endIndex = (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                    .coerceAtMost(activeList.size - 1)
+                if (startIndex <= endIndex) {
+                    val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
+                    for (i in startIndex..endIndex) {
+                        visibleItems.add(activeList[i])
+                    }
+                    currentOnVisibleItemsChanged(visibleItems)
+                }
+            }
+    }
     val transformationSpec = rememberTransformationSpec()
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }

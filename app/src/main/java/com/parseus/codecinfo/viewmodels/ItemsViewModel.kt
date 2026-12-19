@@ -3,26 +3,28 @@ package com.parseus.codecinfo.viewmodels
 import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
+import androidx.collection.mutableObjectListOf
 import androidx.collection.objectListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
+import androidx.tracing.traceAsync
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
+import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
+import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.isBatterySaverActive
-import com.parseus.codecinfo.utils.isTv
-import com.parseus.codecinfo.utils.isWear
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 
 class ItemsViewModel : ViewModel() {
@@ -56,10 +59,10 @@ class ItemsViewModel : ViewModel() {
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
 
-    private var preCacheJob: Job? = null
+    private val _activeScrollers = MutableStateFlow<Set<String>>(emptySet())
 
-    private fun getPreCacheDelay(context: Context) =
-        if (context.isTv() || context.isWear()) PRECACHE_DELAY_TV_AND_WEAR else PRECACHE_DELAY
+    private var preCacheJob: Job? = null
+    private var visiblePrefetchJob: Job? = null
 
     fun loadData(context: Context) {
         if (_allAudioState.value != null) return
@@ -77,7 +80,7 @@ class ItemsViewModel : ViewModel() {
                     _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
                 }
             }
-            val drmJob = launch(Dispatchers.IO) {
+            launch(Dispatchers.IO) {
                 trace("loadDrmInfo") {
                     _allDrmsState.update { getSimpleDrmInfoList(appContext) }
                 }
@@ -85,9 +88,8 @@ class ItemsViewModel : ViewModel() {
 
             audioJob.join()
             videoJob.join()
-            drmJob.join()
 
-            preCacheDetails(appContext)
+            preCacheHotCodecs(appContext)
         }
     }
 
@@ -97,6 +99,7 @@ class ItemsViewModel : ViewModel() {
             appContext.settingsRepository.isLoaded.first { it }
 
             preCacheJob?.cancel()
+            visiblePrefetchJob?.cancel()
             clearCodecCaches()
             clearDrmCaches()
 
@@ -113,64 +116,93 @@ class ItemsViewModel : ViewModel() {
             val videoJob = launch(Dispatchers.IO) {
                 _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
             }
-            val drmJob = launch(Dispatchers.IO) {
+            launch(Dispatchers.IO) {
                 _allDrmsState.update { getSimpleDrmInfoList(appContext) }
             }
 
             audioJob.join()
             videoJob.join()
-            drmJob.join()
 
-            preCacheDetails(appContext)
+            preCacheHotCodecs(appContext)
         }
     }
 
-    private fun preCacheDetails(context: Context) {
+    private fun preCacheHotCodecs(context: Context) {
         preCacheJob?.cancel()
         val appContext = context.applicationContext
         preCacheJob = viewModelScope.launch(Dispatchers.IO) {
-            trace("preCacheDetails") {
+            traceAsync("preCacheHotCodecs", traceCookieCounter.incrementAndGet()) {
+                if (_isAmbientMode.value || appContext.isBatterySaverActive()) return@traceAsync
+
                 val audio = _allAudioState.value ?: emptyObjectList()
                 val video = _allVideoState.value ?: emptyObjectList()
-                val drms = _allDrmsState.value ?: emptyObjectList()
+                val hotCodecs = selectHotCodecs(audio, video)
 
-                val highPriorityMimeTypes = objectListOf("avc", "hevc", "av01", "vp9", "aac", "mp3")
-
-                val prioritizedCodecs = (audio.asList() + video.asList()).sortedWith(
-                    compareByDescending<CodecSimpleInfo> { it.isHardwareAccelereated }
-                        .thenByDescending { info ->
-                            var anyMatches = false
-                            for (i in 0 until highPriorityMimeTypes.size) {
-                                if (info.codecId.contains(highPriorityMimeTypes[i], ignoreCase = true)) {
-                                    anyMatches = true
-                                    break
-                                }
-                            }
-                            anyMatches
-                        }
-                )
-
-                val prioritizedDrms = drms.asList().sortedByDescending {
-                    it.drmName.contains("Widevine", true) || it.drmName.contains("Clearkey", true)
-                }
-
-                for (info in prioritizedCodecs) {
-                    if (!isActive || _isAmbientMode.value || appContext.isBatterySaverActive()) break
+                for (i in 0 until hotCodecs.size) {
+                    if (!isActive || _isAmbientMode.value) break
+                    _activeScrollers.first { it.isEmpty() }
+                    val info = hotCodecs[i]
+                    if (isDetailedCodecInfoCached(info.codecId, info.codecName)) continue
                     trace("preCache: ${info.codecName}") {
-                        getDetailedCodecInfo(appContext, info.codecId, info.codecName)
+                        getDetailedCodecInfo(
+                            appContext,
+                            info.codecId,
+                            info.codecName,
+                            includeVendorParams = false,
+                            logToLogcat = false
+                        )
                     }
                     yield()
-                    delay(getPreCacheDelay(appContext).milliseconds)
-                }
-                for (info in prioritizedDrms) {
-                    if (!isActive || _isAmbientMode.value || appContext.isBatterySaverActive()) break
-                    trace("preCache: ${info.drmName}") {
-                        getDetailedDrmInfo(appContext, info.drmUuid, DrmVendor.getFromUuid(info.drmUuid))
-                    }
-                    yield()
-                    delay(getPreCacheDelay(appContext).milliseconds)
                 }
             }
+        }
+    }
+
+    fun prefetchVisibleItems(context: Context, items: List<SimpleInfo>) {
+        if (items.isEmpty() || _isAmbientMode.value) return
+        val appContext = context.applicationContext
+        visiblePrefetchJob?.cancel()
+        visiblePrefetchJob = viewModelScope.launch(Dispatchers.IO) {
+            traceAsync("prefetchVisibleItems", traceCookieCounter.incrementAndGet()) {
+                if (appContext.isBatterySaverActive()) return@traceAsync
+
+                for (item in items) {
+                    if (!isActive || _isAmbientMode.value) break
+                    _activeScrollers.first { it.isEmpty() }
+                    when (item) {
+                        is CodecSimpleInfo -> {
+                            if (isDetailedCodecInfoCached(item.codecId, item.codecName)) continue
+                            trace("preCacheVisible: ${item.codecName}") {
+                                getDetailedCodecInfo(
+                                    appContext,
+                                    item.codecId,
+                                    item.codecName,
+                                    includeVendorParams = false,
+                                    logToLogcat = false
+                                )
+                            }
+                        }
+                        is DrmSimpleInfo -> {
+                            if (isDetailedDrmInfoCached(item.drmUuid)) continue
+                            trace("preCacheVisible: ${item.drmName}") {
+                                getDetailedDrmInfo(
+                                    appContext,
+                                    item.drmUuid,
+                                    DrmVendor.getFromUuid(item.drmUuid),
+                                    logToLogcat = false
+                                )
+                            }
+                        }
+                    }
+                    yield()
+                }
+            }
+        }
+    }
+
+    fun setScrolling(sourceKey: String, isScrolling: Boolean) {
+        _activeScrollers.update { current ->
+            if (isScrolling) current + sourceKey else current - sourceKey
         }
     }
 
@@ -207,15 +239,61 @@ class ItemsViewModel : ViewModel() {
 
     fun setAmbientMode(isAmbient: Boolean) {
         _isAmbientMode.update { isAmbient }
+        if (isAmbient) {
+            preCacheJob?.cancel()
+            visiblePrefetchJob?.cancel()
+        }
+    }
+
+    private fun selectHotCodecs(
+        audio: ObjectList<CodecSimpleInfo>,
+        video: ObjectList<CodecSimpleInfo>
+    ): ObjectList<CodecSimpleInfo> {
+        val hotCodecs = mutableObjectListOf<CodecSimpleInfo>()
+        for (i in 0 until HOT_MIME_TYPES.size) {
+            val mimeType = HOT_MIME_TYPES[i]
+            val source = if (mimeType.startsWith("audio/")) audio else video
+            var best: CodecSimpleInfo? = null
+            for (j in 0 until source.size) {
+                val candidate = source[j]
+                if (!candidate.codecId.equals(mimeType, ignoreCase = true)) continue
+                if (best == null || isBetterHotCandidate(candidate, best)) {
+                    best = candidate
+                }
+            }
+            if (best != null) {
+                hotCodecs.add(best)
+            }
+        }
+        return hotCodecs
+    }
+
+    private fun isBetterHotCandidate(candidate: CodecSimpleInfo, current: CodecSimpleInfo): Boolean {
+        if (candidate.isEncoder != current.isEncoder) return !candidate.isEncoder
+        val candidateSecure = candidate.codecName.endsWith(".secure", ignoreCase = true)
+        val currentSecure = current.codecName.endsWith(".secure", ignoreCase = true)
+        if (candidateSecure != currentSecure) return !candidateSecure
+        if (candidate.isHardwareAccelereated != current.isHardwareAccelereated) {
+            return candidate.isHardwareAccelereated
+        }
+        return false
     }
 
     companion object {
-        // Precaching all details could potentially cause CPU spikes on lower-end devices,
-        // so a small delay like that should (at least partially) avoid them.
-        private const val PRECACHE_DELAY = 50L
-        // Typically TV and wear devices feature an underpowered hardware, so I'm not confident
-        // that mobile's 50 ms delay would be enough here.
-        private const val PRECACHE_DELAY_TV_AND_WEAR = 100L
+        val VISIBLE_PREFETCH_DEBOUNCE = 100.milliseconds
+        const val VISIBLE_PREFETCH_LOOKAHEAD = 2
+        private val traceCookieCounter = AtomicInteger(0)
+
+        private val HOT_MIME_TYPES = objectListOf(
+            "video/avc",
+            "video/hevc",
+            "video/av01",
+            "video/x-vnd.on2.vp9",
+            "audio/mp4a-latm",
+            "audio/mpeg",
+            "audio/opus",
+            "audio/flac"
+        )
     }
 
 }

@@ -14,6 +14,7 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getCachedDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
+import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.getCachedDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
@@ -22,6 +23,7 @@ import com.parseus.codecinfo.data.knownproblems.DATABASES_INITIALIZED
 import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.fastFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -112,6 +114,26 @@ class DetailsViewModel : ViewModel() {
             val cached = getCachedDetails(appContext, key)
             if (cached != null) {
                 updateState(key, cached.first, cached.second, isLoading = false)
+
+                val needsVendorEnrichment = key.codecId != null && key.codecName != null &&
+                    !isDetailedCodecInfoComplete(key.codecId, key.codecName)
+                if (needsVendorEnrichment) {
+                    loadJob = viewModelScope.launch {
+                        val enriched = withContext(Dispatchers.IO) {
+                            getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                        }
+                        updateState(key, enriched, cached.second, isLoading = false)
+                    }
+                } else if (appContext.settingsRepository.getSettingsSync().saveDetailsToLogcat) {
+                    loadJob = viewModelScope.launch(Dispatchers.IO) {
+                        when {
+                            key.codecId != null && key.codecName != null ->
+                                getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                            key.drmName != null && key.drmUuid != null ->
+                                getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
+                        }
+                    }
+                }
                 return@trace
             }
         }
@@ -133,7 +155,7 @@ class DetailsViewModel : ViewModel() {
                 }
             }
 
-            val properties = if (!forceRefresh && key.codecId != null && key.codecName != null && isDetailedCodecInfoCached(key.codecId, key.codecName)) {
+            val properties = if (!forceRefresh && key.codecId != null && key.codecName != null && isDetailedCodecInfoComplete(key.codecId, key.codecName)) {
                 getDetailedCodecInfo(appContext, key.codecId, key.codecName)
             } else if (!forceRefresh && key.drmName != null && key.drmUuid != null && isDetailedDrmInfoCached(key.drmUuid)) {
                 getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))

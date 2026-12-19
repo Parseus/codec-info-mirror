@@ -27,6 +27,15 @@ class ScrollBenchmarks {
     fun scrollCodecListCompilationBaselineProfiles() =
         benchmark(CompilationMode.Partial(BaselineProfileMode.Require)) { scrollMainList() }
 
+    // Kills the process in setupBlock so caches are empty and scrolling is measured right after a cold start.
+    @Test
+    fun scrollCodecListColdCompilationNone() =
+        benchmark(CompilationMode.None(), coldProcess = true) { scrollMainList() }
+
+    @Test
+    fun scrollCodecListColdCompilationBaselineProfiles() =
+        benchmark(CompilationMode.Partial(BaselineProfileMode.Require), coldProcess = true) { scrollMainList() }
+
     // Includes opening the details, as they're loaded right before they're shown.
     @Test
     fun browseCodecDetailsCompilationNone() =
@@ -36,15 +45,23 @@ class ScrollBenchmarks {
     fun browseCodecDetailsCompilationBaselineProfiles() =
         benchmark(CompilationMode.Partial(BaselineProfileMode.Require)) { clickThroughCodecList() }
 
-    private fun benchmark(compilationMode: CompilationMode, journey: MacrobenchmarkScope.() -> Unit) {
+    private fun benchmark(
+        compilationMode: CompilationMode,
+        coldProcess: Boolean = false,
+        journey: MacrobenchmarkScope.() -> Unit
+    ) {
         rule.measureRepeated(
             packageName = APP_PACKAGE_NAME,
             metrics = listOf(FrameTimingMetric()),
             compilationMode = compilationMode,
-            // The codec list stays cached in the process, so only the measured journey is rendered from scratch.
-            startupMode = StartupMode.WARM,
+            // In WARM mode, the codec list stays cached in the process, so only the measured journey is rendered from scratch.
+            // In coldProcess mode, startupMode must be null because StartupMode.COLD kills the process *after* setupBlock.
+            startupMode = if (coldProcess) null else StartupMode.WARM,
             iterations = 10,
             setupBlock = {
+                if (coldProcess) {
+                    killProcess()
+                }
                 pressHome()
                 startActivityAndWait()
                 waitForAsyncContent()

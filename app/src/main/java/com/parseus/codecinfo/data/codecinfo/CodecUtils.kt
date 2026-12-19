@@ -144,7 +144,18 @@ private val codecListLock = Any()
 private var audioCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
 private var videoCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
 
-private val detailedCodecInfos = mutableScatterMapOf<String, ObjectList<DetailsProperty>>()
+private const val VENDOR_LOW_LATENCY_PROPERTY_ID = -1L
+private const val VENDOR_PARAMETERS_PROPERTY_ID = -2L
+
+private class CachedCodecDetails(
+    val properties: ObjectList<DetailsProperty>,
+    val hasVendorDetails: Boolean,
+    val lowLatencyInsertIndex: Int = -1,
+    val vendorParamsInsertIndex: Int = -1
+)
+
+private val detailedCodecInfos = mutableScatterMapOf<String, CachedCodecDetails>()
+private val cachedCapabilities = mutableScatterMapOf<String, MediaCodecInfo.CodecCapabilities>()
 
 private val codecListMutex = Mutex()
 
@@ -156,6 +167,9 @@ fun clearCodecCaches() {
     }
     synchronized(detailedCodecInfos) {
         detailedCodecInfos.clear()
+    }
+    synchronized(cachedCapabilities) {
+        cachedCapabilities.clear()
     }
 }
 
@@ -260,7 +274,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         return@forEachIndexed
                     }
 
-                    try {
+                    val capabilities = try {
                         mediaCodecInfo.getCapabilitiesForType(codecId)
                     } catch (_: Exception) {
                         // Some devices (e.g. Kindle Fire HD) can report a codec in the supported list
@@ -271,6 +285,13 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                     if (codecId.startsWith("wfd")) {
                         // This type of video codecs can't be properly queried.
                         return@forEachIndexed
+                    }
+
+                    val overrideM4pvEsdp = codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
+                    if (!overrideM4pvEsdp) {
+                        synchronized(cachedCapabilities) {
+                            cachedCapabilities["$codecId/$codecName"] = capabilities
+                        }
                     }
 
                     val hasKnownProblem = knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
@@ -313,18 +334,49 @@ fun isDetailedCodecInfoCached(codecId: String, codecName: String): Boolean {
     }
 }
 
-fun getCachedDetailedCodecInfo(codecId: String, codecName: String): ObjectList<DetailsProperty>? {
+fun isDetailedCodecInfoComplete(codecId: String, codecName: String): Boolean {
     val combinedCodecName = "$codecId/$codecName"
     synchronized(detailedCodecInfos) {
-        return detailedCodecInfos[combinedCodecName]
+        return detailedCodecInfos[combinedCodecName]?.hasVendorDetails == true
     }
 }
 
-suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: String): ObjectList<DetailsProperty> = trace("getDetailedCodecInfo") {
+fun getCachedDetailedCodecInfo(codecId: String, codecName: String): ObjectList<DetailsProperty>? {
     val combinedCodecName = "$codecId/$codecName"
     synchronized(detailedCodecInfos) {
-        if (detailedCodecInfos[combinedCodecName] != null) {
-            return@trace detailedCodecInfos[combinedCodecName]!!.also {
+        return detailedCodecInfos[combinedCodecName]?.properties
+    }
+}
+
+suspend fun getDetailedCodecInfo(
+    context: Context,
+    codecId: String,
+    codecName: String,
+    includeVendorParams: Boolean = true,
+    logToLogcat: Boolean = true
+): ObjectList<DetailsProperty> = trace("getDetailedCodecInfo") {
+    val combinedCodecName = "$codecId/$codecName"
+    val existing = synchronized(detailedCodecInfos) {
+        detailedCodecInfos[combinedCodecName]
+    }
+    if (existing != null) {
+        if (!includeVendorParams || existing.hasVendorDetails || SDK_INT < 31) {
+            return@trace existing.properties.also {
+                if (logToLogcat) {
+                    saveToLogcat(context, codecId, codecName, it)
+                }
+            }
+        }
+
+        val enriched = enrichCodecDetailsWithVendorParams(context, codecName, existing)
+        synchronized(detailedCodecInfos) {
+            val current = detailedCodecInfos[combinedCodecName]
+            if (current == null || !current.hasVendorDetails) {
+                detailedCodecInfos[combinedCodecName] = enriched
+            }
+        }
+        return@trace enriched.properties.also {
+            if (logToLogcat) {
                 saveToLogcat(context, codecId, codecName, it)
             }
         }
@@ -339,13 +391,16 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
     // so copying capabilities for video/mp4v-es seems like the best possible thing to do.
     val overrideM4pvEsdp = codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
     val capabilities = if (!overrideM4pvEsdp) {
-        mediaCodecInfo.getCapabilitiesForType(codecId)
+        synchronized(cachedCapabilities) {
+            cachedCapabilities.remove(combinedCodecName)
+        } ?: mediaCodecInfo.getCapabilitiesForType(codecId)
     } else {
         mediaCodecInfo.getCapabilitiesForType("video/mp4v-es")
     }
 
     val isAudio = mediaCodecInfo.isAudioCodec()
     val isEncoder = mediaCodecInfo.isEncoder
+    val needsVendorQuery = SDK_INT >= 31 && isVendor(mediaCodecInfo)
 
     val propertyList = mutableObjectListOf<DetailsProperty>()
 
@@ -365,41 +420,15 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
     propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.software_only),
         isSoftwareOnly.toString()))
 
-    var codec: MediaCodec? = null
-    fun getOrInitCodec(): MediaCodec? {
-        if (codec == null) {
-            try {
-                codec = trace("MediaCodec.createByCodecName") {
-                    MediaCodec.createByCodecName(codecName)
-                }
-            } catch (_: Exception) {}
-        }
-        return codec
-    }
+    var lowLatencyInsertIndex = -1
+    var vendorParamsInsertIndex = -1
 
     try {
         if (SDK_INT >= 30) {
             if (!isEncoder && capabilities.isFeatureSupported(FEATURE_LowLatency)) {
                 propertyList.addFeature(context, capabilities, FEATURE_LowLatency, R.string.low_latency_decoder)
-            } else if (SDK_INT >= 31 && isVendor(mediaCodecInfo)) {
-                val activeCodec = getOrInitCodec()
-                if (activeCodec != null) {
-                    val vendorLowLatencyKey = activeCodec.supportedVendorParameters.find { it in knownVendorLowLatencyOptions }
-                    val featureString = if (vendorLowLatencyKey != null) {
-                        val supportStringResId = if (isEncoder)
-                            R.string.feature_low_latency_vendor_supported_encoder
-                        else
-                            R.string.feature_low_latency_vendor_supported_decoder
-                        context.getString(supportStringResId, vendorLowLatencyKey)
-                    } else {
-                        false.toString()
-                    }
-                    val lowLatencyResId = if (isEncoder)
-                        R.string.low_latency_encoder
-                    else
-                        R.string.low_latency_decoder
-                    propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(lowLatencyResId), featureString))
-                }
+            } else if (needsVendorQuery) {
+                lowLatencyInsertIndex = propertyList.size
             }
         }
 
@@ -497,15 +526,8 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
 
         addDefaultFormatMetadata(context, defaultMediaFormat, propertyList)
 
-        if (SDK_INT >= 31 && isVendor(mediaCodecInfo)) {
-            val vendorCodec = getOrInitCodec()
-            if (vendorCodec != null) {
-                val vendorParams = vendorCodec.supportedVendorParameters
-                if (vendorParams.isNotEmpty()) {
-                    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                        context.getString(R.string.vendor_parameters), vendorParams.joinToString("\n")))
-                }
-            }
+        if (needsVendorQuery) {
+            vendorParamsInsertIndex = propertyList.size
         }
 
         val profileString = if (codecId.contains("mp4a-latm") || codecId.contains("wma")
@@ -521,18 +543,104 @@ suspend fun getDetailedCodecInfo(context: Context, codecId: String, codecName: S
             propertyList.add(DetailsProperty(propertyList.size.toLong(), profileString, it))
         }
 
-    } catch (_: Exception) {
-    } finally {
-        codec?.release()
+    } catch (_: Exception) {}
+
+    val baseCached = CachedCodecDetails(
+        properties = propertyList,
+        hasVendorDetails = !needsVendorQuery,
+        lowLatencyInsertIndex = lowLatencyInsertIndex,
+        vendorParamsInsertIndex = vendorParamsInsertIndex
+    )
+    val result = if (includeVendorParams && needsVendorQuery) {
+        enrichCodecDetailsWithVendorParams(context, codecName, baseCached)
+    } else {
+        baseCached
     }
 
     synchronized(detailedCodecInfos) {
-        detailedCodecInfos[combinedCodecName] = propertyList
+        val current = detailedCodecInfos[combinedCodecName]
+        if (current == null || (!current.hasVendorDetails && result.hasVendorDetails)) {
+            detailedCodecInfos[combinedCodecName] = result
+        }
     }
 
-    propertyList.also {
-        saveToLogcat(context, codecId, codecName, it)
+    result.properties.also {
+        if (logToLogcat) {
+            saveToLogcat(context, codecId, codecName, it)
+        }
     }
+}
+
+@RequiresApi(31)
+private fun enrichCodecDetailsWithVendorParams(
+    context: Context,
+    codecName: String,
+    cached: CachedCodecDetails
+): CachedCodecDetails {
+    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return cached
+    val isEncoder = mediaCodecInfo.isEncoder
+    val vendorParams = try {
+        val codec = trace("MediaCodec.createByCodecName") {
+            MediaCodec.createByCodecName(codecName)
+        }
+        try {
+            codec.supportedVendorParameters
+        } finally {
+            codec.release()
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    val baseProperties = cached.properties
+    if (vendorParams == null) {
+        return CachedCodecDetails(baseProperties, hasVendorDetails = true)
+    }
+
+    val hasLowLatencyToInsert = cached.lowLatencyInsertIndex >= 0
+    val hasVendorParamsToInsert = cached.vendorParamsInsertIndex >= 0 && vendorParams.isNotEmpty()
+    if (!hasLowLatencyToInsert && !hasVendorParamsToInsert) {
+        return CachedCodecDetails(baseProperties, hasVendorDetails = true)
+    }
+
+    val updatedProperties = mutableObjectListOf<DetailsProperty>()
+    updatedProperties.addAll(baseProperties)
+
+    var indexOffset = 0
+    if (hasLowLatencyToInsert) {
+        val vendorLowLatencyKey = vendorParams.find { it in knownVendorLowLatencyOptions }
+        val featureString = if (vendorLowLatencyKey != null) {
+            val supportStringResId = if (isEncoder)
+                R.string.feature_low_latency_vendor_supported_encoder
+            else
+                R.string.feature_low_latency_vendor_supported_decoder
+            context.getString(supportStringResId, vendorLowLatencyKey)
+        } else {
+            false.toString()
+        }
+        val lowLatencyResId = if (isEncoder)
+            R.string.low_latency_encoder
+        else
+            R.string.low_latency_decoder
+        updatedProperties.add(
+            cached.lowLatencyInsertIndex,
+            DetailsProperty(VENDOR_LOW_LATENCY_PROPERTY_ID, context.getString(lowLatencyResId), featureString)
+        )
+        indexOffset++
+    }
+
+    if (hasVendorParamsToInsert) {
+        updatedProperties.add(
+            cached.vendorParamsInsertIndex + indexOffset,
+            DetailsProperty(
+                VENDOR_PARAMETERS_PROPERTY_ID,
+                context.getString(R.string.vendor_parameters),
+                vendorParams.joinToString("\n")
+            )
+        )
+    }
+
+    return CachedCodecDetails(updatedProperties, hasVendorDetails = true)
 }
 
 private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,

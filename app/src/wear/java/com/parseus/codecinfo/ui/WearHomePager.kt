@@ -20,6 +20,7 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun WearHomePager(
@@ -34,6 +35,16 @@ fun WearHomePager(
         InfoType.INFO_TYPE_COUNT + 1
     }
     TrackScrollState(pagerState, "WearHomePager")
+
+    LaunchedEffect(pagerState, viewModel) {
+        try {
+            snapshotFlow { pagerState.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { viewModel.setScrolling("WearHomePager", it) }
+        } finally {
+            viewModel.setScrolling("WearHomePager", false)
+        }
+    }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
@@ -57,7 +68,8 @@ fun WearHomePager(
                     WearItemScreen(
                         infoType = InfoType.fromInt(page),
                         viewModel = viewModel,
-                        onItemClick = onItemClick
+                        onItemClick = onItemClick,
+                        isActivePage = pagerState.settledPage == page
                     )
                 } else {
                     val actions = remember(hasDeviceIssues) {

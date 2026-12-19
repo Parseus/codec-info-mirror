@@ -77,6 +77,12 @@ fun MainTvScreen(
     }
 
     val onSelectTabStable = remember(viewModel) { { pos: Int -> viewModel.selectTab(pos) } }
+    val onScrollStateChanged = remember(viewModel, infoType) {
+        { isScrolling: Boolean -> viewModel.setScrolling("TvItemList_${infoType.name}", isScrolling) }
+    }
+    val onVisibleItemsChanged = remember(viewModel, context) {
+        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+    }
 
     MainTvScreenContent(
         modifier = modifier,
@@ -95,7 +101,9 @@ fun MainTvScreen(
         onSearchClick = onSearchClick,
         onKeyboardShortcutsClick = onKeyboardShortcutsClick,
         onShareClick = onShareClick,
-        onSelectTab = onSelectTabStable
+        onSelectTab = onSelectTabStable,
+        onScrollStateChanged = onScrollStateChanged,
+        onVisibleItemsChanged = onVisibleItemsChanged
     )
 }
 
@@ -117,7 +125,9 @@ private fun MainTvScreenContent(
     onSearchClick: () -> Unit,
     onKeyboardShortcutsClick: () -> Unit,
     onShareClick: () -> Unit,
-    onSelectTab: (Int) -> Unit
+    onSelectTab: (Int) -> Unit,
+    onScrollStateChanged: (Boolean) -> Unit = {},
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     NavigationDrawer(
         drawerContent = {
@@ -144,7 +154,9 @@ private fun MainTvScreenContent(
             onItemClick = onItemClick,
             onCopyName = onCopyName,
             onCopyDetails = onCopyDetails,
-            onShare = onShare
+            onShare = onShare,
+            onScrollStateChanged = onScrollStateChanged,
+            onVisibleItemsChanged = onVisibleItemsChanged
         )
     }
 }
@@ -214,7 +226,9 @@ private fun MainTvContent(
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
-    onShare: (SimpleInfo) -> Unit
+    onShare: (SimpleInfo) -> Unit,
+    onScrollStateChanged: (Boolean) -> Unit = {},
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
 
@@ -229,7 +243,9 @@ private fun MainTvContent(
             onItemClick = onItemClick,
             onCopyName = onCopyName,
             onCopyDetails = onCopyDetails,
-            onShare = onShare
+            onShare = onShare,
+            onScrollStateChanged = onScrollStateChanged,
+            onVisibleItemsChanged = onVisibleItemsChanged
         )
     }
 }

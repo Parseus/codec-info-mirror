@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,6 +44,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -93,6 +95,7 @@ fun MainScreen(
             pagerContent = { page ->
                 MainPagerContent(
                     page = page,
+                    isActivePage = pagerState.settledPage == page,
                     viewModel = viewModel,
                     onItemClick = onItemClick,
                     onCopyName = onCopyName,
@@ -103,6 +106,15 @@ fun MainScreen(
         )
     }
 
+    LaunchedEffect(pagerState, viewModel) {
+        try {
+            snapshotFlow { pagerState.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { viewModel.setScrolling("MainPager", it) }
+        } finally {
+            viewModel.setScrolling("MainPager", false)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.selectTabFlow.collect { position ->
@@ -185,6 +197,7 @@ private fun MainScreenContent(
 @Composable
 private fun MainPagerContent(
     page: Int,
+    isActivePage: Boolean,
     viewModel: ItemsViewModel,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
@@ -216,6 +229,13 @@ private fun MainPagerContent(
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
     ReportDrawnWhen { !isLoading }
 
+    val onScrollStateChanged = remember(viewModel, infoType) {
+        { isScrolling: Boolean -> viewModel.setScrolling("ItemList_${infoType.name}", isScrolling) }
+    }
+    val onVisibleItemsChanged = remember(viewModel, context) {
+        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+    }
+
     ItemScreen(
         infoType = infoType,
         codecList = codecList,
@@ -224,6 +244,9 @@ private fun MainPagerContent(
             InfoType.Audio, InfoType.Video -> codecList == null
             InfoType.DRM -> drmList == null
         },
+        isActivePage = isActivePage,
+        onScrollStateChanged = onScrollStateChanged,
+        onVisibleItemsChanged = onVisibleItemsChanged,
         onItemClick = onItemClick,
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,

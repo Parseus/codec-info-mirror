@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +45,9 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.utils.shimmerEffect
 import com.parseus.codecinfo.utils.TrackScrollState
+import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -56,7 +62,9 @@ fun ItemScreen(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    onScrollStateChanged: (Boolean) -> Unit = {},
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val showHwIcon by remember(context) {
@@ -86,6 +94,44 @@ fun ItemScreen(
         } else {
             val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
+            val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
+            val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
+            LaunchedEffect(listState) {
+                try {
+                    snapshotFlow { listState.isScrollInProgress }
+                        .distinctUntilChanged()
+                        .collect { currentOnScrollStateChanged(it) }
+                } finally {
+                    currentOnScrollStateChanged(false)
+                }
+            }
+            val activeList: ObjectList<out SimpleInfo>? = if (infoType == InfoType.DRM) drmList else codecList
+            LaunchedEffect(listState, activeList) {
+                if (activeList == null || activeList.isEmpty()) return@LaunchedEffect
+                snapshotFlow {
+                    if (listState.isScrollInProgress) {
+                        null
+                    } else {
+                        val visible = listState.layoutInfo.visibleItemsInfo
+                        if (visible.isEmpty()) null else visible.first().index to visible.last().index
+                    }
+                }
+                    .distinctUntilChanged()
+                    .collectLatest { range ->
+                        if (range == null) return@collectLatest
+                        delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
+                        val startIndex = range.first.coerceAtLeast(0)
+                        val endIndex = (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                            .coerceAtMost(activeList.size - 1)
+                        if (startIndex <= endIndex) {
+                            val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
+                            for (i in startIndex..endIndex) {
+                                visibleItems.add(activeList[i])
+                            }
+                            currentOnVisibleItemsChanged(visibleItems)
+                        }
+                    }
+            }
             val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
             val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
             LazyColumn(
