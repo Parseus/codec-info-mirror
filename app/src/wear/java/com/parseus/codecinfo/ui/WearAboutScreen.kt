@@ -24,7 +24,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -44,7 +43,6 @@ fun WearAboutScreen(
     onLicensesClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false
 ) {
@@ -53,20 +51,15 @@ fun WearAboutScreen(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(
-        onDismissed = onDismiss,
-        userSwipeEnabled = !isAmbientMode
-    ) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                modifier = modifier
-                    .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-            ) { paddingValues ->
-                TransformingLazyColumn(
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+    ) { paddingValues ->
+        TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
                     modifier = Modifier
@@ -90,50 +83,44 @@ fun WearAboutScreen(
                         }
                     }
 
-                    item(key = "changelog") {
-                        val onClick = remember { onChangelogClick }
-                        AboutButton(
-                            label = stringResource(R.string.about_changelog),
-                            iconResId = R.drawable.ic_changelog,
-                            onClick = onClick,
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
-                    }
+            item(key = "changelog", contentType = "button") {
+                AboutButton(
+                    label = stringResource(R.string.about_changelog),
+                    iconResId = R.drawable.ic_changelog,
+                    onClick = onChangelogClick,
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
+                )
+            }
 
-                    item(key = "licenses") {
-                        val onClick = remember { onLicensesClick }
-                        AboutButton(
-                            label = stringResource(R.string.about_licenses),
-                            iconResId = R.drawable.ic_licenses,
-                            onClick = onClick,
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
-                    }
+            item(key = "licenses", contentType = "button") {
+                AboutButton(
+                    label = stringResource(R.string.about_licenses),
+                    iconResId = R.drawable.ic_licenses,
+                    onClick = onLicensesClick,
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
+                )
+            }
 
-                    item(key = "bug_report") {
-                        val onClick = remember { onBugReportClick }
-                        AboutButton(
-                            label = stringResource(R.string.about_report_bugs),
-                            iconResId = R.drawable.ic_report_bugs,
-                            onClick = onClick,
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
-                    }
+            item(key = "bug_report", contentType = "button") {
+                AboutButton(
+                    label = stringResource(R.string.about_report_bugs),
+                    iconResId = R.drawable.ic_report_bugs,
+                    onClick = onBugReportClick,
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
+                )
+            }
 
-                    item(key = "codeberg") {
-                        val onClick = remember { onCodebergClick }
-                        AboutButton(
-                            label = stringResource(R.string.about_codeberg),
-                            iconResId = R.drawable.ic_codeberg,
-                            onClick = onClick,
-                            transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
-                        )
-                    }
-                }
+            item(key = "codeberg", contentType = "button") {
+                AboutButton(
+                    label = stringResource(R.string.about_codeberg),
+                    iconResId = R.drawable.ic_codeberg,
+                    onClick = onCodebergClick,
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
+                )
             }
         }
     }
@@ -175,8 +162,7 @@ private fun WearAboutScreenPreview() {
             onChangelogClick = {},
             onLicensesClick = {},
             onBugReportClick = {},
-            onCodebergClick = {},
-            onDismiss = {}
+            onCodebergClick = {}
         )
     }
 }

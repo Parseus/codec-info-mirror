@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -68,26 +67,14 @@ fun WearSearchScreen(
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    val onSearchClickStable = rememberUpdatedState(onSearchClick)
-    val onSearchClickRef = remember { { onSearchClickStable.value() } }
-
-    val onItemClickStable = rememberUpdatedState(onItemClick)
-    val onItemClickRef = remember { { item: SimpleInfo -> onItemClickStable.value(item) } }
-
-    val onHistoryClickStable = rememberUpdatedState(onHistoryClick)
-    val onHistoryClickRef = remember { { query: String -> onHistoryClickStable.value(query) } }
-
-    val onRemoveHistoryStable = rememberUpdatedState(onRemoveHistory)
-    val onRemoveHistoryRef = remember { { query: String -> onRemoveHistoryStable.value(query) } }
-
     WearSearchScreenContent(
         searchResultState = searchResultState,
         suggestionState = suggestionState,
         showHwIcon = settings.showHwIcon,
-        onSearchClick = onSearchClickRef,
-        onItemClick = onItemClickRef,
-        onHistoryClick = onHistoryClickRef,
-        onRemoveHistory = onRemoveHistoryRef,
+        onSearchClick = onSearchClick,
+        onItemClick = onItemClick,
+        onHistoryClick = onHistoryClick,
+        onRemoveHistory = onRemoveHistory,
         isAmbientMode = isAmbientMode,
         modifier = modifier
     )

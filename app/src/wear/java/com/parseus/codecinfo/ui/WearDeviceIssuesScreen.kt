@@ -22,7 +22,6 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
@@ -38,7 +37,6 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearDeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
     isAmbientMode: Boolean,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -46,49 +44,46 @@ fun WearDeviceIssuesScreen(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                modifier = modifier
-                    .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-            ) { paddingValues ->
-                TransformingLazyColumn(
-                    state = columnState,
-                    contentPadding = paddingValues,
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+    ) { paddingValues ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = paddingValues,
+            modifier = Modifier
+                .fillMaxSize()
+                .requestFocusOnHierarchyActive()
+                .focusRequester(focusRequester)
+                .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                .testTag("DeviceIssuesList")
+        ) {
+            item(key = "header", contentType = "header") {
+                Text(
+                    text = stringResource(R.string.action_warning),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .requestFocusOnHierarchyActive()
-                        .focusRequester(focusRequester)
-                        .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
-                        .testTag("DeviceIssuesList")
-                ) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.action_warning),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .semantics { heading() }
-                        )
-                    }
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { heading() }
+                )
+            }
 
-                    items(
-                        count = deviceIssuesList.size,
-                        key = { index -> "problem_${deviceIssuesList[index].id}" }
-                    ) { index ->
-                        KnownProblemItem(
-                            problem = deviceIssuesList[index],
-                            isAmbientMode = isAmbientMode,
-                            transformationSpec = transformationSpec
-                        )
-                    }
-                }
+            items(
+                count = deviceIssuesList.size,
+                key = { index -> "problem_${deviceIssuesList[index].id}" },
+                contentType = { "problem" }
+            ) { index ->
+                KnownProblemItem(
+                    problem = deviceIssuesList[index],
+                    isAmbientMode = isAmbientMode,
+                    transformationSpec = transformationSpec
+                )
             }
         }
     }
@@ -111,8 +106,7 @@ private fun WearDeviceIssuesScreenPreview() {
                     urls = objectListOf()
                 )
             ),
-            isAmbientMode = false,
-            onDismiss = {}
+            isAmbientMode = false
         )
     }
 }
@@ -129,8 +123,7 @@ private fun WearDeviceIssuesScreenAmbientPreview() {
                     urls = objectListOf("https://google.com")
                 )
             ),
-            isAmbientMode = true,
-            onDismiss = {}
+            isAmbientMode = true
         )
     }
 }
@@ -141,8 +134,7 @@ private fun WearDeviceIssuesScreenEmptyPreview() {
     CodecInfoTheme {
         WearDeviceIssuesScreen(
             deviceIssuesList = objectListOf(),
-            isAmbientMode = false,
-            onDismiss = {}
+            isAmbientMode = false
         )
     }
 }

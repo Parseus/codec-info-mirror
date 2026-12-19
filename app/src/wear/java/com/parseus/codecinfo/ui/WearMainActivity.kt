@@ -1,31 +1,31 @@
 package com.parseus.codecinfo.ui
 
-import androidx.activity.enableEdgeToEdge
 import android.app.RemoteInput
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_STEM_1
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.metrics.performance.JankStats
 import androidx.tracing.trace
-import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
+import androidx.wear.compose.foundation.rememberAmbientModeManager
 import androidx.wear.input.RemoteInputIntentHelper
+import androidx.wear.utils.WearApiVersionHelper
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
-import com.parseus.codecinfo.data.drm.clearDrmCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.createJankStats
-import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.getAllInfoString
 import com.parseus.codecinfo.utils.getDeviceInfoString
 import com.parseus.codecinfo.utils.getItemListString
@@ -36,19 +36,23 @@ import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : BaseCodecInfoActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
     private val detailsViewModel: DetailsViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
 
-    private val backstack = mutableStateListOf<Any>(WearNavKey.Home)
-    private var jankStats: JankStats? = null
+    @Volatile
+    private var isSettingsLoaded = false
+
+    // Filled in onCreate, either from the saved state or with the home destination.
+    private val backstack = mutableStateListOf<Any>()
 
     private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
@@ -63,36 +67,64 @@ class WearMainActivity : ComponentActivity() {
         }
     }
 
-    private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
-        override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
-            viewModel.setAmbientMode(true)
-            searchViewModel.setAmbientMode(true)
-            detailsViewModel.setAmbientMode(true)
-        }
-
-        override fun onExitAmbient() {
-            viewModel.setAmbientMode(false)
-            searchViewModel.setAmbientMode(false)
-            detailsViewModel.setAmbientMode(false)
+    // rememberAmbientModeManager() requires Wear SDK's AmbientManager (Wear OS 4+ / API 33.1+).
+    private val isAmbientModeSupported: Boolean by lazy {
+        try {
+            if (WearApiVersionHelper.isApiVersionAtLeast(WearApiVersionHelper.WEAR_TIRAMISU_1)) {
+                Class.forName("com.google.wear.services.ambient.AmbientManager", false, classLoader)
+                true
+            } else {
+                false
+            }
+        } catch (_: Throwable) {
+            false
         }
     }
 
-    private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
-
     override fun onCreate(savedInstanceState: Bundle?): Unit = trace("WearMainActivity.onCreate") {
-        installSplashScreen()
-        enableEdgeToEdge()
-        disableApiBlacklistOnPie()
+        val splashScreen = installSplashScreen()
+        WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
 
-        jankStats = createJankStats(window)
-
-        lifecycle.addObserver(ambientObserver)
+        splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
 
         lifecycleScope.launch {
             settingsRepository.isLoaded.first { it }
+            isSettingsLoaded = true
+        }
 
-            setContent {
+        val savedBackstack = savedInstanceState?.let {
+            BundleCompat.getParcelableArrayList(it, KEY_BACKSTACK, WearNavKey::class.java)
+        }
+        if (savedBackstack.isNullOrEmpty()) {
+            backstack.add(WearNavKey.Home)
+        } else {
+            backstack.addAll(savedBackstack)
+        }
+
+        // On recreation the system redelivers the original intent, which has already been handled.
+        if (savedInstanceState == null) {
+            handleIntent(intent, backstack)
+        }
+
+        setContent {
+            val ambientModeManager = if (isAmbientModeSupported) {
+                val manager = rememberAmbientModeManager()
+                LaunchedEffect(manager) {
+                    snapshotFlow { manager.currentAmbientMode is AmbientMode.Ambient }
+                        .distinctUntilChanged()
+                        .collect { isAmbient ->
+                            viewModel.setAmbientMode(isAmbient)
+                            searchViewModel.setAmbientMode(isAmbient)
+                            detailsViewModel.setAmbientMode(isAmbient)
+                        }
+                }
+                manager
+            } else {
+                null
+            }
+
+            CompositionLocalProvider(LocalAmbientModeManager provides ambientModeManager) {
                 CodecInfoTheme {
                     WearApp(
                         backstack = backstack,
@@ -107,20 +139,22 @@ class WearMainActivity : ComponentActivity() {
                         searchViewModel = searchViewModel
                     )
                 }
-
-                LaunchedEffect(intent) {
-                    handleIntent(intent, backstack)
-                }
             }
-            
-            viewModel.loadData(this@WearMainActivity)
-            searchViewModel.initData(this@WearMainActivity)
         }
+
+        viewModel.loadData(this)
+        searchViewModel.initData(this)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIntent(intent, backstack)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelableArrayList(KEY_BACKSTACK, ArrayList(backstack.filterIsInstance<WearNavKey>()))
     }
 
     private fun handleIntent(intent: Intent, backstack: MutableList<Any>) {

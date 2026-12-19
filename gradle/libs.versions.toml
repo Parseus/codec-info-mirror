@@ -35,8 +35,8 @@ tracing = "2.1.0-alpha02"
 tv-foundation = "1.0.0"
 tv-material = "1.1.0"
 uiautomator = "2.4.1"
-wear = "1.4.0"
 wear-compose = "1.8.0-beta01"
+wear-core = "1.2.0-beta01"
 wear-input = "1.2.0"
 wear-protolayout = "1.4.2"
 wear-tiles = "1.6.2"
@@ -76,11 +76,11 @@ androidx-tracing = { module = "androidx.tracing:tracing", version.ref = "tracing
 androidx-tv-foundation = { group = "androidx.tv", name = "tv-foundation", version.ref = "tv-foundation" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv-material" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
-androidx-wear = { group = "androidx.wear", name = "wear", version.ref = "wear" }
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear-compose" }
 androidx-wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear-compose" }
 androidx-wear-compose-navigation = { group = "androidx.wear.compose", name = "compose-navigation3", version.ref = "wear-compose" }
 androidx-wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear-compose" }
+androidx-wear-core = { group = "androidx.wear", name = "wear-core", version.ref = "wear-core" }
 androidx-wear-input = { group = "androidx.wear", name = "wear-input", version.ref = "wear-input" }
 androidx-wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "wear-protolayout" }
 androidx-wear-protolayout-material3 = { group = "androidx.wear.protolayout", name = "protolayout-material3", version.ref = "wear-protolayout" }

@@ -219,11 +219,11 @@ dependencies {
     "mobileImplementation"(libs.materialkolor.material3)
 
     "wearImplementation"(libs.androidx.core.splashscreen)
-    "wearImplementation"(libs.androidx.wear)
     "wearImplementation"(libs.androidx.wear.compose.foundation)
     "wearImplementation"(libs.androidx.wear.compose.material3)
     "wearImplementation"(libs.androidx.wear.compose.navigation)
     "wearImplementation"(libs.androidx.wear.compose.ui.tooling)
+    "wearImplementation"(libs.androidx.wear.core)
     "wearImplementation"(libs.androidx.wear.input)
     "wearImplementation"(libs.androidx.wear.protolayout)
     "wearImplementation"(libs.androidx.wear.protolayout.material3)

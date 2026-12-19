@@ -15,7 +15,6 @@ import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -28,52 +27,45 @@ fun WearShareScreen(
     actions: ObjectList<MoreAction>,
     isAmbientMode: Boolean,
     onActionClick: (MoreAction) -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
-    SwipeToDismissBox(
-        onDismissed = onDismiss,
-        userSwipeEnabled = !isAmbientMode
-    ) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState
-            ) { paddingValues ->
-                TransformingLazyColumn(
-                    state = columnState,
-                    contentPadding = paddingValues,
-                    modifier = modifier
-                        .fillMaxSize()
-                        .testTag("ShareList")
+    ScreenScaffold(
+        scrollState = columnState
+    ) { paddingValues ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = paddingValues,
+            modifier = modifier
+                .fillMaxSize()
+                .testTag("ShareList")
+        ) {
+            item(key = "header", contentType = "header") {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec)
                 ) {
-                    item(key = "header") {
-                        ListHeader(
-                            modifier = Modifier.transformedHeight(this, transformationSpec),
-                            transformation = SurfaceTransformation(transformationSpec)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_share),
-                                modifier = Modifier.semantics { heading() },
-                                color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    items(
-                        count = actions.size,
-                        key = { actions[it].id }
-                    ) { index ->
-                        val action = actions[index]
-                        MoreActionButton(
-                            action = action,
-                            onClick = { onActionClick(action) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.action_share),
+                        modifier = Modifier.semantics { heading() },
+                        color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+                    )
                 }
+            }
+
+            items(
+                count = actions.size,
+                key = { actions[it].id },
+                contentType = { "action" }
+            ) { index ->
+                val action = actions[index]
+                MoreActionButton(
+                    action = action,
+                    onClick = { onActionClick(action) },
+                    transformationSpec = transformationSpec
+                )
             }
         }
     }
@@ -89,8 +81,7 @@ private fun WearShareScreenPreview() {
                 MoreAction(2, R.string.codec_drm_all_info, R.drawable.ic_share)
             ),
             isAmbientMode = false,
-            onActionClick = {},
-            onDismiss = {}
+            onActionClick = {}
         )
     }
 }
@@ -105,8 +96,7 @@ private fun WearShareScreenAmbientPreview() {
                 MoreAction(2, R.string.codec_drm_all_info, R.drawable.ic_share)
             ),
             isAmbientMode = true,
-            onActionClick = {},
-            onDismiss = {}
+            onActionClick = {}
         )
     }
 }

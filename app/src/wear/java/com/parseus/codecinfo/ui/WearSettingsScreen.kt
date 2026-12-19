@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,7 +33,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -52,7 +50,6 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun WearSettingsScreen(
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -69,7 +66,6 @@ fun WearSettingsScreen(
                 }
             }
         },
-        onDismiss = onDismiss,
         modifier = modifier
     )
 }
@@ -78,7 +74,6 @@ fun WearSettingsScreen(
 fun WearSettingsScreenContent(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -86,17 +81,15 @@ fun WearSettingsScreenContent(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                modifier = modifier
-                    .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-            ) { paddingValues ->
-                TransformingLazyColumn(
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+    ) { paddingValues ->
+        TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
                     modifier = Modifier
@@ -233,8 +226,6 @@ fun WearSettingsScreenContent(
                             transformationSpec = transformationSpec
                         )
                     }
-                }
-            }
         }
     }
 }
@@ -338,8 +329,7 @@ private fun WearSettingsScreenPreview() {
                 showAliases = false,
                 showHwCodecsOnly = false
             ),
-            onSettingUpdate = { _, _ -> },
-            onDismiss = {}
+            onSettingUpdate = { _, _ -> }
         )
     }
 }

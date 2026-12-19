@@ -31,12 +31,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -53,7 +51,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
@@ -77,7 +74,6 @@ fun WearDetailsScreen(
     isLoading: Boolean,
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -85,100 +81,98 @@ fun WearDetailsScreen(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                edgeButton = {
-                    if (!isAmbientMode && !isLoading) {
-                        EdgeButton(
-                            onClick = onShareClick
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_share),
-                                contentDescription = null,
-                                modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
-                            )
-                        }
-                    }
-                },
-                modifier = modifier
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        edgeButton = {
+            if (!isAmbientMode && !isLoading) {
+                EdgeButton(
+                    onClick = onShareClick
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = null,
+                        modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
+                    )
+                }
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+            .testTag("DetailsScreen")
+    ) { paddingValues ->
+        if (isLoading) {
+            if (!isAmbientMode) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+        } else {
+            var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+
+            TransformingLazyColumn(
+                state = columnState,
+                contentPadding = paddingValues,
+                modifier = Modifier
                     .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-                    .testTag("DetailsScreen")
-            ) { paddingValues ->
-                if (isLoading) {
-                    if (!isAmbientMode) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                } else {
-                    var isKnownProblemsExpanded by remember { mutableStateOf(true) }
-
-                    TransformingLazyColumn(
-                        state = columnState,
-                        contentPadding = paddingValues,
+                    .requestFocusOnHierarchyActive()
+                    .focusRequester(focusRequester)
+                    .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                    .testTag("DetailsList")
+            ) {
+                item(key = "title", contentType = "title") {
+                    Text(
+                        text = itemName,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .requestFocusOnHierarchyActive()
-                            .focusRequester(focusRequester)
-                            .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
-                            .testTag("DetailsList")
-                    ) {
-                        item {
-                            Text(
-                                text = itemName,
-                                style = MaterialTheme.typography.titleMedium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .semantics { heading() }
-                            )
-                        }
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { heading() }
+                    )
+                }
 
-                        if (knownProblems.isNotEmpty()) {
-                            item {
-                                ExpandableHeader(
-                                    text = stringResource(R.string.known_issue_warning),
-                                    isExpanded = isKnownProblemsExpanded,
-                                    isAmbientMode = isAmbientMode,
-                                    onClick = {
-                                        if (!isAmbientMode) {
-                                            isKnownProblemsExpanded = !isKnownProblemsExpanded
-                                        }
-                                    },
-                                    transformationSpec = transformationSpec
-                                )
-                            }
-
-                            if (isKnownProblemsExpanded) {
-                                items(
-                                    count = knownProblems.size,
-                                    key = { index -> "problem_${knownProblems[index].id}" }
-                                ) { index ->
-                                    KnownProblemItem(
-                                        problem = knownProblems[index],
-                                        isAmbientMode = isAmbientMode,
-                                        transformationSpec = transformationSpec
-                                    )
+                if (knownProblems.isNotEmpty()) {
+                    item(key = "problems_header", contentType = "header") {
+                        ExpandableHeader(
+                            text = stringResource(R.string.known_issue_warning),
+                            isExpanded = isKnownProblemsExpanded,
+                            isAmbientMode = isAmbientMode,
+                            onClick = {
+                                if (!isAmbientMode) {
+                                    isKnownProblemsExpanded = !isKnownProblemsExpanded
                                 }
-                            }
-                        }
+                            },
+                            transformationSpec = transformationSpec
+                        )
+                    }
 
+                    if (isKnownProblemsExpanded) {
                         items(
-                            count = propertyList.size,
-                            key = { index -> "property_${propertyList[index].id}" }
+                            count = knownProblems.size,
+                            key = { index -> "problem_${knownProblems[index].id}" },
+                            contentType = { "problem" }
                         ) { index ->
-                            DetailsPropertyItem(
-                                property = propertyList[index],
+                            KnownProblemItem(
+                                problem = knownProblems[index],
+                                isAmbientMode = isAmbientMode,
                                 transformationSpec = transformationSpec
                             )
                         }
                     }
+                }
+
+                items(
+                    count = propertyList.size,
+                    key = { index -> "property_${propertyList[index].id}" },
+                    contentType = { "property" }
+                ) { index ->
+                    DetailsPropertyItem(
+                        property = propertyList[index],
+                        transformationSpec = transformationSpec
+                    )
                 }
             }
         }
@@ -256,15 +250,9 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
         transformation = SurfaceTransformation(transformationSpec)
     ) {
         if (problem.urls.isNotEmpty()) {
-            val linkStyles = TextLinkStyles(
-                style = SpanStyle(
-                    color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline
-                )
-            )
             Column(modifier = Modifier.padding(top = 8.dp)) {
                 problem.urls.forEach { url ->
-                    val bulletedUrl = remember(url, linkStyles) {
+                    val bulletedUrl = remember(url) {
                         buildAnnotatedString {
                             withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
                                 append("\u2022 ")
@@ -336,8 +324,7 @@ private fun WearDeviceInfoScreenPreview() {
             knownProblems = emptyObjectList(),
             isLoading = false,
             isAmbientMode = false,
-            onShareClick = {},
-            onDismiss = {}
+            onShareClick = {}
         )
     }
 }
@@ -363,8 +350,7 @@ private fun WearDetailsScreenPreview() {
             ),
             isLoading = false,
             isAmbientMode = false,
-            onShareClick = {},
-            onDismiss = {}
+            onShareClick = {}
         )
     }
 }
@@ -379,8 +365,7 @@ private fun WearDetailsScreenLoadingPreview() {
             knownProblems = mutableObjectListOf(),
             isLoading = true,
             isAmbientMode = false,
-            onShareClick = {},
-            onDismiss = {}
+            onShareClick = {}
         )
     }
 }
@@ -401,8 +386,7 @@ private fun WearDetailsScreenAmbientPreview() {
             knownProblems = mutableObjectListOf(),
             isLoading = false,
             isAmbientMode = true,
-            onShareClick = {},
-            onDismiss = {}
+            onShareClick = {}
         )
     }
 }

@@ -1,12 +1,16 @@
 package com.parseus.codecinfo.ui
 
+import android.os.Parcelable
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
+import kotlinx.parcelize.Parcelize
 import java.util.UUID
 
-sealed interface WearNavKey {
+sealed interface WearNavKey : Parcelable {
+    @Parcelize
     data object Home : WearNavKey
+    @Parcelize
     data class Details(
         val codecId: String? = null,
         val codecName: String? = null,
@@ -28,12 +32,20 @@ sealed interface WearNavKey {
             }
         }
     }
+    @Parcelize
     data object About : WearNavKey
+    @Parcelize
     data object Changelog : WearNavKey
+    @Parcelize
     data object Licenses : WearNavKey
+    @Parcelize
     data object Share : WearNavKey
+    @Parcelize
     data object DeviceIssues : WearNavKey
+    @Parcelize
     data object DeviceInfo : WearNavKey
+    @Parcelize
     data object Settings : WearNavKey
+    @Parcelize
     data class Search(val initialQuery: String? = null) : WearNavKey
 }

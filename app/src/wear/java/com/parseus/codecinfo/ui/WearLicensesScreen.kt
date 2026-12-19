@@ -23,7 +23,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -42,7 +41,6 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearLicensesScreen(
     libraries: ObjectList<Library>,
     onLibraryClick: (Library) -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -50,51 +48,47 @@ fun WearLicensesScreen(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                modifier = modifier
-                    .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-            ) { paddingValues ->
-                TransformingLazyColumn(
-                    state = columnState,
-                    contentPadding = paddingValues,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .requestFocusOnHierarchyActive()
-                        .focusRequester(focusRequester)
-                        .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
-                        .testTag("LicensesList")
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+    ) { paddingValues ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = paddingValues,
+            modifier = Modifier
+                .fillMaxSize()
+                .requestFocusOnHierarchyActive()
+                .focusRequester(focusRequester)
+                .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                .testTag("LicensesList")
+        ) {
+            item(key = "header", contentType = "header") {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec)
                 ) {
-                    item(key = "header") {
-                        ListHeader(
-                            modifier = Modifier.transformedHeight(this, transformationSpec),
-                            transformation = SurfaceTransformation(transformationSpec)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.about_licenses),
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-                    }
-
-                    items(
-                        count = libraries.size,
-                        key = { libraries[it].name }
-                    ) { index ->
-                        val library = libraries[index]
-                        LicenseItem(
-                            library = library,
-                            onClick = { onLibraryClick(library) },
-                            transformationSpec = transformationSpec,
-                            modifier = Modifier.transformedHeight(this, transformationSpec)
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.about_licenses),
+                        modifier = Modifier.semantics { heading() }
+                    )
                 }
+            }
+
+            items(
+                count = libraries.size,
+                key = { libraries[it].name },
+                contentType = { "license" }
+            ) { index ->
+                val library = libraries[index]
+                LicenseItem(
+                    library = library,
+                    onClick = { onLibraryClick(library) },
+                    transformationSpec = transformationSpec
+                )
             }
         }
     }
@@ -107,7 +101,6 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier
 ) {
-    val rememberedOnClick = remember(library) { onClick }
     Button(
         label = { Text(library.name) },
         secondaryLabel = {
@@ -117,7 +110,7 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
                 overflow = TextOverflow.Ellipsis
             )
         },
-        onClick = rememberedOnClick,
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec),
@@ -134,8 +127,7 @@ private fun WearLicensesScreenPreview() {
                 Library("Library 1", "https://url1.com", LicenseType.APACHE2),
                 Library("Library 2", "https://url2.com", LicenseType.MIT)
             ),
-            onLibraryClick = {},
-            onDismiss = {}
+            onLibraryClick = {}
         )
     }
 }

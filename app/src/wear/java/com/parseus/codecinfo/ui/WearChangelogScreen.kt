@@ -26,7 +26,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -43,7 +42,6 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun WearChangelogScreen(
     changelogEntries: ObjectList<ChangelogEntry>,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -51,51 +49,48 @@ fun WearChangelogScreen(
     val contentPadding = ScreenScaffoldDefaults.contentPadding
     val focusRequester = remember { FocusRequester() }
 
-    SwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
-        if (!isBackground) {
-            ScreenScaffold(
-                scrollState = columnState,
-                contentPadding = contentPadding,
-                scrollIndicator = { ScrollIndicator(columnState) },
-                modifier = modifier
-                    .fillMaxSize()
-                    .hierarchicalFocusGroup(active = true)
-            ) { paddingValues ->
-                TransformingLazyColumn(
-                    state = columnState,
-                    contentPadding = paddingValues,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .requestFocusOnHierarchyActive()
-                        .focusRequester(focusRequester)
-                        .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
-                        .testTag("ChangelogList")
-                ) {
-                    for (i in 0 until changelogEntries.size) {
-                        val entry = changelogEntries[i]
-                        item(key = entry.version) {
-                            ListHeader(
-                                modifier = Modifier.transformedHeight(this, transformationSpec),
-                                transformation = SurfaceTransformation(transformationSpec)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.app_version, entry.version),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.semantics { heading() }
-                                )
-                            }
-                        }
-
-                        items(
-                            count = entry.changes.size,
-                            key = { index -> "${entry.version}_$index" }
-                        ) { index ->
-                            ChangelogChangeItem(
-                                change = entry.changes[index],
-                                transformationSpec = transformationSpec
-                            )
-                        }
+    ScreenScaffold(
+        scrollState = columnState,
+        contentPadding = contentPadding,
+        scrollIndicator = { ScrollIndicator(columnState) },
+        modifier = modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+    ) { paddingValues ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = paddingValues,
+            modifier = Modifier
+                .fillMaxSize()
+                .requestFocusOnHierarchyActive()
+                .focusRequester(focusRequester)
+                .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
+                .testTag("ChangelogList")
+        ) {
+            for (i in 0 until changelogEntries.size) {
+                val entry = changelogEntries[i]
+                item(key = entry.version, contentType = "header") {
+                    ListHeader(
+                        modifier = Modifier.transformedHeight(this, transformationSpec),
+                        transformation = SurfaceTransformation(transformationSpec)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_version, entry.version),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() }
+                        )
                     }
+                }
+
+                items(
+                    count = entry.changes.size,
+                    key = { index -> "${entry.version}_$index" },
+                    contentType = { "change" }
+                ) { index ->
+                    ChangelogChangeItem(
+                        change = entry.changes[index],
+                        transformationSpec = transformationSpec
+                    )
                 }
             }
         }
@@ -149,8 +144,7 @@ private fun WearChangelogScreenPreview() {
 
     CodecInfoTheme {
         WearChangelogScreen(
-            changelogEntries = sampleEntries,
-            onDismiss = {}
+            changelogEntries = sampleEntries
         )
     }
 }
