@@ -11,11 +11,8 @@ import android.os.Build
 import android.os.Bundle
 import android.service.chooser.ChooserAction
 import android.speech.RecognizerIntent
-import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
-import android.view.KeyboardShortcutInfo
 import android.view.Menu
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -64,6 +61,7 @@ import java.io.File
 // Must match the path exposed in res/xml/file_paths.xml.
 private const val SHARE_DIR = "share"
 
+class MainActivity : BaseCodecInfoActivity() {
 
     private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
     private val inAppUpdateViewModel: InAppUpdateViewModel by viewModels()
@@ -72,7 +70,6 @@ private const val SHARE_DIR = "share"
     private val itemsViewModel: ItemsViewModel by viewModels()
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
-    private var jankStats: JankStats? = null
 
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
@@ -89,8 +86,6 @@ private const val SHARE_DIR = "share"
 
     override fun onCreate(savedInstanceState: Bundle?) = trace("MainActivity.onCreate") {
         val splashScreen = installSplashScreen()
-
-        disableApiBlacklistOnPie()
 
         WindowCompat.enableEdgeToEdge(window)
 
@@ -110,8 +105,6 @@ private const val SHARE_DIR = "share"
         }
 
         externalLinksHelper = ExternalLinksHelper(this, lifecycle)
-
-        jankStats = createJankStats(window)
 
         setContent {
             CodecInfoTheme {
@@ -223,20 +216,7 @@ private const val SHARE_DIR = "share"
         menu: Menu?,
         deviceId: Int
     ) {
-        val group = KeyboardShortcutGroup(getString(R.string.keyboard_shortcuts)).apply {
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_audio_tab), KeyEvent.KEYCODE_1, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_video_tab), KeyEvent.KEYCODE_2, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_drm_tab), KeyEvent.KEYCODE_3, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_share), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_device_info), KeyEvent.KEYCODE_I, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_about_app), KeyEvent.KEYCODE_G, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_copy), KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_paste), KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON))
-            addItem(KeyboardShortcutInfo(getString(R.string.keyboard_shortcut_close), KeyEvent.KEYCODE_ESCAPE, 0))
-        }
-        data.add(group)
+        data.add(createKeyboardShortcutGroup(includeEscape = true))
     }
 
     private fun launchVoiceSearch() {
@@ -291,17 +271,10 @@ private const val SHARE_DIR = "share"
     override fun onResume() {
         super.onResume()
 
-        jankStats?.isTrackingEnabled = true
-
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
             handleAppUpdateOnResume(this, mainViewModel.snackbarHostState, lifecycleScope)
         }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        jankStats?.isTrackingEnabled = false
     }
 
     override fun recreate() {
@@ -309,16 +282,8 @@ private const val SHARE_DIR = "share"
         clearSavedLists()
     }
 
-    private fun clearSavedLists() {
-        clearCodecCaches()
-        clearDrmCaches()
-    }
-
     @Suppress("USELESS_CAST")
     override fun onDestroy() {
-        if (isFinishing) {
-            clearSavedLists()
-        }
         cleanInAppUpdateReferences()
         super.onDestroy()
     }

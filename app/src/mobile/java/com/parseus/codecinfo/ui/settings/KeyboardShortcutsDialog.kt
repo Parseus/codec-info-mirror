@@ -20,6 +20,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.ui.COMMON_KEYBOARD_SHORTCUTS
+import com.parseus.codecinfo.ui.ESCAPE_KEYBOARD_SHORTCUT
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable
@@ -40,17 +42,10 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
         },
         text = {
             Column {
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_1, R.string.keyboard_shortcut_audio_tab)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_2, R.string.keyboard_shortcut_video_tab)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_3, R.string.keyboard_shortcut_drm_tab)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_f, R.string.keyboard_shortcut_search)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_s, R.string.keyboard_shortcut_share)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_i, R.string.keyboard_shortcut_device_info)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_g, R.string.keyboard_shortcut_about_app)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_comma, R.string.keyboard_shortcut_settings)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_c, R.string.keyboard_shortcut_copy)
-                KeyboardShortcutRow(R.string.keyboard_key_ctrl_v, R.string.keyboard_shortcut_paste)
-                KeyboardShortcutRow(R.string.keyboard_key_esc, R.string.keyboard_shortcut_close)
+                COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
+                    KeyboardShortcutRow(shortcut.keyLabelResId, shortcut.descriptionResId)
+                }
+                KeyboardShortcutRow(ESCAPE_KEYBOARD_SHORTCUT.keyLabelResId, ESCAPE_KEYBOARD_SHORTCUT.descriptionResId)
             }
         },
         confirmButton = {

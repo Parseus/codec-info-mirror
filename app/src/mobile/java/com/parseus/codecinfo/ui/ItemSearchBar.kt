@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.viewmodels.SearchResultState
@@ -48,6 +49,8 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ItemSearchBar(
@@ -79,16 +82,17 @@ fun ItemSearchBar(
         active = false
     }
 
-    LaunchedEffect(query) {
-        viewModel.setSearchQuery(query)
-    }
-
     val view = LocalView.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    LaunchedEffect(active) {
-        if (!active && settings.immersiveMode) {
-            val window = context.getActivity()?.window ?: (view.context.getActivity())?.window
+    val onQueryChangeStable: (String) -> Unit = remember(viewModel) { {
+        query = it
+        viewModel.setSearchQuery(it)
+    } }
+    val onActiveChangeStable: (Boolean) -> Unit = remember(context, view, settings.immersiveMode) { { expanded ->
+        active = expanded
+        if (!expanded && settings.immersiveMode) {
+            val window = context.getActivity()?.window ?: view.context.getActivity()?.window
             if (window != null) {
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 insetsController.hide(WindowInsetsCompat.Type.systemBars())
@@ -96,10 +100,7 @@ fun ItemSearchBar(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         }
-    }
-
-    val onQueryChangeStable: (String) -> Unit = remember { { query = it } }
-    val onActiveChangeStable: (Boolean) -> Unit = remember { { active = it } }
+    } }
     val onSearchStable: (String) -> Unit = remember(context, viewModel) { {
         viewModel.addToHistory(context, it)
     } }
@@ -163,8 +164,11 @@ fun ItemSearchBarContent(
     val historyPainter = painterResource(R.drawable.ic_search_history)
     val closePainter = painterResource(R.drawable.ic_close)
 
-    val showWarning by remember {
-        mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
+    val showWarning by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) {
+            loadDatabases(context)
+            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+        }
     }
 
     Box(
@@ -272,7 +276,7 @@ private fun SearchBarResults(
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit
 ) {
-    val isQueryEmpty = remember(query) { query.isEmpty() }
+    val isQueryEmpty = query.isEmpty()
 
     AnimatedContent(
         targetState = isQueryEmpty,
@@ -297,10 +301,13 @@ private fun SearchBarResults(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 if (suggestionState.historySuggestions.isNotEmpty() && empty) {
-                    item { SuggestionHeader(stringResource(R.string.search_history)) }
+                    item(key = "history_header", contentType = "header") {
+                        SuggestionHeader(stringResource(R.string.search_history))
+                    }
                     items(
                         count = suggestionState.historySuggestions.size,
-                        key = { "history_${suggestionState.historySuggestions[it]}" }
+                        key = { "history_${suggestionState.historySuggestions[it]}" },
+                        contentType = { "history" }
                     ) { index ->
                         val historyItem = suggestionState.historySuggestions[index]
                         SuggestionItem(
@@ -310,7 +317,9 @@ private fun SearchBarResults(
                             onClick = { onQueryChange(historyItem); onSearch(historyItem) }
                         )
                     }
-                    item { HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp)) }
+                    item(key = "history_divider", contentType = "divider") {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    }
                 }
             }
         }

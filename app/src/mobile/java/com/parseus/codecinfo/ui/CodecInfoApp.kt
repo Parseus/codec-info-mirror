@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.ui
 
-import android.content.Context
 import android.os.Build
 import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.ObjectList
@@ -34,8 +33,10 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -63,33 +64,19 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
-import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
-import com.parseus.codecinfo.data.codecinfo.getCachedDetailedCodecInfo
-import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
-import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoCached
-import com.parseus.codecinfo.data.drm.DrmVendor
-import com.parseus.codecinfo.data.drm.getCachedDetailedDrmInfo
-import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
-import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
-import com.parseus.codecinfo.data.knownproblems.DATABASES_INITIALIZED
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.KNOWN_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
-import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.AboutScreen
 import com.parseus.codecinfo.ui.settings.SettingsScreen
 import com.parseus.codecinfo.utils.copyDetails
@@ -103,6 +90,8 @@ import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
+import com.parseus.codecinfo.viewmodels.DetailsKey
+import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
@@ -111,7 +100,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
 
 enum class DialogShown {
     None, DeviceInfo, DeviceIssues, ShareOptions
@@ -167,33 +155,38 @@ fun CodecInfoApp(
     var openDialog by remember { mutableStateOf(DialogShown.None) }
     val onDeviceInfoClick = remember { { openDialog = DialogShown.DeviceInfo } }
     val onDeviceIssuesClick = remember { { openDialog = DialogShown.DeviceIssues } }
-    val onShareDetailed = remember(backstack.lastOrNull()) {{
+    val onShareDetailed = remember(onShareOptionSelected) { {
         if (Build.VERSION.SDK_INT >= 34) {
             onShareOptionSelected(if (backstack.lastOrNull() != LIST_DESTINATION) 2 else 0)
         } else {
             openDialog = DialogShown.ShareOptions
         }
-    }}
-    val onItemClick = remember(isTwoPane) {{ item: SimpleInfo ->
+    } }
+    val onItemClick = remember(isTwoPane) { { item: SimpleInfo ->
         mainViewModel.pushBackstack(item, isTwoPane)
-    }}
+    } }
 
-    val onCopyName = remember(context, snackbarHostState) {{ item: SimpleInfo ->
+    val onCopyName = remember(context, snackbarHostState) { { item: SimpleInfo ->
         lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) }
         Unit
-    }}
-    val onCopyDetails = remember(context, snackbarHostState) {{ item: SimpleInfo ->
+    } }
+    val onCopyDetails = remember(context, snackbarHostState) { { item: SimpleInfo ->
         copyDetails(context, lifecycleOwner, item, snackbarHostState)
-    }}
-    val onShare = remember(context, onShareSingleItem) {{ item: SimpleInfo ->
+    } }
+    val onShare = remember(context, onShareSingleItem) { { item: SimpleInfo ->
         shareItem(context, lifecycleOwner, item, onShareSingleItem)
-    }}
+    } }
 
-    TrackScreenState(backstack.last().toString())
+    val currentDestination = backstack.lastOrNull()
+    TrackScreenState(currentDestination.toString())
 
-    LaunchedEffect(backstack.lastOrNull()) {
-        val last = backstack.lastOrNull()
-        onDetailItemChanged(last as? SimpleInfo)
+    val lastNotifiedDetail = remember { arrayOfNulls<SimpleInfo?>(1) }
+    SideEffect {
+        val detail = currentDestination as? SimpleInfo
+        if (lastNotifiedDetail[0] != detail) {
+            lastNotifiedDetail[0] = detail
+            onDetailItemChanged(detail)
+        }
     }
 
     Scaffold(
@@ -496,124 +489,39 @@ fun CodecInfoApp(
 @Composable
 private fun DetailsScreenWrapper(
     item: SimpleInfo,
-    itemsViewModel: ItemsViewModel
+    itemsViewModel: ItemsViewModel,
+    detailsViewModel: DetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    // Already cached details are shown right away, without the loading skeleton
-    val cachedDetails = remember(item) { getCachedDetails(context, item) }
-    var propertyList by remember(item) {
-        mutableStateOf<ObjectList<DetailsProperty>>(cachedDetails?.first ?: emptyObjectList())
-    }
-    var knownProblems by remember(item) {
-        mutableStateOf<ObjectList<KnownProblem>>(cachedDetails?.second ?: emptyObjectList())
-    }
-    var isLoading by remember(item) { mutableStateOf(cachedDetails == null) }
+    val key = remember(item) { DetailsKey.from(item) }
+    val uiState by detailsViewModel.uiState.collectAsStateWithLifecycle()
+    // Already cached details are shown right away on the first frame, without the loading skeleton
+    val cachedDetails = remember(key) { DetailsViewModel.getCachedDetails(context, key) }
 
-    val itemName = when (item) {
-        is CodecSimpleInfo -> item.codecName
-        is DrmSimpleInfo -> item.drmName
-    }
+    val isMatchingState = uiState.key == key
+    val propertyList = if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
+    val knownProblems = if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
+    val isLoading = if (isMatchingState) uiState.isLoading else cachedDetails == null
 
     ReportDrawnAfter {
         snapshotFlow { isLoading }.first { !it }
     }
 
-    LaunchedEffect(item) {
-        loadDetails(context, item) { list, problems, loading ->
-            propertyList = list
-            knownProblems = problems
-            isLoading = loading
-        }
+    LaunchedEffect(key) {
+        detailsViewModel.loadDetails(context, key)
 
         itemsViewModel.refreshDetailsTrigger.collect {
-            loadDetails(context, item) { list, problems, loading ->
-                propertyList = list
-                knownProblems = problems
-                isLoading = loading
-            }
+            detailsViewModel.loadDetails(context, key, forceRefresh = true)
         }
     }
 
     val hasKnownProblems = (item as? CodecSimpleInfo)?.hasKnownProblem == true
 
     DetailsScreen(
-        itemName = itemName,
+        itemName = item.displayName,
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
         hasKnownProblems = hasKnownProblems
     )
 }
-
-private suspend fun loadDetails(
-    context: Context,
-    item: Any,
-    onResult: (ObjectList<DetailsProperty>, ObjectList<KnownProblem>, Boolean) -> Unit
-) {
-    val codecId = (item as? CodecSimpleInfo)?.codecId
-    val codecName = (item as? CodecSimpleInfo)?.codecName
-    val drmName = (item as? DrmSimpleInfo)?.drmName
-    val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
-
-    val isCached = when {
-        codecId != null && codecName != null -> isDetailedCodecInfoCached(codecId, codecName)
-        drmName != null && drmUuid != null -> isDetailedDrmInfoCached(drmUuid)
-        else -> false
-    }
-    // Cached details are already displayed, so there's no need to show the loading state
-    if (!isCached) {
-        onResult(emptyObjectList(), emptyObjectList(), true)
-    }
-
-    var problems: ObjectList<KnownProblem> = emptyObjectList()
-    if (codecName != null) {
-        loadDatabases(context)
-        problems = findKnownProblems(context, codecName)
-        // Update result with known problems while still loading properties
-        if (!isCached && problems.isNotEmpty()) {
-            onResult(emptyObjectList(), problems, true)
-            yield()
-        }
-    }
-
-    val properties = if (codecId != null && codecName != null && isDetailedCodecInfoCached(codecId, codecName)) {
-        getDetailedCodecInfo(context, codecId, codecName)
-    } else if (drmName != null && drmUuid != null && isDetailedDrmInfoCached(drmUuid)) {
-        getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
-    } else {
-        withContext(Dispatchers.IO) {
-            when {
-                codecId != null && codecName != null ->
-                    getDetailedCodecInfo(context, codecId, codecName)
-
-                drmName != null && drmUuid != null ->
-                    getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid))
-
-                else -> emptyObjectList()
-            }
-        }
-    }
-
-    onResult(properties, problems, false)
-}
-
-private fun getCachedDetails(
-    context: Context,
-    item: SimpleInfo
-): Pair<ObjectList<DetailsProperty>, ObjectList<KnownProblem>>? = when (item) {
-    is CodecSimpleInfo -> if (DATABASES_INITIALIZED) {
-        getCachedDetailedCodecInfo(item.codecId, item.codecName)?.let {
-            it to findKnownProblems(context, item.codecName)
-        }
-    } else {
-        null
-    }
-    is DrmSimpleInfo -> getCachedDetailedDrmInfo(item.drmUuid)?.let { it to emptyObjectList() }
-}
-
-private fun findKnownProblems(context: Context, codecName: String): ObjectList<KnownProblem> =
-    if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
-        KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(context, codecName) }
-    } else {
-        emptyObjectList()
-    }

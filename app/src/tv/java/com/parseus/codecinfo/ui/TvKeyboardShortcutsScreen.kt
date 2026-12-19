@@ -60,16 +60,9 @@ private fun TvKeyboardShortcutsScreenContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
-            shortcutItem(R.string.keyboard_key_ctrl_1, R.string.keyboard_shortcut_audio_tab)
-            shortcutItem(R.string.keyboard_key_ctrl_2, R.string.keyboard_shortcut_video_tab)
-            shortcutItem(R.string.keyboard_key_ctrl_3, R.string.keyboard_shortcut_drm_tab)
-            shortcutItem(R.string.keyboard_key_ctrl_f, R.string.keyboard_shortcut_search)
-            shortcutItem(R.string.keyboard_key_ctrl_s, R.string.keyboard_shortcut_share)
-            shortcutItem(R.string.keyboard_key_ctrl_i, R.string.keyboard_shortcut_device_info)
-            shortcutItem(R.string.keyboard_key_ctrl_g, R.string.keyboard_shortcut_about_app)
-            shortcutItem(R.string.keyboard_key_ctrl_comma, R.string.keyboard_shortcut_settings)
-            shortcutItem(R.string.keyboard_key_ctrl_c, R.string.keyboard_shortcut_copy)
-            shortcutItem(R.string.keyboard_key_ctrl_v, R.string.keyboard_shortcut_paste)
+            COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
+                shortcutItem(shortcut.keyLabelResId, shortcut.descriptionResId)
+            }
 
             item {
                 ListItem(

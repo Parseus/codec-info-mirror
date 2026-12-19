@@ -23,7 +23,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-@Immutable
 data class SearchResultState(
     val audioResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
     val videoResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
@@ -45,32 +44,35 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
 
-    private val _allAudio = MutableStateFlow<ObjectList<CodecSimpleInfo>>(emptyObjectList())
-    private val _allVideo = MutableStateFlow<ObjectList<CodecSimpleInfo>>(emptyObjectList())
-    private val _allDrms = MutableStateFlow<ObjectList<DrmSimpleInfo>>(emptyObjectList())
+    private class LoadedItems(
+        val audio: ObjectList<CodecSimpleInfo> = emptyObjectList(),
+        val video: ObjectList<CodecSimpleInfo> = emptyObjectList(),
+        val drms: ObjectList<DrmSimpleInfo> = emptyObjectList()
+    )
+
+    private val _loadedItems = MutableStateFlow(LoadedItems())
 
     val searchResultState: StateFlow<SearchResultState> = combine(
         searchQuery.debounce(100L),
         _isAmbientMode,
-        _allAudio,
-        _allVideo,
-        _allDrms
-    ) { query, isAmbient, audio, video, drms ->
+        _loadedItems
+    ) { query, isAmbient, items ->
         if (isAmbient || query.isBlank()) {
             SearchResultState(isQueryEmpty = true, query = query)
         } else {
             trace("Search:filter") {
                 val queryWords = query.trim().split(WHITESPACE_REGEX)
                 val filteredAudio = mutableObjectListOf<CodecSimpleInfo>()
-                audio.forEach { if (it.matches(queryWords)) filteredAudio.add(it) }
+                items.audio.forEach { if (it.matches(queryWords)) filteredAudio.add(it) }
                 val filteredVideo = mutableObjectListOf<CodecSimpleInfo>()
-                video.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
+                items.video.forEach { if (it.matches(queryWords)) filteredVideo.add(it) }
                 val filteredDrms = mutableObjectListOf<DrmSimpleInfo>()
-                drms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
+                items.drms.forEach { if (it.matches(queryWords)) filteredDrms.add(it) }
                 SearchResultState(filteredAudio, filteredVideo, filteredDrms, false, query)
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchResultState())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchResultState())
 
     private val _suggestionState = MutableStateFlow(SearchSuggestionState())
     val suggestionState: StateFlow<SearchSuggestionState> = _suggestionState.asStateFlow()
@@ -78,7 +80,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private var initJob: Job? = null
 
     fun initData(context: Context) {
-        if (_allAudio.value.isNotEmpty() || initJob?.isActive == true) return
+        if (_loadedItems.value.audio.isNotEmpty() || initJob?.isActive == true) return
         val appContext = context.applicationContext
 
         initJob = viewModelScope.launch(Dispatchers.IO) {
@@ -95,9 +97,11 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
                 val videoDeferred = async { trace("Search:loadVideo") { getSimpleCodecInfoList(appContext, false) } }
                 val drmDeferred = async { trace("Search:loadDrm") { getSimpleDrmInfoList(appContext) } }
 
-                _allAudio.value = audioDeferred.await()
-                _allVideo.value = videoDeferred.await()
-                _allDrms.value = drmDeferred.await()
+                _loadedItems.value = LoadedItems(
+                    audio = audioDeferred.await(),
+                    video = videoDeferred.await(),
+                    drms = drmDeferred.await()
+                )
             } catch (_: Exception) {}
         }
     }

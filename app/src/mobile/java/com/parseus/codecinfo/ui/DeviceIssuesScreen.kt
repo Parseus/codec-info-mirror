@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,15 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
@@ -48,7 +40,7 @@ fun DeviceIssuesScreen(
             .fillMaxWidth()
             .wrapContentHeight(),
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 6.dp
     ) {
         Column {
@@ -58,7 +50,8 @@ fun DeviceIssuesScreen(
             ) {
                 items(
                     count = deviceIssuesList.size,
-                    key = { index -> deviceIssuesList[index].id }
+                    key = { index -> deviceIssuesList[index].id },
+                    contentType = { "device_issue" }
                 ) { index ->
                     DeviceIssueItem(knownProblem = deviceIssuesList[index])
                 }
@@ -112,31 +105,8 @@ private fun DeviceIssueItem(
             modifier = Modifier.padding(top = 8.dp)
         )
 
-        val linkStyles = TextLinkStyles(
-            style = SpanStyle(
-                color = MaterialTheme.colorScheme.primary,
-                textDecoration = TextDecoration.Underline
-            )
-        )
-
-        val bulletedUrls = remember(knownProblem.urls, linkStyles) {
-            val builder = buildAnnotatedString {
-                knownProblem.urls.forEach { url ->
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append("\u2022 ")
-                    }
-                    withLink(LinkAnnotation.Url(url = url, styles = linkStyles)) {
-                        append(url)
-                    }
-                    append("\n")
-                }
-            }
-            if (builder.isNotEmpty()) {
-                builder.subSequence(0, builder.length - 1)
-            } else {
-                builder
-            }
-        }
+        val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+        val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles)
         Text(
             text = bulletedUrls,
             style = MaterialTheme.typography.bodyMedium,

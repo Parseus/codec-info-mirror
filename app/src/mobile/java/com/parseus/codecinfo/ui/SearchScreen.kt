@@ -84,18 +84,20 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("SearchList"),
+            state = listState,
             contentPadding = PaddingValues(
                 top = 0.dp,
                 bottom = 16.dp
             )
         ) {
             if (!isAudioEmpty) {
-                item(key = "header_audio") {
+                item(key = "header_audio", contentType = "header") {
                     SearchHeader(stringResource(R.string.category_audio))
                 }
                 items(
                     count = state.audioResults.size,
-                    key = { index -> "audio_${state.audioResults[index].id}" }
+                    key = { index -> "audio_${state.audioResults[index].id}" },
+                    contentType = { "codec" }
                 ) { index ->
                     val item = state.audioResults[index]
                     CodecItem(
@@ -113,12 +115,13 @@ fun SearchScreen(
             }
 
             if (!isVideoEmpty) {
-                item(key = "header_video") {
+                item(key = "header_video", contentType = "header") {
                     SearchHeader(stringResource(R.string.category_video))
                 }
                 items(
                     count = state.videoResults.size,
-                    key = { index -> "video_${state.videoResults[index].id}" }
+                    key = { index -> "video_${state.videoResults[index].id}" },
+                    contentType = { "codec" }
                 ) { index ->
                     val item = state.videoResults[index]
                     CodecItem(
@@ -136,12 +139,13 @@ fun SearchScreen(
             }
 
             if (!isDrmEmpty) {
-                item(key = "header_drm") {
+                item(key = "header_drm", contentType = "header") {
                     SearchHeader(stringResource(R.string.category_drm))
                 }
                 items(
                     count = state.drmResults.size,
-                    key = { index -> "drm_${state.drmResults[index].id}" }
+                    key = { index -> "drm_${state.drmResults[index].id}" },
+                    contentType = { "drm" }
                 ) { index ->
                     val item = state.drmResults[index]
                     DrmItem(

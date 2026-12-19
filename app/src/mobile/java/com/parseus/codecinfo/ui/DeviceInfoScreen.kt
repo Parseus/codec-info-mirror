@@ -7,7 +7,6 @@ import androidx.collection.objectListOf
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +41,7 @@ fun DeviceInfoScreen(
             .fillMaxWidth()
             .wrapContentHeight(),
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 6.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -71,7 +70,8 @@ fun DeviceInfoScreen(
             ) {
                 items(
                     count = properties.size,
-                    key = { index -> properties[index].id }
+                    key = { index -> properties[index].id },
+                    contentType = { "device_info" }
                 ) { index ->
                     DeviceInfoItem(properties[index])
                 }

@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -50,7 +49,6 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 import com.parseus.codecinfo.utils.overscanSafePadding
-import com.parseus.codecinfo.utils.toAnnotatedString
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -81,11 +79,10 @@ fun TvSearchScreen(
         }
     }
 
-    LaunchedEffect(query) {
-        viewModel.setSearchQuery(query)
-    }
-
-    val onQueryChangeStable = remember { { it: String -> query = it } }
+    val onQueryChangeStable = remember(viewModel) { { it: String ->
+        query = it
+        viewModel.setSearchQuery(it)
+    } }
     val onSearchStable = remember(context, viewModel) { { it: String -> viewModel.addToHistory(context, it) } }
     val onRemoveHistoryStable = remember(context, viewModel) { { it: String -> viewModel.removeFromHistory(context, it) } }
 
@@ -265,7 +262,7 @@ private fun TvSearchHistory(
     val removeLabel = stringResource(R.string.action_clear)
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
+        item(key = "history_header", contentType = "header") {
             Text(
                 text = stringResource(R.string.search_history),
                 modifier = Modifier
@@ -277,7 +274,8 @@ private fun TvSearchHistory(
         }
         items(
             count = suggestions.size,
-            key = { index -> suggestions[index] }
+            key = { index -> suggestions[index] },
+            contentType = { "history" }
         ) { index ->
             val suggestion = suggestions[index]
             Box(modifier = Modifier.semantics(mergeDescendants = true) {
@@ -316,7 +314,7 @@ private fun TvSearchResults(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit
 ) {
-    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+    val highlightColor = MaterialTheme.colorScheme.primary
 
     if (state.audioResults.isEmpty() && state.videoResults.isEmpty() && state.drmResults.isEmpty()) {
         Box(
@@ -338,24 +336,26 @@ private fun TvSearchResults(
                 .testTag("SearchList")
         ) {
             if (state.audioResults.isNotEmpty()) {
-                stickyHeader(key = "header_audio") {
+                stickyHeader(key = "header_audio", contentType = "header") {
                     TvSearchHeader(stringResource(R.string.category_audio))
                 }
                 items(
                     count = state.audioResults.size,
-                    key = { index -> "audio_${state.audioResults[index].id}" }
+                    key = { index -> "audio_${state.audioResults[index].id}" },
+                    contentType = { "codec" }
                 ) { index ->
                     val item = state.audioResults[index]
                     val highlightedId = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecId, state.query, highlightColor).toAnnotatedString()
+                        getHighlightedText(item.codecId, state.query, highlightColor)
                     }
                     val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
+                        getHighlightedText(item.codecName, state.query, highlightColor)
                     }
                     Box(modifier = Modifier.semantics(mergeDescendants = true) {
                         role = Role.Button
                     }) {
                         TvCodecItem(
+                            modifier = Modifier.animateItem(),
                             codec = item,
                             showHwIcon = showHwIcon,
                             highlightedId = highlightedId,
@@ -370,19 +370,20 @@ private fun TvSearchResults(
             }
 
             if (state.videoResults.isNotEmpty()) {
-                stickyHeader(key = "header_video") {
+                stickyHeader(key = "header_video", contentType = "header") {
                     TvSearchHeader(stringResource(R.string.category_video))
                 }
                 items(
                     count = state.videoResults.size,
-                    key = { index -> "video_${state.videoResults[index].id}" }
+                    key = { index -> "video_${state.videoResults[index].id}" },
+                    contentType = { "codec" }
                 ) { index ->
                     val item = state.videoResults[index]
                     val highlightedId = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecId, state.query, highlightColor).toAnnotatedString()
+                        getHighlightedText(item.codecId, state.query, highlightColor)
                     }
                     val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecName, state.query, highlightColor).toAnnotatedString()
+                        getHighlightedText(item.codecName, state.query, highlightColor)
                     }
                     Box(modifier = Modifier.semantics(mergeDescendants = true) {
                         role = Role.Button
@@ -403,16 +404,17 @@ private fun TvSearchResults(
             }
 
             if (state.drmResults.isNotEmpty()) {
-                stickyHeader(key = "header_drm") {
+                stickyHeader(key = "header_drm", contentType = "header") {
                     TvSearchHeader(stringResource(R.string.category_drm))
                 }
                 items(
                     count = state.drmResults.size,
-                    key = { index -> "drm_${state.drmResults[index].id}" }
+                    key = { index -> "drm_${state.drmResults[index].id}" },
+                    contentType = { "drm" }
                 ) { index ->
                     val item = state.drmResults[index]
                     val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.drmName, state.query, highlightColor).toAnnotatedString()
+                        getHighlightedText(item.drmName, state.query, highlightColor)
                     }
                     Box(modifier = Modifier.semantics(mergeDescendants = true) {
                         role = Role.Button

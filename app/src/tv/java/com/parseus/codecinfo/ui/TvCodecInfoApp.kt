@@ -76,10 +76,10 @@ fun TvCodecInfoApp() {
         }
     } }
 
-    val isBackHandlerEnabled by remember { derivedStateOf { backstack.size > 1 } }
+    val isBackHandlerEnabled = backstack.size > 1
     BackHandler(enabled = isBackHandlerEnabled) { onBackClick() }
 
-    val shortcutHandler = remember(backstack.lastOrNull()) {
+    val shortcutHandler = remember(context, resources, mainViewModel, itemsViewModel, searchViewModel, onBackClick) {
         { event: KeyEvent ->
             if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
                 when (event.key) {
