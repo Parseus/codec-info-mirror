@@ -2,8 +2,14 @@ package com.parseus.codecinfo.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.parseus.codecinfo.data.SettingsRepository
+import com.parseus.codecinfo.data.settingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -82,6 +88,13 @@ class AppRatingViewModel(
         private const val INSTALL_DAYS_THRESHOLD = 3
         private const val LAUNCH_TIMES_THRESHOLD = 5
         private const val REMIND_INTERVAL_THRESHOLD = 2
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[APPLICATION_KEY])
+                AppRatingViewModel(application.settingsRepository, createSavedStateHandle())
+            }
+        }
     }
 
 }

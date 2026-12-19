@@ -67,13 +67,7 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
 
-    private val appRatingViewModel: AppRatingViewModel by viewModels {
-        viewModelFactory {
-            initializer {
-                AppRatingViewModel(settingsRepository, createSavedStateHandle())
-            }
-        }
-    }
+    private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
     private val inAppUpdateViewModel: InAppUpdateViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()

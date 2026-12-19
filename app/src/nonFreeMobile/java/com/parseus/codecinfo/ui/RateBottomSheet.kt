@@ -39,69 +39,87 @@ import com.parseus.codecinfo.viewmodels.RateAppStep
 
 @Composable
 fun RateBottomSheet(onRateClick: () -> Unit) {
-    val viewModel: AppRatingViewModel = viewModel()
+    val viewModel: AppRatingViewModel = viewModel(factory = AppRatingViewModel.Factory)
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
+
+    if (showBottomSheet) {
+        RateBottomSheetContent(
+            currentStep = currentStep,
+            onDismiss = viewModel::onDismiss,
+            onPositiveAction = {
+                if (currentStep == RateAppStep.Ask) {
+                    viewModel.onPositiveAction()
+                } else {
+                    onRateClick()
+                    viewModel.onPositiveAction()
+                }
+            },
+            onNegativeAction = viewModel::onNegativeAction,
+            onLaterAction = viewModel::onLaterAction
+        )
+    }
+}
+
+@Composable
+private fun RateBottomSheetContent(
+    currentStep: RateAppStep,
+    onDismiss: () -> Unit,
+    onPositiveAction: () -> Unit,
+    onNegativeAction: () -> Unit,
+    onLaterAction: () -> Unit
+) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Expanded,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
 
-    if (showBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { viewModel.onDismiss() },
-            sheetState = sheetState,
-            contentWindowInsets = { WindowInsets.navigationBars }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        contentWindowInsets = { WindowInsets.navigationBars }
+    ) {
+        Column(modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp)
         ) {
-            Column(modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Icon(painter = painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.rate_popup_close_description))
+                }
+            }
+            Text(
+                text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title else R.string.rate_popup_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message else R.string.rate_popup_message),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    IconButton(
-                        onClick = { viewModel.onDismiss() },
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    ) {
-                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.rate_popup_close_description))
+                TextButton(onClick = onNegativeAction) {
+                    Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no))
+                }
+                if (currentStep == RateAppStep.Rate) {
+                    TextButton(onClick = onLaterAction) {
+                        Text(stringResource(R.string.rate_popup_later))
                     }
                 }
-                Text(
-                    text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title else R.string.rate_popup_title),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message else R.string.rate_popup_message),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                Button(
+                    modifier = Modifier.padding(start = 8.dp),
+                    onClick = onPositiveAction
                 ) {
-                    TextButton(onClick = { viewModel.onNegativeAction() }) {
-                        Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no))
-                    }
-                    if (currentStep == RateAppStep.Rate) {
-                        TextButton(onClick = { viewModel.onLaterAction() }) {
-                            Text(stringResource(R.string.rate_popup_later))
-                        }
-                    }
-                    Button(
-                        modifier = Modifier.padding(start = 8.dp),
-                        onClick = {
-                            if (currentStep == RateAppStep.Ask) {
-                                viewModel.onPositiveAction()
-                            } else {
-                                onRateClick()
-                                viewModel.onPositiveAction()
-                            }
-                        }
-                    ) {
-                        Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok))
-                    }
+                    Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok))
                 }
             }
         }
@@ -111,12 +129,15 @@ fun RateBottomSheet(onRateClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetAskPreview() {
-    viewModel<AppRatingViewModel>().apply {
-        showRateAppBottomSheet()
-    }
     CodecInfoTheme {
         Surface {
-            RateBottomSheet(onRateClick = {})
+            RateBottomSheetContent(
+                currentStep = RateAppStep.Ask,
+                onDismiss = {},
+                onPositiveAction = {},
+                onNegativeAction = {},
+                onLaterAction = {}
+            )
         }
     }
 }
@@ -124,13 +145,15 @@ private fun RateBottomSheetAskPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetRatePreview() {
-    viewModel<AppRatingViewModel>().apply {
-        showRateAppBottomSheet()
-        onPositiveAction()
-    }
     CodecInfoTheme {
         Surface {
-            RateBottomSheet(onRateClick = {})
+            RateBottomSheetContent(
+                currentStep = RateAppStep.Rate,
+                onDismiss = {},
+                onPositiveAction = {},
+                onNegativeAction = {},
+                onLaterAction = {}
+            )
         }
     }
 }

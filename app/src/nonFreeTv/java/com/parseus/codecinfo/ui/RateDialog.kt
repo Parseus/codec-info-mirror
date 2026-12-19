@@ -22,7 +22,7 @@ import com.parseus.codecinfo.viewmodels.RateAppStep
 
 @Composable
 fun RateDialog(onRateClick: () -> Unit) {
-    val viewModel: AppRatingViewModel = viewModel()
+    val viewModel: AppRatingViewModel = viewModel(factory = AppRatingViewModel.Factory)
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
 

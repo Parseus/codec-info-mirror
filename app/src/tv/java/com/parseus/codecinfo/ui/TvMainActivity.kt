@@ -27,13 +27,7 @@ import com.parseus.codecinfo.viewmodels.MainViewModel
 class TvMainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
-    private val appRatingViewModel: AppRatingViewModel by viewModels {
-        viewModelFactory {
-            initializer {
-                AppRatingViewModel(settingsRepository, createSavedStateHandle())
-            }
-        }
-    }
+    private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
     private var jankStats: JankStats? = null
 
     override fun onCreate(savedInstanceState: Bundle?) = trace("TvMainActivity.onCreate") {
