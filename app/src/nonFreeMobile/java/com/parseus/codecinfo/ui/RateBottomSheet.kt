@@ -34,12 +34,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.RateAppStep
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 
 @Composable
 fun RateBottomSheet(onRateClick: () -> Unit) {
-    val viewModel: ThirdPartyViewModel = viewModel()
+    val viewModel: AppRatingViewModel = viewModel()
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
     val sheetState = rememberBottomSheetState(
@@ -111,7 +111,7 @@ fun RateBottomSheet(onRateClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetAskPreview() {
-    viewModel<ThirdPartyViewModel>().apply {
+    viewModel<AppRatingViewModel>().apply {
         showRateAppBottomSheet()
     }
     CodecInfoTheme {
@@ -124,7 +124,7 @@ private fun RateBottomSheetAskPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun RateBottomSheetRatePreview() {
-    viewModel<ThirdPartyViewModel>().apply {
+    viewModel<AppRatingViewModel>().apply {
         showRateAppBottomSheet()
         onPositiveAction()
     }

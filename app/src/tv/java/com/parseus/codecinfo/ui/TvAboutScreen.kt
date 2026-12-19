@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,7 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -23,7 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.RATE_SHOW_APP
+import com.parseus.codecinfo.utils.SHOW_RATE_APP
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 
@@ -111,7 +110,7 @@ private fun AboutInfoSection(
     ) {
         appIcon?.let {
             Image(
-                bitmap = it.asImageBitmap(),
+                bitmap = it,
                 contentDescription = null,
                 modifier = Modifier.size(128.dp)
             )
@@ -169,7 +168,7 @@ private fun AboutActionSection(
         item(key = "codeberg") {
             TvAboutListItem(stringResource(R.string.about_codeberg), R.drawable.ic_codeberg, onCodebergClick)
         }
-        if (RATE_SHOW_APP) {
+        if (SHOW_RATE_APP) {
             item(key = "rate") {
                 TvAboutListItem(stringResource(R.string.about_rate_app), R.drawable.ic_rate_app, onRateClick)
             }

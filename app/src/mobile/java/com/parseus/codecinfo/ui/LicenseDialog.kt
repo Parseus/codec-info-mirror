@@ -1,5 +1,7 @@
 package com.parseus.codecinfo.ui
 
+import androidx.collection.ObjectList
+import androidx.collection.objectListOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -29,13 +31,13 @@ import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun LicenseDialog(
-    libraries: List<Library>,
+    libraries: ObjectList<Library>,
     onDismiss: () -> Unit,
     onLinkClicked: (String) -> Unit,
     onPrefetchUrl: (String) -> Unit
 ) {
     val groupedLibraries = remember(libraries) {
-        libraries.groupBy { it.license }.map { (license, libs) ->
+        libraries.asList().groupBy { it.license }.map { (license, libs) ->
             LicenseGroup(license, libs)
         }
     }
@@ -61,7 +63,11 @@ fun LicenseDialog(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(groupedLibraries) { group ->
+                items(
+                    items = groupedLibraries,
+                    key = { it.licenseType.name },
+                    contentType = { "license_group" }
+                ) { group ->
                     LicenseGroupItem(
                         group = group,
                         onLinkClicked = onLinkClicked
@@ -154,7 +160,7 @@ private data class LicenseGroup(val licenseType: LicenseType, val libraries: Lis
 private fun LicenseDialogPreview() {
     CodecInfoTheme {
         LicenseDialog(
-            libraries = listOf(
+            libraries = objectListOf(
                 Library("Android Jetpack", "https://developer.android.com/jetpack", LicenseType.APACHE2),
                 Library("Kotlin", "https://github.com/JetBrains/kotlin", LicenseType.APACHE2),
             ),

@@ -103,10 +103,10 @@ import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
+import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -134,17 +134,7 @@ fun CodecInfoApp(
     val mainViewModel: MainViewModel = viewModel()
     val itemsViewModel: ItemsViewModel = viewModel()
     val searchViewModel: SearchViewModel = viewModel()
-    val thirdPartyViewModel: ThirdPartyViewModel = viewModel(
-        factory = remember {
-            viewModelFactory {
-                initializer {
-                    val repository = context.settingsRepository
-                    val savedStateHandle = createSavedStateHandle()
-                    ThirdPartyViewModel(repository, savedStateHandle)
-                }
-            }
-        }
-    )
+    val inAppUpdateViewModel: InAppUpdateViewModel = viewModel()
 
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -172,7 +162,7 @@ fun CodecInfoApp(
 
     val searchFocusRequester = remember { FocusRequester() }
 
-    val updateStatus by thirdPartyViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
+    val updateStatus by inAppUpdateViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
     var openDialog by remember { mutableStateOf(DialogShown.None) }
     val onDeviceInfoClick = remember { { openDialog = DialogShown.DeviceInfo } }

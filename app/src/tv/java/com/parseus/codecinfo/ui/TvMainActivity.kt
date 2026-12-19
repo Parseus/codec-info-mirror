@@ -21,16 +21,16 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.createJankStats
 import com.parseus.codecinfo.utils.disableApiBlacklistOnPie
 import com.parseus.codecinfo.utils.initializeAppRating
+import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 
 class TvMainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
-    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
+    private val appRatingViewModel: AppRatingViewModel by viewModels {
         viewModelFactory {
             initializer {
-                ThirdPartyViewModel(settingsRepository, createSavedStateHandle())
+                AppRatingViewModel(settingsRepository, createSavedStateHandle())
             }
         }
     }

@@ -2,29 +2,28 @@
 
 package com.parseus.codecinfo.utils
 
+import android.app.Activity
 import androidx.activity.ComponentActivity
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
+import androidx.compose.material3.SnackbarHostState
+import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
+import kotlinx.coroutines.CoroutineScope
 
-const val SHOW_RATE_APP = false
-
-fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostState: androidx.compose.material3.SnackbarHostState) {}
-fun initializeAppRating(activity: ComponentActivity, viewModel: ThirdPartyViewModel) {}
-fun launchStoreIntent(activity: android.content.Context) {}
+fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostState: SnackbarHostState) {}
 fun checkForUpdate(
-    activity: android.app.Activity,
-    viewModel: ThirdPartyViewModel,
-    snackbarHostState: androidx.compose.material3.SnackbarHostState,
-    scope: kotlinx.coroutines.CoroutineScope
+    activity: Activity,
+    viewModel: InAppUpdateViewModel,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
 ) {}
 fun handleAppUpdateOnActivityResult(
-    activity: android.app.Activity,
+    activity: Activity,
     resultCode: Int,
-    snackbarHostState: androidx.compose.material3.SnackbarHostState,
-    scope: kotlinx.coroutines.CoroutineScope
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
 ) {}
 fun handleAppUpdateOnResume(
-    activity: android.app.Activity,
-    snackbarHostState: androidx.compose.material3.SnackbarHostState,
-    scope: kotlinx.coroutines.CoroutineScope
+    activity: Activity,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope
 ) {}
 fun cleanInAppUpdateReferences() {}

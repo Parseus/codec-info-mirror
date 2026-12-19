@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.core.graphics.drawable.toBitmap
@@ -14,6 +16,7 @@ import com.parseus.codecinfo.data.ChangelogEntry
 import com.parseus.codecinfo.utils.getAppVersionString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -38,9 +41,9 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
         emptyObjectList()
     )
 
-    val appIcon = flow {
+    val appIcon: StateFlow<ImageBitmap?> = flow {
         val icon = try {
-            application.packageManager.getApplicationIcon(application.packageName).toBitmap()
+            application.packageManager.getApplicationIcon(application.packageName).toBitmap().asImageBitmap()
         } catch (_: Exception) {
             null
         }

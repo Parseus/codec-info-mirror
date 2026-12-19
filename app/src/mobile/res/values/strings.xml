@@ -14,8 +14,6 @@
 
     <string name="more_info">Tap here to see more info…</string>
 
-    <string name="details_fragment_tag" translatable="false">item_details</string>
-
     <string name="settings_app_theme">App theme</string>
     <string name="settings_immersive_mode">Immersive mode</string>
     <string name="settings_open_external_links">Open external links in (if possible)</string>

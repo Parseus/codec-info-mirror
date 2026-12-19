@@ -1,8 +1,6 @@
 package com.parseus.codecinfo.utils
 
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -22,13 +20,12 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
+import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-
-const val SHOW_RATE_APP = true
 
 private const val MAX_FLEXIBLE_UPDATE_PRIORITY = 3
 private const val MIN_IMMEDIATE_UPDATE_PRIORITY = 4
@@ -48,28 +45,20 @@ fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostSta
     }
 }
 
-fun initializeAppRating(activity: ComponentActivity, viewModel: ThirdPartyViewModel) {
-    activity.lifecycleScope.launch {
-        viewModel.monitor()
-        if (viewModel.shouldShow()) {
-            val installSource = activity.getInstallSourceFromPackageManager()
-            if (installSource == InstallSource.PlayStore) {
-                val manager = ReviewManagerFactory.create(activity)
-                try {
-                    val request = manager.requestReviewFlow().await()
-                    manager.launchReviewFlow(activity, request).await()
-                    activity.settingsRepository.setAgreeShowBottomSheet(false)
-                } catch (_: Exception) {}
-            } else {
-                viewModel.showRateAppBottomSheet()
-            }
-        }
+fun initializeAppRating(activity: ComponentActivity, viewModel: AppRatingViewModel) {
+    initializeAppRating(activity, viewModel) { hostActivity ->
+        val manager = ReviewManagerFactory.create(hostActivity)
+        try {
+            val request = manager.requestReviewFlow().await()
+            manager.launchReviewFlow(hostActivity, request).await()
+            hostActivity.settingsRepository.setAgreeShowBottomSheet(false)
+        } catch (_: Exception) {}
     }
 }
 
 fun checkForUpdate(
     activity: Activity,
-    viewModel: ThirdPartyViewModel,
+    viewModel: InAppUpdateViewModel,
     snackbarHostState: SnackbarHostState,
     scope: CoroutineScope
 ) {
@@ -185,22 +174,6 @@ private fun showSnackbarForDownloadedUpdate(
         )
         if (result == SnackbarResult.ActionPerformed) {
             appUpdateManager?.completeUpdate()
-        }
-    }
-}
-
-fun launchStoreIntent(context: Context) {
-    context.run {
-        val installSource = getInstallSourceFromPackageManager()
-        installSource?.let { source ->
-            val marketIntent = Intent(Intent.ACTION_VIEW, source.getMarketUri(packageName))
-            marketIntent.addFlags(externalAppIntentFlags)
-            try {
-                startActivity(marketIntent)
-            } catch (_: Exception) {
-                val webIntent = Intent(Intent.ACTION_VIEW, source.getWebUri(packageName))
-                startActivity(webIntent)
-            }
         }
     }
 }

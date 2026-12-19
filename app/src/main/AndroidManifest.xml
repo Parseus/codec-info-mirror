@@ -20,6 +20,7 @@
 
     <!--suppress AndroidDomInspection -->
     <application
+        android:name=".ui.CodecInfoApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"

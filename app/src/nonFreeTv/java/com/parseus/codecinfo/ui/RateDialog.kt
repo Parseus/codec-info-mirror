@@ -17,12 +17,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.RateAppStep
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 
 @Composable
 fun RateDialog(onRateClick: () -> Unit) {
-    val viewModel: ThirdPartyViewModel = viewModel()
+    val viewModel: AppRatingViewModel = viewModel()
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
 

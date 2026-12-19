@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.ui.settings
 
-import android.graphics.Bitmap
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
@@ -275,7 +274,7 @@ fun AboutScreen(
 }
 
 @Composable
-private fun AppInfoHeader(appIcon: Bitmap?) {
+private fun AppInfoHeader(appIcon: ImageBitmap?) {
     val isPreview = LocalInspectionMode.current
 
     Row(
@@ -284,7 +283,7 @@ private fun AppInfoHeader(appIcon: Bitmap?) {
     ) {
         if (appIcon != null) {
             Image(
-                bitmap = appIcon.asImageBitmap(),
+                bitmap = appIcon,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp)
             )

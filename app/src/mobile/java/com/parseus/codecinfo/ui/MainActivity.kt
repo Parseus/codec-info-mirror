@@ -54,9 +54,10 @@ import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.*
+import com.parseus.codecinfo.viewmodels.AppRatingViewModel
+import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
-import com.parseus.codecinfo.viewmodels.ThirdPartyViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -66,13 +67,14 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
 
-    private val thirdPartyViewModel: ThirdPartyViewModel by viewModels {
+    private val appRatingViewModel: AppRatingViewModel by viewModels {
         viewModelFactory {
             initializer {
-                ThirdPartyViewModel(settingsRepository, createSavedStateHandle())
+                AppRatingViewModel(settingsRepository, createSavedStateHandle())
             }
         }
     }
+    private val inAppUpdateViewModel: InAppUpdateViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
     private val itemsViewModel: ItemsViewModel by viewModels()
@@ -221,8 +223,8 @@ class MainActivity : ComponentActivity() {
 
         @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
         if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
-            initializeAppRating(this, thirdPartyViewModel)
-            checkForUpdate(this, thirdPartyViewModel, mainViewModel.snackbarHostState, lifecycleScope)
+            initializeAppRating(this, appRatingViewModel)
+            checkForUpdate(this, inAppUpdateViewModel, mainViewModel.snackbarHostState, lifecycleScope)
             mainViewModel.setPerformedUpdateAndRatingChecks()
         }
     }

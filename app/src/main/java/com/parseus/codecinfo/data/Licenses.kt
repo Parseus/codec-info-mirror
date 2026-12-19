@@ -3,6 +3,8 @@ package com.parseus.codecinfo.data
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.URLSpan
+import androidx.collection.ObjectList
+import androidx.collection.objectListOf
 import androidx.compose.runtime.Immutable
 
 enum class LicenseType(private val licenseText: String) {
@@ -25,6 +27,15 @@ enum class LicenseType(private val licenseText: String) {
 
 @Immutable
 data class Library(val name: String, val url: String, val license: LicenseType)
+
+val COMMON_LIBRARIES: ObjectList<Library> = objectListOf(
+    Library("Android Jetpack", "https://developer.android.com/jetpack", LicenseType.APACHE2),
+    Library("Kotlin", "https://github.com/JetBrains/kotlin", LicenseType.APACHE2),
+    Library("Kotlin Coroutines", "https://github.com/Kotlin/kotlinx.coroutines", LicenseType.APACHE2),
+    Library("Kotlin Serialization", "https://github.com/Kotlin/kotlinx.serialization", LicenseType.APACHE2),
+    Library("LeakCanary", "https://github.com/square/leakcanary", LicenseType.APACHE2),
+    Library("Okio", "https://github.com/lysine-dev/okio", LicenseType.APACHE2)
+)
 
 const val APACHE2_URL = "https://www.apache.org/licenses/LICENSE-2.0"
 

@@ -4,22 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.parseus.codecinfo.data.SettingsRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class RateAppStep { Ask, Rate }
 
-sealed class AppUpdateStatus {
-    data object Idle : AppUpdateStatus()
-    data class Downloading(val progress: Int) : AppUpdateStatus()
-    data object Downloaded : AppUpdateStatus()
-    data object Failed : AppUpdateStatus()
-    data object Canceled : AppUpdateStatus()
-}
-
-class ThirdPartyViewModel(
+class AppRatingViewModel(
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -30,13 +20,6 @@ class ThirdPartyViewModel(
 
     var debugForceOpenEnable: Boolean = false
 
-    private val _inAppUpdateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
-    val inAppUpdateStatus = _inAppUpdateStatus.asStateFlow()
-
-    fun updateAppUpdateStatus(status: AppUpdateStatus) {
-        _inAppUpdateStatus.value = status
-    }
-
     suspend fun monitor() {
         settingsRepository.isLoaded.first { it }
         if (settingsRepository.installDays.first() == 0L) {
@@ -44,7 +27,6 @@ class ThirdPartyViewModel(
         }
         val currentLaunches = settingsRepository.cptLaunchTimes.first()
         settingsRepository.setCptLaunchTimes(currentLaunches + 1)
-
     }
 
     suspend fun shouldShow(): Boolean {
