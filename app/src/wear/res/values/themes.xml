@@ -3,7 +3,7 @@
 
     <style name="Theme.CodecInfo.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground" tools:ignore="PrivateResource">@color/black</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/Theme.CodecInfo</item>
     </style>
 

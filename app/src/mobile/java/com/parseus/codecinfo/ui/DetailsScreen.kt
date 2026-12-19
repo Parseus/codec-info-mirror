@@ -32,22 +32,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.shimmerEffect
 
@@ -61,8 +55,7 @@ fun DetailsScreen(
     hasKnownProblems: Boolean = false
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
-
-    val isExpandedWidth = remember(screenWidth) { screenWidth >= 840.dp }
+    val isExpandedWidth = screenWidth >= 840.dp
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
@@ -206,23 +199,9 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
 
             if (problem.urls.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline
-                    )
-                )
+                val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
                 problem.urls.forEach { url ->
-                    val bulletedUrl = remember(url, linkStyles) {
-                        buildAnnotatedString {
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("\u2022 ")
-                            }
-                            withLink(LinkAnnotation.Url(url = url, styles = linkStyles)) {
-                                append(url)
-                            }
-                        }
-                    }
+                    val bulletedUrl = rememberBulletedUrl(url, linkStyles)
                     Text(
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodyMedium,
@@ -237,6 +216,12 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
 @Composable
 private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: DetailsProperty) {
     val fullText = remember(property) { property.toString() }
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    val formattedValue = if (property.isMonospace) {
+        null
+    } else {
+        rememberFormattedDetailsValue(property.value, valueStyle)
+    }
 
     Column(
         modifier = modifier
@@ -258,11 +243,19 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        Text(
-            text = property.value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        if (formattedValue != null) {
+            Text(
+                text = formattedValue,
+                style = valueStyle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        } else {
+            Text(
+                text = property.value,
+                style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 

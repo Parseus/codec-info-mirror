@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +36,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import java.util.UUID
 
 @Composable
@@ -62,37 +62,7 @@ fun TvCodecItem(
     val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
     else MaterialTheme.colorScheme.onSurfaceVariant
 
-    val resources = LocalResources.current
-    val configuration = LocalConfiguration.current
-
-    val contentDesc = remember(codec, showHwIcon, configuration) {
-        val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
-        val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
-
-        resources.getString(
-            when {
-                showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
-                showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
-                codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
-                else -> R.string.codec_row_content_description
-            },
-            category, type, codec.codecName, codec.codecId
-        )
-    }
-
-    val actions = remember(codec, onCopyName, onCopyDetails, onShare) {
-        listOf(
-            MenuAction(label = R.string.context_menu_copy_codec_name, icon = R.drawable.ic_copy) {
-                onCopyName(codec)
-            },
-            MenuAction(label = R.string.context_menu_copy_codec_details, icon = R.drawable.ic_copy_all) {
-                onCopyDetails(codec)
-            },
-            MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                onShare(codec)
-            }
-        )
-    }
+    val contentDesc = rememberCodecRowContentDescription(codec, showHwIcon)
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = contentDesc
@@ -104,18 +74,36 @@ fun TvCodecItem(
             onClick = { onClick(codec) },
             onLongClick = { showMenu = true },
             headlineContent = {
-                Text(
-                    text = highlightedName ?: AnnotatedString(codec.codecName),
-                    color = headlineColor,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1
-                )
+                if (highlightedName != null) {
+                    Text(
+                        text = highlightedName,
+                        color = headlineColor,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                } else {
+                    Text(
+                        text = codec.codecName,
+                        color = headlineColor,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
             },
             overlineContent = {
-                Text(
-                    text = highlightedId ?: AnnotatedString(codec.codecId),
-                    color = overlineColor
-                )
+                if (highlightedId != null) {
+                    Text(
+                        text = highlightedId,
+                        style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
+                        color = overlineColor
+                    )
+                } else {
+                    Text(
+                        text = codec.codecId,
+                        style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
+                        color = overlineColor
+                    )
+                }
             },
             supportingContent = {
                 Text(
@@ -159,11 +147,26 @@ fun TvCodecItem(
             interactionSource = interactionSource
         )
 
-        ItemActionMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            actions = actions
-        )
+        if (showMenu) {
+            val actions = remember(codec, onCopyName, onCopyDetails, onShare) {
+                listOf(
+                    MenuAction(label = R.string.context_menu_copy_codec_name, icon = R.drawable.ic_copy) {
+                        onCopyName(codec)
+                    },
+                    MenuAction(label = R.string.context_menu_copy_codec_details, icon = R.drawable.ic_copy_all) {
+                        onCopyDetails(codec)
+                    },
+                    MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                        onShare(codec)
+                    }
+                )
+            }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions
+            )
+        }
     }
 }
 
@@ -193,20 +196,6 @@ fun TvDrmItem(
         resources.getString(R.string.drm_row_content_description, drm.drmName)
     }
 
-    val actions = remember(drm, onCopyName, onCopyDetails, onShare) {
-        listOf(
-            MenuAction(label = R.string.context_menu_copy_drm_name, icon = R.drawable.ic_copy) {
-                onCopyName(drm)
-            },
-            MenuAction(label = R.string.context_menu_copy_drm_details, icon = R.drawable.ic_copy_all) {
-                onCopyDetails(drm)
-            },
-            MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                onShare(drm)
-            }
-        )
-    }
-
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = contentDesc
         role = Role.Button
@@ -219,16 +208,26 @@ fun TvDrmItem(
             overlineContent = {
                 Text(
                     text = stringResource(R.string.category_drm),
+                    style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
                     color = overlineColor
                 )
             },
             headlineContent = {
-                Text(
-                    text = highlightedName ?: AnnotatedString(drm.drmName),
-                    color = headlineColor,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1
-                )
+                if (highlightedName != null) {
+                    Text(
+                        text = highlightedName,
+                        color = headlineColor,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                } else {
+                    Text(
+                        text = drm.drmName,
+                        color = headlineColor,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
             },
             supportingContent = {
                 Text(
@@ -240,11 +239,26 @@ fun TvDrmItem(
             interactionSource = interactionSource
         )
 
-        ItemActionMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            actions = actions
-        )
+        if (showMenu) {
+            val actions = remember(drm, onCopyName, onCopyDetails, onShare) {
+                listOf(
+                    MenuAction(label = R.string.context_menu_copy_drm_name, icon = R.drawable.ic_copy) {
+                        onCopyName(drm)
+                    },
+                    MenuAction(label = R.string.context_menu_copy_drm_details, icon = R.drawable.ic_copy_all) {
+                        onCopyDetails(drm)
+                    },
+                    MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                        onShare(drm)
+                    }
+                )
+            }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions
+            )
+        }
     }
 }
 

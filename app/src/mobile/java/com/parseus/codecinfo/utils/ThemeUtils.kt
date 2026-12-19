@@ -12,37 +12,79 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.AppTheme
 import java.util.Locale
 
-fun isNativeMonetAvailable(): Boolean {
-    if (Build.VERSION.SDK_INT < 31) return false
-    if (Build.VERSION.SDK_INT >= 33) return true
+private const val MIN_SAMSUNG_ONE_UI_VERSION = 40100L
+private const val UNKNOWN_ONE_UI_VERSION = -1L
+private const val SAMSUNG_ONE_UI_PROPERTY = "ro.build.version.oneui"
 
-    val manufacturer = Build.MANUFACTURER.lowercase(Locale.ROOT)
-    val brand = Build.BRAND.lowercase(Locale.ROOT)
-
-    val supportedManufacturers = setOf(
-        "fcnt", "google", "hmd global", "infinix", "itel", "kyocera", "lenovo",
-        "lge", "meizu", "motorola", "nothing", "oneplus", "oppo", "realme",
-        "robolectric", "sharp", "shift", "sony", "tcl", "tecno", "vivo",
-        "wingtech", "xiaomi"
+private val supportedManufacturers =
+    setOf(
+        "fcnt",
+        "google",
+        "hmd global",
+        "infinix",
+        "infinix mobility limited",
+        "itel",
+        "kyocera",
+        "lenovo",
+        "lge",
+        "meizu",
+        "motorola",
+        "nothing",
+        "oneplus",
+        "oppo",
+        "realme",
+        "robolectric",
+        "sharp",
+        "shift",
+        "sony",
+        "tcl",
+        "tecno",
+        "tecno mobile limited",
+        "vivo",
+        "wingtech",
+        "xiaomi",
     )
 
-    if (supportedManufacturers.contains(manufacturer)) return true
+private val supportedBrands = setOf("asus", "jio")
 
-    if (manufacturer == "samsung") {
-        return getSamsungOneUiVersion() >= 40100L
+private val nativeMonetAvailable: Boolean by lazy {
+    evaluateNativeMonetAvailability(
+        sdkInt = Build.VERSION.SDK_INT,
+        manufacturer = Build.MANUFACTURER,
+        brand = Build.BRAND,
+        readSamsungOneUiVersion = ::getSamsungOneUiVersion,
+    )
+}
+
+fun isNativeMonetAvailable(): Boolean = nativeMonetAvailable
+
+internal fun evaluateNativeMonetAvailability(
+    sdkInt: Int,
+    manufacturer: String,
+    brand: String,
+    readSamsungOneUiVersion: () -> Long,
+): Boolean =
+    when {
+        sdkInt < Build.VERSION_CODES.S -> false
+        sdkInt >= Build.VERSION_CODES.TIRAMISU -> true
+        else ->
+            when (manufacturer.lowercase(Locale.ROOT)) {
+                in supportedManufacturers -> true
+                "samsung" -> readSamsungOneUiVersion() >= MIN_SAMSUNG_ONE_UI_VERSION
+                else -> brand.lowercase(Locale.ROOT) in supportedBrands
+            }
     }
 
-    return setOf("asus", "jio").contains(brand)
-}
-
-@SuppressLint("PrivateApi")
-private fun getSamsungOneUiVersion(): Long {
-    return try {
+@SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
+private fun getSamsungOneUiVersion(): Long =
+    try {
         val method = Build::class.java.getDeclaredMethod("getLong", String::class.java)
         method.isAccessible = true
-        method.invoke(null, "ro.build.version.oneui") as Long
-    } catch (_: Exception) { -1L }
-}
+        method.invoke(null, SAMSUNG_ONE_UI_PROPERTY) as? Long ?: UNKNOWN_ONE_UI_VERSION
+    } catch (_: Exception) {
+        UNKNOWN_ONE_UI_VERSION
+    }
 
 @Composable
 fun shouldUseDarkTheme(): Boolean {
@@ -51,9 +93,7 @@ fun shouldUseDarkTheme(): Boolean {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    val batterySaverActive = if (settings.darkTheme == AppTheme.BatterySaver.value) {
-        rememberBatterySaverActive()
-    } else false
+    val batterySaverActive = settings.darkTheme == AppTheme.BatterySaver.value && rememberBatterySaverActive()
 
     return when (settings.darkTheme) {
         AppTheme.Light.value -> false

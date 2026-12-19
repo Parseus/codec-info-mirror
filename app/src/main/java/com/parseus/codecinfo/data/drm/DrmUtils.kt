@@ -98,7 +98,7 @@ fun getDetailedDrmInfo(context: Context, uuid: UUID, drmVendor: DrmVendor?): Obj
     }
 
     val drmPropertyList = mutableObjectListOf<DetailsProperty>()
-    drmPropertyList.add(DetailsProperty(0L, context.getString(R.string.drm_property_uuid), uuid.toString()))
+    drmPropertyList.add(DetailsProperty(0L, context.getString(R.string.drm_property_uuid), uuid.toString(), isMonospace = true))
 
     trace("addStandardDrmProperties") {
         drmPropertyList.addStringProperties(context, mediaDrm, DrmVendor.STANDARD_STRING_PROPERTIES)
@@ -263,7 +263,7 @@ private fun MutableObjectList<DetailsProperty>.addByteArrayProperties(context: C
         try {
             val propertyValue = mediaDrm.getPropertyByteArray(value).toHexString()
             if (propertyValue.isNotEmpty()) {
-                add(DetailsProperty(size.toLong(), context.getString(key), propertyValue))
+                add(DetailsProperty(size.toLong(), context.getString(key), propertyValue, isMonospace = true))
             }
         } catch (_: Throwable) {}
     }

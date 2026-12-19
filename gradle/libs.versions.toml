@@ -21,6 +21,7 @@ hiddenapibypass = "6.2"
 junit = "1.4.0-alpha04"
 leakcanary = "3.0-alpha-8"
 lifecycle = "2.12.0-rc01"
+materialkolor = "6.1.0"
 metrics-performance = "1.0.0"
 navigation3 = "1.3.0-alpha07"
 okio = "3.18.2"
@@ -91,6 +92,8 @@ coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", vers
 coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
+materialkolor-core = { module = "com.materialkolor:material-kolor-core", version.ref = "materialkolor" }
+materialkolor-material3 = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialkolor" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 play-services-basement = { group = "com.google.android.gms", name = "play-services-basement", version.ref = "play-services-basement" }
 plumber-android = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }

@@ -59,6 +59,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.rememberZippedOptions
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getDefaultThemeOption
 import com.parseus.codecinfo.utils.isBatterySaverDisallowed
@@ -619,17 +620,6 @@ private fun ListPreference(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun rememberZippedOptions(
-    @ArrayRes titlesResId: Int,
-    @ArrayRes valuesResId: Int
-): List<Pair<String, String>> {
-    val resources = LocalResources.current
-    return remember(resources, titlesResId, valuesResId) {
-        resources.getStringArray(titlesResId).zip(resources.getStringArray(valuesResId))
     }
 }
 

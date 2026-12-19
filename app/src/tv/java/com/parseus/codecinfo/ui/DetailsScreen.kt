@@ -37,15 +37,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -59,6 +52,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.utils.shimmerEffect
 
@@ -204,23 +198,9 @@ private fun KnownProblemItem(problem: KnownProblem) {
 
             if (problem.urls.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline
-                    )
-                )
+                val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
                 problem.urls.forEach { url ->
-                    val bulletedUrl = remember(url) {
-                        buildAnnotatedString {
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("\u2022 ")
-                            }
-                            withLink(LinkAnnotation.Url(url = url, styles = linkStyles)) {
-                                append(url)
-                            }
-                        }
-                    }
+                    val bulletedUrl = rememberBulletedUrl(url, linkStyles)
                     Text(
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodySmall,
@@ -240,6 +220,12 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
     val isFocused by interactionSource.collectIsFocusedAsState()
     val headlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.secondary
     val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    val formattedValue = if (property.isMonospace) {
+        null
+    } else {
+        rememberFormattedDetailsValue(property.value, valueStyle)
+    }
 
     val contentDesc = if (property.name.isNotEmpty()) "${property.name}: ${property.value}" else property.value
 
@@ -262,22 +248,35 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
                 }
             },
             supportingContent = {
-                Text(
-                    text = property.value,
-                    color = supportingColor,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (formattedValue != null) {
+                    Text(
+                        text = formattedValue,
+                        color = supportingColor,
+                        style = valueStyle
+                    )
+                } else {
+                    Text(
+                        text = property.value,
+                        color = supportingColor,
+                        style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle
+                    )
+                }
             }
         )
 
-        ItemActionMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            actions = listOf(
-                MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
-                MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
+        if (showMenu) {
+            val actions = remember(onCopyValue, onCopyFull) {
+                listOf(
+                    MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
+                    MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
+                )
+            }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions
             )
-        )
+        }
     }
 }
 

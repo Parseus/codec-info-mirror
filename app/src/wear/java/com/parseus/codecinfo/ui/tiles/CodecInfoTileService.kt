@@ -1,7 +1,7 @@
 package com.parseus.codecinfo.ui.tiles
 
 import android.content.Context
-import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.tracing.trace
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.LayoutElementBuilders
@@ -13,27 +13,61 @@ import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.Material3TileService
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
-import com.parseus.codecinfo.BuildConfig
+import com.materialkolor.MaterialKolors
+import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamiccolor.DynamicScheme
+import com.materialkolor.ktx.DynamicScheme
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.ui.WearMainActivity
+import com.parseus.codecinfo.ui.theme.SeedColor
+import com.parseus.codecinfo.ui.theme.TertiarySeedColor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-private val colorScheme = if (BuildConfig.DEBUG) {
-    ColorScheme(
-        primary = Color.rgb(0, 107, 100).argb,
-        onPrimary = Color.WHITE.argb
+private val defaultTileColorScheme: ColorScheme by lazy {
+    val scheme = DynamicScheme(
+        seedColor = SeedColor,
+        isDark = true,
+        style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
+        platform = DynamicScheme.Platform.WATCH
     )
-} else {
+    val colors = MaterialKolors(scheme = scheme, isAmoled = true)
     ColorScheme(
-        primary = Color.rgb(109, 35, 249).argb,
-        onPrimary = Color.WHITE.argb
+        primary = colors.primary().toArgb().argb,
+        primaryDim = (scheme.primaryDim ?: colors.primary().toArgb()).argb,
+        primaryContainer = colors.primaryContainer().toArgb().argb,
+        onPrimary = colors.onPrimary().toArgb().argb,
+        onPrimaryContainer = colors.onPrimaryContainer().toArgb().argb,
+        secondary = colors.secondary().toArgb().argb,
+        secondaryDim = (scheme.secondaryDim ?: colors.secondary().toArgb()).argb,
+        secondaryContainer = colors.secondaryContainer().toArgb().argb,
+        onSecondary = colors.onSecondary().toArgb().argb,
+        onSecondaryContainer = colors.onSecondaryContainer().toArgb().argb,
+        tertiary = colors.tertiary().toArgb().argb,
+        tertiaryDim = (scheme.tertiaryDim ?: colors.tertiary().toArgb()).argb,
+        tertiaryContainer = colors.tertiaryContainer().toArgb().argb,
+        onTertiary = colors.onTertiary().toArgb().argb,
+        onTertiaryContainer = colors.onTertiaryContainer().toArgb().argb,
+        surfaceContainerLow = colors.surfaceContainerLow().toArgb().argb,
+        surfaceContainer = colors.surfaceContainer().toArgb().argb,
+        surfaceContainerHigh = colors.surfaceContainerHigh().toArgb().argb,
+        onSurface = colors.onSurface().toArgb().argb,
+        onSurfaceVariant = colors.onSurfaceVariant().toArgb().argb,
+        outline = colors.outline().toArgb().argb,
+        outlineVariant = colors.outlineVariant().toArgb().argb,
+        background = colors.background().toArgb().argb,
+        onBackground = colors.onBackground().toArgb().argb,
+        error = colors.error().toArgb().argb,
+        errorDim = (scheme.errorDim ?: colors.error().toArgb()).argb,
+        errorContainer = colors.errorContainer().toArgb().argb,
+        onError = colors.onError().toArgb().argb,
+        onErrorContainer = colors.onErrorContainer().toArgb().argb
     )
 }
 
-class CodecInfoTileService : Material3TileService(defaultColorScheme = colorScheme) {
+class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTileColorScheme) {
 
     override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile = trace("tileResponse") {
         val (codecCount, drmCount) = coroutineScope {

@@ -1,7 +1,5 @@
 package com.parseus.codecinfo.utils
 
-import android.os.Build
-
 const val HARDENED_FEATURE_POLICY =
     "accelerometer=(), " +
     "ambient-light-sensor=(), " +
@@ -32,5 +30,3 @@ const val HARDENED_FEATURE_POLICY =
     "sync-xhr=(), " +
     "usb=(), " +
     "xr-spatial-tracking=()"
-
-fun isContrastAvailable() = Build.VERSION.SDK_INT >= 34

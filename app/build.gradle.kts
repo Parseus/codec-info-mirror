@@ -86,6 +86,16 @@ android {
         }
     }
 
+    sourceSets {
+        listOf("mobile", "tv").forEach { flavor ->
+            getByName(flavor) {
+                kotlin.directories.add("src/nonWear/java")
+                res.directories.add("src/nonWear/res")
+                assets.directories.add("src/nonWear/assets")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -125,6 +135,12 @@ androidComponents {
         extension.buildTypes
             .matching { it.name.startsWith("nonMinified") }
             .configureEach { optimization.enable = false }
+    }
+
+    onVariants(selector()
+        .withFlavor("platform" to "mobile").withBuildType("debug")) { variant ->
+        val resDir = "src/mobileDebug/res"
+        variant.sources.res?.addStaticSourceDirectory(resDir)
     }
 }
 
@@ -176,6 +192,7 @@ dependencies {
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
 
+    implementation(libs.materialkolor.core)
     implementation(libs.plumber.android)
     implementation(libs.okio)
     implementation(libs.serialization.json)
@@ -199,6 +216,7 @@ dependencies {
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.navigation3)
     "mobileImplementation"(libs.androidx.core.splashscreen)
     "mobileImplementation"(libs.androidx.window)
+    "mobileImplementation"(libs.materialkolor.material3)
 
     "wearImplementation"(libs.androidx.core.splashscreen)
     "wearImplementation"(libs.androidx.wear)

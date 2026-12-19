@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.CodecInfo.Starting"
         tools:ignore="MissingApplicationIcon"
         tools:replace="android:theme">

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,7 +30,6 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getHighlightedText
-import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
 fun TransformingLazyColumnItemScope.CodecItemRow(
@@ -43,46 +41,49 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     showHwIcon: Boolean = true,
     searchQuery: String = ""
 ) {
-    val resources = LocalResources.current
-    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+    val highlightColor = MaterialTheme.colorScheme.primary
+    val hasSearchQuery = searchQuery.isNotBlank()
 
     val highlightedId = remember(codec.codecId, searchQuery, highlightColor) {
-        getHighlightedText(codec.codecId, searchQuery, highlightColor).toAnnotatedString()
+        if (hasSearchQuery) getHighlightedText(codec.codecId, searchQuery, highlightColor) else null
     }
     val highlightedName = remember(codec.codecName, searchQuery, highlightColor) {
-        getHighlightedText(codec.codecName, searchQuery, highlightColor).toAnnotatedString()
+        if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor) else null
     }
 
-    val contentDesc = remember(codec) {
-        val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
-        val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
-
-        resources.getString(
-            when {
-                codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
-                codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
-                codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
-                else -> R.string.codec_row_content_description
-            },
-            category, type, codec.codecName, codec.codecId
-        )
-    }
+    val contentDesc = rememberCodecRowContentDescription(codec, showHwIcon)
 
     TitleCard(
         onClick = onClick,
         title = {
-            Text(
-                text = highlightedId,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (highlightedId != null) {
+                Text(
+                    text = highlightedId,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Text(
+                    text = codec.codecId,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         },
         subtitle = {
-            Text(
-                text = highlightedName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (highlightedName != null) {
+                Text(
+                    text = highlightedName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Text(
+                    text = codec.codecName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         },
         modifier = modifier
             .fillMaxWidth()
@@ -124,10 +125,10 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     searchQuery: String = ""
 ) {
     val resources = LocalResources.current
-    val highlightColor = MaterialTheme.colorScheme.primary.toArgb()
+    val highlightColor = MaterialTheme.colorScheme.primary
 
     val highlightedName = remember(drm.drmName, searchQuery, highlightColor) {
-        getHighlightedText(drm.drmName, searchQuery, highlightColor).toAnnotatedString()
+        if (searchQuery.isNotBlank()) getHighlightedText(drm.drmName, searchQuery, highlightColor) else null
     }
 
     val contentDesc = remember(drm.drmName) {
@@ -136,11 +137,19 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     TitleCard(
         onClick = onClick,
         title = {
-            Text(
-                text = highlightedName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (highlightedName != null) {
+                Text(
+                    text = highlightedName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Text(
+                    text = drm.drmName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         },
         modifier = modifier
             .fillMaxWidth()
