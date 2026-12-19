@@ -65,7 +65,6 @@ private val hardware: String = Build.HARDWARE
 private val socModel: String? = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null
 private val manufacturer: String = Build.MANUFACTURER
 
-@Immutable
 @Serializable
 data class KnownProblem(
     val id: Long,

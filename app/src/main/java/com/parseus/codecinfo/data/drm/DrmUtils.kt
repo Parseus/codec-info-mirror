@@ -13,14 +13,14 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.toHexString
 import java.util.*
 
-private val drmList = mutableObjectListOf<DrmSimpleInfo>()
+private var drmList: ObjectList<DrmSimpleInfo> = emptyObjectList()
 private val detailedDrmInfo = mutableScatterMapOf<UUID, ObjectList<DetailsProperty>>()
 
 private val drmListLock = Any()
 
 fun clearDrmCaches() {
     synchronized(drmListLock) {
-        drmList.clear()
+        drmList = emptyObjectList()
     }
     synchronized(detailedDrmInfo) {
         detailedDrmInfo.clear()
@@ -30,7 +30,7 @@ fun clearDrmCaches() {
 fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("getSimpleDrmInfoList") {
     synchronized(drmListLock) {
         if (drmList.isNotEmpty()) {
-            return mutableObjectListOf<DrmSimpleInfo>().apply { addAll(drmList) }
+            return drmList
         }
     }
 
@@ -58,15 +58,16 @@ fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("g
         }
     }
 
-    val sortedList = list.asMutableList().sortedBy { it.drmName }
-
-    synchronized(drmListLock) {
-        if (drmList.isEmpty()) {
-            drmList.addAll(sortedList)
-        }
+    val sortedList = mutableObjectListOf<DrmSimpleInfo>().apply {
+        addAll(list.asMutableList().sortedBy { it.drmName })
     }
 
-    return mutableObjectListOf<DrmSimpleInfo>().apply { addAll(drmList) }
+    return synchronized(drmListLock) {
+        if (drmList.isEmpty()) {
+            drmList = sortedList
+        }
+        drmList
+    }
 }
 
 fun isDetailedDrmInfoCached(uuid: UUID): Boolean {

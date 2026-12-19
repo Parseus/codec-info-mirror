@@ -141,8 +141,8 @@ private val codecListLock = Any()
 @Volatile private var mediaCodecInfoMap: ScatterMap<String, MediaCodecInfo> = emptyScatterMap()
 @Volatile private var knownProblemsMap: ScatterMap<String, ObjectList<KnownProblem>>? = null
 
-private val audioCodecList = mutableObjectListOf<CodecSimpleInfo>()
-private val videoCodecList = mutableObjectListOf<CodecSimpleInfo>()
+private var audioCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
+private var videoCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
 
 private val detailedCodecInfos = mutableScatterMapOf<String, ObjectList<DetailsProperty>>()
 
@@ -150,8 +150,8 @@ private val codecListMutex = Mutex()
 
 fun clearCodecCaches() {
     synchronized(codecListLock) {
-        audioCodecList.clear()
-        videoCodecList.clear()
+        audioCodecList = emptyObjectList()
+        videoCodecList = emptyObjectList()
         knownProblemsMap = null
     }
     synchronized(detailedCodecInfos) {
@@ -163,7 +163,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
     synchronized(codecListLock) {
         val list = if (isAudio) audioCodecList else videoCodecList
         if (list.isNotEmpty()) {
-            return mutableObjectListOf<CodecSimpleInfo>().apply { addAll(list) }
+            return list
         }
     }
 
@@ -171,7 +171,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         synchronized(codecListLock) {
             val list = if (isAudio) audioCodecList else videoCodecList
             if (list.isNotEmpty()) {
-                return@withLock mutableObjectListOf<CodecSimpleInfo>().apply { addAll(list) }
+                return@withLock list
             }
         }
 
@@ -299,12 +299,10 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         if (!videoList.isEmpty()) videoList.asMutableList().sortWith(comparator)
 
         synchronized(codecListLock) {
-            if (audioCodecList.isEmpty()) audioCodecList.addAll(audioList)
-            if (videoCodecList.isEmpty()) videoCodecList.addAll(videoList)
+            if (audioCodecList.isEmpty()) audioCodecList = audioList
+            if (videoCodecList.isEmpty()) videoCodecList = videoList
+            if (isAudio) audioCodecList else videoCodecList
         }
-
-        val resultList = if (isAudio) audioCodecList else videoCodecList
-        mutableObjectListOf<CodecSimpleInfo>().apply { addAll(resultList) }
     }
 }
 
@@ -563,7 +561,8 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
     if (format.containsKey(MediaFormat.KEY_MAX_WIDTH)) {
         val maxWidth = format.getInteger(MediaFormat.KEY_MAX_WIDTH)
         if (maxWidth > 0) {
-            val maxResolutionProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.max_resolution) }
+            val maxResolutionLabel = context.getString(R.string.max_resolution)
+            val maxResolutionProperty = propertyList.asMutableList().find { it.name == maxResolutionLabel }
             if (maxResolutionProperty == null || !maxResolutionProperty.value.startsWith("${maxWidth}x")) {
                 propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_width), maxWidth.toString()))
             }
@@ -573,7 +572,8 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
     if (format.containsKey(MediaFormat.KEY_MAX_HEIGHT)) {
         val maxHeight = format.getInteger(MediaFormat.KEY_MAX_HEIGHT)
         if (maxHeight > 0) {
-            val maxResolutionProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.max_resolution) }
+            val maxResolutionLabel = context.getString(R.string.max_resolution)
+            val maxResolutionProperty = propertyList.asMutableList().find { it.name == maxResolutionLabel }
             if (maxResolutionProperty == null || !maxResolutionProperty.value.endsWith("x$maxHeight")) {
                 propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_height), maxHeight.toString()))
             }
@@ -604,9 +604,10 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
     if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
         val frameRate = try { format.getInteger(MediaFormat.KEY_FRAME_RATE) } catch (_: Exception) { format.getFloat(MediaFormat.KEY_FRAME_RATE).toInt() }
         if (frameRate > 0) {
-            val frameRateProperty = propertyList.asMutableList().find { it.name == context.getString(R.string.frame_rate) }
+            val frameRateLabel = context.getString(R.string.frame_rate)
+            val frameRateProperty = propertyList.asMutableList().find { it.name == frameRateLabel }
             if (frameRateProperty == null || !frameRateProperty.value.contains(frameRate.toString())) {
-                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.frame_rate), frameRate.toString()))
+                propertyList.add(DetailsProperty(propertyList.size.toLong(), frameRateLabel, frameRate.toString()))
             }
         }
     }
