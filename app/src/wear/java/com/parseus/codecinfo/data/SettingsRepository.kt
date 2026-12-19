@@ -16,7 +16,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.preference.PreferenceDataStore
 import androidx.tracing.trace
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
@@ -28,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onEach
@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 private val dataStoreLock = Any()
+@Volatile
 private var dataStoreInstance: DataStore<Preferences>? = null
 val Context.dataStore: DataStore<Preferences>
     get() = dataStoreInstance ?: synchronized(dataStoreLock) {
@@ -51,6 +52,7 @@ val Context.dataStore: DataStore<Preferences>
     }
 
 private val repositoryLock = Any()
+@Volatile
 private var repositoryInstance: SettingsRepository? = null
 val Context.settingsRepository: SettingsRepository
     get() {
@@ -72,7 +74,7 @@ data class Settings(
     val showHwCodecsOnly: Boolean
 )
 
-class SettingsRepository(context: Context) : PreferenceDataStore() {
+class SettingsRepository(context: Context) {
 
     private val dataStore = context.dataStore
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -101,12 +103,15 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         )
 
     val searchHistory: Flow<ObjectList<String>> = preferencesStateFlow
-        .map { prefs ->
+        .map { it[SEARCH_HISTORY] }
+        .distinctUntilChanged()
+        .map { set ->
             val list = mutableObjectListOf<String>()
-            val set = prefs[SEARCH_HISTORY] ?: emptySet()
-            val setList = set.toList()
-            for (i in setList.indices.reversed()) {
-                list.add(setList[i])
+            if (set != null) {
+                val setList = set.toList()
+                for (i in setList.indices.reversed()) {
+                    list.add(setList[i])
+                }
             }
             list
         }
@@ -128,15 +133,14 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         )
     }
 
-    // PreferenceDataStore implementation
-    override fun putString(key: String, value: String?) {
+    fun putString(key: String, value: String?) {
         val prefKey = stringPreferencesKey(key)
         val newValue = value ?: ""
         if (preferencesStateFlow.value[prefKey] == newValue) return
         scope.launch { dataStore.edit { it[prefKey] = newValue } }
     }
 
-    override fun getString(key: String, defValue: String?): String? {
+    fun getString(key: String, defValue: String?): String? {
         val value = preferencesStateFlow.value[stringPreferencesKey(key)]
         if (value != null) return value
         if (defValue != null) return defValue
@@ -151,13 +155,13 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         }
     }
 
-    override fun putBoolean(key: String, value: Boolean) {
+    fun putBoolean(key: String, value: Boolean) {
         val prefKey = booleanPreferencesKey(key)
         if (preferencesStateFlow.value[prefKey] == value) return
         scope.launch { dataStore.edit { it[prefKey] = value } }
     }
 
-    override fun getBoolean(key: String, defValue: Boolean): Boolean {
+    fun getBoolean(key: String, defValue: Boolean): Boolean {
         val value = preferencesStateFlow.value[booleanPreferencesKey(key)]
         if (value != null) return value
 
@@ -171,23 +175,23 @@ class SettingsRepository(context: Context) : PreferenceDataStore() {
         }
     }
 
-    override fun putInt(key: String, value: Int) {
+    fun putInt(key: String, value: Int) {
         val prefKey = intPreferencesKey(key)
         if (preferencesStateFlow.value[prefKey] == value) return
         scope.launch { dataStore.edit { it[prefKey] = value } }
     }
 
-    override fun getInt(key: String, defValue: Int): Int {
+    fun getInt(key: String, defValue: Int): Int {
         return preferencesStateFlow.value[intPreferencesKey(key)] ?: defValue
     }
 
-    override fun putLong(key: String, value: Long) {
+    fun putLong(key: String, value: Long) {
         val prefKey = longPreferencesKey(key)
         if (preferencesStateFlow.value[prefKey] == value) return
         scope.launch { dataStore.edit { it[prefKey] = value } }
     }
 
-    override fun getLong(key: String, defValue: Long): Long {
+    fun getLong(key: String, defValue: Long): Long {
         return preferencesStateFlow.value[longPreferencesKey(key)] ?: defValue
     }
 

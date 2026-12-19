@@ -1,5 +1,5 @@
 <resources>
     <style name="Theme.CodecInfo" parent="android:Theme.DeviceDefault.Light.NoActionBar">
-        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="android:colorPrimary">@color/colorPrimary</item>
     </style>
 </resources>

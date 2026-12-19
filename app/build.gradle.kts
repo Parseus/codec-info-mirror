@@ -148,7 +148,6 @@ kotlin {
 }
 
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
-val standardMobileImplementation = configurations.create("standardMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
 
 dependencies {
@@ -173,7 +172,6 @@ dependencies {
     implementation(libs.androidx.metrics.performance)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.androidx.preference)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
@@ -220,4 +218,10 @@ dependencies {
     nonFreeMobileImplementation(libs.review.ktx)
 
     "baselineProfile"(project(":baselineprofile"))
+
+    constraints {
+        "nonFreeImplementation"(libs.androidx.fragment) {
+            because("play-services-basement transitively requests fragment 1.1.0, which fails ActivityResult lint checks")
+        }
+    }
 }

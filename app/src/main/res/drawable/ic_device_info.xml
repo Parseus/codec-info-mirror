@@ -1,3 +1,3 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="?attr/colorControlNormal" android:viewportHeight="960" android:viewportWidth="960" android:width="24dp">
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="?android:attr/colorControlNormal" android:viewportHeight="960" android:viewportWidth="960" android:width="24dp">
     <path android:fillColor="#FFF" android:pathData="M160 840q-33 0-56.5-23.5T80 760V200q0-33 23.5-56.5T160 120h560q33 0 56.5 23.5T800 200v80h80v80h-80v80h80v80h-80v80h80v80h-80v80q0 33-23.5 56.5T720 840H160zm0-80h560V200H160v560zm80-80h200V520H240v160zm240-280h160V280H480v120zm-240 80h200V280H240v200zm240 200h160V440H480v240zM160 200v560-560z"/>
 </vector>
