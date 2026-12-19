@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +81,8 @@ fun SearchScreen(
             )
         }
     } else {
+        val warningPainter = if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
+        val hardwarePainter = if ((!isAudioEmpty || !isVideoEmpty) && settings.showHwIcon) painterResource(R.drawable.ic_hardware) else null
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -106,6 +109,8 @@ fun SearchScreen(
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
+                        warningPainter = warningPainter,
+                        hardwarePainter = hardwarePainter,
                         onClick = { onItemClick(item) },
                         onCopyName = { onCopyName(item) },
                         onCopyDetails = { onCopyDetails(item) },
@@ -130,6 +135,8 @@ fun SearchScreen(
                         showHwIcon = settings.showHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
+                        warningPainter = warningPainter,
+                        hardwarePainter = hardwarePainter,
                         onClick = { onItemClick(item) },
                         onCopyName = { onCopyName(item) },
                         onCopyDetails = { onCopyDetails(item) },

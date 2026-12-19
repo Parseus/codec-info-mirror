@@ -38,6 +38,7 @@ import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.externalAppIntentFlags
+import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.TrackScreenState
@@ -65,6 +66,12 @@ fun WearApp(
 ) {
     val context = LocalContext.current
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+    val hasDeviceIssues by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) {
+            loadDatabases(context)
+            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+        }
+    }
 
     TrackScreenState(backstack.last().toString())
 
@@ -99,6 +106,7 @@ fun WearApp(
                             }
                         }
                         WearHomePager(
+                            hasDeviceIssues = hasDeviceIssues,
                             onItemClick = onItemClickStable,
                             onMoreActionClick = onMoreActionClickStable
                         )

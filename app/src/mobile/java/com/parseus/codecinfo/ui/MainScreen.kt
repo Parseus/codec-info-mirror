@@ -52,6 +52,7 @@ fun MainScreen(
     viewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
+    showWarning: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -74,6 +75,7 @@ fun MainScreen(
                     .fillMaxWidth()
                     .padding(top = 8.dp, start = 0.dp, end = 0.dp),
                 isWideScreen = true,
+                showWarning = showWarning,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,

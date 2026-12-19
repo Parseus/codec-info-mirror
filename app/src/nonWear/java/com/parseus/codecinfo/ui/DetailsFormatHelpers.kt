@@ -16,6 +16,9 @@ fun rememberFormattedDetailsValue(
     value: String,
     baseStyle: TextStyle
 ): AnnotatedString? = remember(value, baseStyle) {
+    if (!value.contains("0x", ignoreCase = true) && (value.length < 36 || '-' !in value)) {
+        return@remember null
+    }
     val firstMatch = HEX_OR_UUID_REGEX.find(value) ?: return@remember null
     val monoSpanStyle = baseStyle.withCodecInfoMono().toSpanStyle()
     buildAnnotatedString {

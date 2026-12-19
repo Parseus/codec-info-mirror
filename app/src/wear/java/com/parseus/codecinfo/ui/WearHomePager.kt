@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,19 +18,17 @@ import androidx.wear.compose.material3.HorizontalPagerScaffold
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
-import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 
 @Composable
 fun WearHomePager(
+    hasDeviceIssues: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onMoreActionClick: (MoreAction) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ItemsViewModel = viewModel()
 ) {
-    val context = LocalContext.current
     val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
         InfoType.INFO_TYPE_COUNT + 1
@@ -63,11 +60,11 @@ fun WearHomePager(
                         onItemClick = onItemClick
                     )
                 } else {
-                    val actions = remember(context) {
+                    val actions = remember(hasDeviceIssues) {
                         mutableObjectListOf<MoreAction>().apply {
                             add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
                             add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share))
-                            if (DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }) {
+                            if (hasDeviceIssues) {
                                 add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
                             }
                             add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))

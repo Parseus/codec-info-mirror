@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -135,6 +136,8 @@ fun WearItemScreenContent(
                     )
                 }
             } else {
+                val warningPainter = if (infoType != InfoType.DRM && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
+                val hardwarePainter = if (infoType != InfoType.DRM && !isAmbientMode) painterResource(R.drawable.ic_hardware) else null
                 TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
@@ -172,7 +175,9 @@ fun WearItemScreenContent(
                                     codec = item,
                                     onClick = { onItemClick(item) },
                                     transformationSpec = transformationSpec,
-                                    isAmbientMode = isAmbientMode
+                                    isAmbientMode = isAmbientMode,
+                                    warningPainter = warningPainter,
+                                    hardwarePainter = hardwarePainter
                                 )
                             }
                         }

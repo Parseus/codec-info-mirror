@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,8 @@ fun TvCodecItem(
     showHwIcon: Boolean,
     highlightedId: AnnotatedString? = null,
     highlightedName: AnnotatedString? = null,
+    warningPainter: Painter? = null,
+    hardwarePainter: Painter? = null,
     onClick: (CodecSimpleInfo) -> Unit,
     onCopyName: (CodecSimpleInfo) -> Unit,
     onCopyDetails: (CodecSimpleInfo) -> Unit,
@@ -125,7 +128,7 @@ fun TvCodecItem(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (codec.hasKnownProblem) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_warning),
+                                painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
@@ -133,7 +136,7 @@ fun TvCodecItem(
                         }
                         if (showHwIcon && codec.isHardwareAccelereated) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_hardware),
+                                painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
                                 contentDescription = null,
                                 tint = supportingColor,
                                 modifier = Modifier

@@ -20,9 +20,7 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
-import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import java.util.UUID
 
@@ -37,6 +35,7 @@ private data class DrawerItemData(
 fun MainTvScreen(
     modifier: Modifier = Modifier,
     viewModel: ItemsViewModel = viewModel(),
+    hasDeviceIssues: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -53,10 +52,6 @@ fun MainTvScreen(
     val selectedInfoTypePosition by viewModel.selectTabFlow.collectAsStateWithLifecycle(initialValue = InfoType.Audio.tabPosition)
 
     val infoType = remember(selectedInfoTypePosition) { InfoType.fromInt(selectedInfoTypePosition) }
-
-    val hasDeviceIssues = remember(context) {
-        DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
-    }
 
     LaunchedEffect(viewModel) {
         viewModel.loadData(context)

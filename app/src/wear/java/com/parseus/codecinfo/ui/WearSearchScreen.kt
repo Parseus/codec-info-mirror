@@ -105,6 +105,10 @@ fun WearSearchScreenContent(
             .fillMaxSize()
             .hierarchicalFocusGroup(active = true)
     ) { paddingValues ->
+        val hasCodecResults = !searchResultState.isQueryEmpty &&
+            (searchResultState.audioResults.isNotEmpty() || searchResultState.videoResults.isNotEmpty())
+        val warningPainter = if (hasCodecResults && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
+        val hardwarePainter = if (hasCodecResults && !isAmbientMode && showHwIcon) painterResource(R.drawable.ic_hardware) else null
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
@@ -243,7 +247,9 @@ fun WearSearchScreenContent(
                                     transformationSpec = transformationSpec,
                                     isAmbientMode = isAmbientMode,
                                     showHwIcon = showHwIcon,
-                                    searchQuery = searchResultState.query
+                                    searchQuery = searchResultState.query,
+                                    warningPainter = warningPainter,
+                                    hardwarePainter = hardwarePainter
                                 )
                             }
                         }
@@ -272,7 +278,9 @@ fun WearSearchScreenContent(
                                     transformationSpec = transformationSpec,
                                     isAmbientMode = isAmbientMode,
                                     showHwIcon = showHwIcon,
-                                    searchQuery = searchResultState.query
+                                    searchQuery = searchResultState.query,
+                                    warningPainter = warningPainter,
+                                    hardwarePainter = hardwarePainter
                                 )
                             }
                         }

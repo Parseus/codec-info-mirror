@@ -23,10 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +86,8 @@ fun ItemScreen(
         } else {
             val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
+            val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
+            val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()
@@ -103,17 +103,13 @@ fun ItemScreen(
                             key = { index -> list[index].id },
                             contentType = { "drm" }
                         ) { index ->
-                            Box(modifier = Modifier.semantics(mergeDescendants = true) {
-                                role = Role.Button
-                            }) {
-                                TvDrmItem(
-                                    drm = list[index],
-                                    onClick = onItemClick,
-                                    onCopyName = onCopyName,
-                                    onCopyDetails = onCopyDetails,
-                                    onShare = onShare
-                                )
-                            }
+                            TvDrmItem(
+                                drm = list[index],
+                                onClick = onItemClick,
+                                onCopyName = onCopyName,
+                                onCopyDetails = onCopyDetails,
+                                onShare = onShare
+                            )
                         }
                     }
                 } else {
@@ -123,18 +119,16 @@ fun ItemScreen(
                             key = { index -> list[index].id },
                             contentType = { "codec" }
                         ) { index ->
-                            Box(modifier = Modifier.semantics(mergeDescendants = true) {
-                                role = Role.Button
-                            }) {
-                                TvCodecItem(
-                                    codec = list[index],
-                                    showHwIcon = showHwIcon,
-                                    onClick = onItemClick,
-                                    onCopyName = onCopyName,
-                                    onCopyDetails = onCopyDetails,
-                                    onShare = onShare
-                                )
-                            }
+                            TvCodecItem(
+                                codec = list[index],
+                                showHwIcon = showHwIcon,
+                                warningPainter = warningPainter,
+                                hardwarePainter = hardwarePainter,
+                                onClick = onItemClick,
+                                onCopyName = onCopyName,
+                                onCopyDetails = onCopyDetails,
+                                onShare = onShare
+                            )
                         }
                     }
                 }

@@ -14,14 +14,13 @@ import android.media.MediaCodecInfo
 import android.os.BatteryManager
 import android.os.Build
 import android.speech.RecognizerIntent
-import android.text.Spannable
-import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.collection.mutableObjectListOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -34,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireView
@@ -66,7 +66,9 @@ private const val GOOGLE_ANDROID_TV_INSTALLED = "com.google.android.tv.installed
 
 val WHITESPACE_REGEX = Regex("\\s+")
 
+@Volatile
 private var isTvResult: Boolean? = null
+@Volatile
 private var isWearResult: Boolean? = null
 
 @Suppress("DEPRECATION")
@@ -145,17 +147,16 @@ fun DrmSimpleInfo.matches(queryWords: List<String>): Boolean {
 fun Context.getActivity(): Activity? = this as? Activity
     ?: (this as? ContextWrapper)?.baseContext?.getActivity()
 
-fun getHighlightedText(fullText: String, query: String, highlightColor: Int): CharSequence = trace("getHighlightedText") {
+fun getHighlightedText(fullText: String, query: String, highlightColor: Color): AnnotatedString = trace("getHighlightedText") {
     if (query.isBlank()) {
-        return fullText
+        return AnnotatedString(fullText)
     }
 
     val words = query.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
     if (words.isEmpty()) {
-        return fullText
+        return AnnotatedString(fullText)
     }
 
-    val spannable = SpannableStringBuilder(fullText)
     val matches = mutableObjectListOf<IntRange>()
 
     for (word in words) {
@@ -166,36 +167,34 @@ fun getHighlightedText(fullText: String, query: String, highlightColor: Int): Ch
         }
     }
 
-    // Sort and merge overlapping matches
-    if (matches.isNotEmpty()) {
-        val matchesList = matches.asMutableList()
-        matchesList.sortBy { it.first }
-        val mergedMatches = mutableObjectListOf<IntRange>()
+    if (matches.isEmpty()) {
+        return AnnotatedString(fullText)
+    }
+
+    val matchesList = matches.asMutableList()
+    matchesList.sortBy { it.first }
+
+    val highlightStyle = SpanStyle(color = highlightColor, fontWeight = FontWeight.Bold)
+    return buildAnnotatedString {
+        append(fullText)
         var current = matchesList[0]
         for (i in 1 until matchesList.size) {
             val next = matchesList[i]
             if (next.first <= current.last + 1) {
                 current = current.first..maxOf(current.last, next.last)
             } else {
-                mergedMatches.add(current)
+                val end = minOf(current.last + 1, fullText.length)
+                if (current.first < end) {
+                    addStyle(highlightStyle, current.first, end)
+                }
                 current = next
             }
         }
-        mergedMatches.add(current)
-
-        val mergedMatchesList = mergedMatches.asMutableList()
-        for (range in mergedMatchesList) {
-            val end = minOf(range.last + 1, fullText.length)
-            if (range.first < end) {
-                spannable.setSpan(ForegroundColorSpan(highlightColor), range.first, end,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                spannable.setSpan(StyleSpan(Typeface.BOLD), range.first, end,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+        val end = minOf(current.last + 1, fullText.length)
+        if (current.first < end) {
+            addStyle(highlightStyle, current.first, end)
         }
     }
-
-    return spannable
 }
 
 fun CharSequence.toAnnotatedString(
@@ -306,13 +305,13 @@ private class ShimmerNode(
     highlightColor: Color
 ) : Modifier.Node(), DrawModifierNode {
 
-    private var shimmerColors = listOf(baseColor, highlightColor, baseColor)
+    private var shimmerBrush = createShimmerBrush(baseColor, highlightColor)
     private val translation = Animatable(SHIMMER_START)
     private lateinit var context: Context
 
     fun update(baseColor: Color, highlightColor: Color) {
         this.baseColor = baseColor
-        shimmerColors = listOf(baseColor, highlightColor, baseColor)
+        shimmerBrush = createShimmerBrush(baseColor, highlightColor)
     }
 
     override fun onAttach() {
@@ -347,12 +346,21 @@ private class ShimmerNode(
         }
 
         val translateAnim = translation.value
-        val brush = Brush.linearGradient(
-            colors = shimmerColors,
-            start = Offset(translateAnim, translateAnim),
-            end = Offset(translateAnim + 500f, translateAnim + 500f)
-        )
         drawContent()
-        drawRect(brush)
+        // Translate the canvas instead of reallocating LinearGradient every frame.
+        translate(left = translateAnim, top = translateAnim) {
+            drawRect(
+                brush = shimmerBrush,
+                topLeft = Offset(-translateAnim, -translateAnim),
+                size = size
+            )
+        }
     }
+
+    private fun createShimmerBrush(baseColor: Color, highlightColor: Color): Brush =
+        Brush.linearGradient(
+            colors = listOf(baseColor, highlightColor, baseColor),
+            start = Offset.Zero,
+            end = Offset(500f, 500f)
+        )
 }

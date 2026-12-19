@@ -7,16 +7,19 @@ import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
@@ -60,42 +63,61 @@ fun DetailsScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
     val onExpandableHeaderClick = remember { { isKnownProblemsExpanded = !isKnownProblemsExpanded } }
+    val animateProperties = knownProblems.isNotEmpty()
 
-    Scaffold(
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyStaggeredGridState()
+    var prevExpanded by rememberSaveable { mutableStateOf(isExpandedWidth) }
+    LaunchedEffect(isExpandedWidth) {
+        if (prevExpanded != isExpandedWidth) {
+            if (isExpandedWidth) {
+                gridState.scrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+            } else {
+                listState.scrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+            }
+            prevExpanded = isExpandedWidth
+        }
+    }
+
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    AutoResizeText(
-                        text = itemName,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.primary
+            .background(MaterialTheme.colorScheme.background)
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+    ) {
+        CenterAlignedTopAppBar(
+            title = {
+                AutoResizeText(
+                    text = itemName,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineSmall
                 )
+            },
+            windowInsets = WindowInsets(0),
+            scrollBehavior = scrollBehavior,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.primary
             )
-        },
-    ) { innerPadding ->
+        )
+
         if (isLoading) {
             DetailsScreenSkeleton(
-                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 propertyList = propertyList,
                 knownProblemsList = knownProblems,
                 hasKnownProblems = hasKnownProblems
             )
-        } else {
+        } else if (isExpandedWidth) {
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
+                columns = StaggeredGridCells.Fixed(2),
+                state = gridState,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
+                    .weight(1f)
+                    .fillMaxWidth()
                     .testTag("DetailsList"),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
@@ -132,7 +154,52 @@ fun DetailsScreen(
                     contentType = { "property" }
                 ) { index ->
                     DetailsPropertyItem(
-                        modifier = Modifier.animateItem(),
+                        modifier = if (animateProperties) Modifier.animateItem() else Modifier,
+                        property = propertyList[index]
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("DetailsList"),
+                contentPadding = PaddingValues(
+                    start = 16.dp, end = 16.dp,
+                    top = 0.dp, bottom = 16.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (knownProblems.isNotEmpty()) {
+                    item(contentType = "header") {
+                        ExpandableHeader(
+                            text = stringResource(R.string.known_issue_warning),
+                            isExpanded = isKnownProblemsExpanded,
+                            onClick = onExpandableHeaderClick
+                        )
+                    }
+                    if (isKnownProblemsExpanded) {
+                        items(
+                            count = knownProblems.size,
+                            key = { index -> "problem_${knownProblems[index].id}" },
+                            contentType = { "problem" }
+                        ) { index ->
+                            KnownProblemItem(
+                                modifier = Modifier.animateItem(),
+                                problem = knownProblems[index]
+                            )
+                        }
+                    }
+                }
+                items(
+                    count = propertyList.size,
+                    key = { index -> "property_${propertyList[index].id}" },
+                    contentType = { "property" }
+                ) { index ->
+                    DetailsPropertyItem(
+                        modifier = if (animateProperties) Modifier.animateItem() else Modifier,
                         property = propertyList[index]
                     )
                 }

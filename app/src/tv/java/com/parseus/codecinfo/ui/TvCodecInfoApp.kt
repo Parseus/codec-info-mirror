@@ -64,6 +64,13 @@ fun TvCodecInfoApp() {
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
+    val hasDeviceIssues by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) {
+            loadDatabases(context)
+            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+        }
+    }
+
     val onBackClick = remember { {
         if (backstack.size > 1) {
             val poppedScreen = backstack.lastOrNull()
@@ -119,11 +126,14 @@ fun TvCodecInfoApp() {
             onBack = onBackClick,
             transitionSpec = {
                 slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
+            },
+            popTransitionSpec = {
+                slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
             }
         ) { key ->
             when (key) {
                 LIST_DESTINATION -> NavEntry(key) {
-                    ListRoute(mainViewModel, itemsViewModel, lifecycleOwner.lifecycleScope)
+                    ListRoute(mainViewModel, itemsViewModel, hasDeviceIssues, lifecycleOwner.lifecycleScope)
                 }
                 SETTINGS_DESTINATION -> NavEntry(key) {
                     val onSettingChanged = remember { { _: String -> needsRefresh = true } }
@@ -163,12 +173,14 @@ fun TvCodecInfoApp() {
 private fun ListRoute(
     mainViewModel: MainViewModel,
     itemsViewModel: ItemsViewModel,
+    hasDeviceIssues: Boolean,
     scope: CoroutineScope
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     MainTvScreen(
         viewModel = itemsViewModel,
+        hasDeviceIssues = hasDeviceIssues,
         onItemClick = remember { { mainViewModel.pushBackstack(it) } },
         onCopyName = remember { { item -> copyItemName(context, resources, item) } },
         onCopyDetails = remember { { item -> copyItemDetails(context, resources, scope, item) } },
@@ -292,6 +304,15 @@ private fun DeviceInfoRoute(scope: CoroutineScope) {
 private fun DeviceIssuesRoute() {
     val context = LocalContext.current
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val deviceIssuesList by produceState<ObjectList<KnownProblem>>(
+        initialValue = emptyObjectList(),
+        context
+    ) {
+        value = withContext(Dispatchers.IO) {
+            loadDatabases(context)
+            DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+        }
+    }
 
     BackHandler(enabled = fallbackUrl != null) { fallbackUrl = null }
 
@@ -299,7 +320,7 @@ private fun DeviceIssuesRoute() {
         TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
     } else {
         TvDeviceIssuesScreen(
-            deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) },
+            deviceIssuesList = deviceIssuesList,
             onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } }
         )
     }

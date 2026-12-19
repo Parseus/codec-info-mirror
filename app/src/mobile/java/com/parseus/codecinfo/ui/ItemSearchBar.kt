@@ -26,10 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -49,14 +46,13 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun ItemSearchBar(
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean = false,
+    showWarning: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -115,6 +111,7 @@ fun ItemSearchBar(
     ItemSearchBarContent(
         modifier = modifier,
         isWideScreen = isWideScreen,
+        showWarning = showWarning,
         query = query,
         onQueryChange = onQueryChangeStable,
         active = active,
@@ -139,6 +136,7 @@ fun ItemSearchBar(
 fun ItemSearchBarContent(
     modifier: Modifier = Modifier,
     isWideScreen: Boolean = false,
+    showWarning: Boolean = false,
     query: String,
     onQueryChange: (String) -> Unit,
     active: Boolean,
@@ -157,19 +155,11 @@ fun ItemSearchBarContent(
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val historyPainter = painterResource(R.drawable.ic_search_history)
     val closePainter = painterResource(R.drawable.ic_close)
-
-    val showWarning by produceState(initialValue = false, context) {
-        value = withContext(Dispatchers.IO) {
-            loadDatabases(context)
-            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
-        }
-    }
 
     Box(
         modifier = Modifier

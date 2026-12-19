@@ -330,6 +330,9 @@ private fun TvSearchResults(
             )
         }
     } else {
+        val hasCodecs = state.audioResults.isNotEmpty() || state.videoResults.isNotEmpty()
+        val warningPainter = if (hasCodecs) painterResource(R.drawable.ic_warning) else null
+        val hardwarePainter = if (hasCodecs && showHwIcon) painterResource(R.drawable.ic_hardware) else null
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -351,21 +354,19 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.codecName, state.query, highlightColor)
                     }
-                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
-                        role = Role.Button
-                    }) {
-                        TvCodecItem(
-                            modifier = Modifier.animateItem(),
-                            codec = item,
-                            showHwIcon = showHwIcon,
-                            highlightedId = highlightedId,
-                            highlightedName = highlightedName,
-                            onClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare
-                        )
-                    }
+                    TvCodecItem(
+                        modifier = Modifier.animateItem(),
+                        codec = item,
+                        showHwIcon = showHwIcon,
+                        highlightedId = highlightedId,
+                        highlightedName = highlightedName,
+                        warningPainter = warningPainter,
+                        hardwarePainter = hardwarePainter,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
                 }
             }
 
@@ -385,21 +386,19 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.codecName, state.query, highlightColor)
                     }
-                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
-                        role = Role.Button
-                    }) {
-                        TvCodecItem(
-                            modifier = Modifier.animateItem(),
-                            codec = item,
-                            showHwIcon = showHwIcon,
-                            highlightedId = highlightedId,
-                            highlightedName = highlightedName,
-                            onClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare
-                        )
-                    }
+                    TvCodecItem(
+                        modifier = Modifier.animateItem(),
+                        codec = item,
+                        showHwIcon = showHwIcon,
+                        highlightedId = highlightedId,
+                        highlightedName = highlightedName,
+                        warningPainter = warningPainter,
+                        hardwarePainter = hardwarePainter,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
                 }
             }
 
@@ -416,19 +415,15 @@ private fun TvSearchResults(
                     val highlightedName = remember(item.id, state.query, highlightColor) {
                         getHighlightedText(item.drmName, state.query, highlightColor)
                     }
-                    Box(modifier = Modifier.semantics(mergeDescendants = true) {
-                        role = Role.Button
-                    }) {
-                        TvDrmItem(
-                            modifier = Modifier.animateItem(),
-                            drm = item,
-                            highlightedName = highlightedName,
-                            onClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare
-                        )
-                    }
+                    TvDrmItem(
+                        modifier = Modifier.animateItem(),
+                        drm = item,
+                        highlightedName = highlightedName,
+                        onClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare
+                    )
                 }
             }
         }

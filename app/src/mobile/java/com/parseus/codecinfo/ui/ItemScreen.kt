@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,8 @@ fun ItemScreen(
         } else {
             val listState = rememberLazyListState()
             TrackScrollState(listState, "ItemList")
+            val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
+            val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()
@@ -123,6 +126,8 @@ fun ItemScreen(
                                 codec = item,
                                 showHwIcon = showHwIcon,
                                 isTwoPane = isTwoPane,
+                                warningPainter = warningPainter,
+                                hardwarePainter = hardwarePainter,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },

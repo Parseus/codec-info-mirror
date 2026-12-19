@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,7 +40,9 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false,
     showHwIcon: Boolean = true,
-    searchQuery: String = ""
+    searchQuery: String = "",
+    warningPainter: Painter? = null,
+    hardwarePainter: Painter? = null
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
     val hasSearchQuery = searchQuery.isNotBlank()
@@ -97,7 +100,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
             Row {
                 if (codec.hasKnownProblem) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_warning),
+                        painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.error
@@ -105,7 +108,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                 }
                 if (showHwIcon && codec.isHardwareAccelereated) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_hardware),
+                        painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.tertiary

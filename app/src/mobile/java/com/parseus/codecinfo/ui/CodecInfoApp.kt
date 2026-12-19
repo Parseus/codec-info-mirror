@@ -2,7 +2,6 @@ package com.parseus.codecinfo.ui
 
 import android.os.Build
 import androidx.activity.compose.ReportDrawnAfter
-import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,11 +70,9 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
-import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.settings.AboutScreen
 import com.parseus.codecinfo.ui.settings.SettingsScreen
@@ -153,6 +150,12 @@ fun CodecInfoApp(
     val updateStatus by inAppUpdateViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
     var openDialog by remember { mutableStateOf(DialogShown.None) }
+    val showWarning by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) {
+            loadDatabases(context)
+            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+        }
+    }
     val onDeviceInfoClick = remember { { openDialog = DialogShown.DeviceInfo } }
     val onDeviceIssuesClick = remember { { openDialog = DialogShown.DeviceIssues } }
     val onShareDetailed = remember(onShareOptionSelected) { {
@@ -271,9 +274,6 @@ fun CodecInfoApp(
                                 }
                             },
                             actions = {
-                                val showWarning by remember {
-                                    mutableStateOf(DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) })
-                                }
                                 GlobalActions(
                                     showWarning = showWarning,
                                     onDeviceIssuesClick = onDeviceIssuesClick,
@@ -290,6 +290,7 @@ fun CodecInfoApp(
                         ItemSearchBar(
                             viewModel = searchViewModel,
                             modifier = Modifier.focusRequester(searchFocusRequester),
+                            showWarning = showWarning,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -328,6 +329,7 @@ fun CodecInfoApp(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
+        val navFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         NavDisplay(
             modifier = Modifier
                 .fillMaxSize()
@@ -335,6 +337,8 @@ fun CodecInfoApp(
                 .consumeWindowInsets(innerPadding),
             backStack = backstack,
             sceneStrategies = listOf(listDetailStrategy),
+            transitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
+            popTransitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
             onBack = {
                 if (backstack.size > 1) {
                     val poppedScreen = backstack.removeAt(backstack.size - 1)
@@ -363,6 +367,7 @@ fun CodecInfoApp(
                         MainScreen(
                             modifier = Modifier.focusRequester(searchFocusRequester),
                             isWideScreen = isTwoPane,
+                            showWarning = showWarning,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -437,6 +442,12 @@ fun CodecInfoApp(
 
     when (openDialog) {
         DialogShown.DeviceInfo -> {
+            val properties by produceState(
+                initialValue = emptyObjectList(),
+                context
+            ) {
+                value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
+            }
             BasicAlertDialog(
                 onDismissRequest = { openDialog = DialogShown.None },
                 modifier = Modifier
@@ -448,7 +459,7 @@ fun CodecInfoApp(
                 )
             ) {
                 DeviceInfoScreen(
-                    properties = getDeviceInfoCapabilities(context),
+                    properties = properties,
                     onShareClick = {
                         openDialog = DialogShown.None
                         onShareDeviceInfo()
@@ -458,6 +469,15 @@ fun CodecInfoApp(
             }
         }
         DialogShown.DeviceIssues -> {
+            val deviceIssuesList by produceState(
+                initialValue = emptyObjectList(),
+                context
+            ) {
+                value = withContext(Dispatchers.IO) {
+                    loadDatabases(context)
+                    DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+                }
+            }
             BasicAlertDialog(
                 onDismissRequest = { openDialog = DialogShown.None },
                 modifier = Modifier
@@ -469,7 +489,7 @@ fun CodecInfoApp(
                 )
             ) {
                 DeviceIssuesScreen(
-                    deviceIssuesList = DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) },
+                    deviceIssuesList = deviceIssuesList,
                     onCloseClick = { openDialog = DialogShown.None }
                 )
             }

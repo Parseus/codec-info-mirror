@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalResources
@@ -50,6 +51,8 @@ fun CodecItem(
     showHwIcon: Boolean,
     isTwoPane: Boolean,
     searchQuery: String = "",
+    warningPainter: Painter? = null,
+    hardwarePainter: Painter? = null,
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -144,7 +147,7 @@ fun CodecItem(
                     ) {
                         if (showWarningIcon) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_warning),
+                                painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
@@ -152,7 +155,7 @@ fun CodecItem(
                         }
                         if (showHardwareIcon) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_hardware),
+                                painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
