@@ -30,12 +30,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
-import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.KnownProblem
+import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.ui.externalLinks.TvFallbackWebBrowser
 import com.parseus.codecinfo.ui.settings.TvSettingsScreen
 import com.parseus.codecinfo.utils.*
@@ -85,11 +89,7 @@ fun TvCodecInfoApp() {
                     Key.I -> { mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION); true }
                     Key.G -> { mainViewModel.pushBackstack(ABOUT_DESTINATION); true }
                     Key.C -> {
-                        val textToCopy = when (val current = backstack.lastOrNull()) {
-                            is CodecSimpleInfo -> current.codecName
-                            is DrmSimpleInfo -> current.drmName
-                            else -> null
-                        }
+                        val textToCopy = (backstack.lastOrNull() as? SimpleInfo)?.displayName
                         if (textToCopy != null) context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
                         true
                     }
@@ -268,15 +268,21 @@ private fun AboutRoute(onBackClick: () -> Unit) {
 private fun DeviceInfoRoute(scope: CoroutineScope) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val properties by produceState<ObjectList<DetailsProperty>>(
+        initialValue = emptyObjectList(),
+        context
+    ) {
+        value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
+    }
 
     TvDeviceInfoScreen(
-        properties = getDeviceInfoCapabilities(context),
+        properties = properties,
         onCopyValue = { context.copyToClipboard(resources.getString(R.string.app_name), it.value) },
         onCopyFull = { context.copyToClipboard(resources.getString(R.string.app_name), it.toString()) },
         onShareClick = {
             scope.launch {
                 val text = withContext(Dispatchers.IO) { getDeviceInfoString(context) }
-                launchShareIntent(context, resources, text, resources.getString(R.string.device_info))
+                context.sharePlainText(text, resources.getString(R.string.device_info), resources.getString(R.string.action_share))
             }
         }
     )
@@ -306,21 +312,21 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo) {
     val resources = LocalResources.current
 
     val viewModel: DetailsViewModel = viewModel()
-    val propertyList by viewModel.propertyList.collectAsStateWithLifecycle()
-    val knownProblems by viewModel.knownProblems.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val key = remember(item) { DetailsKey.from(item) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val cachedDetails = remember(key) { DetailsViewModel.getCachedDetails(context, key) }
 
-    val codecId = remember(item) { (item as? CodecSimpleInfo)?.codecId }
-    val codecName = remember(item) { (item as? CodecSimpleInfo)?.codecName }
-    val drmName = remember(item) { (item as? DrmSimpleInfo)?.drmName }
-    val drmUuid = remember(item) { (item as? DrmSimpleInfo)?.drmUuid }
+    val isMatchingState = uiState.key == key
+    val propertyList = if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
+    val knownProblems = if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
+    val isLoading = if (isMatchingState) uiState.isLoading else cachedDetails == null
 
-    LaunchedEffect(item) { viewModel.loadDetails(context, codecId, codecName, drmName, drmUuid) }
+    LaunchedEffect(key) { viewModel.loadDetails(context, key) }
 
     val hasKnownProblems = (item as? CodecSimpleInfo)?.hasKnownProblem == true
 
     DetailsScreen(
-        itemName = (codecName ?: drmName) ?: "",
+        itemName = item.displayName,
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
@@ -329,72 +335,37 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo) {
         onCopyFull = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.toString()) },
         onShare = {
             lifecycleOwner.lifecycleScope.launch {
-                val (text, title) = withContext(Dispatchers.IO) {
-                    when {
-                        codecId != null && codecName != null ->
-                            getSelectedCodecInfoString(context, codecId, codecName, propertyList) to "${resources.getString(R.string.codec_details)}: $codecName"
-                        drmName != null && drmUuid != null ->
-                            getSelectedDrmInfoString(context, drmName, drmUuid, propertyList) to "${resources.getString(R.string.drm_details)}: $drmName"
-                        else -> "" to ""
-                    }
+                val text = withContext(Dispatchers.IO) {
+                    getSelectedItemInfoString(context, item, propertyList)
                 }
-                if (text.isNotEmpty()) launchShareIntent(context, resources, text, title)
+                context.sharePlainText(text, getSelectedItemTitle(context, item), resources.getString(R.string.action_share))
             }
         }
     )
 }
 
-private fun launchShareIntent(context: Context, resources: Resources, text: String, title: String) {
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-        putExtra(Intent.EXTRA_TITLE, title)
-    }
-    context.startActivity(Intent.createChooser(shareIntent, resources.getString(R.string.action_share)))
-}
-
 private fun Context.sendFeedbackEmail() {
-    val feedbackEmail = getString(R.string.feedback_email)
-    val intent = Intent(Intent.ACTION_SENDTO).apply {
-        data = "mailto:".toUri()
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(feedbackEmail))
-        putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
-    }
-    if (intent.resolveActivity(packageManager) != null) {
-        startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
-    } else {
-        copyToClipboard("email", feedbackEmail, false)
+    if (!tryStartFeedbackEmail()) {
+        copyToClipboard("email", getString(R.string.feedback_email), false)
         ToastCompat.makeText(this, R.string.no_email_apps_clipboard, Toast.LENGTH_LONG).show()
     }
 }
 
 private fun copyItemName(context: Context, resources: Resources, item: SimpleInfo) {
-    val text = if (item is CodecSimpleInfo) item.codecName else (item as DrmSimpleInfo).drmName
-    context.copyToClipboard(resources.getString(R.string.app_name), text)
+    context.copyToClipboard(resources.getString(R.string.app_name), item.displayName)
 }
 
 private fun copyItemDetails(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
     scope.launch {
-        val text = withContext(Dispatchers.IO) {
-            if (item is CodecSimpleInfo) getSelectedCodecInfoString(context, item.codecId, item.codecName)
-            else getSelectedDrmInfoString(context, (item as DrmSimpleInfo).drmName, item.drmUuid)
-        }
+        val text = withContext(Dispatchers.IO) { getSelectedItemInfoString(context, item) }
         context.copyToClipboard(resources.getString(R.string.app_name), text)
     }
 }
 
 private fun shareItem(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
     scope.launch {
-        val (text, title) = withContext(Dispatchers.IO) {
-            if (item is CodecSimpleInfo) {
-                getSelectedCodecInfoString(context, item.codecId, item.codecName) to
-                        "${resources.getString(R.string.codec_details)}: ${item.codecName}"
-            } else {
-                getSelectedDrmInfoString(context, (item as DrmSimpleInfo).drmName, item.drmUuid) to
-                        "${resources.getString(R.string.drm_details)}: ${item.drmName}"
-            }
-        }
-        launchShareIntent(context, resources, text, title)
+        val text = withContext(Dispatchers.IO) { getSelectedItemInfoString(context, item) }
+        context.sharePlainText(text, getSelectedItemTitle(context, item), resources.getString(R.string.action_share))
     }
 }
 

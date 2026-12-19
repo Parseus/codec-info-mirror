@@ -26,15 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -146,26 +139,8 @@ private fun TvDeviceIssueItem(
                         style = MaterialTheme.typography.titleMedium
                     )
 
-                    val linkStyles = TextLinkStyles(
-                        style = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            textDecoration = TextDecoration.Underline
-                        )
-                    )
-
-                    val bulletedUrls = remember(knownProblem.urls, linkStyles) {
-                        buildAnnotatedString {
-                            knownProblem.urls.forEachIndexed { i, url ->
-                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append("\u2022 ")
-                                }
-                                withLink(LinkAnnotation.Url(url = url, styles = linkStyles)) {
-                                    append(url)
-                                }
-                                if (i < knownProblem.urls.size - 1) append("\n")
-                            }
-                        }
-                    }
+                    val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+                    val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles)
                     Text(
                         text = bulletedUrls,
                         modifier = Modifier.padding(top = 4.dp),
@@ -176,13 +151,16 @@ private fun TvDeviceIssueItem(
             }
         }
 
-        if (knownProblem.urls.size > 1) {
-            ItemActionMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                actions = knownProblem.urls.fastMap { url ->
+        if (showMenu && knownProblem.urls.size > 1) {
+            val actions = remember(knownProblem.urls, onOpenUrl) {
+                knownProblem.urls.fastMap { url ->
                     MenuAction(labelString = url, icon = R.drawable.ic_external_link) { onOpenUrl(url.toUri()) }
                 }.asList()
+            }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions
             )
         }
     }

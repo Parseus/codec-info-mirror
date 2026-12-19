@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -35,20 +36,15 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.metrics.performance.JankStats
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
-import com.parseus.codecinfo.data.drm.clearDrmCaches
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
@@ -65,7 +61,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class MainActivity : ComponentActivity() {
+// Must match the path exposed in res/xml/file_paths.xml.
+private const val SHARE_DIR = "share"
+
 
     private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
     private val inAppUpdateViewModel: InAppUpdateViewModel by viewModels()
@@ -137,11 +135,7 @@ class MainActivity : ComponentActivity() {
                 val onCopyCurrentItem: () -> Unit = remember {
                     {
                         mainViewModel.currentDetailItem?.let { item ->
-                            val name = when (item) {
-                                is CodecSimpleInfo -> item.codecName
-                                is DrmSimpleInfo -> item.drmName
-                                else -> window.currentFocus?.tag?.toString()
-                            }
+                            val name = (item as? SimpleInfo)?.displayName ?: window.currentFocus?.tag?.toString()
                             if (name != null) {
                                 lifecycleScope.launch {
                                     copyToClipboard(getString(R.string.app_name), name, mainViewModel.snackbarHostState)
@@ -163,28 +157,29 @@ class MainActivity : ComponentActivity() {
                     { launchShareIntent(3, null, colorPrimary) }
                 }
 
+                val currentColorPrimary by rememberUpdatedState(colorPrimary)
+                val currentColorSurface by rememberUpdatedState(colorSurface)
+
                 LaunchedEffect(Unit) {
-                    mainViewModel.shareEvents.collect { option ->
-                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
-                    }
-                }
-
-                val launchUri by externalLinksViewModel.launchExternalLink.collectAsStateWithLifecycle(null)
-                LaunchedEffect(launchUri) {
-                    launchUri?.let { uri ->
-                        externalLinksHelper.launchInBrowser(
-                            this@MainActivity, uri, mainViewModel.snackbarHostState, colorPrimary, colorSurface
-                        ) { fallbackUri ->
-                            externalLinksViewModel.setUrlOpened(fallbackUri)
+                    launch {
+                        mainViewModel.shareEvents.collect { option ->
+                            launchShareIntent(option, mainViewModel.currentDetailItem, currentColorPrimary)
                         }
-                        externalLinksViewModel.setLaunchedExternalLink(null)
                     }
-                }
-
-                val prefetchedUri by externalLinksViewModel.prefetchExternalLink.collectAsStateWithLifecycle(null)
-                LaunchedEffect(prefetchedUri) {
-                    prefetchedUri?.let {
-                        externalLinksHelper.prefetchUrl(it)
+                    launch {
+                        externalLinksViewModel.launchExternalLink.collect { uri ->
+                            externalLinksHelper.launchInBrowser(
+                                this@MainActivity, uri, mainViewModel.snackbarHostState,
+                                currentColorPrimary, currentColorSurface
+                            ) { fallbackUri ->
+                                externalLinksViewModel.setUrlOpened(fallbackUri)
+                            }
+                        }
+                    }
+                    launch {
+                        externalLinksViewModel.prefetchExternalLink.collect { uri ->
+                            externalLinksHelper.prefetchUrl(uri)
+                        }
                     }
                 }
 
@@ -381,6 +376,7 @@ class MainActivity : ComponentActivity() {
                 val title = when (option) {
                     0 -> getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
                     1 -> getString(R.string.codec_drm_all_info)
+                    3 -> getString(R.string.device_info)
                     else -> if (isCodecShared) {
                         "${getString(R.string.codec_details)}: $codecName"
                     } else {
@@ -427,7 +423,8 @@ class MainActivity : ComponentActivity() {
     private suspend fun storeInfoIconForShare(@ColorInt shareIconColor: Int): ClipData? = withContext(Dispatchers.IO) {
         try {
             val fileName = "info_icon_${Integer.toHexString(shareIconColor)}.png"
-            val iconFile = File(filesDir, fileName)
+            val shareDir = File(filesDir, SHARE_DIR).apply { mkdirs() }
+            val iconFile = File(shareDir, fileName)
             if (!iconFile.exists()) {
                 val drawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
                 val bitmap = drawable.toBitmap(width = drawable.intrinsicWidth, height = drawable.intrinsicHeight, config = Bitmap.Config.ARGB_8888).apply {

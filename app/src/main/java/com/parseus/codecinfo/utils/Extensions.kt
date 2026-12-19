@@ -2,6 +2,8 @@ package com.parseus.codecinfo.utils
 
 import android.app.Activity
 import android.app.UiModeManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.tracing.trace
+import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import kotlinx.coroutines.flow.collectLatest
@@ -252,6 +255,26 @@ fun Context.getAppVersionString() = try {
 fun Context.isVoiceSearchAvailable(): Boolean {
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     return packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+}
+
+fun Context.copyPlainTextToClipboard(label: String, text: String) {
+    val clipboard = getSystemService<ClipboardManager>()
+    val clip = ClipData.newPlainText(label, text)
+    clipboard?.setPrimaryClip(clip)
+}
+
+fun Context.tryStartFeedbackEmail(): Boolean {
+    val feedbackEmail = getString(R.string.feedback_email)
+    val intent = Intent(Intent.ACTION_SENDTO).apply {
+        data = "mailto:".toUri()
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(feedbackEmail))
+        putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
+    }
+    if (intent.resolveActivity(packageManager) != null) {
+        startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
+        return true
+    }
+    return false
 }
 
 // Colors are passed by the platform-specific overloads, as each platform uses a different Material theme.

@@ -13,6 +13,9 @@ data class DrmSimpleInfo(
     val drmUuid: UUID
 ): SimpleInfo, Parcelable {
 
+    override val displayName: String
+        get() = drmName
+
     override fun toString(): String {
         return "$drmName (UUID: {$drmUuid})"
     }

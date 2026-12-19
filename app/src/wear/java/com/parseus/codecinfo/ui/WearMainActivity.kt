@@ -31,6 +31,7 @@ import com.parseus.codecinfo.utils.getDeviceInfoString
 import com.parseus.codecinfo.utils.getItemListString
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
+import com.parseus.codecinfo.utils.sharePlainText
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -169,7 +170,7 @@ class WearMainActivity : ComponentActivity() {
     private fun launchShareDetails(codecId: String?, codecName: String?, drmName: String?, drmUuid: UUID?) {
         lifecycleScope.launch {
             val propertyList = detailsViewModel.propertyList.value
-            val (textToShare, title) = withContext(Dispatchers.IO) {
+            val [textToShare, title] = withContext(Dispatchers.IO) {
                 when {
                     codecId != null && codecName != null -> {
                         getSelectedCodecInfoString(this@WearMainActivity, codecId, codecName, propertyList) to "${getString(R.string.codec_details)}: $codecName"
@@ -180,14 +181,14 @@ class WearMainActivity : ComponentActivity() {
                     else -> "" to ""
                 }
             }
-            shareText(textToShare, title)
+            sharePlainText(textToShare, title)
         }
     }
 
     private fun launchShareDeviceInfo() {
         lifecycleScope.launch {
             val textToShare = withContext(Dispatchers.IO) { getDeviceInfoString(this@WearMainActivity) }
-            shareText(textToShare, getString(R.string.device_info))
+            sharePlainText(textToShare, getString(R.string.device_info))
         }
     }
 
@@ -195,49 +196,20 @@ class WearMainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val textToShare = withContext(Dispatchers.IO) { getItemListString(this@WearMainActivity) }
             val titleResId = if (isDrm) R.string.drm_list else R.string.codec_list
-            shareText(textToShare, getString(titleResId))
+            sharePlainText(textToShare, getString(titleResId))
         }
     }
 
     private fun launchShareAllInfo() {
         lifecycleScope.launch {
             val textToShare = withContext(Dispatchers.IO) { getAllInfoString(this@WearMainActivity) }
-            shareText(textToShare, getString(R.string.codec_drm_all_info))
+            sharePlainText(textToShare, getString(R.string.codec_drm_all_info))
         }
-    }
-
-    private fun shareText(textToShare: String, title: String) {
-        if (textToShare.isNotEmpty()) {
-            val shareIntent = Intent.createChooser(Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, textToShare)
-                putExtra(Intent.EXTRA_TITLE, title)
-            }, null)
-            startActivity(shareIntent)
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        jankStats?.isTrackingEnabled = true
-    }
-
-    override fun onPause() {
-        super.onPause()
-        jankStats?.isTrackingEnabled = false
-    }
-
-    override fun onDestroy() {
-        if (isFinishing) {
-            clearCodecCaches()
-            clearDrmCaches()
-        }
-        super.onDestroy()
     }
 
     companion object {
         const val EXTRA_QUERY = "extra_query"
+        private const val KEY_BACKSTACK = "backstack"
     }
 
 }

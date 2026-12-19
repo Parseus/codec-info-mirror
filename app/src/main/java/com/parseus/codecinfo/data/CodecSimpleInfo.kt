@@ -14,6 +14,9 @@ data class CodecSimpleInfo(override val id: Long,
                            val isHardwareAccelereated: Boolean,
                            val hasKnownProblem: Boolean = false): SimpleInfo, Parcelable {
 
+    override val displayName: String
+        get() = codecName
+
     override fun toString(): String {
         return "$codecId ($codecName)"
     }

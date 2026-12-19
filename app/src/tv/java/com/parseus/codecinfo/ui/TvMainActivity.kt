@@ -41,9 +41,7 @@ class TvMainActivity : ComponentActivity() {
             }
         }
 
-        jankStats = createJankStats(window)
-
-        initializeAppRating(this, thirdPartyViewModel)
+        initializeAppRating(this, appRatingViewModel)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

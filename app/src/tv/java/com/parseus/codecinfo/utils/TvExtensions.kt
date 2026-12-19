@@ -1,7 +1,5 @@
 package com.parseus.codecinfo.utils
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,9 +14,7 @@ import com.parseus.codecinfo.R
 private const val TV_PACKAGE_STUB = "com.android.tv.frameworkpackagestubs"
 
 fun Context.copyToClipboard(label: String, text: String, showToast: Boolean = true) {
-    val clipboard = getSystemService(ClipboardManager::class.java)
-    val clip = ClipData.newPlainText(label, text)
-    clipboard?.setPrimaryClip(clip)
+    copyPlainTextToClipboard(label, text)
 
     if (showToast) {
         ToastCompat.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_LONG).show()

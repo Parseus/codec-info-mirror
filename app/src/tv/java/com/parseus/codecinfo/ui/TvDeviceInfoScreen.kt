@@ -141,14 +141,19 @@ private fun TvDeviceInfoItem(
             }
         )
 
-        ItemActionMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            actions = listOf(
-                MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
-                MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
+        if (showMenu) {
+            val actions = remember(onCopyValue, onCopyFull) {
+                listOf(
+                    MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
+                    MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
+                )
+            }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions
             )
-        )
+        }
     }
 }
 

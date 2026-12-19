@@ -270,10 +270,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
     modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    val resources = LocalResources.current
-    val options = remember(resources, optionsResId, valuesResId) {
-        resources.getStringArray(optionsResId).zip(resources.getStringArray(valuesResId))
-    }
+    val options = rememberZippedOptions(optionsResId, valuesResId)
     val currentLabel = remember(value, options) {
         options.find { it.second == value }?.first ?: value
     }

@@ -100,7 +100,7 @@ private fun TvAboutListItem(
 @Composable
 private fun AboutInfoSection(
     modifier: Modifier = Modifier,
-    appIcon: Bitmap?,
+    appIcon: ImageBitmap?,
     appVersion: String?
 ) {
     Column(

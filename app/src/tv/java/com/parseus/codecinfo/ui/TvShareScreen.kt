@@ -1,7 +1,5 @@
 package com.parseus.codecinfo.ui
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +31,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getAllInfoString
 import com.parseus.codecinfo.utils.getCodecAndDrmItemListString
 import com.parseus.codecinfo.utils.overscanSafePadding
+import com.parseus.codecinfo.utils.sharePlainText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,14 +46,22 @@ fun TvShareScreen(onDismiss: () -> Unit) {
         onShareItemList = {
             coroutineScope.launch {
                 val textToShare = withContext(Dispatchers.IO) { getCodecAndDrmItemListString(context) }
-                launchShareIntent(context, textToShare, resources.getString(R.string.codec_drm_list))
+                context.sharePlainText(
+                    textToShare,
+                    resources.getString(R.string.codec_drm_list),
+                    resources.getString(R.string.action_share)
+                )
                 onDismiss()
             }
         },
         onShareAllInfo = {
             coroutineScope.launch {
                 val textToShare = withContext(Dispatchers.IO) { getAllInfoString(context) }
-                launchShareIntent(context, textToShare, resources.getString(R.string.codec_drm_all_info))
+                context.sharePlainText(
+                    textToShare,
+                    resources.getString(R.string.codec_drm_all_info),
+                    resources.getString(R.string.action_share)
+                )
                 onDismiss()
             }
         },
@@ -121,15 +128,6 @@ fun TvShareScreenContent(
             }
         }
     }
-}
-
-private fun launchShareIntent(context: Context, textToShare: String, title: String) {
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, textToShare)
-        putExtra(Intent.EXTRA_TITLE, title)
-    }
-    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.action_share)))
 }
 
 @Preview(device = "id:tv_1080p")
