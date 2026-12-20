@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
@@ -231,6 +232,7 @@ private fun MainTvContent(
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
+    ReportDrawnWhen { !isLoading }
 
     Box(modifier = modifier
         .fillMaxSize()
