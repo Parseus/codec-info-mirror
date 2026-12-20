@@ -49,12 +49,15 @@ import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.getCachedVoiceSearchAvailable
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @Composable
@@ -173,9 +176,18 @@ private fun TvSearchInput(
 ) {
     val context = LocalContext.current
     val isVoiceAvailable by if (LocalInspectionMode.current) {
-        remember(context) { mutableStateOf(true) }
+        remember { mutableStateOf(true) }
     } else {
-        remember(context) { mutableStateOf(context.isVoiceSearchAvailable()) }
+        produceState(
+            initialValue = getCachedVoiceSearchAvailable() ?: false,
+            context
+        ) {
+            if (getCachedVoiceSearchAvailable() == null) {
+                value = withContext(Dispatchers.IO) {
+                    context.applicationContext.isVoiceSearchAvailable()
+                }
+            }
+        }
     }
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }

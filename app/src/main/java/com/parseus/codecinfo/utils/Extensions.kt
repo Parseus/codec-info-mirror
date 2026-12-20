@@ -71,26 +71,24 @@ val WHITESPACE_REGEX = Regex("\\s+")
 private var isTvResult: Boolean? = null
 @Volatile
 private var isWearResult: Boolean? = null
+@Volatile
+private var voiceSearchAvailableResult: Boolean? = null
 
 @Suppress("DEPRECATION")
 fun Context.isTv(): Boolean {
     isTvResult?.let { return it }
 
     // https://developer.android.com/training/tv/start/hardware.html#runtime-check
-    var isTv = getSystemService<UiModeManager>()!!.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    val isTv = getSystemService<UiModeManager>()!!.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
             || packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV)
             || packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
             || packageManager.hasSystemFeature(GOOGLE_ANDROID_TV_INSTALLED)
-
-    // https://stackoverflow.com/a/58932366
-    val isBatteryAbsent = getSystemService<BatteryManager>()!!
-        .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0
-    isTv = isTv or (isBatteryAbsent
-            && !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-            && packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
-            && packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
-
-    isTv = isTv or packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+            || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+            || (getSystemService<BatteryManager>()!!
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0
+                && !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+                && packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
+                && packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
 
     isTvResult = isTv
     return isTv
@@ -252,9 +250,14 @@ fun Context.getAppVersionString() = try {
     packageInfo.versionName
 } catch (_: Exception) { null }
 
+fun getCachedVoiceSearchAvailable(): Boolean? = voiceSearchAvailableResult
+
 fun Context.isVoiceSearchAvailable(): Boolean {
+    voiceSearchAvailableResult?.let { return it }
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    return packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+    return packageManager.queryIntentActivities(intent, 0).isNotEmpty().also {
+        voiceSearchAvailableResult = it
+    }
 }
 
 fun Context.copyPlainTextToClipboard(label: String, text: String) {

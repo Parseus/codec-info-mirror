@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -44,13 +43,17 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.getCachedVoiceSearchAvailable
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ItemSearchBar(
@@ -73,7 +76,13 @@ fun ItemSearchBar(
     val coroutineScope = rememberCoroutineScope()
     val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val immersiveMode by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.immersiveMode }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember(context) { context.settingsRepository.getSettingsSync().immersiveMode }
+    )
 
     val searchBarState = rememberSearchBarState()
     val queryState = viewModel.queryState
@@ -100,8 +109,8 @@ fun ItemSearchBar(
     }
 
     // Re-apply immersive mode when collapsing the search bar.
-    LaunchedEffect(searchBarState, activity, settings.immersiveMode) {
-        if (!settings.immersiveMode) return@LaunchedEffect
+    LaunchedEffect(searchBarState, activity, immersiveMode) {
+        if (!immersiveMode) return@LaunchedEffect
         var wasExpanded = false
         snapshotFlow { searchBarState.currentValue == SearchBarValue.Expanded }
             .distinctUntilChanged()
@@ -217,6 +226,15 @@ fun ItemSearchBarContent(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (!isWideScreen) {
+                    Modifier
+                        .windowInsetsPadding(SearchBarDefaults.windowInsets)
+                        .padding(top = 8.dp)
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 8.dp)
             .focusable(),
         contentAlignment = Alignment.TopCenter
@@ -356,8 +374,15 @@ private fun SearchInputField(
                     )
                 } else {
                     val context = LocalContext.current
-                    val isVoiceSearchAvailable = rememberSaveable(context) {
-                        context.isVoiceSearchAvailable()
+                    val isVoiceSearchAvailable by produceState(
+                        initialValue = getCachedVoiceSearchAvailable() ?: false,
+                        context
+                    ) {
+                        if (getCachedVoiceSearchAvailable() == null) {
+                            value = withContext(Dispatchers.IO) {
+                                context.applicationContext.isVoiceSearchAvailable()
+                            }
+                        }
                     }
                     if (isVoiceSearchAvailable) {
                         TooltipIconButton(

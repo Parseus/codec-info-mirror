@@ -96,6 +96,9 @@ class MainActivity : BaseCodecInfoActivity() {
 
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                launch(Dispatchers.IO) {
+                    applicationContext.isVoiceSearchAvailable()
+                }
                 settingsRepository.isLoaded.first { it }
                 mainViewModel.isSettingsLoaded = true
 

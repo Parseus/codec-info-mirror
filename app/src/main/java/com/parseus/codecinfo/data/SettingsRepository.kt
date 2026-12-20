@@ -110,16 +110,20 @@ class SettingsRepository(private val context: Context) {
     val searchHistory: Flow<ObjectList<String>> = preferencesStateFlow
         .map { it[SEARCH_HISTORY] }
         .distinctUntilChanged()
-        .map { set ->
-            val list = mutableObjectListOf<String>()
-            if (set != null) {
-                val setList = set.toList()
-                for (i in setList.indices.reversed()) {
-                    list.add(setList[i])
-                }
+        .map { parseSearchHistory(it) }
+
+    fun getSearchHistorySync(): ObjectList<String> = parseSearchHistory(preferencesStateFlow.value[SEARCH_HISTORY])
+
+    private fun parseSearchHistory(set: Set<String>?): ObjectList<String> {
+        val list = mutableObjectListOf<String>()
+        if (set != null) {
+            val setList = set.toList()
+            for (i in setList.indices.reversed()) {
+                list.add(setList[i])
             }
-            list
         }
+        return list
+    }
 
     fun getSettingsSync(): Settings = settingsStateFlow.value
 
