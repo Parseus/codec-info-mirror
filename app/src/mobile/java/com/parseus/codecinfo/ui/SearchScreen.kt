@@ -30,11 +30,12 @@ import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
-import com.parseus.codecinfo.data.SettingsRepository
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 @Composable
@@ -47,10 +48,16 @@ fun SearchScreen(
     showHwIcon: Boolean = true
 ) {
     val context = LocalContext.current
-    val settings by if (LocalInspectionMode.current) {
-        remember { mutableStateOf(SettingsRepository.createDefaultSettings(showHwIcon)) }
+    val resolvedShowHwIcon by if (LocalInspectionMode.current) {
+        remember(showHwIcon) { mutableStateOf(showHwIcon) }
     } else {
-        context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+        remember(context) {
+            context.settingsRepository.settingsStateFlow
+                .map { it.showHwIcon }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(
+            initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+        )
     }
     val windowSize = currentWindowAdaptiveInfoV2()
     val isTwoPane = windowSize.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -67,7 +74,7 @@ fun SearchScreen(
     val isDrmEmpty = state.drmResults.isEmpty()
     val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
 
-    if (areResultsEmpty && !state.isQueryEmpty) {
+    if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -109,7 +116,7 @@ fun SearchScreen(
                     CodecItem(
                         modifier = Modifier.animateItem(),
                         codec = item,
-                        showHwIcon = settings.showHwIcon,
+                        showHwIcon = resolvedShowHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
                         warningPainter = warningPainter,
@@ -135,7 +142,7 @@ fun SearchScreen(
                     CodecItem(
                         modifier = Modifier.animateItem(),
                         codec = item,
-                        showHwIcon = settings.showHwIcon,
+                        showHwIcon = resolvedShowHwIcon,
                         isTwoPane = isTwoPane,
                         searchQuery = state.query,
                         warningPainter = warningPainter,

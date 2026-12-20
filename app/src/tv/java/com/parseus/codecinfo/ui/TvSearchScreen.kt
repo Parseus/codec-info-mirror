@@ -57,6 +57,8 @@ import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -74,7 +76,13 @@ fun TvSearchScreen(
     val context = LocalContext.current
     val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val showHwIcon by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.showHwIcon }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+    )
 
     val queryState = viewModel.queryState
 
@@ -90,7 +98,7 @@ fun TvSearchScreen(
         queryState = queryState,
         resultState = resultState,
         suggestionState = suggestionState,
-        showHwIcon = settings.showHwIcon,
+        showHwIcon = showHwIcon,
         onItemClick = onItemClick,
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,
@@ -317,7 +325,9 @@ private fun TvSearchResults(
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
 
-    if (state.audioResults.isEmpty() && state.videoResults.isEmpty() && state.drmResults.isEmpty()) {
+    if (state.isLoading) {
+        Box(modifier = Modifier.fillMaxSize())
+    } else if (state.audioResults.isEmpty() && state.videoResults.isEmpty() && state.drmResults.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter

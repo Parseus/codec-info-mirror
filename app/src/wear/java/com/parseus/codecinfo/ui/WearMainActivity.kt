@@ -143,7 +143,6 @@ class WearMainActivity : BaseCodecInfoActivity() {
         }
 
         viewModel.loadData(this)
-        searchViewModel.initData(this)
     }
 
     override fun onNewIntent(intent: Intent) {

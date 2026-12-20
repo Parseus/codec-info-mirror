@@ -349,10 +349,14 @@ fun CodecInfoApp(
                 slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
             }
         }
-        val entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator<AppNavKey>(),
-            rememberViewModelStoreNavEntryDecorator<AppNavKey>()
-        )
+        val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
+        val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<AppNavKey>()
+        val entryDecorators = remember(saveableStateDecorator, viewModelStoreDecorator) {
+            listOf(saveableStateDecorator, viewModelStoreDecorator)
+        }
+        val sceneStrategies = remember(dialogStrategy, listDetailStrategy) {
+            listOf(dialogStrategy, listDetailStrategy)
+        }
 
         NavDisplay(
             modifier = Modifier
@@ -361,13 +365,14 @@ fun CodecInfoApp(
                 .consumeWindowInsets(innerPadding),
             backStack = backstack,
             entryDecorators = entryDecorators,
-            sceneStrategies = listOf(dialogStrategy, listDetailStrategy),
+            sceneStrategies = sceneStrategies,
             transitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
             popTransitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
             onBack = {
                 val poppedScreen = mainViewModel.popBackstack()
                 if (poppedScreen == AppNavKey.Settings && needsRefresh) {
                     itemsViewModel.refreshData(context)
+                    searchViewModel.refreshIfInitialized(context)
                     needsRefresh = false
                 }
             },
@@ -408,6 +413,7 @@ fun CodecInfoApp(
                             mainViewModel.popBackstack()
                             if (needsRefresh) {
                                 itemsViewModel.refreshData(context)
+                                searchViewModel.refreshIfInitialized(context)
                                 needsRefresh = false
                             }
                         },

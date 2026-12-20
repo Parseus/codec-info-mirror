@@ -96,6 +96,19 @@ fun ItemSearchBar(
         }
     }
 
+    // Lazily initialize search data once the search bar is expanded or receives a query.
+    LaunchedEffect(searchBarState, queryState, viewModel, context) {
+        snapshotFlow {
+            searchBarState.targetValue == SearchBarValue.Expanded || queryState.text.isNotEmpty()
+        }
+            .distinctUntilChanged()
+            .collect { shouldInitialize ->
+                if (shouldInitialize) {
+                    viewModel.initData(context)
+                }
+            }
+    }
+
     // Expand automatically when a non-empty query is injected externally (e.g., voice search or Ctrl+V).
     LaunchedEffect(searchBarState, queryState) {
         snapshotFlow { queryState.text.toString() }

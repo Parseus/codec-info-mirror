@@ -177,7 +177,6 @@ class MainActivity : BaseCodecInfoActivity() {
         }
 
         itemsViewModel.loadData(this)
-        searchViewModel.initData(this)
 
         handleIntent(intent)
 
