@@ -85,6 +85,12 @@ private fun UiAutomatorTestScope.focusItemList() {
         device.pressDPadRight()
         device.waitForIdle()
     }
+    // Moving right from the drawer can land on the filter chip row above ItemList.
+    for (i in 0 until 2) {
+        if (isItemListFocused()) return
+        device.pressDPadDown()
+        device.waitForIdle()
+    }
     check(isItemListFocused()) { "Couldn't move focus to the item list" }
 }
 

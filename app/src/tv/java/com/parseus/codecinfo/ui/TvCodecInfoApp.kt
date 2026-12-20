@@ -188,8 +188,11 @@ private fun ListRoute(
         onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) },
         onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
         onSearchClick = { mainViewModel.pushBackstack(AppNavKey.Search) },
-        onKeyboardShortcutsClick = { mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts) },
-        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share) }
+        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share) },
+        onFilterChanged = {
+            itemsViewModel.refreshCodecs(context)
+            searchViewModel.refreshIfInitialized(context)
+        }
     )
 }
 

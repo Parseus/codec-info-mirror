@@ -127,6 +127,29 @@ class ItemsViewModel : ViewModel() {
         }
     }
 
+    fun refreshCodecs(context: Context) = trace("refreshCodecs") {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            appContext.settingsRepository.isLoaded.first { it }
+
+            preCacheJob?.cancel()
+            visiblePrefetchJob?.cancel()
+            clearCodecCaches()
+
+            val audioJob = launch(Dispatchers.IO) {
+                _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+            }
+            val videoJob = launch(Dispatchers.IO) {
+                _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+            }
+
+            audioJob.join()
+            videoJob.join()
+
+            preCacheHotCodecs(appContext)
+        }
+    }
+
     private fun preCacheHotCodecs(context: Context) {
         preCacheJob?.cancel()
         val appContext = context.applicationContext

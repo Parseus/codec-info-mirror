@@ -1,24 +1,29 @@
 package com.parseus.codecinfo.ui
 
 import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
+import androidx.collection.mutableObjectListOf
 import androidx.collection.objectListOf
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -207,52 +212,82 @@ private fun TvSearchInput(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        OutlinedTextField(
-            state = queryState,
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .testTag("SearchField"),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface
+        var isFieldFocused by remember { mutableStateOf(false) }
+
+        Surface(
+            modifier = Modifier.weight(1f),
+            shape = MaterialTheme.shapes.small,
+            colors = SurfaceDefaults.colors(
+                containerColor = if (isFieldFocused) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ),
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.search_hint),
-                    style = MaterialTheme.typography.bodyLarge
+            border = Border(
+                border = BorderStroke(
+                    width = if (isFieldFocused) 2.dp else 1.dp,
+                    color = if (isFieldFocused) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    }
+                ),
+                shape = MaterialTheme.shapes.small
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = if (isFieldFocused) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
-            },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-            trailingIcon = {
+                BasicTextField(
+                    state = queryState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { isFieldFocused = it.isFocused }
+                        .testTag("SearchField"),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = {
+                        onSearch(queryState.text.toString())
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    },
+                    decorator = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (queryState.text.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.search_hint),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
                 if (queryState.text.isNotEmpty()) {
                     IconButton(onClick = onClearClick) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_clear))
                     }
                 }
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = {
-                onSearch(queryState.text.toString())
-                focusManager.clearFocus()
-                keyboardController?.hide()
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = Color.Transparent,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                cursorColor = MaterialTheme.colorScheme.primary,
-                focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurface,
-                focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurface,
-                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface
-            )
-        )
+            }
+        }
 
         if (isVoiceAvailable) {
             Button(
@@ -299,6 +334,7 @@ private fun TvSearchHistory(
                 ListItem(
                     selected = false,
                     onClick = { onSuggestionClick(suggestion) },
+                    scale = ListItemScale.None,
                     headlineContent = { Text(suggestion) },
                     modifier = Modifier.semantics {
                         customActions = listOf(
@@ -330,117 +366,192 @@ private fun TvSearchResults(
     onShare: (SimpleInfo) -> Unit
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
+    var filterAudio by rememberSaveable { mutableStateOf(false) }
+    var filterVideo by rememberSaveable { mutableStateOf(false) }
+    var filterDrm by rememberSaveable { mutableStateOf(false) }
+    var filterHwOnly by rememberSaveable { mutableStateOf(false) }
 
-    if (state.isLoading) {
-        Box(modifier = Modifier.fillMaxSize())
-    } else if (state.audioResults.isEmpty() && state.videoResults.isEmpty() && state.drmResults.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Text(
-                text = stringResource(R.string.no_search_results, state.query),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 32.dp)
-            )
+    val hasAnyRawResults = state.audioResults.isNotEmpty() ||
+        state.videoResults.isNotEmpty() ||
+        state.drmResults.isNotEmpty()
+    val filteredResults = remember(state, filterAudio, filterVideo, filterDrm, filterHwOnly) {
+        val hasCategoryFilter = filterAudio || filterVideo || filterDrm
+        val audio = if (!hasCategoryFilter || filterAudio) {
+            if (filterHwOnly) {
+                mutableObjectListOf<CodecSimpleInfo>().apply {
+                    state.audioResults.forEach { if (it.isHardwareAccelereated) add(it) }
+                }
+            } else {
+                state.audioResults
+            }
+        } else {
+            emptyObjectList()
         }
-    } else {
-        val hasCodecs = state.audioResults.isNotEmpty() || state.videoResults.isNotEmpty()
-        val warningPainter = if (hasCodecs) painterResource(R.drawable.ic_warning) else null
-        val hardwarePainter = if (hasCodecs && showHwIcon) painterResource(R.drawable.ic_hardware) else null
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("SearchList")
-        ) {
-            if (state.audioResults.isNotEmpty()) {
-                stickyHeader(key = "header_audio", contentType = "header") {
-                    TvSearchHeader(stringResource(R.string.category_audio))
+        val video = if (!hasCategoryFilter || filterVideo) {
+            if (filterHwOnly) {
+                mutableObjectListOf<CodecSimpleInfo>().apply {
+                    state.videoResults.forEach { if (it.isHardwareAccelereated) add(it) }
                 }
-                items(
-                    count = state.audioResults.size,
-                    key = { index -> "audio_${state.audioResults[index].id}" },
-                    contentType = { "codec" }
-                ) { index ->
-                    val item = state.audioResults[index]
-                    val highlightedId = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecId, state.query, highlightColor)
-                    }
-                    val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecName, state.query, highlightColor)
-                    }
-                    TvCodecItem(
-                        modifier = Modifier.animateItem(),
-                        codec = item,
-                        showHwIcon = showHwIcon,
-                        highlightedId = highlightedId,
-                        highlightedName = highlightedName,
-                        warningPainter = warningPainter,
-                        hardwarePainter = hardwarePainter,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
-                }
+            } else {
+                state.videoResults
             }
+        } else {
+            emptyObjectList()
+        }
+        val drm = if ((!hasCategoryFilter || filterDrm) && !filterHwOnly) {
+            state.drmResults
+        } else {
+            emptyObjectList()
+        }
+        Triple(audio, video, drm)
+    }
+    val audioResults = filteredResults.first
+    val videoResults = filteredResults.second
+    val drmResults = filteredResults.third
 
-            if (state.videoResults.isNotEmpty()) {
-                stickyHeader(key = "header_video", contentType = "header") {
-                    TvSearchHeader(stringResource(R.string.category_video))
-                }
-                items(
-                    count = state.videoResults.size,
-                    key = { index -> "video_${state.videoResults[index].id}" },
-                    contentType = { "codec" }
-                ) { index ->
-                    val item = state.videoResults[index]
-                    val highlightedId = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecId, state.query, highlightColor)
-                    }
-                    val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.codecName, state.query, highlightColor)
-                    }
-                    TvCodecItem(
-                        modifier = Modifier.animateItem(),
-                        codec = item,
-                        showHwIcon = showHwIcon,
-                        highlightedId = highlightedId,
-                        highlightedName = highlightedName,
-                        warningPainter = warningPainter,
-                        hardwarePainter = hardwarePainter,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
-                }
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (!state.isLoading && hasAnyRawResults) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TvFilterChip(
+                    selected = filterAudio,
+                    label = stringResource(R.string.category_audio),
+                    onClick = { filterAudio = !filterAudio }
+                )
+                TvFilterChip(
+                    selected = filterVideo,
+                    label = stringResource(R.string.category_video),
+                    onClick = { filterVideo = !filterVideo }
+                )
+                TvFilterChip(
+                    selected = filterDrm,
+                    label = stringResource(R.string.category_drm),
+                    onClick = { filterDrm = !filterDrm }
+                )
+                TvFilterChip(
+                    selected = filterHwOnly,
+                    label = stringResource(R.string.filter_hardware_only),
+                    onClick = { filterHwOnly = !filterHwOnly }
+                )
             }
+        }
 
-            if (state.drmResults.isNotEmpty()) {
-                stickyHeader(key = "header_drm", contentType = "header") {
-                    TvSearchHeader(stringResource(R.string.category_drm))
-                }
-                items(
-                    count = state.drmResults.size,
-                    key = { index -> "drm_${state.drmResults[index].id}" },
-                    contentType = { "drm" }
-                ) { index ->
-                    val item = state.drmResults[index]
-                    val highlightedName = remember(item.id, state.query, highlightColor) {
-                        getHighlightedText(item.drmName, state.query, highlightColor)
+        if (state.isLoading) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth())
+        } else if (audioResults.isEmpty() && videoResults.isEmpty() && drmResults.isEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Text(
+                    text = stringResource(R.string.no_search_results, state.query),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(top = 32.dp)
+                )
+            }
+        } else {
+            val hasCodecs = audioResults.isNotEmpty() || videoResults.isNotEmpty()
+            val warningPainter = if (hasCodecs) painterResource(R.drawable.ic_warning) else null
+            val hardwarePainter = if (hasCodecs && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("SearchList")
+            ) {
+                if (audioResults.isNotEmpty()) {
+                    stickyHeader(key = "header_audio", contentType = "header") {
+                        TvSearchHeader(stringResource(R.string.category_audio))
                     }
-                    TvDrmItem(
-                        modifier = Modifier.animateItem(),
-                        drm = item,
-                        highlightedName = highlightedName,
-                        onClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare
-                    )
+                    items(
+                        count = audioResults.size,
+                        key = { index -> "audio_${audioResults[index].id}" },
+                        contentType = { "codec" }
+                    ) { index ->
+                        val item = audioResults[index]
+                        val highlightedId = remember(item.id, state.query, highlightColor) {
+                            getHighlightedText(item.codecId, state.query, highlightColor)
+                        }
+                        val highlightedName = remember(item.id, state.query, highlightColor) {
+                            getHighlightedText(item.codecName, state.query, highlightColor)
+                        }
+                        TvCodecItem(
+                            modifier = Modifier.animateItem(),
+                            codec = item,
+                            showHwIcon = showHwIcon,
+                            highlightedId = highlightedId,
+                            highlightedName = highlightedName,
+                            warningPainter = warningPainter,
+                            hardwarePainter = hardwarePainter,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
+                }
+
+                if (videoResults.isNotEmpty()) {
+                    stickyHeader(key = "header_video", contentType = "header") {
+                        TvSearchHeader(stringResource(R.string.category_video))
+                    }
+                    items(
+                        count = videoResults.size,
+                        key = { index -> "video_${videoResults[index].id}" },
+                        contentType = { "codec" }
+                    ) { index ->
+                        val item = videoResults[index]
+                        val highlightedId = remember(item.id, state.query, highlightColor) {
+                            getHighlightedText(item.codecId, state.query, highlightColor)
+                        }
+                        val highlightedName = remember(item.id, state.query, highlightColor) {
+                            getHighlightedText(item.codecName, state.query, highlightColor)
+                        }
+                        TvCodecItem(
+                            modifier = Modifier.animateItem(),
+                            codec = item,
+                            showHwIcon = showHwIcon,
+                            highlightedId = highlightedId,
+                            highlightedName = highlightedName,
+                            warningPainter = warningPainter,
+                            hardwarePainter = hardwarePainter,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
+                }
+
+                if (drmResults.isNotEmpty()) {
+                    stickyHeader(key = "header_drm", contentType = "header") {
+                        TvSearchHeader(stringResource(R.string.category_drm))
+                    }
+                    items(
+                        count = drmResults.size,
+                        key = { index -> "drm_${drmResults[index].id}" },
+                        contentType = { "drm" }
+                    ) { index ->
+                        val item = drmResults[index]
+                        val highlightedName = remember(item.id, state.query, highlightColor) {
+                            getHighlightedText(item.drmName, state.query, highlightColor)
+                        }
+                        TvDrmItem(
+                            modifier = Modifier.animateItem(),
+                            drm = item,
+                            highlightedName = highlightedName,
+                            onClick = onItemClick,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails,
+                            onShare = onShare
+                        )
+                    }
                 }
             }
         }

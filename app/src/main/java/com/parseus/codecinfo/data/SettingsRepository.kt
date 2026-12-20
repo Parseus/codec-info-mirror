@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -186,6 +187,16 @@ class SettingsRepository(private val context: Context) {
             currentHistory.remove(query)
             preferences[SEARCH_HISTORY] = currentHistory
         }
+    }
+
+    suspend fun setFilterType(value: String) {
+        dataStore.edit { it[FILTER_TYPE] = value }
+        settingsStateFlow.first { it.filterType == value }
+    }
+
+    suspend fun setShowHwCodecsOnly(value: Boolean) {
+        dataStore.edit { it[SHOW_HW_CODECS_ONLY] = value }
+        settingsStateFlow.first { it.showHwCodecsOnly == value }
     }
 
     fun putString(key: String, value: String?) {

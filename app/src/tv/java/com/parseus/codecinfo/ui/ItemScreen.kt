@@ -19,13 +19,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +36,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -51,6 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
@@ -63,126 +70,250 @@ fun ItemScreen(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    onFilterChanged: () -> Unit = {},
     isLoading: Boolean = false,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val showHwIcon by remember(context) {
-        context.settingsRepository.settingsStateFlow
-            .map { it.showHwIcon }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = true)
+    val isInspectionMode = LocalInspectionMode.current
+    val coroutineScope = rememberCoroutineScope()
+    val showHwIcon by if (isInspectionMode) {
+        remember { mutableStateOf(true) }
+    } else {
+        remember(context) {
+            context.settingsRepository.settingsStateFlow
+                .map { it.showHwIcon }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = true)
+    }
+    val filterType by if (isInspectionMode) {
+        remember { mutableStateOf("2") }
+    } else {
+        remember(context) {
+            context.settingsRepository.settingsStateFlow
+                .map { it.filterType }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(
+            initialValue = remember(context) { context.settingsRepository.getSettingsSync().filterType }
+        )
+    }
+    val showHwCodecsOnly by if (isInspectionMode) {
+        remember { mutableStateOf(false) }
+    } else {
+        remember(context) {
+            context.settingsRepository.settingsStateFlow
+                .map { it.showHwCodecsOnly }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(
+            initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwCodecsOnly }
+        )
+    }
 
     if (isLoading) {
         ItemScreenSkeleton(modifier = modifier)
     } else {
         val itemsCount = if (infoType == InfoType.DRM) drmList?.size ?: 0 else codecList?.size ?: 0
-        if (itemsCount == 0) {
-            Box(
-                modifier = modifier
-                    .fillMaxSize()
-                    .overscanSafePadding()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(if (infoType == InfoType.DRM) R.string.no_drms_available else R.string.no_codecs_available),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+        Column(modifier = modifier.fillMaxSize()) {
+            if (infoType != InfoType.DRM) {
+                TvFilterChipRow(
+                    filterType = filterType,
+                    showHwCodecsOnly = showHwCodecsOnly,
+                    onFilterTypeSelected = { newValue ->
+                        if (newValue != filterType) {
+                            coroutineScope.launch {
+                                context.settingsRepository.setFilterType(newValue)
+                                onFilterChanged()
+                            }
+                        }
+                    },
+                    onToggleHwOnly = {
+                        coroutineScope.launch {
+                            context.settingsRepository.setShowHwCodecsOnly(!showHwCodecsOnly)
+                            onFilterChanged()
+                        }
+                    }
                 )
             }
-        } else {
-            val listState = rememberLazyListState()
-            TrackScrollState(listState, "ItemList")
-            val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
-            val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
-            LaunchedEffect(listState) {
-                try {
-                    snapshotFlow { listState.isScrollInProgress }
+
+            if (itemsCount == 0) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .overscanSafePadding()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(if (infoType == InfoType.DRM) R.string.no_drms_available else R.string.no_codecs_available),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            } else {
+                val listState = rememberLazyListState()
+                TrackScrollState(listState, "ItemList")
+                val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
+                val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
+                LaunchedEffect(listState) {
+                    try {
+                        snapshotFlow { listState.isScrollInProgress }
+                            .distinctUntilChanged()
+                            .collect { currentOnScrollStateChanged(it) }
+                    } finally {
+                        currentOnScrollStateChanged(false)
+                    }
+                }
+                val activeList: ObjectList<out SimpleInfo>? = if (infoType == InfoType.DRM) drmList else codecList
+                LaunchedEffect(listState, activeList) {
+                    if (activeList == null || activeList.isEmpty()) return@LaunchedEffect
+                    snapshotFlow {
+                        if (listState.isScrollInProgress) {
+                            null
+                        } else {
+                            val visible = listState.layoutInfo.visibleItemsInfo
+                            if (visible.isEmpty()) null else visible.first().index to visible.last().index
+                        }
+                    }
                         .distinctUntilChanged()
-                        .collect { currentOnScrollStateChanged(it) }
-                } finally {
-                    currentOnScrollStateChanged(false)
-                }
-            }
-            val activeList: ObjectList<out SimpleInfo>? = if (infoType == InfoType.DRM) drmList else codecList
-            LaunchedEffect(listState, activeList) {
-                if (activeList == null || activeList.isEmpty()) return@LaunchedEffect
-                snapshotFlow {
-                    if (listState.isScrollInProgress) {
-                        null
-                    } else {
-                        val visible = listState.layoutInfo.visibleItemsInfo
-                        if (visible.isEmpty()) null else visible.first().index to visible.last().index
-                    }
-                }
-                    .distinctUntilChanged()
-                    .collectLatest { range ->
-                        if (range == null) return@collectLatest
-                        delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
-                        val startIndex = range.first.coerceAtLeast(0)
-                        val endIndex = (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
-                            .coerceAtMost(activeList.size - 1)
-                        if (startIndex <= endIndex) {
-                            val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
-                            for (i in startIndex..endIndex) {
-                                visibleItems.add(activeList[i])
+                        .collectLatest { range ->
+                            if (range == null) return@collectLatest
+                            delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
+                            val startIndex = range.first.coerceAtLeast(0)
+                            val endIndex = (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                                .coerceAtMost(activeList.size - 1)
+                            if (startIndex <= endIndex) {
+                                val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
+                                for (i in startIndex..endIndex) {
+                                    visibleItems.add(activeList[i])
+                                }
+                                currentOnVisibleItemsChanged(visibleItems)
                             }
-                            currentOnVisibleItemsChanged(visibleItems)
                         }
-                    }
-            }
-            val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
-            val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
-            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
-            LazyColumn(
-                modifier = modifier
-                    .fillMaxSize()
-                    .testTag("ItemList"),
-                cacheWindow = cacheWindow,
-                state = listState,
-                contentPadding = PaddingValues(start = 58.dp, end = 58.dp, bottom = 28.dp, top = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (infoType == InfoType.DRM) {
-                    drmList?.let { list ->
-                        items(
-                            count = list.size,
-                            key = { index -> list[index].id },
-                            contentType = { "drm" }
-                        ) { index ->
-                            TvDrmItem(
-                                drm = list[index],
-                                onClick = onItemClick,
-                                onCopyName = onCopyName,
-                                onCopyDetails = onCopyDetails,
-                                onShare = onShare
-                            )
+                }
+                val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
+                val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+                val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag("ItemList"),
+                    cacheWindow = cacheWindow,
+                    state = listState,
+                    contentPadding = PaddingValues(
+                        start = 58.dp,
+                        end = 58.dp,
+                        top = if (infoType == InfoType.DRM) 28.dp else 8.dp,
+                        bottom = 28.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (infoType == InfoType.DRM) {
+                        drmList?.let { list ->
+                            items(
+                                count = list.size,
+                                key = { index -> list[index].id },
+                                contentType = { "drm" }
+                            ) { index ->
+                                TvDrmItem(
+                                    drm = list[index],
+                                    onClick = onItemClick,
+                                    onCopyName = onCopyName,
+                                    onCopyDetails = onCopyDetails,
+                                    onShare = onShare
+                                )
+                            }
                         }
-                    }
-                } else {
-                    codecList?.let { list ->
-                        items(
-                            count = list.size,
-                            key = { index -> list[index].id },
-                            contentType = { "codec" }
-                        ) { index ->
-                            TvCodecItem(
-                                codec = list[index],
-                                showHwIcon = showHwIcon,
-                                warningPainter = warningPainter,
-                                hardwarePainter = hardwarePainter,
-                                onClick = onItemClick,
-                                onCopyName = onCopyName,
-                                onCopyDetails = onCopyDetails,
-                                onShare = onShare
-                            )
+                    } else {
+                        codecList?.let { list ->
+                            items(
+                                count = list.size,
+                                key = { index -> list[index].id },
+                                contentType = { "codec" }
+                            ) { index ->
+                                TvCodecItem(
+                                    modifier = Modifier.animateItem(),
+                                    codec = list[index],
+                                    showHwIcon = showHwIcon,
+                                    warningPainter = warningPainter,
+                                    hardwarePainter = hardwarePainter,
+                                    onClick = onItemClick,
+                                    onCopyName = onCopyName,
+                                    onCopyDetails = onCopyDetails,
+                                    onShare = onShare
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TvFilterChipRow(
+    filterType: String,
+    showHwCodecsOnly: Boolean,
+    onFilterTypeSelected: (String) -> Unit,
+    onToggleHwOnly: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 58.dp, end = 58.dp, top = 28.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TvFilterChip(
+            selected = filterType == "2",
+            label = stringResource(R.string.filter_all),
+            onClick = { onFilterTypeSelected("2") }
+        )
+        TvFilterChip(
+            selected = filterType == "0",
+            label = stringResource(R.string.filter_decoders),
+            onClick = { onFilterTypeSelected("0") }
+        )
+        TvFilterChip(
+            selected = filterType == "1",
+            label = stringResource(R.string.filter_encoders),
+            onClick = { onFilterTypeSelected("1") }
+        )
+        TvFilterChip(
+            selected = showHwCodecsOnly,
+            label = stringResource(R.string.filter_hardware_only),
+            onClick = onToggleHwOnly
+        )
+    }
+}
+
+@Composable
+internal fun TvFilterChip(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                )
+            }
+        } else {
+            null
+        },
+        modifier = modifier
+    ) {
+        Text(label)
     }
 }
 

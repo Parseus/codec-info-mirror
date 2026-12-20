@@ -46,8 +46,8 @@ fun MainTvScreen(
     onDeviceIssuesClick: () -> Unit,
     onAboutClick: () -> Unit,
     onSearchClick: () -> Unit,
-    onKeyboardShortcutsClick: () -> Unit,
-    onShareClick: () -> Unit
+    onShareClick: () -> Unit,
+    onFilterChanged: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val selectedInfoTypePosition by viewModel.selectTabFlow.collectAsStateWithLifecycle(initialValue = InfoType.Audio.tabPosition)
@@ -104,7 +104,8 @@ fun MainTvScreen(
         onShareClick = onShareClick,
         onSelectTab = onSelectTabStable,
         onScrollStateChanged = onScrollStateChanged,
-        onVisibleItemsChanged = onVisibleItemsChanged
+        onVisibleItemsChanged = onVisibleItemsChanged,
+        onFilterChanged = onFilterChanged
     )
 }
 
@@ -128,7 +129,8 @@ private fun MainTvScreenContent(
     onShareClick: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onScrollStateChanged: (Boolean) -> Unit = {},
-    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
+    onFilterChanged: () -> Unit = {}
 ) {
     NavigationDrawer(
         drawerContent = {
@@ -157,7 +159,8 @@ private fun MainTvScreenContent(
             onCopyDetails = onCopyDetails,
             onShare = onShare,
             onScrollStateChanged = onScrollStateChanged,
-            onVisibleItemsChanged = onVisibleItemsChanged
+            onVisibleItemsChanged = onVisibleItemsChanged,
+            onFilterChanged = onFilterChanged
         )
     }
 }
@@ -229,7 +232,8 @@ private fun MainTvContent(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
     onScrollStateChanged: (Boolean) -> Unit = {},
-    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
+    onFilterChanged: () -> Unit = {}
 ) {
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
     ReportDrawnWhen { !isLoading }
@@ -247,7 +251,8 @@ private fun MainTvContent(
             onCopyDetails = onCopyDetails,
             onShare = onShare,
             onScrollStateChanged = onScrollStateChanged,
-            onVisibleItemsChanged = onVisibleItemsChanged
+            onVisibleItemsChanged = onVisibleItemsChanged,
+            onFilterChanged = onFilterChanged
         )
     }
 }
