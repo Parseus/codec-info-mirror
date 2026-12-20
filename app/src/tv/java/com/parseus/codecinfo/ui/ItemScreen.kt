@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -134,10 +135,12 @@ fun ItemScreen(
             }
             val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
             val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()
                     .testTag("ItemList"),
+                cacheWindow = cacheWindow,
                 state = listState,
                 contentPadding = PaddingValues(start = 58.dp, end = 58.dp, bottom = 28.dp, top = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

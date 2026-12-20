@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -160,6 +161,7 @@ fun DetailsScreen(
                 }
             }
         } else {
+            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -170,7 +172,8 @@ fun DetailsScreen(
                     start = 16.dp, end = 16.dp,
                     top = 0.dp, bottom = 16.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                cacheWindow = cacheWindow
             ) {
                 if (knownProblems.isNotEmpty()) {
                     item(contentType = "header") {

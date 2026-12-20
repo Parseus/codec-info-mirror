@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,10 +85,12 @@ fun DetailsScreen(
         } else {
             DetailsHeader(itemName = itemName, onShare = onShare)
 
+            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 200.dp, behind = 100.dp) }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("DetailsList"),
+                cacheWindow = cacheWindow,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {

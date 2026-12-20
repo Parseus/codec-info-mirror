@@ -5,6 +5,7 @@ import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -85,6 +86,7 @@ fun ItemScreen(
             }
         } else {
             val listState = rememberLazyListState()
+            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             TrackScrollState(listState, "ItemList")
             val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
             val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
@@ -132,7 +134,8 @@ fun ItemScreen(
                     .windowInsetsPadding(horizontalInsets)
                     .testTag("ItemList"),
                 state = listState,
-                contentPadding = PaddingValues(bottom = 16.dp)
+                contentPadding = PaddingValues(bottom = 16.dp),
+                cacheWindow = cacheWindow
             ) {
                 if (infoType == InfoType.DRM) {
                     drmList?.let { list ->

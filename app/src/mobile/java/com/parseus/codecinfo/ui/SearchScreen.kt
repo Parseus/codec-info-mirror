@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.collection.objectListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -82,7 +83,8 @@ fun SearchScreen(
         }
     } else {
         val warningPainter = if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
-        val hardwarePainter = if ((!isAudioEmpty || !isVideoEmpty) && settings.showHwIcon) painterResource(R.drawable.ic_hardware) else null
+        val hardwarePainter = if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon) painterResource(R.drawable.ic_hardware) else null
+        val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -91,7 +93,8 @@ fun SearchScreen(
             contentPadding = PaddingValues(
                 top = 0.dp,
                 bottom = 16.dp
-            )
+            ),
+            cacheWindow = cacheWindow
         ) {
             if (!isAudioEmpty) {
                 item(key = "header_audio", contentType = "header") {
