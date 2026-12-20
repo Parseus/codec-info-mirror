@@ -1,11 +1,11 @@
 package com.parseus.codecinfo.ui
 
+import android.content.res.Resources
 import androidx.annotation.ArrayRes
 import androidx.collection.ObjectList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -30,28 +30,23 @@ fun rememberZippedOptions(
     }
 }
 
-@Composable
-fun rememberCodecRowContentDescription(
+fun buildCodecRowContentDescription(
+    resources: Resources,
     codec: CodecSimpleInfo,
     showHwIcon: Boolean
 ): String {
-    val resources = LocalResources.current
-    val configuration = LocalConfiguration.current
+    val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
+    val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
 
-    return remember(codec, showHwIcon, configuration) {
-        val category = resources.getString(if (codec.isAudio) R.string.category_audio else R.string.category_video)
-        val type = resources.getString(if (codec.isEncoder) R.string.encoder else R.string.decoder)
-
-        resources.getString(
-            when {
-                showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
-                showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
-                codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
-                else -> R.string.codec_row_content_description
-            },
-            category, type, codec.codecName, codec.codecId
-        )
-    }
+    return resources.getString(
+        when {
+            showHwIcon && codec.isHardwareAccelereated && codec.hasKnownProblem -> R.string.codec_row_hw_accelerated_with_issue_content_description
+            showHwIcon && codec.isHardwareAccelereated -> R.string.codec_row_hw_accelerated_content_description
+            codec.hasKnownProblem -> R.string.codec_row_with_issue_content_description
+            else -> R.string.codec_row_content_description
+        },
+        category, type, codec.codecName, codec.codecId
+    )
 }
 
 @Composable

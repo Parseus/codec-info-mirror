@@ -65,10 +65,10 @@ fun TvCodecItem(
     val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
     else MaterialTheme.colorScheme.onSurfaceVariant
 
-    val contentDesc = rememberCodecRowContentDescription(codec, showHwIcon)
+    val resources = LocalResources.current
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
-        contentDescription = contentDesc
+        contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
         role = Role.Button
     }) {
         ListItem(
@@ -195,12 +195,9 @@ fun TvDrmItem(
     else MaterialTheme.colorScheme.onSurfaceVariant
 
     val resources = LocalResources.current
-    val contentDesc = remember(drm.drmName) {
-        resources.getString(R.string.drm_row_content_description, drm.drmName)
-    }
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
-        contentDescription = contentDesc
+        contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
         role = Role.Button
     }) {
         ListItem(

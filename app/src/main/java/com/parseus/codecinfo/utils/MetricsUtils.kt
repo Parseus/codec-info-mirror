@@ -37,7 +37,7 @@ fun TrackScrollState(scrollableState: ScrollableState, key: String) {
     if (!BuildConfig.DEBUG) return
 
     val metricsStateHolder = rememberMetricsStateHolder()
-    LaunchedEffect(metricsStateHolder, scrollableState) {
+    LaunchedEffect(metricsStateHolder, scrollableState, key) {
         snapshotFlow { scrollableState.isScrollInProgress }.collect { isScrolling ->
             if (isScrolling) {
                 metricsStateHolder.state?.putState("Scrolling", key)

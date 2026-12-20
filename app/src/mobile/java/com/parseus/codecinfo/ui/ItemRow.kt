@@ -69,7 +69,7 @@ fun CodecItem(
         if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, primaryColor) else null
     }
 
-    val contentDesc = rememberCodecRowContentDescription(codec, showHwIcon)
+    val resources = LocalResources.current
 
     Box {
         // Custom layout is used instead of a ListItem in order to give codec name much space
@@ -78,7 +78,7 @@ fun CodecItem(
             modifier = modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
-                    contentDescription = contentDesc
+                    contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
                     role = Role.Button
                 }
                 .combinedClickable(
@@ -208,9 +208,6 @@ fun DrmItem(
     }
 
     val resources = LocalResources.current
-    val contentDesc = remember(drm.drmName) {
-        resources.getString(R.string.drm_row_content_description, drm.drmName)
-    }
 
     Box {
         ListItem(
@@ -219,7 +216,7 @@ fun DrmItem(
             modifier = modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
-                    contentDescription = contentDesc
+                    contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
                 }
                 .pointerHoverIcon(PointerIcon.Hand),
             overlineContent = {

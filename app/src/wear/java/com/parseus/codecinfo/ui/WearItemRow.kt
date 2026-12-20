@@ -54,7 +54,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
         if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor) else null
     }
 
-    val contentDesc = rememberCodecRowContentDescription(codec, showHwIcon)
+    val resources = LocalResources.current
 
     TitleCard(
         onClick = onClick,
@@ -92,7 +92,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
             .semantics {
-                contentDescription = contentDesc
+                contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
             },
         transformation = SurfaceTransformation(transformationSpec)
     ) {
@@ -134,9 +134,6 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
         if (searchQuery.isNotBlank()) getHighlightedText(drm.drmName, searchQuery, highlightColor) else null
     }
 
-    val contentDesc = remember(drm.drmName) {
-        resources.getString(R.string.drm_row_content_description, drm.drmName)
-    }
     TitleCard(
         onClick = onClick,
         title = {
@@ -158,7 +155,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
             .semantics {
-                contentDescription = contentDesc
+                contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
             },
         transformation = SurfaceTransformation(transformationSpec)
     )
