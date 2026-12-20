@@ -4,17 +4,31 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.parseus.codecinfo.R
 
+private fun variableSansFont(
+    resId: Int,
+    weight: FontWeight,
+    style: FontStyle = FontStyle.Normal
+) = Font(
+    resId = resId,
+    weight = weight,
+    style = style,
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight.weight)
+    )
+)
+
 val CodecInfoSans = FontFamily(
-    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
-    Font(R.font.ibm_plex_sans_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.ibm_plex_sans_bold_italic, FontWeight.Bold, FontStyle.Italic)
+    variableSansFont(R.font.ibm_plex_sans_var_roman, FontWeight.Normal),
+    variableSansFont(R.font.ibm_plex_sans_var_roman, FontWeight.Medium),
+    variableSansFont(R.font.ibm_plex_sans_var_roman, FontWeight.SemiBold),
+    variableSansFont(R.font.ibm_plex_sans_var_roman, FontWeight.Bold),
+    variableSansFont(R.font.ibm_plex_sans_var_italic, FontWeight.Normal, FontStyle.Italic),
+    variableSansFont(R.font.ibm_plex_sans_var_italic, FontWeight.Bold, FontStyle.Italic)
 )
 
 val CodecInfoMono = FontFamily(
