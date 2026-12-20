@@ -51,6 +51,7 @@ import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -298,28 +299,43 @@ private data class ShimmerElement(
     }
 }
 
-// A node instead of a composed modifier, as skeleton screens contain dozens of shimmers. All of them share a single
-// battery saver receiver, and the animation is read only in the draw phase.
-private class ShimmerNode(
-    private var baseColor: Color,
-    highlightColor: Color
-) : Modifier.Node(), DrawModifierNode {
-
-    private var shimmerBrush = createShimmerBrush(baseColor, highlightColor)
+// Shares a single Animatable and coroutine across all attached ShimmerNodes (skeleton screens can mount dozens).
+private object ShimmerClock {
     private val translation = Animatable(SHIMMER_START)
-    private lateinit var context: Context
+    private val attachedNodes = mutableListOf<ShimmerNode>()
+    private var hostNode: ShimmerNode? = null
+    private var animationJob: Job? = null
 
-    fun update(baseColor: Color, highlightColor: Color) {
-        this.baseColor = baseColor
-        shimmerBrush = createShimmerBrush(baseColor, highlightColor)
+    val value: Float
+        get() = translation.value
+
+    fun acquire(node: ShimmerNode, context: Context) {
+        val appContext = context.applicationContext
+        BatterySaverMonitor.acquire(appContext)
+        attachedNodes.add(node)
+        if (animationJob == null) {
+            startAnimation(node, appContext)
+        }
     }
 
-    override fun onAttach() {
-        context = requireView().context
-        BatterySaverMonitor.acquire(context)
+    fun release(node: ShimmerNode, context: Context) {
+        val appContext = context.applicationContext
+        attachedNodes.remove(node)
+        if (attachedNodes.isEmpty()) {
+            animationJob?.cancel()
+            animationJob = null
+            hostNode = null
+        } else if (node === hostNode) {
+            animationJob?.cancel()
+            startAnimation(attachedNodes[0], appContext)
+        }
+        BatterySaverMonitor.release(appContext)
+    }
 
-        coroutineScope.launch {
-            snapshotFlow { BatterySaverMonitor.isActive(context) }.collectLatest { isBatterySaverActive ->
+    private fun startAnimation(node: ShimmerNode, appContext: Context) {
+        hostNode = node
+        animationJob = node.coroutineScope.launch {
+            snapshotFlow { BatterySaverMonitor.isActive(appContext) }.collectLatest { isBatterySaverActive ->
                 if (!isBatterySaverActive) {
                     translation.snapTo(SHIMMER_START)
                     translation.animateTo(
@@ -333,9 +349,30 @@ private class ShimmerNode(
             }
         }
     }
+}
+
+// A node instead of a composed modifier, as skeleton screens contain dozens of shimmers. All of them share a single
+// battery saver receiver and animation clock, and the animation is read only in the draw phase.
+private class ShimmerNode(
+    private var baseColor: Color,
+    highlightColor: Color
+) : Modifier.Node(), DrawModifierNode {
+
+    private var shimmerBrush = createShimmerBrush(baseColor, highlightColor)
+    private lateinit var context: Context
+
+    fun update(baseColor: Color, highlightColor: Color) {
+        this.baseColor = baseColor
+        shimmerBrush = createShimmerBrush(baseColor, highlightColor)
+    }
+
+    override fun onAttach() {
+        context = requireView().context
+        ShimmerClock.acquire(this, context)
+    }
 
     override fun onDetach() {
-        BatterySaverMonitor.release(context)
+        ShimmerClock.release(this, context)
     }
 
     override fun ContentDrawScope.draw() {
@@ -345,7 +382,7 @@ private class ShimmerNode(
             return
         }
 
-        val translateAnim = translation.value
+        val translateAnim = ShimmerClock.value
         drawContent()
         // Translate the canvas instead of reallocating LinearGradient every frame.
         translate(left = translateAnim, top = translateAnim) {

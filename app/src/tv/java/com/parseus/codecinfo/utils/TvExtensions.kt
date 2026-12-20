@@ -5,8 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.parseus.codecinfo.R
@@ -51,9 +51,8 @@ fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {
 // Reference: https://developer.android.com/design/ui/tv/guides/styles/layouts#overscan-margins
 fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 28.dp)
 
-fun Modifier.shimmerEffect(): Modifier = composed {
-    shimmerEffect(
-        baseColor = MaterialTheme.colorScheme.surfaceVariant,
-        highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-    )
-}
+@Composable
+fun Modifier.shimmerEffect(): Modifier = shimmerEffect(
+    baseColor = MaterialTheme.colorScheme.surfaceVariant,
+    highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+)
