@@ -35,12 +35,14 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 @Composable
@@ -65,6 +67,13 @@ fun WearItemScreen(
     }
 
     val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
+    val showHwIcon by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.showHwIcon }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+    )
 
     LaunchedEffect(infoType) {
         when (infoType) {
@@ -86,6 +95,7 @@ fun WearItemScreen(
         codecList = codecList,
         drmList = drmList,
         isAmbientMode = isAmbientMode,
+        showHwIcon = showHwIcon,
         onItemClick = onItemClick,
         modifier = modifier,
         isActivePage = isActivePage,
@@ -102,6 +112,7 @@ fun WearItemScreenContent(
     isAmbientMode: Boolean,
     onItemClick: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier,
+    showHwIcon: Boolean = true,
     isActivePage: Boolean = true,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
@@ -180,7 +191,7 @@ fun WearItemScreenContent(
                 }
             } else {
                 val warningPainter = if (infoType != InfoType.DRM && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
-                val hardwarePainter = if (infoType != InfoType.DRM && !isAmbientMode) painterResource(R.drawable.ic_hardware) else null
+                val hardwarePainter = if (infoType != InfoType.DRM && !isAmbientMode && showHwIcon) painterResource(R.drawable.ic_hardware) else null
                 TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
@@ -216,6 +227,7 @@ fun WearItemScreenContent(
                                     onClick = { onItemClick(item) },
                                     transformationSpec = transformationSpec,
                                     isAmbientMode = isAmbientMode,
+                                    showHwIcon = showHwIcon,
                                     warningPainter = warningPainter,
                                     hardwarePainter = hardwarePainter
                                 )

@@ -18,15 +18,17 @@ import com.parseus.codecinfo.data.DetailsProperty
 
 fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> = trace("getDeviceInfoCapabilities") {
     val propertyList = mutableObjectListOf<DetailsProperty>()
+    val display = ContextCompat.getDisplayOrDefault(context)
+    val audioManager = context.getSystemService(AudioManager::class.java)
 
     addGeneralInfo(context, propertyList)
     addMediaPerformanceClass(context, propertyList)
     addTvSpecificInfo(context, propertyList)
-    addDisplayModesInfo(context, propertyList)
-    addDisplayHdrCapabilities(context, propertyList)
-    addWideColorGamutInfo(context, propertyList)
-    addFixedVolumeInfo(context, propertyList)
-    addSpatializerInfo(context, propertyList)
+    addDisplayModesInfo(context, display, propertyList)
+    addDisplayHdrCapabilities(context, display, propertyList)
+    addWideColorGamutInfo(context, display, propertyList)
+    addFixedVolumeInfo(context, audioManager, propertyList)
+    addSpatializerInfo(context, audioManager, propertyList)
     addDirectPlaybackInfo(context, propertyList)
 
     propertyList
@@ -53,9 +55,8 @@ private fun addMediaPerformanceClass(context: Context, propertyList: MutableObje
     }
 }
 
-private fun addSpatializerInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
+private fun addSpatializerInfo(context: Context, audioManager: AudioManager, propertyList: MutableObjectList<DetailsProperty>) {
     if (Build.VERSION.SDK_INT >= 32) {
-        val audioManager = context.getSystemService(AudioManager::class.java)
         val spatializer = audioManager.spatializer
 
         val isEnabled = spatializer.isEnabled
@@ -74,7 +75,7 @@ private fun addSpatializerInfo(context: Context, propertyList: MutableObjectList
                     append('\n')
                     append("${context.getString(R.string.spatializer_channel_masks)}:")
                     append('\n')
-                    append(spatializer.spatializedChannelMasks.joinToString("\n") {
+                    append(channelMasks.joinToString("\n") {
                         getReadableOutputChannelMask(context, it)
                     })
                 }
@@ -166,14 +167,12 @@ private fun addDirectPlaybackInfo(context: Context, propertyList: MutableObjectL
     }
 }
 
-private fun addFixedVolumeInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
-    val audioManager = context.getSystemService(AudioManager::class.java)
+private fun addFixedVolumeInfo(context: Context, audioManager: AudioManager, propertyList: MutableObjectList<DetailsProperty>) {
     propertyList.add(DetailsProperty(propertyList.size.toLong(),
         context.getString(R.string.volume_fixed), audioManager.isVolumeFixed.toString()))
 }
 
-private fun addDisplayModesInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
-    val display = ContextCompat.getDisplayOrDefault(context)
+private fun addDisplayModesInfo(context: Context, display: Display, propertyList: MutableObjectList<DetailsProperty>) {
     val modes = display.supportedModes
     if (modes.isNotEmpty()) {
         val modesString = modes.joinToString("\n") { mode ->
@@ -217,8 +216,7 @@ private fun addTvSpecificInfo(context: Context, propertyList: MutableObjectList<
     }
 }
 
-private fun addDisplayHdrCapabilities(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
-    val display = ContextCompat.getDisplayOrDefault(context)
+private fun addDisplayHdrCapabilities(context: Context, display: Display, propertyList: MutableObjectList<DetailsProperty>) {
     display.hdrCapabilities?.let { capabilities ->
         @Suppress("DEPRECATION")
         val hdrTypes = if (Build.VERSION.SDK_INT >= 34) {
@@ -244,9 +242,8 @@ private fun addDisplayHdrCapabilities(context: Context, propertyList: MutableObj
     }
 }
 
-private fun addWideColorGamutInfo(context: Context, propertyList: MutableObjectList<DetailsProperty>) {
+private fun addWideColorGamutInfo(context: Context, display: Display, propertyList: MutableObjectList<DetailsProperty>) {
     if (Build.VERSION.SDK_INT >= 26) {
-        val display = ContextCompat.getDisplayOrDefault(context)
         val isWideColorGamut = display.isWideColorGamut
         var wcgValue = isWideColorGamut.toString()
 

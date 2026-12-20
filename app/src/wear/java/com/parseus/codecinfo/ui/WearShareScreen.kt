@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -44,7 +45,9 @@ fun WearShareScreen(
         ) {
             item(key = "header", contentType = "header") {
                 ListHeader(
-                    modifier = Modifier.transformedHeight(this, transformationSpec),
+                    modifier = Modifier
+                        .transformedHeight(this, transformationSpec)
+                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
                     transformation = SurfaceTransformation(transformationSpec)
                 ) {
                     Text(
@@ -64,7 +67,8 @@ fun WearShareScreen(
                 MoreActionButton(
                     action = action,
                     onClick = { onActionClick(action) },
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode
                 )
             }
         }

@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.compose.ui.graphics.toArgb
 import androidx.tracing.trace
 import androidx.wear.protolayout.ActionBuilders
+import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.protolayout.material3.*
+import androidx.wear.protolayout.material3.CardDefaults.filledTonalCardColors
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.Material3TileService
@@ -109,30 +111,36 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
     ): LayoutElementBuilders.LayoutElement {
         return primaryLayout(
             mainSlot = {
-                textDataCard(
-                    onClick = launchAppAction(),
-                    title = { LayoutElementBuilders.Box.Builder().build() },
-                    content = {
-                        LayoutElementBuilders.Column.Builder()
-                            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                            .addContent(
-                                text(
-                                    context.getString(R.string.tile_codec_count, codecCount).layoutString,
-                                    typography = Typography.TITLE_MEDIUM,
-                                    color = colorScheme.onPrimary
-                                )
-                            )
-                            .addContent(
-                                text(
-                                    context.getString(R.string.tile_drm_count, drmCount).layoutString,
-                                    typography = Typography.TITLE_MEDIUM,
-                                    color = colorScheme.onPrimary
-                                )
-                            )
-                            .build()
+                buttonGroup {
+                    buttonGroupItem {
+                        textDataCard(
+                            onClick = launchAppAction(),
+                            width = expand(),
+                            height = expand(),
+                            colors = filledTonalCardColors(),
+                            title = {
+                                text(codecCount.toString().layoutString)
+                            },
+                            content = {
+                                text(context.getString(R.string.tile_codecs_label).layoutString)
+                            }
+                        )
                     }
-
-                )
+                    buttonGroupItem {
+                        textDataCard(
+                            onClick = launchAppAction(),
+                            width = expand(),
+                            height = expand(),
+                            colors = filledTonalCardColors(),
+                            title = {
+                                text(drmCount.toString().layoutString)
+                            },
+                            content = {
+                                text(context.getString(R.string.tile_drms_label).layoutString)
+                            }
+                        )
+                    }
+                }
             },
             titleSlot = {
                 text(context.getString(R.string.app_name).layoutString)

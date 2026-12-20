@@ -4,20 +4,26 @@ import android.content.ClipData
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,29 +35,31 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun DeviceInfoScreen(
     properties: ObjectList<DetailsProperty>,
     onShareClick: () -> Unit,
-    onCloseClick: () -> Unit
+    onCloseClick: () -> Unit,
+    onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
+    onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null
 ) {
-    val isWideScreen = LocalWindowInfo.current.containerDpSize.width > 800.dp
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.extraLarge,
-        tonalElevation = 6.dp
+        color = AlertDialogDefaults.containerColor,
+        shape = AlertDialogDefaults.shape
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.device_info),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f)
+                    color = AlertDialogDefaults.titleContentColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
                 )
                 TooltipIconButton(
                     painter = painterResource(R.drawable.ic_share),
@@ -60,30 +68,37 @@ fun DeviceInfoScreen(
                 )
             }
 
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(vertical = 8.dp)
             ) {
                 items(
                     count = properties.size,
                     key = { index -> properties[index].id },
                     contentType = { "device_info" }
                 ) { index ->
-                    DeviceInfoItem(properties[index])
+                    val property = properties[index]
+                    DeviceInfoItem(
+                        property = property,
+                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
+                    )
                 }
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Button(
-                    onClick = onCloseClick,
-                    modifier = Modifier.fillMaxWidth(if (isWideScreen) 0.5f else 1f)
-                ) {
+                TextButton(onClick = onCloseClick) {
                     Text(stringResource(android.R.string.ok))
                 }
             }
@@ -92,34 +107,75 @@ fun DeviceInfoScreen(
 }
 
 @Composable
-private fun DeviceInfoItem(property: DetailsProperty, modifier: Modifier = Modifier) {
+private fun DeviceInfoItem(
+    property: DetailsProperty,
+    modifier: Modifier = Modifier,
+    onCopyValue: (() -> Unit)? = null,
+    onCopyFull: (() -> Unit)? = null
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    val hasCopyActions = onCopyValue != null && onCopyFull != null
     val fullText = remember(property) { property.toString() }
     val valueText = property.value
+    val showActionsLabel = stringResource(R.string.action_show_actions)
+    val copyValueLabel = stringResource(R.string.context_menu_copy_property_value)
+    val copyFullLabel = stringResource(R.string.context_menu_copy_property_full)
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .dragAndDropSource { _ ->
-                DragAndDropTransferData(
-                    clipData = ClipData.newPlainText(property.name, fullText),
-                    flags = View.DRAG_FLAG_GLOBAL
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    if (hasCopyActions) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(copyValueLabel) { onCopyValue(); true },
+                            CustomAccessibilityAction(copyFullLabel) { onCopyFull(); true }
+                        )
+                    }
+                }
+                .then(
+                    if (hasCopyActions) {
+                        Modifier
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = { showMenu = true },
+                                onLongClickLabel = showActionsLabel
+                            )
+                            .onSecondaryClick { showMenu = true }
+                    } else {
+                        Modifier
+                    }
+                )
+                .pointerHoverIcon(PointerIcon.Hand)
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .dragAndDropSource { _ ->
+                    DragAndDropTransferData(
+                        clipData = ClipData.newPlainText(property.name, fullText),
+                        flags = View.DRAG_FLAG_GLOBAL
+                    )
+                }
+        ) {
+            if (property.name.isNotEmpty()) {
+                Text(
+                    text = property.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
-    ) {
-        if (property.name.isNotEmpty()) {
             Text(
-                text = property.name,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary
+                text = valueText,
+                style = MaterialTheme.typography.bodyLarge
             )
         }
-        Text(
-            text = valueText,
-            style = MaterialTheme.typography.bodyLarge
-        )
+
+        if (showMenu && hasCopyActions) {
+            PropertyActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                onCopyValue = { onCopyValue(); showMenu = false },
+                onCopyFull = { onCopyFull(); showMenu = false }
+            )
+        }
     }
 }
 

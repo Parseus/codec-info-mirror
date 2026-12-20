@@ -129,19 +129,43 @@ fun UiAutomatorTestScope.testOtherScreens() {
     pressBackKey()
     check(waitUntilGone(2000L) { hasText("Copy codec name") }) { "Item context menu wasn't closed" }
 
-    // 2. Device info dialog
-    requireElement("Device info button") { isInApp() && hasDescription("Device info") }.click()
+    // 2. Device info dialog (directly in app bar on wide screens, or inside overflow menu on compact screens)
+    val directDeviceInfoButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Device info") }
+    if (directDeviceInfoButton != null) {
+        directDeviceInfoButton.click()
+    } else {
+        requireElement("More options button") { isInApp() && hasDescription("More options") }.click()
+        requireElement("Device info menu item", 2000L) { hasText("Device info") }.click()
+    }
     requireElement("Device info dialog", 2000L) { hasText("Device info") }
     pressBackKey()
     check(waitUntilGone(2000L) { hasText("Device info") }) { "Device info dialog wasn't closed" }
 
     // 3. Device issues dialog (the button is shown only on affected devices)
-    onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Show device warnings") }?.let {
-        it.click()
+    val directIssuesButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Show device warnings") }
+    if (directIssuesButton != null) {
+        directIssuesButton.click()
         requireElement("Device issues dialog", 2000L) { hasText("Description:") }
         pressBackKey()
         check(waitUntilGone(2000L) { hasText("Description:") }) { "Device issues dialog wasn't closed" }
-    } ?: logSkippedStep("Device issues dialog")
+    } else {
+        val moreButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("More options") }
+        if (moreButton != null) {
+            moreButton.click()
+            val issuesMenuItem = onElementOrNull(timeoutMs = 1000L) { hasText("Show device warnings") }
+            if (issuesMenuItem != null) {
+                issuesMenuItem.click()
+                requireElement("Device issues dialog", 2000L) { hasText("Description:") }
+                pressBackKey()
+                check(waitUntilGone(2000L) { hasText("Description:") }) { "Device issues dialog wasn't closed" }
+            } else {
+                pressBackKey()
+                logSkippedStep("Device issues dialog")
+            }
+        } else {
+            logSkippedStep("Device issues dialog")
+        }
+    }
 
     // 4. Keyboard shortcuts dialog
     requireObjectByTag("SettingsButton").click()

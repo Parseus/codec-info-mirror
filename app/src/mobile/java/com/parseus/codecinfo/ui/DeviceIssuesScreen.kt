@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,40 +35,56 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun DeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
     modifier: Modifier = Modifier,
-    isWideScreen: Boolean = false,
-    onCloseClick: () -> Unit = {}
+    onCloseClick: () -> Unit = {},
+    onLinkClicked: ((String) -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.extraLarge,
-        tonalElevation = 6.dp
+        color = AlertDialogDefaults.containerColor,
+        shape = AlertDialogDefaults.shape
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.known_issue_warning),
+                style = MaterialTheme.typography.headlineSmall,
+                color = AlertDialogDefaults.titleContentColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .semantics { heading() }
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             LazyColumn(
-                modifier = modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp)
+                modifier = modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 items(
                     count = deviceIssuesList.size,
                     key = { index -> deviceIssuesList[index].id },
                     contentType = { "device_issue" }
                 ) { index ->
-                    DeviceIssueItem(knownProblem = deviceIssuesList[index])
+                    DeviceIssueItem(
+                        knownProblem = deviceIssuesList[index],
+                        onLinkClicked = onLinkClicked
+                    )
                 }
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Button(
-                    onClick = onCloseClick,
-                    modifier = Modifier.fillMaxWidth(if (isWideScreen) 0.5f else 1f)
-                ) {
+                TextButton(onClick = onCloseClick) {
                     Text(stringResource(android.R.string.ok))
                 }
             }
@@ -76,7 +95,8 @@ fun DeviceIssuesScreen(
 @Composable
 private fun DeviceIssueItem(
     knownProblem: KnownProblem,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLinkClicked: ((String) -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -85,8 +105,7 @@ private fun DeviceIssueItem(
     ) {
         Text(
             text = stringResource(R.string.known_issue_desc_header),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
 
         val annotatedDescription = remember(knownProblem.description) {
@@ -100,13 +119,12 @@ private fun DeviceIssueItem(
 
         Text(
             text = stringResource(R.string.known_issue_sources_header),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.padding(top = 8.dp)
         )
 
         val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-        val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles)
+        val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles, onLinkClicked)
         Text(
             text = bulletedUrls,
             style = MaterialTheme.typography.bodyMedium,

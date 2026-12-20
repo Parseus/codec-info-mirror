@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
@@ -48,6 +50,7 @@ import androidx.tv.material3.IconButton
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
@@ -164,9 +167,17 @@ private fun ExpandableHeader(text: String, isExpanded: Boolean, onClick: () -> U
     val isFocused by interactionSource.collectIsFocusedAsState()
     val textColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.error
 
+    val expandedStateDescription = stringResource(
+        if (isExpanded) R.string.state_expanded else R.string.state_collapsed
+    )
+
     ListItem(
         selected = false,
         onClick = onClick,
+        modifier = Modifier.semantics {
+            heading()
+            stateDescription = expandedStateDescription
+        },
         interactionSource = interactionSource,
         headlineContent = {
             Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
@@ -180,14 +191,14 @@ private fun ExpandableHeader(text: String, isExpanded: Boolean, onClick: () -> U
 @Composable
 private fun KnownProblemItem(problem: KnownProblem) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = ClickableSurfaceDefaults.colors(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = SurfaceDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
-        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-        onClick = {}
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             val description = remember(problem.description) {
@@ -230,7 +241,14 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
         rememberFormattedDetailsValue(property.value, valueStyle)
     }
 
-    val contentDesc = if (property.name.isNotEmpty()) "${property.name}: ${property.value}" else property.value
+    val resources = LocalResources.current
+    val contentDesc = remember(property, resources) {
+        if (property.name.isNotEmpty()) {
+            resources.getString(R.string.details_row_content_description, property.name, property.value)
+        } else {
+            property.value
+        }
+    }
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = contentDesc

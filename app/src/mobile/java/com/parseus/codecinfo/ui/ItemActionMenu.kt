@@ -70,3 +70,33 @@ fun ItemActionMenu(
         }
     }
 }
+
+@Composable
+fun PropertyActionMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    onCopyValue: () -> Unit,
+    onCopyFull: () -> Unit
+) {
+    DropdownMenuPopup(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest
+    ) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(index = 0, count = 1)
+        ) {
+            DropdownMenuItem(
+                onClick = onCopyValue,
+                text = { Text(stringResource(R.string.context_menu_copy_property_value)) },
+                shape = MenuDefaults.leadingItemShape,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) }
+            )
+            DropdownMenuItem(
+                onClick = onCopyFull,
+                text = { Text(stringResource(R.string.context_menu_copy_property_full)) },
+                shape = MenuDefaults.trailingItemShape,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) }
+            )
+        }
+    }
+}

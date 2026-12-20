@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,7 +121,14 @@ private fun TvDeviceInfoItem(
     val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
     else MaterialTheme.colorScheme.onSurfaceVariant
 
-    val contentDesc = if (property.name.isNotEmpty()) "${property.name}: ${property.value}" else property.value
+    val resources = LocalResources.current
+    val contentDesc = remember(property, resources) {
+        if (property.name.isNotEmpty()) {
+            resources.getString(R.string.details_row_content_description, property.name, property.value)
+        } else {
+            property.value
+        }
+    }
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = contentDesc

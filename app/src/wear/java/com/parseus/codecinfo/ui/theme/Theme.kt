@@ -3,8 +3,10 @@ package com.parseus.codecinfo.ui.theme
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +19,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.ktx.rememberDynamicScheme
 import com.parseus.codecinfo.data.settingsRepository
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 private fun rememberCodecInfoColorScheme(): ColorScheme {
@@ -71,12 +75,24 @@ fun CodecInfoTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
-    val dynamicColor = LocalInspectionMode.current || settings.dynamicTheme
+    val isInspectionMode = LocalInspectionMode.current
+    val dynamicThemeSetting by if (isInspectionMode) {
+        remember { mutableStateOf(true) }
+    } else {
+        remember(context) {
+            context.settingsRepository.settingsStateFlow
+                .map { it.dynamicTheme }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(
+            initialValue = remember(context) { context.settingsRepository.getSettingsSync().dynamicTheme }
+        )
+    }
+    val dynamicColor = isInspectionMode || dynamicThemeSetting
 
     val colorScheme = when {
         Build.VERSION.SDK_INT >= 35 && dynamicColor -> {
-            dynamicColorScheme(context) ?: rememberCodecInfoColorScheme()
+            val configuration = LocalConfiguration.current
+            remember(context, configuration) { dynamicColorScheme(context) } ?: rememberCodecInfoColorScheme()
         }
 
         else -> rememberCodecInfoColorScheme()

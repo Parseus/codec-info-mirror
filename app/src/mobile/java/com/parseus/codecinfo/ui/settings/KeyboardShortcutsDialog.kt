@@ -50,7 +50,8 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
                 KeyboardShortcutRow(ESCAPE_KEYBOARD_SHORTCUT.keyLabelResId, ESCAPE_KEYBOARD_SHORTCUT.descriptionResId)
             }
         },
-        confirmButton = {
+        confirmButton = {},
+        dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }

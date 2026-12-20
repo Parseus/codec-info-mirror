@@ -6,11 +6,17 @@ import android.view.KeyboardShortcutGroup
 import android.view.Menu
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.tracing.trace
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.initializeAppRating
 import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class TvMainActivity : BaseCodecInfoActivity() {
 
@@ -18,7 +24,16 @@ class TvMainActivity : BaseCodecInfoActivity() {
     private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
 
     override fun onCreate(savedInstanceState: Bundle?) = trace("TvMainActivity.onCreate") {
+        val splashScreen = installSplashScreen()
+        WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
+
+        splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
+
+        lifecycleScope.launch {
+            settingsRepository.isLoaded.first { it }
+            mainViewModel.isSettingsLoaded = true
+        }
 
         setContent {
             CodecInfoTheme {

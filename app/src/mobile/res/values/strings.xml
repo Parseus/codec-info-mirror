@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_close">Close</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_expand_nav_rail">Expand navigation rail</string>
+    <string name="action_collapse_nav_rail">Collapse navigation rail</string>
 
     <string name="close_details">Close details</string>
 
@@ -12,7 +15,7 @@
     <string name="app_theme_battery_saver">Set by Battery Saver</string>
     <string name="app_theme_system_default">System default</string>
 
-    <string name="more_info">Tap here to see more info…</string>
+    <string name="action_show_actions">Show actions</string>
 
     <string name="settings_app_theme">App theme</string>
     <string name="settings_immersive_mode">Immersive mode</string>

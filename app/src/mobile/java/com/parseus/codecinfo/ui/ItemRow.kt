@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
@@ -391,18 +393,24 @@ private fun CodecTypeBadge(
     val containerColor = if (isEncoder) {
         MaterialTheme.colorScheme.tertiaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MaterialTheme.colorScheme.surfaceContainerHighest
     }
     val contentColor = if (isEncoder) {
         MaterialTheme.colorScheme.onTertiaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val border = if (isEncoder) {
+        null
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
 
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = containerColor
+        color = containerColor,
+        border = border
     ) {
         Text(
             text = stringResource(if (isEncoder) R.string.encoder else R.string.decoder),
@@ -450,7 +458,7 @@ private fun RowChevron(chevronPainter: Painter?) {
     )
 }
 
-private fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier = pointerInput(onClick) {
+internal fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier = pointerInput(onClick) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent()
@@ -463,6 +471,7 @@ private fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier = pointerIn
 }
 
 @PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun CodecItemListPreview() {
     CodecInfoTheme {

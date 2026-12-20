@@ -3,11 +3,11 @@ package com.parseus.codecinfo.ui
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -43,12 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
+import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
+import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -62,6 +64,7 @@ fun MainScreen(
     searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
     showWarning: Boolean = false,
+    updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
     selectedItem: SimpleInfo? = null,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
@@ -77,44 +80,42 @@ fun MainScreen(
     TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (isWideScreen) {
-            ItemSearchBar(
-                viewModel = searchViewModel,
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, start = 0.dp, end = 0.dp),
-                isWideScreen = true,
-                showWarning = showWarning,
-                selectedItem = selectedItem,
-                onItemClick = onItemClick,
-                onCopyName = onCopyName,
-                onCopyDetails = onCopyDetails,
-                onShare = onShare,
-                onSettingsClick = onSettingsClick,
-                onDeviceInfoClick = onDeviceInfoClick,
-                onDeviceIssuesClick = onDeviceIssuesClick,
-                onVoiceSearchClick = onVoiceSearchClick,
-                onShareDialogClick = onShareDialogClick
-            )
-        }
-
-        MainScreenContent(
-            pagerState = pagerState,
-            pagerContent = { page ->
-                MainPagerContent(
-                    page = page,
-                    isActivePage = pagerState.settledPage == page,
-                    viewModel = viewModel,
+    MainScreenContent(
+        pagerState = pagerState,
+        topContent = {
+            if (!isWideScreen) {
+                ItemSearchBar(
+                    viewModel = searchViewModel,
+                    modifier = modifier,
+                    isWideScreen = false,
+                    showWarning = showWarning,
                     selectedItem = selectedItem,
                     onItemClick = onItemClick,
                     onCopyName = onCopyName,
                     onCopyDetails = onCopyDetails,
-                    onShare = onShare
+                    onShare = onShare,
+                    onSettingsClick = onSettingsClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onShareDialogClick = onShareDialogClick
                 )
+                UpdateDownloadProgress(updateStatus)
             }
-        )
-    }
+        },
+        pagerContent = { page ->
+            MainPagerContent(
+                page = page,
+                isActivePage = pagerState.settledPage == page,
+                viewModel = viewModel,
+                selectedItem = selectedItem,
+                onItemClick = onItemClick,
+                onCopyName = onCopyName,
+                onCopyDetails = onCopyDetails,
+                onShare = onShare
+            )
+        }
+    )
 
     LaunchedEffect(pagerState, viewModel) {
         try {
@@ -140,11 +141,14 @@ fun MainScreen(
 @Composable
 private fun MainScreenContent(
     pagerState: PagerState,
+    topContent: @Composable () -> Unit = {},
     pagerContent: @Composable (Int) -> Unit
 ) {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val showNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val shouldExpandRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
+    val isCompactHeight = !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val shouldExpandRail = !isCompactHeight &&
+        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -161,15 +165,44 @@ private fun MainScreenContent(
         }
 
         Row(modifier = Modifier.fillMaxSize()) {
-            WideNavigationRail(state = railState) {
-                val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+            val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+            WideNavigationRail(
+                state = railState,
+                contentPadding = PaddingValues(top = 8.dp),
+                header = if (!isCompactHeight) {
+                    {
+                        TooltipIconButton(
+                            painter = painterResource(if (railExpanded) R.drawable.ic_menu_open else R.drawable.ic_menu),
+                            contentDescription = stringResource(
+                                if (railExpanded) R.string.action_collapse_nav_rail else R.string.action_expand_nav_rail
+                            ),
+                            modifier = Modifier.padding(start = 24.dp),
+                            onClick = {
+                                coroutineScope.launch {
+                                    if (railExpanded) railState.collapse() else railState.expand()
+                                }
+                            }
+                        )
+                    }
+                } else {
+                    null
+                }
+            ) {
                 InfoType.entries.forEach { infoType ->
+                    val isSelected = pagerState.currentPage == infoType.tabPosition
                     WideNavigationRailItem(
-                        selected = pagerState.currentPage == infoType.tabPosition,
+                        selected = isSelected,
                         onClick = {
                             coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
                         },
-                        icon = { Icon(painterResource(infoType.tabIconResId), null) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(
+                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
+                                ),
+                                contentDescription = null
+                            )
+                        },
                         label = { Text(stringResource(infoType.tabTextResId)) },
                         railExpanded = railExpanded,
                         modifier = Modifier.testTag("Tab_${infoType.name}")
@@ -187,19 +220,28 @@ private fun MainScreenContent(
         }
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
+            topContent()
             PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                 containerColor = Color.Transparent
             ) {
                 InfoType.entries.forEach { infoType ->
+                    val isSelected = pagerState.currentPage == infoType.tabPosition
                     Tab(
-                        selected = pagerState.currentPage == infoType.tabPosition,
+                        selected = isSelected,
                         onClick = {
                             coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
                         },
                         text = { Text(stringResource(infoType.tabTextResId)) },
-                        icon = { Icon(painterResource(infoType.tabIconResId), null) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(
+                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
+                                ),
+                                contentDescription = null
+                            )
+                        },
                         modifier = Modifier.testTag("Tab_${infoType.name}")
                     )
                 }
@@ -278,6 +320,13 @@ private fun MainPagerContent(
         onShare = onShare
     )
 }
+
+private val InfoType.unselectedTabIconResId: Int
+    get() = when (this) {
+        InfoType.Audio -> R.drawable.ic_audio_outlined
+        InfoType.Video -> R.drawable.ic_video_outlined
+        InfoType.DRM -> R.drawable.ic_lock_outlined
+    }
 
 @Preview(showBackground = true)
 @Composable

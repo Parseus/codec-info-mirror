@@ -4,13 +4,15 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,14 +25,17 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
@@ -84,7 +89,9 @@ private fun TvSettingsScreenContent(
             text = stringResource(R.string.action_settings),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier
+                .padding(bottom = 16.dp)
+                .semantics { heading() }
         )
 
         LazyColumn(
@@ -221,10 +228,8 @@ private fun LazyListScope.sortingFilteringPreferences(
 @Composable
 private fun PreferenceCategory(title: String) {
     Surface(
-        onClick = {},
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+        colors = SurfaceDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -232,7 +237,9 @@ private fun PreferenceCategory(title: String) {
             text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
+            modifier = Modifier
+                .padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
+                .semantics { heading() }
         )
     }
 }
@@ -273,35 +280,45 @@ private fun ListPreference(
     )
 
     if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {},
-            title = {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface
+        Dialog(onDismissRequest = { showDialog = false }) {
+            Surface(
+                modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
-            },
-            text = {
-                Column(modifier = Modifier.selectableGroup()) {
-                    options.forEach { (label, optionValue) ->
-                        val isSelected = optionValue == value
-                        ListItem(
-                            selected = isSelected,
-                            onClick = {
-                                onValueChange(optionValue)
-                                showDialog = false
-                            },
-                            headlineContent = { Text(label) },
-                            leadingContent = {
-                                RadioButton(selected = isSelected, onClick = null)
-                            }
-                        )
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier.selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        options.forEach { (label, optionValue) ->
+                            val isSelected = optionValue == value
+                            ListItem(
+                                selected = isSelected,
+                                onClick = {
+                                    onValueChange(optionValue)
+                                    showDialog = false
+                                },
+                                headlineContent = { Text(label) },
+                                leadingContent = {
+                                    RadioButton(selected = isSelected, onClick = null)
+                                }
+                            )
+                        }
                     }
                 }
-            },
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            }
+        }
     }
 }
 

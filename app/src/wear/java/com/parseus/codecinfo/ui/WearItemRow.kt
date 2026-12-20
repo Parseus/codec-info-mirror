@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -73,6 +75,17 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                 )
             }
         },
+        time = {
+            Text(
+                text = stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
+                color = if (!isAmbientMode && codec.isEncoder) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1
+            )
+        },
         subtitle = {
             if (highlightedName != null) {
                 Text(
@@ -91,6 +104,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
         modifier = modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
             .semantics {
                 contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
             },
@@ -154,6 +168,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
         modifier = modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
             .semantics {
                 contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
             },

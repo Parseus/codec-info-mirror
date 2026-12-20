@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
@@ -46,11 +47,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonDefaults
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -156,15 +160,19 @@ fun WearDetailsScreen(
                     .testTag("DetailsList")
             ) {
                 item(key = "title", contentType = "title") {
-                    Text(
-                        text = itemName,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
+                    ListHeader(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .semantics { heading() }
-                    )
+                            .transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+                        transformation = SurfaceTransformation(transformationSpec)
+                    ) {
+                        Text(
+                            text = itemName,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    }
                 }
 
                 if (knownProblems.isNotEmpty()) {
@@ -240,6 +248,7 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
         modifier = Modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
             .semantics {
                 heading()
                 this.stateDescription = stateDescription
@@ -271,6 +280,7 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
 
     TitleCard(
         onClick = {},
+        enabled = false,
         title = {
             Text(
                 text = description,
@@ -279,7 +289,8 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .transformedHeight(this, transformationSpec),
+            .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
         transformation = SurfaceTransformation(transformationSpec)
     ) {
         if (problem.urls.isNotEmpty()) {
@@ -313,9 +324,16 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
     val contentDescription = remember(property) {
         resources.getString(R.string.details_row_content_description, property.name, property.value)
     }
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    val formattedValue = if (property.isMonospace) {
+        null
+    } else {
+        rememberFormattedDetailsValue(property.value, valueStyle)
+    }
 
     TitleCard(
         onClick = {},
+        enabled = false,
         title = {
             if (property.name.isNotEmpty()) {
                 Text(
@@ -328,15 +346,24 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
             }
         },
         subtitle = {
-            Text(
-                text = property.value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            if (formattedValue != null) {
+                Text(
+                    text = formattedValue,
+                    style = valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            } else {
+                Text(
+                    text = property.value,
+                    style = if (property.isMonospace) valueStyle.copy(fontFamily = FontFamily.Monospace) else valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         },
         modifier = Modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
             .semantics {
                 this.contentDescription = contentDescription
             },

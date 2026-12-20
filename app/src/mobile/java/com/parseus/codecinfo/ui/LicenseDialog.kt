@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -15,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.*
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,6 +23,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.LicenseType
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.toAnnotatedString
 
 @Composable
@@ -85,8 +84,7 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.about_license_notice_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
 
         val colorPrimary = MaterialTheme.colorScheme.primary
@@ -122,21 +120,22 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
         val licenseText = remember(group.licenseType) {
             group.licenseType.getSpannable().toAnnotatedString(linkStyles, onLinkClicked)
         }
+        val licenseBlockShape = MaterialTheme.shapes.medium
         Text(
             text = licenseText,
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = licenseBlockShape
                 )
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = licenseBlockShape
                 )
                 .padding(12.dp),
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            style = MaterialTheme.typography.bodySmall.withCodecInfoMono(),
             color = MaterialTheme.colorScheme.onSurface
         )
     }

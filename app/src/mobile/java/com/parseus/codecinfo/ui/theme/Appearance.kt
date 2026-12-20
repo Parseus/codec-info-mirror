@@ -46,5 +46,8 @@ internal val codecInfoShapes = Shapes(
     small = RoundedCornerShape(4.dp),
     medium = RoundedCornerShape(8.dp),
     large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(20.dp)
+    largeIncreased = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
+    extraLargeIncreased = RoundedCornerShape(26.dp),
+    extraExtraLarge = RoundedCornerShape(36.dp)
 )

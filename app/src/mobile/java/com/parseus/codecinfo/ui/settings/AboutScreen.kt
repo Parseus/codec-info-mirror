@@ -5,14 +5,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -29,7 +34,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,11 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.ui.LicenseDialog
@@ -95,9 +104,30 @@ fun AboutScreen(
         }
     }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val isExpandedWidth = currentWindowAdaptiveInfoV2()
+        .windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+
+    val onChangelogClick = remember { { isChangelogVisible = true } }
+    val onLicensesClick = remember { { showLicensesDialog = true } }
+    val onCodebergClick = remember { {
+        externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
+    } }
+    val onReportBugsClick = remember { {
+        externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
+    } }
+    val onSendFeedbackClick = remember(context, snackbarHostState, coroutineScope) { {
+        coroutineScope.launch {
+            context.sendFeedbackEmail(snackbarHostState)
+        }
+        Unit
+    } }
+
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.about_app)) },
                 navigationIcon = {
                     TooltipIconButton(
@@ -105,144 +135,113 @@ fun AboutScreen(
                         contentDescription = stringResource(R.string.action_back),
                         onClick = onBackClick
                     )
-                }
+                },
+                scrollBehavior = scrollBehavior
             )
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding)
-        ) {
-            item {
-                Card(modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+        if (isExpandedWidth) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.4f)
+                        .fillMaxHeight()
+                        .padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AppInfoHeader(appIcon)
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            appVersion?.let {
-                item {
-                    SegmentedListItem(
-                        shapes = ListItemDefaults.segmentedShapes(0, 1),
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        supportingContent = {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        },
-                        leadingContent = {
-                            PreferenceIcon(R.drawable.ic_info)
-                        },
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.about_version_header),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        AppInfoHeader(appIcon)
+                    }
+                    appVersion?.let {
+                        AboutVersionItem(it)
                     }
                 }
 
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(0.6f)
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+                ) {
+                    item {
+                        AboutMainActionsGroup(
+                            onChangelogClick = onChangelogClick,
+                            onLicensesClick = onLicensesClick,
+                            onCodebergClick = onCodebergClick
+                        )
+                    }
+                    item {
+                        AboutSupportSection(
+                            onRateAppClick = onRateAppClick,
+                            onReportBugsClick = onReportBugsClick,
+                            onSendFeedbackClick = onSendFeedbackClick
+                        )
+                    }
                 }
             }
-
-            item {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
-                    var itemIndex = 0
-                    val itemCount = 3
-
-                    val onChangelogClick = remember { { isChangelogVisible = true } }
-                    val onLicensesClick = remember { { showLicensesDialog = true } }
-                    val onCodebergClick = remember { {
-                        externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
-                    } }
-
-                    AboutItem(
-                        index = itemIndex++,
-                        count = itemCount,
-                        iconResId = R.drawable.ic_changelog,
-                        title = stringResource(R.string.about_changelog),
-                        onClick = onChangelogClick
-                    )
-
-                    AboutItem(
-                        index = itemIndex++,
-                        count = itemCount,
-                        iconResId = R.drawable.ic_licenses,
-                        title = stringResource(R.string.about_licenses),
-                        onClick = onLicensesClick
-                    )
-
-                    AboutItem(
-                        index = itemIndex,
-                        count = itemCount,
-                        iconResId = R.drawable.ic_codeberg,
-                        title = stringResource(R.string.about_codeberg),
-                        onClick = onCodebergClick
-                    )
-                }
-            }
-
-            item {
-                Text(
-                    text = stringResource(R.string.about_support),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp)
-                )
-
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                ) {
-                    var itemIndex = 0
-                    val itemCount = 2 + (if (SHOW_RATE_APP) 1 else 0)
-
-                    val onReportBugsClick = remember { {
-                        externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
-                    } }
-                    val onSendFeedbackClick = remember(context, snackbarHostState, coroutineScope) { {
-                        coroutineScope.launch {
-                            context.sendFeedbackEmail(snackbarHostState)
+                    item {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            AppInfoHeader(appIcon)
                         }
-                        Unit
-                    } }
+                    }
 
-                    if (SHOW_RATE_APP) {
-                        AboutItem(
-                            index = itemIndex++,
-                            count = itemCount,
-                            iconResId = R.drawable.ic_rate_app,
-                            title = stringResource(R.string.about_rate_app),
-                            onClick = onRateAppClick
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    appVersion?.let {
+                        item {
+                            AboutVersionItem(
+                                version = it,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                    }
+
+                    item {
+                        AboutMainActionsGroup(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            onChangelogClick = onChangelogClick,
+                            onLicensesClick = onLicensesClick,
+                            onCodebergClick = onCodebergClick
                         )
                     }
-                    AboutItem(
-                        index = itemIndex++,
-                        count = itemCount,
-                        iconResId = R.drawable.ic_report_bugs,
-                        title = stringResource(R.string.about_report_bugs),
-                        onClick = onReportBugsClick
-                    )
-                    AboutItem(
-                        index = itemIndex,
-                        count = itemCount,
-                        iconResId = R.drawable.ic_email,
-                        title = stringResource(R.string.about_send_feedback),
-                        onClick = onSendFeedbackClick
-                    )
+
+                    item {
+                        AboutSupportSection(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            onRateAppClick = onRateAppClick,
+                            onReportBugsClick = onReportBugsClick,
+                            onSendFeedbackClick = onSendFeedbackClick
+                        )
+                    }
                 }
             }
         }
@@ -293,11 +292,121 @@ private fun AppInfoHeader(appIcon: ImageBitmap?) {
         Column(modifier = Modifier.padding(start = 16.dp)) {
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmallEmphasized
             )
             Text(
                 text = stringResource(R.string.copyright),
                 style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutVersionItem(
+    version: String,
+    modifier: Modifier = Modifier
+) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        modifier = modifier,
+        supportingContent = { Text(text = version) },
+        leadingContent = {
+            PreferenceIcon(R.drawable.ic_info)
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Text(text = stringResource(R.string.about_version_header))
+    }
+}
+
+@Composable
+private fun AboutMainActionsGroup(
+    modifier: Modifier = Modifier,
+    onChangelogClick: () -> Unit,
+    onLicensesClick: () -> Unit,
+    onCodebergClick: () -> Unit
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+    ) {
+        var itemIndex = 0
+        val itemCount = 3
+
+        AboutItem(
+            index = itemIndex++,
+            count = itemCount,
+            iconResId = R.drawable.ic_changelog,
+            title = stringResource(R.string.about_changelog),
+            onClick = onChangelogClick
+        )
+
+        AboutItem(
+            index = itemIndex++,
+            count = itemCount,
+            iconResId = R.drawable.ic_licenses,
+            title = stringResource(R.string.about_licenses),
+            onClick = onLicensesClick
+        )
+
+        AboutItem(
+            index = itemIndex,
+            count = itemCount,
+            iconResId = R.drawable.ic_codeberg,
+            title = stringResource(R.string.about_codeberg),
+            onClick = onCodebergClick
+        )
+    }
+}
+
+@Composable
+private fun AboutSupportSection(
+    modifier: Modifier = Modifier,
+    onRateAppClick: () -> Unit,
+    onReportBugsClick: () -> Unit,
+    onSendFeedbackClick: () -> Unit
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.about_support),
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(start = 8.dp, top = 24.dp, bottom = 8.dp)
+                .semantics { heading() }
+        )
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            var itemIndex = 0
+            val itemCount = 2 + (if (SHOW_RATE_APP) 1 else 0)
+
+            if (SHOW_RATE_APP) {
+                AboutItem(
+                    index = itemIndex++,
+                    count = itemCount,
+                    iconResId = R.drawable.ic_rate_app,
+                    title = stringResource(R.string.about_rate_app),
+                    onClick = onRateAppClick
+                )
+            }
+            AboutItem(
+                index = itemIndex++,
+                count = itemCount,
+                iconResId = R.drawable.ic_report_bugs,
+                title = stringResource(R.string.about_report_bugs),
+                onClick = onReportBugsClick
+            )
+            AboutItem(
+                index = itemIndex,
+                count = itemCount,
+                iconResId = R.drawable.ic_email,
+                title = stringResource(R.string.about_send_feedback),
+                onClick = onSendFeedbackClick
             )
         }
     }
@@ -315,13 +424,8 @@ private fun AboutItem(
     SegmentedListItem(
         onClick = onClick ?: {},
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
-        supportingContent = subtitle?.let { {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } },
+        content = { Text(title) },
+        supportingContent = subtitle?.let { { Text(text = it) } },
         leadingContent = {
             PreferenceIcon(iconResId)
         },

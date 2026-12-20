@@ -11,8 +11,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Icon as M3Icon
-import androidx.compose.material3.Text as M3Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
@@ -215,12 +213,20 @@ private fun TvSearchInput(
                 .weight(1f)
                 .focusRequester(focusRequester)
                 .testTag("SearchField"),
-            placeholder = { M3Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { M3Icon(painterResource(R.drawable.ic_search), null) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.onSurface
+            ),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.search_hint),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
             trailingIcon = {
                 if (queryState.text.isNotEmpty()) {
                     IconButton(onClick = onClearClick) {
-                        M3Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_clear))
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_clear))
                     }
                 }
             },

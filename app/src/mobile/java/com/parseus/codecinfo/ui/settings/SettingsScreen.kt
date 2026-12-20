@@ -9,11 +9,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
@@ -25,13 +28,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,15 +45,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,9 +121,12 @@ private fun SettingsScreenContent(
     val onKeyboardShortcutsClick = remember { { showKeyboardShortcutsDialog = true } }
     val onKeyboardShortcutsDialogDismiss = remember { { showKeyboardShortcutsDialog = false } }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.action_settings)) },
                 navigationIcon = {
                     TooltipIconButton(
@@ -122,18 +134,29 @@ private fun SettingsScreenContent(
                         contentDescription = stringResource(R.string.action_back),
                         onClick = onBackClick
                     )
-                }
+                },
+                scrollBehavior = scrollBehavior
             )
         },
     ) { padding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
-                .padding(padding)
-                .testTag("SettingsList")
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
         ) {
-            displayPreferences(context, settings, onSettingUpdate)
-            sortingFilteringPreferences(settings, onSettingUpdate)
-            helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxSize()
+                    .focusRestorer()
+                    .testTag("SettingsList"),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                displayPreferences(context, settings, onSettingUpdate)
+                sortingFilteringPreferences(settings, onSettingUpdate)
+                helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)
+            }
         }
 
         if (showKeyboardShortcutsDialog) {
@@ -206,7 +229,7 @@ private fun LazyListScope.displayPreferences(
                     title = stringResource(R.string.settings_dynamic_theme),
                     checked = settings.dynamicTheme,
                     onCheckedChange = { newValue ->
-                        onSettingUpdate("dynamic_theme", newValue, true)
+                        onSettingUpdate("dynamic_theme", newValue, false)
                     }
                 )
             }
@@ -444,9 +467,11 @@ fun PreferenceIcon(
 private fun PreferenceCategory(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.labelLargeEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp)
+        modifier = Modifier
+            .padding(start = 24.dp, top = 24.dp, bottom = 8.dp)
+            .semantics { heading() }
     )
 }
 
@@ -462,18 +487,9 @@ private fun Preference(
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
-        supportingContent = subtitle?.let { {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } },
-        leadingContent = {
-            if (iconResId != null) {
-                PreferenceIcon(iconResId)
-            }
-        },
+        content = { Text(title) },
+        supportingContent = subtitle?.let { { Text(text = it) } },
+        leadingContent = iconResId?.let { { PreferenceIcon(it) } },
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
@@ -494,19 +510,13 @@ private fun SwitchPreference(
     SegmentedListItem(
         onClick = { onCheckedChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        modifier = modifier.semantics { role = Role.Switch },
-        content = { Text(title, style = MaterialTheme.typography.labelLarge) },
-        supportingContent = subtitle?.let { {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } },
-        leadingContent = {
-            if (iconResId != null) {
-                PreferenceIcon(iconResId)
-            }
+        modifier = modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
         },
+        content = { Text(title) },
+        supportingContent = subtitle?.let { { Text(text = it) } },
+        leadingContent = iconResId?.let { { PreferenceIcon(it) } },
         trailingContent = {
             Switch(
                 checked = checked,
@@ -539,23 +549,9 @@ private fun ListPreference(
         onClick = { showDialog = true },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier = modifier,
-        content = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge
-            )
-        },
-        supportingContent = {
-            Text(
-                text = currentLabel,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        leadingContent = {
-            if (iconResId != null) {
-                PreferenceIcon(iconResId)
-            }
-        },
+        content = { Text(text = title) },
+        supportingContent = { Text(text = currentLabel) },
+        leadingContent = iconResId?.let { { PreferenceIcon(it) } },
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
@@ -598,7 +594,8 @@ private fun ListPreference(
                     }
                 }
             },
-            confirmButton = {
+            confirmButton = {},
+            dismissButton = {
                 TextButton(onClick = { showDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }

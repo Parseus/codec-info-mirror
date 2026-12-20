@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tile_codec_count">Codecs: %d</string>
-    <string name="tile_drm_count">DRMs: %d</string>
+    <string name="tile_codecs_label">Codecs</string>
+    <string name="tile_drms_label">DRMs</string>
     <string name="tile_launch_app">Launch app</string>
 
     <string name="more_options">More options</string>

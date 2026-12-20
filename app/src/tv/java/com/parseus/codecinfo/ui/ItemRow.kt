@@ -21,8 +21,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -66,10 +68,18 @@ fun TvCodecItem(
     else MaterialTheme.colorScheme.onSurfaceVariant
 
     val resources = LocalResources.current
+    val copyNameLabel = stringResource(R.string.context_menu_copy_codec_name)
+    val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
+    val shareLabel = stringResource(R.string.action_share)
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
         role = Role.Button
+        customActions = listOf(
+            CustomAccessibilityAction(copyNameLabel) { onCopyName(codec); true },
+            CustomAccessibilityAction(copyDetailsLabel) { onCopyDetails(codec); true },
+            CustomAccessibilityAction(shareLabel) { onShare(codec); true }
+        )
     }) {
         ListItem(
             modifier = modifier.fillMaxWidth(),
@@ -130,7 +140,11 @@ fun TvCodecItem(
                             Icon(
                                 painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = if (isFocused) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -195,10 +209,18 @@ fun TvDrmItem(
     else MaterialTheme.colorScheme.onSurfaceVariant
 
     val resources = LocalResources.current
+    val copyNameLabel = stringResource(R.string.context_menu_copy_drm_name)
+    val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
+    val shareLabel = stringResource(R.string.action_share)
 
     Box(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
         role = Role.Button
+        customActions = listOf(
+            CustomAccessibilityAction(copyNameLabel) { onCopyName(drm); true },
+            CustomAccessibilityAction(copyDetailsLabel) { onCopyDetails(drm); true },
+            CustomAccessibilityAction(shareLabel) { onShare(drm); true }
+        )
     }) {
         ListItem(
             modifier = modifier.fillMaxWidth(),

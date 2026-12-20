@@ -15,7 +15,7 @@
             android:name="com.parseus.codecinfo.ui.TvMainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.CodecInfo">
+            android:theme="@style/Theme.CodecInfo.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />

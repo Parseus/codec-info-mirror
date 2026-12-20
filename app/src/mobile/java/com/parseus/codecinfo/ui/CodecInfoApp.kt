@@ -9,23 +9,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
@@ -53,16 +54,17 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -73,6 +75,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
@@ -83,6 +86,8 @@ import com.parseus.codecinfo.ui.settings.SettingsScreen
 import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.utils.copyDetails
 import com.parseus.codecinfo.utils.copyName
+import com.parseus.codecinfo.utils.copyPropertyFull
+import com.parseus.codecinfo.utils.copyPropertyValue
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
@@ -138,12 +143,15 @@ fun CodecInfoApp(
     val dialogStrategy = remember { DialogSceneStrategy<AppNavKey>() }
     val listDetailStrategy = rememberListDetailSceneStrategy<AppNavKey>(
         directive = twoPaneDirective,
-        paneExpansionDragHandle = {
-            VerticalDivider(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(1.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
+        paneExpansionDragHandle = { state ->
+            val interactionSource = remember { MutableInteractionSource() }
+            VerticalDragHandle(
+                modifier = Modifier.paneExpansionDraggable(
+                    state = state,
+                    minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
+                    interactionSource = interactionSource
+                ),
+                interactionSource = interactionSource
             )
         }
     )
@@ -182,6 +190,17 @@ fun CodecInfoApp(
     val onCopyDetails = { item: SimpleInfo ->
         copyDetails(context, coroutineScope, item, snackbarHostState)
     }
+    val onCopyPropertyValue = { property: DetailsProperty ->
+        coroutineScope.launch { copyPropertyValue(context, property, snackbarHostState) }
+        Unit
+    }
+    val onCopyPropertyFull = { property: DetailsProperty ->
+        coroutineScope.launch { copyPropertyFull(context, property, snackbarHostState) }
+        Unit
+    }
+    val onExternalLinkClicked = { url: String ->
+        externalLinksViewModel.setLaunchedExternalLink(url.toUri())
+    }
     val onShare = { item: SimpleInfo ->
         shareItem(context, coroutineScope, item, onShareSingleItem)
     }
@@ -214,6 +233,10 @@ fun CodecInfoApp(
             decorFitsSystemWindows = false
         )
     }
+
+    val showOuterTopBar = isTwoPane &&
+        underlyingScreen != AppNavKey.Settings &&
+        underlyingScreen != AppNavKey.About
 
     Scaffold(
         modifier = Modifier
@@ -277,86 +300,46 @@ fun CodecInfoApp(
                     }
                 } else false
             },
+        contentWindowInsets = if (showOuterTopBar) {
+            ScaffoldDefaults.contentWindowInsets
+        } else {
+            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        },
         topBar = {
-            if (underlyingScreen != AppNavKey.Settings && underlyingScreen != AppNavKey.About) {
+            if (showOuterTopBar) {
                 Column {
-                    if (isTwoPane || underlyingScreen != AppNavKey.List) {
-                        TopAppBar(
-                            title = {
-                                Text(stringResource(R.string.app_name))
-                            },
-                            navigationIcon = {
-                                if (!isTwoPane && underlyingScreen != AppNavKey.List) {
-                                    TooltipIconButton(
-                                        painter = painterResource(R.drawable.ic_back),
-                                        contentDescription = stringResource(R.string.action_back)
-                                    ) {
-                                        mainViewModel.popBackstack()
-                                    }
-                                }
-                            },
-                            actions = {
-                                GlobalActions(
-                                    showWarning = showWarning,
-                                    onDeviceIssuesClick = onDeviceIssuesClick,
-                                    onDeviceInfoClick = onDeviceInfoClick,
-                                    onSettingsClick = onSettingsClick,
-                                    onShareDialogClick = onShareDetailed
-                                )
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            )
-                        )
-                    } else {
-                        ItemSearchBar(
-                            viewModel = searchViewModel,
-                            modifier = Modifier.focusRequester(searchFocusRequester),
-                            showWarning = showWarning,
-                            onItemClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare,
-                            onSettingsClick = onSettingsClick,
-                            onDeviceInfoClick = onDeviceInfoClick,
-                            onDeviceIssuesClick = onDeviceIssuesClick,
-                            onVoiceSearchClick = onVoiceSearchClick,
-                            onShareDialogClick = onShareDetailed
-                        )
-                    }
-
-                    when (val status = updateStatus) {
-                        is AppUpdateStatus.Downloading -> {
-                            val label = stringResource(R.string.update_flexible_progress_description)
-                            val progress = status.progress / 100f
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .semantics {
-                                        contentDescription = label
-                                        progressBarRangeInfo = ProgressBarRangeInfo(
-                                            current = progress,
-                                            range = 0f..100f
-                                        )
-                                    }
-                            )
-                        }
-                        else -> {
-                            // Empty for now, will think about how to use it later
-                        }
-                    }
+                    ItemSearchBar(
+                        modifier = Modifier.focusRequester(searchFocusRequester),
+                        viewModel = searchViewModel,
+                        isWideScreen = true,
+                        showWarning = showWarning,
+                        selectedItem = selectedItem,
+                        onItemClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare,
+                        onSettingsClick = onSettingsClick,
+                        onDeviceInfoClick = onDeviceInfoClick,
+                        onDeviceIssuesClick = onDeviceIssuesClick,
+                        onVoiceSearchClick = onVoiceSearchClick,
+                        onShareDialogClick = onShareDetailed
+                    )
+                    UpdateDownloadProgress(updateStatus)
                 }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         val navFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val slideMetadata = remember {
+        val slideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val slideEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val slideMetadata = remember(slideSpatialSpec, slideEffectsSpec) {
             NavDisplay.transitionSpec {
-                slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
+                slideInHorizontally(slideSpatialSpec) { it } + fadeIn(slideEffectsSpec) togetherWith
+                    slideOutHorizontally(slideSpatialSpec) { -it } + fadeOut(slideEffectsSpec)
             } + NavDisplay.popTransitionSpec {
-                slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+                slideInHorizontally(slideSpatialSpec) { -it } + fadeIn(slideEffectsSpec) togetherWith
+                    slideOutHorizontally(slideSpatialSpec) { it } + fadeOut(slideEffectsSpec)
             }
         }
         val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
@@ -400,11 +383,12 @@ fun CodecInfoApp(
                     ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
                 ) {
                     MainScreen(
-                        modifier = Modifier.focusRequester(searchFocusRequester),
+                        modifier = if (!isTwoPane) Modifier.focusRequester(searchFocusRequester) else Modifier,
                         viewModel = itemsViewModel,
                         searchViewModel = searchViewModel,
                         isWideScreen = isTwoPane,
                         showWarning = showWarning,
+                        updateStatus = updateStatus,
                         selectedItem = selectedItem,
                         onItemClick = onItemClick,
                         onCopyName = onCopyName,
@@ -435,7 +419,7 @@ fun CodecInfoApp(
                             }
                         },
                         onSettingChanged = { keyChanged ->
-                            if (keyChanged == "dynamic_theme" || keyChanged == "immersive_mode") {
+                            if (keyChanged == "immersive_mode") {
                                 activity?.let { ActivityCompat.recreate(it) }
                             } else {
                                 needsRefresh = true
@@ -458,7 +442,13 @@ fun CodecInfoApp(
                 ) { key ->
                     DetailsScreenWrapper(
                         item = key.item,
-                        itemsViewModel = itemsViewModel
+                        itemsViewModel = itemsViewModel,
+                        isTwoPane = isTwoPane,
+                        onBackClick = { mainViewModel.popBackstack() },
+                        onShareClick = { onShare(key.item) },
+                        onCopyPropertyValue = onCopyPropertyValue,
+                        onCopyPropertyFull = onCopyPropertyFull,
+                        onLinkClicked = onExternalLinkClicked
                     )
                 }
 
@@ -482,7 +472,9 @@ fun CodecInfoApp(
                                 mainViewModel.popBackstack()
                                 onShareDeviceInfo()
                             },
-                            onCloseClick = { mainViewModel.popBackstack() }
+                            onCloseClick = { mainViewModel.popBackstack() },
+                            onCopyPropertyValue = onCopyPropertyValue,
+                            onCopyPropertyFull = onCopyPropertyFull
                         )
                     }
                 }
@@ -506,7 +498,8 @@ fun CodecInfoApp(
                     ) {
                         DeviceIssuesScreen(
                             deviceIssuesList = deviceIssuesList,
-                            onCloseClick = { mainViewModel.popBackstack() }
+                            onCloseClick = { mainViewModel.popBackstack() },
+                            onLinkClicked = onExternalLinkClicked
                         )
                     }
                 }
@@ -530,6 +523,12 @@ fun CodecInfoApp(
 private fun DetailsScreenWrapper(
     item: SimpleInfo,
     itemsViewModel: ItemsViewModel,
+    isTwoPane: Boolean,
+    onBackClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onCopyPropertyValue: (DetailsProperty) -> Unit,
+    onCopyPropertyFull: (DetailsProperty) -> Unit,
+    onLinkClicked: (String) -> Unit,
     detailsViewModel: DetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -562,6 +561,32 @@ private fun DetailsScreenWrapper(
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
-        hasKnownProblems = hasKnownProblems
+        hasKnownProblems = hasKnownProblems,
+        isTwoPane = isTwoPane,
+        onBackClick = onBackClick,
+        onShareClick = onShareClick,
+        onCopyPropertyValue = onCopyPropertyValue,
+        onCopyPropertyFull = onCopyPropertyFull,
+        onLinkClicked = onLinkClicked
     )
+}
+
+@Composable
+internal fun UpdateDownloadProgress(updateStatus: AppUpdateStatus) {
+    if (updateStatus is AppUpdateStatus.Downloading) {
+        val label = stringResource(R.string.update_flexible_progress_description)
+        val progress = updateStatus.progress / 100f
+        LinearWavyProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = progress,
+                        range = 0f..100f
+                    )
+                }
+        )
+    }
 }

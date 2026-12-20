@@ -13,7 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -134,6 +134,7 @@ fun ItemScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .windowInsetsPadding(horizontalInsets)
+                    .focusRestorer()
                     .testTag("ItemList"),
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
@@ -294,57 +295,54 @@ private fun ItemScreenDrmPreview() {
 @Preview(showBackground = true)
 @Composable
 fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
+    val skeletonCount = 10
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         userScrollEnabled = false
     ) {
-        items(10) {
-            Column {
-                ListItem(
+        items(skeletonCount) { index ->
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = skeletonCount),
+                modifier = Modifier.fillMaxWidth(),
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
+            ) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    overlineContent = {
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.2f)
+                                .fillMaxWidth(0.25f)
                                 .height(12.dp)
                                 .clip(MaterialTheme.shapes.extraSmall)
                                 .shimmerEffect()
                         )
-                    },
-                    supportingContent = {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.3f)
-                                .height(14.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
+                                .size(48.dp, 18.dp)
+                                .clip(MaterialTheme.shapes.small)
                                 .shimmerEffect()
                         )
-                    },
-                    trailingContent = {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp, 24.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmerEffect()
-                        )
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                ) {
+                    }
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.6f)
+                            .fillMaxWidth(0.65f)
                             .height(20.dp)
                             .clip(MaterialTheme.shapes.small)
                             .shimmerEffect()
                     )
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
             }
         }
     }

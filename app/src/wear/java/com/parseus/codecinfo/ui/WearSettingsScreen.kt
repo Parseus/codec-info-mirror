@@ -23,13 +23,14 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.CheckboxButton
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -161,7 +162,9 @@ fun WearSettingsScreenContent(
 
                     item {
                         ListHeader(
-                            modifier = Modifier.transformedHeight(this, transformationSpec),
+                            modifier = Modifier
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
                             transformation = SurfaceTransformation(transformationSpec)
                         ) {
                             Text(
@@ -224,14 +227,14 @@ fun TransformingLazyColumnItemScope.SwitchPreference(
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier
 ) {
-    CheckboxButton(
+    SwitchButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
         label = { Text(title) },
         modifier = modifier
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec)
-            .semantics { role = Role.Switch },
+            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
         transformation = SurfaceTransformation(transformationSpec)
     )
 }
@@ -258,7 +261,8 @@ fun TransformingLazyColumnItemScope.ListPreference(
         onClick = { showDialog = true },
         modifier = modifier
             .fillMaxWidth()
-            .transformedHeight(this, transformationSpec),
+            .transformedHeight(this, transformationSpec)
+            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
         transformation = SurfaceTransformation(transformationSpec)
     )
 
@@ -267,6 +271,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
         onDismissRequest = { showDialog = false }
     ) {
         val columnState = rememberTransformingLazyColumnState()
+        val dialogTransformationSpec = rememberTransformationSpec()
         ScreenScaffold(scrollState = columnState) { paddingValues ->
             TransformingLazyColumn(
                 state = columnState,
@@ -274,7 +279,12 @@ fun TransformingLazyColumnItemScope.ListPreference(
                 modifier = Modifier.fillMaxSize()
             ) {
                 item {
-                    ListHeader {
+                    ListHeader(
+                        modifier = Modifier
+                            .transformedHeight(this, dialogTransformationSpec)
+                            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+                        transformation = SurfaceTransformation(dialogTransformationSpec)
+                    ) {
                         Text(title, modifier = Modifier.semantics { heading() })
                     }
                 }
@@ -290,7 +300,10 @@ fun TransformingLazyColumnItemScope.ListPreference(
                         label = { Text(label) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics { role = Role.RadioButton }
+                            .transformedHeight(this, dialogTransformationSpec)
+                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
+                            .semantics { role = Role.RadioButton },
+                        transformation = SurfaceTransformation(dialogTransformationSpec)
                     )
                 }
             }

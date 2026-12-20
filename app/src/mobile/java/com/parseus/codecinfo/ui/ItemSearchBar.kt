@@ -13,31 +13,36 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
@@ -194,8 +199,6 @@ fun ItemSearchBarContent(
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val coroutineScope = rememberCoroutineScope()
 
     val historyPainter = painterResource(R.drawable.ic_search_history)
@@ -203,21 +206,13 @@ fun ItemSearchBarContent(
 
     val inputField: @Composable () -> Unit = {
         SearchInputField(
-            isWideScreen = isWideScreen,
             queryState = queryState,
             searchBarState = searchBarState,
             onSearch = onSearch,
             onClearQuery = onClearQuery,
             onCollapse = { coroutineScope.launch { searchBarState.animateToCollapsed() } },
-            focusManager = focusManager,
-            keyboardController = keyboardController,
             closePainter = closePainter,
-            onVoiceSearchClick = onVoiceSearchClick,
-            showWarning = showWarning,
-            onDeviceIssuesClick = onDeviceIssuesClick,
-            onDeviceInfoClick = onDeviceInfoClick,
-            onSettingsClick = onSettingsClick,
-            onShareDialogClick = onShareDialogClick
+            onVoiceSearchClick = onVoiceSearchClick
         )
     }
 
@@ -240,41 +235,52 @@ fun ItemSearchBarContent(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (!isWideScreen) {
-                    Modifier
-                        .windowInsetsPadding(SearchBarDefaults.windowInsets)
-                        .padding(top = 8.dp)
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = 8.dp)
-            .focusable(),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        SearchBar(
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
+    val useDockedSearchBar = isWideScreen &&
+        windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+
+    AppBarWithSearch(
+        state = searchBarState,
+        inputField = inputField,
+        modifier = modifier.focusable(),
+        actions = {
+            if (isWideScreen) {
+                GlobalActions(
+                    showWarning = showWarning,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onSettingsClick = onSettingsClick,
+                    onShareDialogClick = onShareDialogClick
+                )
+            } else {
+                TooltipIconButton(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.action_settings),
+                    onClick = onSettingsClick,
+                    modifier = Modifier.testTag("SettingsButton")
+                )
+                CompactOverflowActionsMenu(
+                    showWarning = showWarning,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onShareDialogClick = onShareDialogClick
+                )
+            }
+        }
+    )
+
+    if (useDockedSearchBar) {
+        ExpandedDockedSearchBarWithGap(
             state = searchBarState,
             inputField = inputField,
-            modifier = modifier.fillMaxWidth()
+            content = resultsContent
         )
-
-        if (isWideScreen) {
-            ExpandedDockedSearchBar(
-                state = searchBarState,
-                inputField = inputField,
-                content = resultsContent
-            )
-        } else {
-            ExpandedFullScreenSearchBar(
-                state = searchBarState,
-                inputField = inputField,
-                content = resultsContent
-            )
-        }
+    } else {
+        ExpandedFullScreenSearchBar(
+            state = searchBarState,
+            inputField = inputField,
+            content = resultsContent
+        )
     }
 }
 
@@ -296,6 +302,7 @@ private fun SearchBarResults(
 
     AnimatedContent(
         targetState = isQueryEmpty,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         label = "SearchContent"
     ) { empty ->
         if (empty && suggestionState.historySuggestions.isEmpty()) {
@@ -345,22 +352,17 @@ private fun SearchBarResults(
 
 @Composable
 private fun SearchInputField(
-    isWideScreen: Boolean,
     queryState: TextFieldState,
     searchBarState: SearchBarState,
     onSearch: (String) -> Unit,
     onClearQuery: () -> Unit,
     onCollapse: () -> Unit,
-    focusManager: FocusManager,
-    keyboardController: SoftwareKeyboardController?,
     closePainter: Painter,
-    onVoiceSearchClick: () -> Unit,
-    showWarning: Boolean,
-    onDeviceIssuesClick: () -> Unit,
-    onDeviceInfoClick: () -> Unit,
-    onSettingsClick: () -> Unit,
-    onShareDialogClick: () -> Unit
+    onVoiceSearchClick: () -> Unit
 ) {
+    // Resolve inside SearchInputField so they bind to the Dialog/Popup window when expanded.
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val isExpanded = searchBarState.targetValue == SearchBarValue.Expanded
 
     SearchBarDefaults.InputField(
@@ -374,49 +376,162 @@ private fun SearchInputField(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("SearchField"),
-        placeholder = { Text(stringResource(R.string.search_hint)) },
+        placeholder = {
+            Text(
+                text = stringResource(R.string.search_hint),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         leadingIcon = {
-            TooltipIconButton(
-                painter = painterResource(if (isExpanded) R.drawable.ic_back else R.drawable.ic_search),
-                contentDescription = stringResource(if (isExpanded) R.string.action_back else R.string.action_search)
-            ) {
-                if (isExpanded) onCollapse()
+            if (isExpanded) {
+                TooltipIconButton(
+                    painter = painterResource(R.drawable.ic_back),
+                    contentDescription = stringResource(R.string.action_back),
+                    onClick = onCollapse
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null
+                )
             }
         },
         trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isExpanded && queryState.text.isNotEmpty()) {
-                    TooltipIconButton(
-                        painter = closePainter,
-                        contentDescription = stringResource(R.string.action_clear),
-                        onClick = onClearQuery
-                    )
-                } else {
-                    val context = LocalContext.current
-                    val isVoiceSearchAvailable by produceState(
-                        initialValue = getCachedVoiceSearchAvailable() ?: false,
-                        context
-                    ) {
-                        if (getCachedVoiceSearchAvailable() == null) {
-                            value = withContext(Dispatchers.IO) {
-                                context.applicationContext.isVoiceSearchAvailable()
-                            }
+            if (isExpanded && queryState.text.isNotEmpty()) {
+                TooltipIconButton(
+                    painter = closePainter,
+                    contentDescription = stringResource(R.string.action_clear),
+                    onClick = onClearQuery
+                )
+            } else {
+                val context = LocalContext.current
+                val isVoiceSearchAvailable by produceState(
+                    initialValue = getCachedVoiceSearchAvailable() ?: false,
+                    context
+                ) {
+                    if (getCachedVoiceSearchAvailable() == null) {
+                        value = withContext(Dispatchers.IO) {
+                            context.applicationContext.isVoiceSearchAvailable()
                         }
                     }
-                    if (isVoiceSearchAvailable) {
-                        TooltipIconButton(
-                            painter = painterResource(R.drawable.ic_voice_search),
-                            contentDescription = stringResource(R.string.action_voice_search),
-                            onClick = onVoiceSearchClick
-                        )
-                    }
-                    if (!isWideScreen) {
-                        GlobalActions(showWarning, onDeviceIssuesClick, onDeviceInfoClick, onSettingsClick, onShareDialogClick)
-                    }
+                }
+                if (isVoiceSearchAvailable) {
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_voice_search),
+                        contentDescription = stringResource(R.string.action_voice_search),
+                        onClick = onVoiceSearchClick
+                    )
                 }
             }
         }
     )
+}
+
+@Composable
+private fun CompactOverflowActionsMenu(
+    showWarning: Boolean,
+    onDeviceIssuesClick: () -> Unit,
+    onDeviceInfoClick: () -> Unit,
+    onShareDialogClick: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val moreLabel = stringResource(R.string.action_more_options)
+    val configuration = LocalConfiguration.current
+    val hasPhysicalKeyboard = (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
+        (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
+
+    Box {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                TooltipAnchorPosition.Above
+            ),
+            tooltip = {
+                PlainTooltip {
+                    Text(text = moreLabel)
+                }
+            },
+            state = rememberTooltipState(isPersistent = false)
+        ) {
+            IconButton(
+                onClick = { expanded = true },
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (showWarning) {
+                            Badge()
+                        }
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert),
+                        contentDescription = moreLabel
+                    )
+                }
+            }
+        }
+
+        DropdownMenuPopup(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            val groupCount = if (showWarning) 2 else 1
+            var groupIndex = 0
+
+            if (showWarning) {
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(index = groupIndex++, count = groupCount)
+                ) {
+                    DropdownMenuItem(
+                        onClick = {
+                            expanded = false
+                            onDeviceIssuesClick()
+                        },
+                        text = { Text(stringResource(R.string.action_warning)) },
+                        shape = MenuDefaults.standaloneItemShape,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warning),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    )
+                }
+                Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            }
+
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = groupIndex, count = groupCount)
+            ) {
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onDeviceInfoClick()
+                    },
+                    text = { Text(stringResource(R.string.device_info)) },
+                    shape = MenuDefaults.leadingItemShape,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_device_info), null) },
+                    trailingContent = if (hasPhysicalKeyboard) {
+                        { Text(stringResource(R.string.keyboard_key_ctrl_i)) }
+                    } else null
+                )
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onShareDialogClick()
+                    },
+                    text = { Text(stringResource(R.string.action_share)) },
+                    shape = MenuDefaults.trailingItemShape,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
+                    trailingContent = if (hasPhysicalKeyboard) {
+                        { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
+                    } else null
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -545,6 +660,7 @@ fun TooltipIconButton(
 
 @Preview(name = "Inactive state")
 @Preview(name = "Inactive state - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@PreviewFontScale
 @Composable
 private fun PreviewItemSearchBarInactive() {
     CodecInfoTheme {

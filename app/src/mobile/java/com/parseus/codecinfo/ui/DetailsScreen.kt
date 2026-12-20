@@ -7,8 +7,10 @@ import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,11 +35,16 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,12 +64,22 @@ fun DetailsScreen(
     propertyList: ObjectList<DetailsProperty>,
     knownProblems: ObjectList<KnownProblem>,
     isLoading: Boolean = false,
-    hasKnownProblems: Boolean = false
+    hasKnownProblems: Boolean = false,
+    isTwoPane: Boolean = false,
+    onBackClick: (() -> Unit)? = null,
+    onShareClick: (() -> Unit)? = null,
+    onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
+    onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
+    onLinkClicked: ((String) -> Unit)? = null
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = if (isTwoPane) {
+        TopAppBarDefaults.pinnedScrollBehavior()
+    } else {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    }
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
     val onExpandableHeaderClick = remember { { isKnownProblemsExpanded = !isKnownProblemsExpanded } }
     val animateProperties = knownProblems.isNotEmpty()
@@ -83,25 +101,68 @@ fun DetailsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.surface)
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
-        CenterAlignedTopAppBar(
-            title = {
-                AutoResizeText(
-                    text = itemName,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            },
-            windowInsets = WindowInsets(0),
-            scrollBehavior = scrollBehavior,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                titleContentColor = MaterialTheme.colorScheme.primary
+        if (isTwoPane) {
+            val isScrolled by remember(scrollBehavior) {
+                derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+            }
+            val dividerAlpha by animateFloatAsState(
+                targetValue = if (isScrolled) 1f else 0f,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "twoPaneDividerAlpha"
             )
-        )
+            CenterAlignedTopAppBar(
+                title = {
+                    AutoResizeText(
+                        text = itemName,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleLargeEmphasized
+                    )
+                },
+                windowInsets = WindowInsets(0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface
+                ),
+                scrollBehavior = scrollBehavior
+            )
+            HorizontalDivider(
+                modifier = Modifier.graphicsLayer { alpha = dividerAlpha },
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+        } else {
+            MediumFlexibleTopAppBar(
+                title = {
+                    AutoResizeText(
+                        text = itemName,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = LocalTextStyle.current
+                    )
+                },
+                navigationIcon = {
+                    onBackClick?.let {
+                        TooltipIconButton(
+                            painter = painterResource(R.drawable.ic_back),
+                            contentDescription = stringResource(R.string.action_back),
+                            onClick = it
+                        )
+                    }
+                },
+                actions = {
+                    onShareClick?.let {
+                        TooltipIconButton(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = stringResource(R.string.action_share),
+                            onClick = it
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        }
 
         if (isLoading) {
             DetailsScreenSkeleton(
@@ -119,6 +180,7 @@ fun DetailsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .focusRestorer()
                     .testTag("DetailsList"),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
@@ -144,7 +206,8 @@ fun DetailsScreen(
                         ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
-                                problem = knownProblems[index]
+                                problem = knownProblems[index],
+                                onLinkClicked = onLinkClicked
                             )
                         }
                     }
@@ -154,9 +217,12 @@ fun DetailsScreen(
                     key = { index -> "property_${propertyList[index].id}" },
                     contentType = { "property" }
                 ) { index ->
+                    val property = propertyList[index]
                     DetailsPropertyItem(
                         modifier = if (animateProperties) Modifier.animateItem() else Modifier,
-                        property = propertyList[index]
+                        property = property,
+                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
                     )
                 }
             }
@@ -167,6 +233,7 @@ fun DetailsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .focusRestorer()
                     .testTag("DetailsList"),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
@@ -191,7 +258,8 @@ fun DetailsScreen(
                         ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
-                                problem = knownProblems[index]
+                                problem = knownProblems[index],
+                                onLinkClicked = onLinkClicked
                             )
                         }
                     }
@@ -201,9 +269,12 @@ fun DetailsScreen(
                     key = { index -> "property_${propertyList[index].id}" },
                     contentType = { "property" }
                 ) { index ->
+                    val property = propertyList[index]
                     DetailsPropertyItem(
                         modifier = if (animateProperties) Modifier.animateItem() else Modifier,
-                        property = propertyList[index]
+                        property = property,
+                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
                     )
                 }
             }
@@ -217,12 +288,24 @@ private fun ExpandableHeader(
     isExpanded: Boolean,
     onClick: () -> Unit
 ) {
-    val rotation by animateFloatAsState(if (isExpanded) 0f else 180f, label = "rotation")
+    val rotation by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else 180f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "rotation"
+    )
+    val expandedStateDescription = stringResource(
+        if (isExpanded) R.string.state_expanded else R.string.state_collapsed
+    )
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                heading()
+                role = Role.Button
+                stateDescription = expandedStateDescription
+            }
             .pointerHoverIcon(PointerIcon.Hand),
         color = Color.Transparent
     ) {
@@ -234,9 +317,8 @@ private fun ExpandableHeader(
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Icon(
@@ -250,13 +332,18 @@ private fun ExpandableHeader(
 }
 
 @Composable
-private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProblem) {
+private fun KnownProblemItem(
+    modifier: Modifier = Modifier,
+    problem: KnownProblem,
+    onLinkClicked: ((String) -> Unit)? = null
+) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             val description = remember(problem.description) {
@@ -271,7 +358,7 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
                 Spacer(modifier = Modifier.height(8.dp))
                 val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
                 problem.urls.forEach { url ->
-                    val bulletedUrl = rememberBulletedUrl(url, linkStyles)
+                    val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
                     Text(
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodyMedium,
@@ -284,7 +371,14 @@ private fun KnownProblemItem(modifier: Modifier = Modifier, problem: KnownProble
 }
 
 @Composable
-private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: DetailsProperty) {
+private fun DetailsPropertyItem(
+    modifier: Modifier = Modifier,
+    property: DetailsProperty,
+    onCopyValue: (() -> Unit)? = null,
+    onCopyFull: (() -> Unit)? = null
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    val hasCopyActions = onCopyValue != null && onCopyFull != null
     val fullText = remember(property) { property.toString() }
     val valueStyle = MaterialTheme.typography.bodyMedium
     val formattedValue = if (property.isMonospace) {
@@ -292,38 +386,72 @@ private fun DetailsPropertyItem(modifier: Modifier = Modifier, property: Details
     } else {
         rememberFormattedDetailsValue(property.value, valueStyle)
     }
+    val showActionsLabel = stringResource(R.string.action_show_actions)
+    val copyValueLabel = stringResource(R.string.context_menu_copy_property_value)
+    val copyFullLabel = stringResource(R.string.context_menu_copy_property_full)
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(vertical = 4.dp)
-            .dragAndDropSource { _ ->
-                DragAndDropTransferData(
-                    clipData = ClipData.newPlainText(property.name, fullText),
-                    flags = View.DRAG_FLAG_GLOBAL
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    if (hasCopyActions) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(copyValueLabel) { onCopyValue(); true },
+                            CustomAccessibilityAction(copyFullLabel) { onCopyFull(); true }
+                        )
+                    }
+                }
+                .then(
+                    if (hasCopyActions) {
+                        Modifier
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = { showMenu = true },
+                                onLongClickLabel = showActionsLabel
+                            )
+                            .onSecondaryClick { showMenu = true }
+                    } else {
+                        Modifier
+                    }
+                )
+                .pointerHoverIcon(PointerIcon.Hand)
+                .padding(vertical = 4.dp)
+                .dragAndDropSource { _ ->
+                    DragAndDropTransferData(
+                        clipData = ClipData.newPlainText(property.name, fullText),
+                        flags = View.DRAG_FLAG_GLOBAL
+                    )
+                }
+        ) {
+            if (property.name.isNotEmpty()) {
+                Text(
+                    text = property.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
-    ) {
-        if (property.name.isNotEmpty()) {
-            Text(
-                text = property.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.secondary
-            )
+            if (formattedValue != null) {
+                Text(
+                    text = formattedValue,
+                    style = valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            } else {
+                Text(
+                    text = property.value,
+                    style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
-        if (formattedValue != null) {
-            Text(
-                text = formattedValue,
-                style = valueStyle,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        } else {
-            Text(
-                text = property.value,
-                style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
-                color = MaterialTheme.colorScheme.onSurface
+
+        if (showMenu && hasCopyActions) {
+            PropertyActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                onCopyValue = { onCopyValue(); showMenu = false },
+                onCopyFull = { onCopyFull(); showMenu = false }
             )
         }
     }
@@ -447,7 +575,7 @@ fun DetailsScreenSkeleton(
             ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     Box(
                         modifier = Modifier
