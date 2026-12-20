@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.profilelevels
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class VP9Profiles(val value: Int) {
 
     VP9Profile0(0x01),
@@ -38,6 +40,7 @@ enum class VP9Levels(val value: Int) {
     VP9LevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

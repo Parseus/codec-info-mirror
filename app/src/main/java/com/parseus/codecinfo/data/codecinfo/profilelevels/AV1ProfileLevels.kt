@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.profilelevels
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class AV1Profiles(val value: Int) {
 
     AV1ProfileMain8(0x01),
@@ -46,6 +48,7 @@ enum class AV1Levels (val value: Int) {
     AV1LevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

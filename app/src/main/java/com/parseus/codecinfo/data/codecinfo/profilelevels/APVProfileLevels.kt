@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.profilelevels
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class APVProfiles(val value: Int) {
 
     APVProfile422_10(0x01),
@@ -76,6 +78,7 @@ enum class APVLevels (val value: Int) {
     APVLevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

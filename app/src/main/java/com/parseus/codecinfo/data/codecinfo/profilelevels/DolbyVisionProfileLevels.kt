@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.profilelevels
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class DolbyVisionProfiles(val value: Int) {
 
     DolbyVisionProfileDvavPer(0x1),
@@ -41,7 +43,8 @@ enum class DolbyVisionLevels(val value: Int) {
     DolbyVisionLevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 
 }

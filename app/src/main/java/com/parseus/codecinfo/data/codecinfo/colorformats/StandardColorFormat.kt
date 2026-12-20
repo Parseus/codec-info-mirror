@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.colorformats
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 /**
  * Combines color formats from MediaCodec, Stagefright and OpenMAX IL 1.2.0.
  */
@@ -93,7 +95,8 @@ enum class StandardColorFormat(val value: Int) {
     OMX_COLOR_FormatMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int) = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 
 }

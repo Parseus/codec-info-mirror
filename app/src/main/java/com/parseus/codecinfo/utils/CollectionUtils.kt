@@ -1,5 +1,7 @@
 package com.parseus.codecinfo.utils
 
+import androidx.collection.IntObjectMap
+import androidx.collection.MutableIntObjectMap
 import androidx.collection.MutableObjectList
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
@@ -84,4 +86,17 @@ inline fun <T, R> ObjectList<T>.fastMap(transform: (T) -> R): MutableObjectList<
         result.add(transform(this[i]))
     }
     return result
+}
+
+inline fun <T : Enum<T>> buildIntEnumNameMap(
+    entries: List<T>,
+    valueSelector: (T) -> Int
+): IntObjectMap<String> = MutableIntObjectMap<String>(entries.size).apply {
+    for (i in entries.indices) {
+        val entry = entries[i]
+        val key = valueSelector(entry)
+        if (key !in this) {
+            put(key, entry.name)
+        }
+    }
 }

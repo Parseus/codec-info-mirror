@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.colorformats
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class StarFiveColorFormat(val value: Int) {
 
     OMX_COLOR_FormatYUV420Planar_P10_16BIT_MSB(0x7F000001),
@@ -58,7 +60,8 @@ enum class StarFiveColorFormat(val value: Int) {
     OMX_COLOR_FormatYUV400_P12_16BIT_LSB(0x7F000034);
 
     companion object {
-        fun from(findValue: Int) = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 
 }

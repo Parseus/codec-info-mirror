@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.colorformats
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class SamsungColorFormat(val value: Int) {
 
     OMX_SEC_COLOR_FormatEncodedData(0x19),
@@ -42,7 +44,8 @@ enum class SamsungColorFormat(val value: Int) {
     OMX_SEC_COLOR_FormatYUV420Planar_TB_RL(0x7FC0000E);
 
     companion object {
-        fun from(findValue: Int) = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 
 }

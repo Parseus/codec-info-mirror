@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.profilelevels
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class AVCProfiles(val value: Int) {
 
     AVCProfileBaseline(0x01),
@@ -25,7 +27,8 @@ enum class AVCProfiles(val value: Int) {
     AVCProfileMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }
 
@@ -35,11 +38,7 @@ enum class AVCQualcommProfiles(val value: Int) {
     QOMX_VIDEO_AVCProfileConstrainedHigh(0x7F000002);
 
     companion object {
-        fun from(findValue: Int): String? = try {
-            entries.first { it.value == findValue }.name
-        } catch (e: NoSuchElementException) {
-            null
-        }
+        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
 }
 
@@ -48,11 +47,7 @@ enum class AVCSamsungProfiles(val value: Int) {
     OMX_VIDEO_AVCProfileConstrainedHigh(0x7F000002);
 
     companion object {
-        fun from(findValue: Int): String? = try {
-            entries.first { it.value == findValue }.name
-        } catch (e: NoSuchElementException) {
-            null
-        }
+        fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
 }
 
@@ -81,10 +76,7 @@ enum class AVCLevels (val value: Int) {
     AVCLevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int): String? = try {
-            entries.first { it.value == findValue }.name
-        } catch (e: NoSuchElementException) {
-            null
-        }
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

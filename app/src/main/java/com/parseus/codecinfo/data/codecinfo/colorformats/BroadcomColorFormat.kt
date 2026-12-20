@@ -2,6 +2,8 @@
 
 package com.parseus.codecinfo.data.codecinfo.colorformats
 
+import com.parseus.codecinfo.utils.buildIntEnumNameMap
+
 enum class BroadcomColorFormat(val value: Int) {
 
     OMX_COLOR_Format32bitABGR8888(0x7F000001),
@@ -35,7 +37,8 @@ enum class BroadcomColorFormat(val value: Int) {
     OMX_COLOR_FormatRawGrey14bit16bpp(0x7F00001D);
 
     companion object {
-        fun from(findValue: Int) = entries.find { it.value == findValue }?.name
+        private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+        fun from(findValue: Int): String? = lookupMap[findValue]
     }
 
 }
