@@ -261,9 +261,6 @@ fun AboutScreen(
             onDismiss = { showLicensesDialog = false },
             onLinkClicked = { url ->
                 externalLinksViewModel.setLaunchedExternalLink(url.toUri())
-            },
-            onPrefetchUrl = { url ->
-                externalLinksViewModel.setPrefetchedExternalLink(url.toUri())
             }
         )
     }

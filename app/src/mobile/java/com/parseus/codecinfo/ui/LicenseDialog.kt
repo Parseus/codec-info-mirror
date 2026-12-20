@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,7 +22,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.APACHE2_URL
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.LicenseType
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -33,19 +31,11 @@ import com.parseus.codecinfo.utils.toAnnotatedString
 fun LicenseDialog(
     libraries: ObjectList<Library>,
     onDismiss: () -> Unit,
-    onLinkClicked: (String) -> Unit,
-    onPrefetchUrl: (String) -> Unit
+    onLinkClicked: (String) -> Unit
 ) {
     val groupedLibraries = remember(libraries) {
         libraries.asList().groupBy { it.license }.map { (license, libs) ->
             LicenseGroup(license, libs)
-        }
-    }
-
-    LaunchedEffect(libraries) {
-        onPrefetchUrl(APACHE2_URL)
-        libraries.forEach {
-            onPrefetchUrl(it.url)
         }
     }
 
@@ -165,7 +155,6 @@ private fun LicenseDialogPreview() {
                 Library("Kotlin", "https://github.com/JetBrains/kotlin", LicenseType.APACHE2),
             ),
             onDismiss = {},
-            onPrefetchUrl = {},
             onLinkClicked = {}
         )
     }
