@@ -155,19 +155,13 @@ class DetailsViewModel : ViewModel() {
                 }
             }
 
-            val properties = if (!forceRefresh && key.codecId != null && key.codecName != null && isDetailedCodecInfoComplete(key.codecId, key.codecName)) {
-                getDetailedCodecInfo(appContext, key.codecId, key.codecName)
-            } else if (!forceRefresh && key.drmName != null && key.drmUuid != null && isDetailedDrmInfoCached(key.drmUuid)) {
-                getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
-            } else {
-                withContext(Dispatchers.IO) {
-                    when {
-                        key.codecId != null && key.codecName != null ->
-                            getDetailedCodecInfo(appContext, key.codecId, key.codecName)
-                        key.drmName != null && key.drmUuid != null ->
-                            getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
-                        else -> emptyObjectList()
-                    }
+            val properties = withContext(Dispatchers.IO) {
+                when {
+                    key.codecId != null && key.codecName != null ->
+                        getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                    key.drmName != null && key.drmUuid != null ->
+                        getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
+                    else -> emptyObjectList()
                 }
             }
 
