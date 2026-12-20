@@ -5,21 +5,24 @@ import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -38,6 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -48,23 +53,23 @@ import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.ScreenScaffoldDefaults
-import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import androidx.wear.compose.foundation.hierarchicalFocusGroup
-import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.foundation.rotary.rotaryScrollable
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicator
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
+import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
+import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun WearDetailsScreen(
@@ -78,29 +83,60 @@ fun WearDetailsScreen(
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
-    val contentPadding = ScreenScaffoldDefaults.contentPadding
-    val focusRequester = remember { FocusRequester() }
+    val coroutineScope = rememberCoroutineScope()
 
     ScreenScaffold(
         scrollState = columnState,
-        contentPadding = contentPadding,
-        scrollIndicator = { ScrollIndicator(columnState) },
         edgeButton = {
             if (!isAmbientMode && !isLoading) {
+                val shareLabel = stringResource(R.string.action_share)
+                val interactionSource = remember { MutableInteractionSource() }
+                val gestureConfig = rememberOneHandedGestureConfiguration(
+                    action = OneHandedGestureAction.Primary,
+                    gestureId = "wear_details_share"
+                )
+                val indicatorState = remember { OneHandedGestureClickIndicatorState() }
+                var hasShownHint by remember { mutableStateOf(false) }
+                LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hasShownHint = false }
+
                 EdgeButton(
-                    onClick = onShareClick
+                    onClick = onShareClick,
+                    interactionSource = interactionSource,
+                    modifier = Modifier
+                        .scrollable(
+                            columnState,
+                            orientation = Orientation.Vertical,
+                            reverseDirection = true,
+                            overscrollEffect = rememberOverscrollEffect()
+                        )
+                        .oneHandedGesture(
+                            gestureConfiguration = gestureConfig,
+                            interactionSource = interactionSource,
+                            onGestureLabel = shareLabel,
+                            onGestureAvailable = {
+                                if (!hasShownHint) {
+                                    hasShownHint = true
+                                    coroutineScope.launch { indicatorState.showIndicator() }
+                                }
+                            },
+                            onGesture = onShareClick
+                        )
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = null,
-                        modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
-                    )
+                    OneHandedGestureClickIndicator(
+                        gestureConfiguration = gestureConfig,
+                        state = indicatorState
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = shareLabel,
+                            modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
+                        )
+                    }
                 }
             }
         },
         modifier = modifier
             .fillMaxSize()
-            .hierarchicalFocusGroup(active = true)
             .testTag("DetailsScreen")
     ) { paddingValues ->
         if (isLoading) {
@@ -117,9 +153,6 @@ fun WearDetailsScreen(
                 contentPadding = paddingValues,
                 modifier = Modifier
                     .fillMaxSize()
-                    .requestFocusOnHierarchyActive()
-                    .focusRequester(focusRequester)
-                    .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
                     .testTag("DetailsList")
             ) {
                 item(key = "title", contentType = "title") {

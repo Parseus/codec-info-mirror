@@ -1,17 +1,19 @@
 package com.parseus.codecinfo.ui
 
 import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -22,25 +24,29 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.ScreenScaffoldDefaults
-import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicator
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
+import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
+import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import kotlinx.coroutines.launch
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -94,16 +100,11 @@ fun WearSearchScreenContent(
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
-    val contentPadding = ScreenScaffoldDefaults.contentPadding
-    val focusRequester = remember { FocusRequester() }
+    val coroutineScope = rememberCoroutineScope()
 
     ScreenScaffold(
         scrollState = columnState,
-        contentPadding = contentPadding,
-        scrollIndicator = { ScrollIndicator(columnState) },
-        modifier = modifier
-            .fillMaxSize()
-            .hierarchicalFocusGroup(active = true)
+        modifier = modifier.fillMaxSize()
     ) { paddingValues ->
         val hasCodecResults = !searchResultState.isQueryEmpty &&
             (searchResultState.audioResults.isNotEmpty() || searchResultState.videoResults.isNotEmpty())
@@ -114,15 +115,29 @@ fun WearSearchScreenContent(
             contentPadding = paddingValues,
             modifier = Modifier
                 .fillMaxSize()
-                .requestFocusOnHierarchyActive()
-                .focusRequester(focusRequester)
-                .rotaryScrollable(RotaryScrollableDefaults.behavior(columnState), focusRequester)
                 .testTag("SearchList")
         ) {
             if (!isAmbientMode) {
                 item {
+                    val searchLabel = stringResource(R.string.search_hint)
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val gestureConfig = rememberOneHandedGestureConfiguration(
+                        action = OneHandedGestureAction.Primary,
+                        gestureId = "wear_search_trigger"
+                    )
+                    val indicatorState = remember { OneHandedGestureClickIndicatorState() }
+                    var hasShownHint by remember { mutableStateOf(false) }
+                    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hasShownHint = false }
+
                     Button(
-                        label = { Text(stringResource(R.string.search_hint)) },
+                        label = {
+                            OneHandedGestureClickIndicator(
+                                gestureConfiguration = gestureConfig,
+                                state = indicatorState
+                            ) {
+                                Text(searchLabel)
+                            }
+                        },
                         icon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search),
@@ -130,9 +145,23 @@ fun WearSearchScreenContent(
                             )
                         },
                         onClick = onSearchClick,
+                        interactionSource = interactionSource,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec),
+                            .transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
+                            .oneHandedGesture(
+                                gestureConfiguration = gestureConfig,
+                                interactionSource = interactionSource,
+                                onGestureLabel = searchLabel,
+                                onGestureAvailable = {
+                                    if (!hasShownHint) {
+                                        hasShownHint = true
+                                        coroutineScope.launch { indicatorState.showIndicator() }
+                                    }
+                                },
+                                onGesture = onSearchClick
+                            ),
                         transformation = SurfaceTransformation(transformationSpec)
                     )
                 }
@@ -142,7 +171,9 @@ fun WearSearchScreenContent(
                 if (suggestionState.historySuggestions.isNotEmpty()) {
                     item {
                         ListHeader(
-                            modifier = Modifier.transformedHeight(this, transformationSpec),
+                            modifier = Modifier
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
                             transformation = SurfaceTransformation(transformationSpec)
                         ) {
                             Text(
