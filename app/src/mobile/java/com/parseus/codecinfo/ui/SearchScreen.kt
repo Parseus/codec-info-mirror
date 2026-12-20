@@ -45,6 +45,7 @@ fun SearchScreen(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    selectedItem: SimpleInfo? = null,
     showHwIcon: Boolean = true
 ) {
     val context = LocalContext.current
@@ -91,6 +92,7 @@ fun SearchScreen(
     } else {
         val warningPainter = if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
         val hardwarePainter = if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon) painterResource(R.drawable.ic_hardware) else null
+        val chevronPainter = if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
         val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
         LazyColumn(
             modifier = Modifier
@@ -98,9 +100,12 @@ fun SearchScreen(
                 .testTag("SearchList"),
             state = listState,
             contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
                 top = 0.dp,
                 bottom = 16.dp
             ),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             cacheWindow = cacheWindow
         ) {
             if (!isAudioEmpty) {
@@ -118,9 +123,13 @@ fun SearchScreen(
                         codec = item,
                         showHwIcon = resolvedShowHwIcon,
                         isTwoPane = isTwoPane,
+                        index = index,
+                        count = state.audioResults.size,
+                        isSelected = isTwoPane && selectedItem == item,
                         searchQuery = state.query,
                         warningPainter = warningPainter,
                         hardwarePainter = hardwarePainter,
+                        chevronPainter = chevronPainter,
                         onClick = { onItemClick(item) },
                         onCopyName = { onCopyName(item) },
                         onCopyDetails = { onCopyDetails(item) },
@@ -144,9 +153,13 @@ fun SearchScreen(
                         codec = item,
                         showHwIcon = resolvedShowHwIcon,
                         isTwoPane = isTwoPane,
+                        index = index,
+                        count = state.videoResults.size,
+                        isSelected = isTwoPane && selectedItem == item,
                         searchQuery = state.query,
                         warningPainter = warningPainter,
                         hardwarePainter = hardwarePainter,
+                        chevronPainter = chevronPainter,
                         onClick = { onItemClick(item) },
                         onCopyName = { onCopyName(item) },
                         onCopyDetails = { onCopyDetails(item) },
@@ -169,7 +182,11 @@ fun SearchScreen(
                         modifier = Modifier.animateItem(),
                         drm = item,
                         isTwoPane = isTwoPane,
+                        index = index,
+                        count = state.drmResults.size,
+                        isSelected = isTwoPane && selectedItem == item,
                         searchQuery = state.query,
+                        chevronPainter = chevronPainter,
                         onClick = { onItemClick(item) },
                         onCopyName = { onCopyName(item) },
                         onCopyDetails = { onCopyDetails(item) },
@@ -183,19 +200,15 @@ fun SearchScreen(
 
 @Composable
 private fun SearchHeader(text: String) {
-    Surface(
+    Text(
+        text = text,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { heading() },
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
+            .semantics { heading() }
+            .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
+    )
 }
 
 @Preview(showBackground = true)

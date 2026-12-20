@@ -33,6 +33,7 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -187,6 +188,15 @@ fun CodecInfoApp(
 
     val currentDestination = backstack.lastOrNull()
     val underlyingScreen = backstack.lastOrNull { !it.isDialogDestination }
+    val selectedItem by remember(isTwoPane) {
+        derivedStateOf {
+            if (isTwoPane) {
+                (backstack.lastOrNull { it is AppNavKey.Details } as? AppNavKey.Details)?.item
+            } else {
+                null
+            }
+        }
+    }
     TrackScreenState(currentDestination.toString())
 
     val lastNotifiedDetail = remember { arrayOfNulls<SimpleInfo?>(1) }
@@ -395,6 +405,7 @@ fun CodecInfoApp(
                         searchViewModel = searchViewModel,
                         isWideScreen = isTwoPane,
                         showWarning = showWarning,
+                        selectedItem = selectedItem,
                         onItemClick = onItemClick,
                         onCopyName = onCopyName,
                         onCopyDetails = onCopyDetails,

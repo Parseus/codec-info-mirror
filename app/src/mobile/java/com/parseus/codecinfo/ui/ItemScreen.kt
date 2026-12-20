@@ -48,6 +48,7 @@ fun ItemScreen(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    selectedItem: SimpleInfo? = null,
     isLoading: Boolean = false,
     isActivePage: Boolean = true,
     onScrollStateChanged: (Boolean) -> Unit = {},
@@ -128,13 +129,15 @@ fun ItemScreen(
             }
             val warningPainter = if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
             val hardwarePainter = if (infoType != InfoType.DRM && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+            val chevronPainter = if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
             LazyColumn(
                 modifier = modifier
                     .fillMaxSize()
                     .windowInsetsPadding(horizontalInsets)
                     .testTag("ItemList"),
                 state = listState,
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 cacheWindow = cacheWindow
             ) {
                 if (infoType == InfoType.DRM) {
@@ -148,17 +151,15 @@ fun ItemScreen(
                             DrmItem(
                                 drm = item,
                                 isTwoPane = isTwoPane,
+                                index = index,
+                                count = list.size,
+                                isSelected = isTwoPane && selectedItem == item,
+                                chevronPainter = chevronPainter,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },
                                 onShare = { onShare(item) }
                             )
-                            if (index < list.size - 1) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            }
                         }
                     }
                 } else {
@@ -173,19 +174,17 @@ fun ItemScreen(
                                 codec = item,
                                 showHwIcon = showHwIcon,
                                 isTwoPane = isTwoPane,
+                                index = index,
+                                count = list.size,
+                                isSelected = isTwoPane && selectedItem == item,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
+                                chevronPainter = chevronPainter,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },
                                 onShare = { onShare(item) }
                             )
-                            if (index < list.size - 1) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            }
                         }
                     }
                 }
