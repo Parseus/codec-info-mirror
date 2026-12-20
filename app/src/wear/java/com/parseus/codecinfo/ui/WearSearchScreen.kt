@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,8 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 @Composable
@@ -69,14 +72,23 @@ fun WearSearchScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
+        viewModel.initData(context)
+    }
     val searchResultState by viewModel.searchResultState.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val showHwIcon by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.showHwIcon }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+    )
 
     WearSearchScreenContent(
         searchResultState = searchResultState,
         suggestionState = suggestionState,
-        showHwIcon = settings.showHwIcon,
+        showHwIcon = showHwIcon,
         onSearchClick = onSearchClick,
         onItemClick = onItemClick,
         onHistoryClick = onHistoryClick,
@@ -237,7 +249,7 @@ fun WearSearchScreenContent(
                 val isDrmEmpty = searchResultState.drmResults.isEmpty()
                 val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
 
-                if (areResultsEmpty) {
+                if (areResultsEmpty && !searchResultState.isLoading) {
                     item {
                         Box(
                             modifier = Modifier

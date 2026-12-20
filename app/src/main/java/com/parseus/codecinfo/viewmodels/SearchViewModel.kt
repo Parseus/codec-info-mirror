@@ -4,7 +4,11 @@ import android.content.Context
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,18 +21,20 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.WHITESPACE_REGEX
 import com.parseus.codecinfo.utils.matches
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+@Immutable
 data class SearchResultState(
     val audioResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
     val videoResults: ObjectList<CodecSimpleInfo> = emptyObjectList(),
     val drmResults: ObjectList<DrmSimpleInfo> = emptyObjectList(),
     val isQueryEmpty: Boolean = true,
-    val query: String = ""
+    val query: String = "",
+    val isLoading: Boolean = false
 )
 
 @Immutable
@@ -39,7 +45,11 @@ data class SearchSuggestionState(
 @OptIn(FlowPreview::class)
 class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
 
-    private val searchQuery = savedStateHandle.getStateFlow("search_query", "")
+    val queryState = TextFieldState(initialText = savedStateHandle["search_query"] ?: "")
+
+    private val searchQuery: Flow<String> = snapshotFlow { queryState.text.toString() }
+        .distinctUntilChanged()
+        .onEach { savedStateHandle["search_query"] = it }
 
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
@@ -50,7 +60,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
         val drms: ObjectList<DrmSimpleInfo> = emptyObjectList()
     )
 
-    private val _loadedItems = MutableStateFlow(LoadedItems())
+    private val _loadedItems = MutableStateFlow<LoadedItems?>(null)
 
     val searchResultState: StateFlow<SearchResultState> = combine(
         searchQuery.debounce(100L),
@@ -59,6 +69,8 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     ) { query, isAmbient, items ->
         if (isAmbient || query.isBlank()) {
             SearchResultState(isQueryEmpty = true, query = query)
+        } else if (items == null) {
+            SearchResultState(isQueryEmpty = false, query = query, isLoading = true)
         } else {
             trace("Search:filter") {
                 val queryWords = query.trim().split(WHITESPACE_REGEX)
@@ -77,20 +89,39 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private val _suggestionState = MutableStateFlow(SearchSuggestionState())
     val suggestionState: StateFlow<SearchSuggestionState> = _suggestionState.asStateFlow()
 
-    private var initJob: Job? = null
+    private var historyJob: Job? = null
+    private var loadItemsJob: Job? = null
+    private var isInitialized = false
 
     fun initData(context: Context) {
-        if (_loadedItems.value.audio.isNotEmpty() || initJob?.isActive == true) return
         val appContext = context.applicationContext
-
-        initJob = viewModelScope.launch(Dispatchers.IO) {
-            appContext.settingsRepository.isLoaded.first { it }
-
-            launch {
+        if (!isInitialized) {
+            isInitialized = true
+            _suggestionState.value = SearchSuggestionState(
+                historySuggestions = appContext.settingsRepository.getSearchHistorySync()
+            )
+            historyJob = viewModelScope.launch(Dispatchers.IO) {
+                appContext.settingsRepository.isLoaded.first { it }
                 appContext.settingsRepository.searchHistory.collect { history ->
                     _suggestionState.update { it.copy(historySuggestions = history) }
                 }
             }
+        }
+
+        if (_loadedItems.value != null || loadItemsJob?.isActive == true) return
+        loadItems(appContext)
+    }
+
+    fun refreshIfInitialized(context: Context) {
+        if (!isInitialized) return
+        loadItemsJob?.cancel()
+        _loadedItems.value = null
+        loadItems(context.applicationContext)
+    }
+
+    private fun loadItems(appContext: Context) {
+        loadItemsJob = viewModelScope.launch(Dispatchers.IO) {
+            appContext.settingsRepository.isLoaded.first { it }
 
             try {
                 val audioDeferred = async { trace("Search:loadAudio") { getSimpleCodecInfoList(appContext, true) } }
@@ -111,7 +142,15 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     }
 
     fun setSearchQuery(query: String) {
+        if (queryState.text.toString() != query) {
+            queryState.setTextAndPlaceCursorAtEnd(query)
+        }
         savedStateHandle["search_query"] = query
+    }
+
+    fun clearSearchQuery() {
+        queryState.clearText()
+        savedStateHandle["search_query"] = ""
     }
 
     fun addToHistory(context: Context, query: String) {

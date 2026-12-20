@@ -76,6 +76,7 @@ fun TvCodecInfoApp() {
         val poppedScreen = mainViewModel.popBackstack()
         if (poppedScreen == AppNavKey.Settings && needsRefresh) {
             itemsViewModel.refreshData(context)
+            searchViewModel.refreshIfInitialized(context)
             needsRefresh = false
         }
     }
@@ -108,10 +109,11 @@ fun TvCodecInfoApp() {
         } else false
     }
 
-    val entryDecorators = listOf(
-        rememberSaveableStateHolderNavEntryDecorator<AppNavKey>(),
-        rememberViewModelStoreNavEntryDecorator<AppNavKey>()
-    )
+    val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
+    val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<AppNavKey>()
+    val entryDecorators = remember(saveableStateDecorator, viewModelStoreDecorator) {
+        listOf(saveableStateDecorator, viewModelStoreDecorator)
+    }
 
     Box(
         modifier = Modifier

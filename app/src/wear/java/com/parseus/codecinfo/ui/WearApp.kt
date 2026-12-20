@@ -76,10 +76,15 @@ fun WearApp(
 
     TrackScreenState(backstack.last().toString())
 
-    val entryDecorators = listOf(
-        rememberSaveableStateHolderNavEntryDecorator<WearNavKey>(),
-        rememberViewModelStoreNavEntryDecorator<WearNavKey>()
-    )
+    val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<WearNavKey>()
+    val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<WearNavKey>()
+    val entryDecorators = remember(saveableStateDecorator, viewModelStoreDecorator) {
+        listOf(saveableStateDecorator, viewModelStoreDecorator)
+    }
+    val swipeDismissableStrategy = rememberSwipeDismissableSceneStrategy<WearNavKey>()
+    val sceneStrategies = remember(swipeDismissableStrategy) {
+        listOf(swipeDismissableStrategy)
+    }
 
     AppScaffold(
         // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
@@ -89,7 +94,7 @@ fun WearApp(
         NavDisplay(
             backStack = backstack,
             entryDecorators = entryDecorators,
-            sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
+            sceneStrategies = sceneStrategies,
             onBack = { if (!isAmbientMode && backstack.size > 1) backstack.removeAt(backstack.size - 1) },
             modifier = modifier,
             entryProvider = entryProvider {
@@ -227,6 +232,7 @@ fun WearApp(
                             val currentSettings = settingsRepository.getSettingsSync()
                             if (shouldReload(initialSettings, currentSettings)) {
                                 itemsViewModel.refreshData(context)
+                                searchViewModel.refreshIfInitialized(context)
                             }
                         }
                     }
