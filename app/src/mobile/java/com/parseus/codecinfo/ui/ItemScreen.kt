@@ -293,7 +293,9 @@ private fun ItemScreenDrmPreview() {
 @Composable
 fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(bottom = 16.dp),
         userScrollEnabled = false
     ) {
