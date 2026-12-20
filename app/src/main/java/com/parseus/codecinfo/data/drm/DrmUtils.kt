@@ -13,14 +13,14 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.toHexString
 import java.util.*
 
-private var drmList: ObjectList<DrmSimpleInfo> = emptyObjectList()
+private var drmList: ObjectList<DrmSimpleInfo>? = null
 private val detailedDrmInfo = mutableScatterMapOf<UUID, ObjectList<DetailsProperty>>()
 
 private val drmListLock = Any()
 
 fun clearDrmCaches() {
     synchronized(drmListLock) {
-        drmList = emptyObjectList()
+        drmList = null
     }
     synchronized(detailedDrmInfo) {
         detailedDrmInfo.clear()
@@ -29,13 +29,12 @@ fun clearDrmCaches() {
 
 fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("getSimpleDrmInfoList") {
     synchronized(drmListLock) {
-        if (drmList.isNotEmpty()) {
-            return drmList
-        }
+        drmList?.let { return it }
     }
 
     val list = mutableObjectListOf<DrmSimpleInfo>()
     if (Build.VERSION.SDK_INT >= 30) {
+        var unknownIndex = 0L
         val supported = MediaDrm.getSupportedCryptoSchemes()
         for (uuid in supported) {
             val vendor = DrmVendor.getFromUuid(uuid)
@@ -43,7 +42,7 @@ fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("g
                 list.add(vendor.getSimpleInfo(context))
             } else {
                 val drmName = getDrmDescriptionFromUuid(uuid, context)
-                list.add(DrmSimpleInfo(list.size.toLong(), drmName, uuid))
+                list.add(DrmSimpleInfo(DrmVendor.entries.size.toLong() + unknownIndex++, drmName, uuid))
             }
         }
     } else {
@@ -63,10 +62,7 @@ fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> = trace("g
     }
 
     return synchronized(drmListLock) {
-        if (drmList.isEmpty()) {
-            drmList = sortedList
-        }
-        drmList
+        drmList ?: sortedList.also { drmList = it }
     }
 }
 
@@ -105,97 +101,99 @@ fun getDetailedDrmInfo(
     }
 
     val drmPropertyList = mutableObjectListOf<DetailsProperty>()
-    drmPropertyList.add(DetailsProperty(0L, context.getString(R.string.drm_property_uuid), uuid.toString(), isMonospace = true))
+    try {
+        drmPropertyList.add(DetailsProperty(0L, context.getString(R.string.drm_property_uuid), uuid.toString(), isMonospace = true))
 
-    trace("addStandardDrmProperties") {
-        drmPropertyList.addStringProperties(context, mediaDrm, DrmVendor.STANDARD_STRING_PROPERTIES)
-        drmPropertyList.addByteArrayProperties(context, mediaDrm, DrmVendor.STANDARD_BYTE_ARRAY_PROPERTIES)
-    }
-
-    if (drmVendor != null) {
-        trace("addVendorDrmProperties") {
-            drmPropertyList.addStringProperties(context, mediaDrm, drmVendor.getVendorStringProperties())
-            if (drmVendor == DrmVendor.Widevine) {
-                try {
-                    val decryptHashSupportString = context.getString(R.string.drm_property_decrypt_hash_support)
-                    val propertyValue = mediaDrm.getPropertyString("decryptHashSupport")
-                    if (propertyValue.isNotEmpty()) {
-                        drmPropertyList.add(DetailsProperty(drmPropertyList.size.toLong(),
-                            decryptHashSupportString, getHashFunctionDescriptionForWidevine(context, propertyValue)))
-                    }
-                } catch (_: Throwable) {}
-            }
-            drmPropertyList.addByteArrayProperties(context, mediaDrm, drmVendor.getVendorByteArrayProperties())
-        }
-    }
-
-    // These can crash in native code if something goes wrong while querying it.
-    if (Build.VERSION.SDK_INT >= 28) {
-        val connectedHdcpLevel = try {
-            mediaDrm.connectedHdcpLevel
-        } catch (_: Exception) {
-            MediaDrm.HDCP_LEVEL_UNKNOWN
-        }
-        addReadableHdcpLevel(context, connectedHdcpLevel,
-            context.getString(R.string.drm_property_hdcp_level), drmPropertyList)
-
-        val maxHdcpLevel = try {
-            mediaDrm.maxHdcpLevel
-        } catch (_: Exception) {
-            MediaDrm.HDCP_LEVEL_UNKNOWN
-        }
-        addReadableHdcpLevel(context, maxHdcpLevel,
-            context.getString(R.string.drm_property_max_hdcp_level), drmPropertyList)
-
-        val maxSessionCount = try {
-            mediaDrm.maxSessionCount
-        } catch (_: Exception) {
-            0
-        }
-        if (maxSessionCount > 0) {
-            val maxSessionsEntry = drmPropertyList.asMutableList().find {
-                it.name == context.getString(R.string.drm_property_max_sessions)
-            }
-            if (maxSessionsEntry != null) {
-                val index = drmPropertyList.indexOf(maxSessionsEntry)
-                drmPropertyList.removeAt(index)
-                val updatedEntry = maxSessionsEntry.copy(value = maxSessionCount.toString())
-                drmPropertyList.add(index, updatedEntry)
-            } else {
-                drmPropertyList.add(DetailsProperty(drmPropertyList.size.toLong(),
-                    context.getString(R.string.drm_property_max_sessions), maxSessionCount.toString()))
-            }
+        trace("addStandardDrmProperties") {
+            drmPropertyList.addStringProperties(context, mediaDrm, DrmVendor.STANDARD_STRING_PROPERTIES)
+            drmPropertyList.addByteArrayProperties(context, mediaDrm, DrmVendor.STANDARD_BYTE_ARRAY_PROPERTIES)
         }
 
-        try {
-            val metrics = mediaDrm.metrics
-            if (metrics != null && !metrics.isEmpty) {
-                val metricsString = StringBuilder()
-
-                metrics.keySet().forEach { key ->
-                    @Suppress("DEPRECATION")
-                    val valueString = when (val value = metrics.get(key)) {
-                        is IntArray -> value.joinToString()
-                        is LongArray -> value.joinToString()
-                        is DoubleArray -> value.joinToString()
-                        is Array<*> -> value.joinToString()
-                        else -> value.toString()
-                    }
-                    metricsString.append("$key: $valueString\n")
+        if (drmVendor != null) {
+            trace("addVendorDrmProperties") {
+                drmPropertyList.addStringProperties(context, mediaDrm, drmVendor.getVendorStringProperties())
+                if (drmVendor == DrmVendor.Widevine) {
+                    try {
+                        val decryptHashSupportString = context.getString(R.string.drm_property_decrypt_hash_support)
+                        val propertyValue = mediaDrm.getPropertyString("decryptHashSupport")
+                        if (propertyValue.isNotEmpty()) {
+                            drmPropertyList.add(DetailsProperty(drmPropertyList.size.toLong(),
+                                decryptHashSupportString, getHashFunctionDescriptionForWidevine(context, propertyValue)))
+                        }
+                    } catch (_: Throwable) {}
                 }
+                drmPropertyList.addByteArrayProperties(context, mediaDrm, drmVendor.getVendorByteArrayProperties())
+            }
+        }
 
-                if (metricsString.isNotEmpty()) {
-                    drmPropertyList.add(DetailsProperty(
-                        drmPropertyList.size.toLong(),
-                        context.getString(R.string.drm_property_metrics),
-                        metricsString.toString().trim()
-                    ))
+        // These can crash in native code if something goes wrong while querying it.
+        if (Build.VERSION.SDK_INT >= 28) {
+            val connectedHdcpLevel = try {
+                mediaDrm.connectedHdcpLevel
+            } catch (_: Exception) {
+                MediaDrm.HDCP_LEVEL_UNKNOWN
+            }
+            addReadableHdcpLevel(context, connectedHdcpLevel,
+                context.getString(R.string.drm_property_hdcp_level), drmPropertyList)
+
+            val maxHdcpLevel = try {
+                mediaDrm.maxHdcpLevel
+            } catch (_: Exception) {
+                MediaDrm.HDCP_LEVEL_UNKNOWN
+            }
+            addReadableHdcpLevel(context, maxHdcpLevel,
+                context.getString(R.string.drm_property_max_hdcp_level), drmPropertyList)
+
+            val maxSessionCount = try {
+                mediaDrm.maxSessionCount
+            } catch (_: Exception) {
+                0
+            }
+            if (maxSessionCount > 0) {
+                val maxSessionsEntry = drmPropertyList.asMutableList().find {
+                    it.name == context.getString(R.string.drm_property_max_sessions)
+                }
+                if (maxSessionsEntry != null) {
+                    val index = drmPropertyList.indexOf(maxSessionsEntry)
+                    drmPropertyList.removeAt(index)
+                    val updatedEntry = maxSessionsEntry.copy(value = maxSessionCount.toString())
+                    drmPropertyList.add(index, updatedEntry)
+                } else {
+                    drmPropertyList.add(DetailsProperty(drmPropertyList.size.toLong(),
+                        context.getString(R.string.drm_property_max_sessions), maxSessionCount.toString()))
                 }
             }
-        } catch (_: Throwable) {}
-    }
 
-    mediaDrm.closeDrmInstance()
+            try {
+                val metrics = mediaDrm.metrics
+                if (metrics != null && !metrics.isEmpty) {
+                    val metricsString = StringBuilder()
+
+                    metrics.keySet().forEach { key ->
+                        @Suppress("DEPRECATION")
+                        val valueString = when (val value = metrics.get(key)) {
+                            is IntArray -> value.joinToString()
+                            is LongArray -> value.joinToString()
+                            is DoubleArray -> value.joinToString()
+                            is Array<*> -> value.joinToString()
+                            else -> value.toString()
+                        }
+                        metricsString.append("$key: $valueString\n")
+                    }
+
+                    if (metricsString.isNotEmpty()) {
+                        drmPropertyList.add(DetailsProperty(
+                            drmPropertyList.size.toLong(),
+                            context.getString(R.string.drm_property_metrics),
+                            metricsString.toString().trim()
+                        ))
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+    } finally {
+        mediaDrm.closeDrmInstance()
+    }
 
     synchronized(detailedDrmInfo) {
         detailedDrmInfo[uuid] = drmPropertyList
@@ -244,10 +242,11 @@ private fun DrmVendor.getSimpleInfo(context: Context): DrmSimpleInfo {
 
 private fun getDrmDescriptionFromUuid(uuid: UUID, context: Context) = try {
     val mediaDrm = MediaDrm(uuid)
-    val drmName = mediaDrm.getPropertyString(MediaDrm.PROPERTY_DESCRIPTION)
-    mediaDrm.closeDrmInstance()
-
-    drmName
+    try {
+        mediaDrm.getPropertyString(MediaDrm.PROPERTY_DESCRIPTION)
+    } finally {
+        mediaDrm.closeDrmInstance()
+    }
 } catch (_: Throwable) {
     context.getString(R.string.unknown)
 }

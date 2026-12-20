@@ -141,8 +141,8 @@ private val codecListLock = Any()
 @Volatile private var mediaCodecInfoMap: ScatterMap<String, MediaCodecInfo> = emptyScatterMap()
 @Volatile private var knownProblemsMap: ScatterMap<String, ObjectList<KnownProblem>>? = null
 
-private var audioCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
-private var videoCodecList: ObjectList<CodecSimpleInfo> = emptyObjectList()
+private var audioCodecList: ObjectList<CodecSimpleInfo>? = null
+private var videoCodecList: ObjectList<CodecSimpleInfo>? = null
 
 private const val VENDOR_LOW_LATENCY_PROPERTY_ID = -1L
 private const val VENDOR_PARAMETERS_PROPERTY_ID = -2L
@@ -161,8 +161,8 @@ private val codecListMutex = Mutex()
 
 fun clearCodecCaches() {
     synchronized(codecListLock) {
-        audioCodecList = emptyObjectList()
-        videoCodecList = emptyObjectList()
+        audioCodecList = null
+        videoCodecList = null
         knownProblemsMap = null
     }
     synchronized(detailedCodecInfos) {
@@ -176,7 +176,7 @@ fun clearCodecCaches() {
 suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectList<CodecSimpleInfo> {
     synchronized(codecListLock) {
         val list = if (isAudio) audioCodecList else videoCodecList
-        if (list.isNotEmpty()) {
+        if (list != null) {
             return list
         }
     }
@@ -184,7 +184,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
     return codecListMutex.withLock {
         synchronized(codecListLock) {
             val list = if (isAudio) audioCodecList else videoCodecList
-            if (list.isNotEmpty()) {
+            if (list != null) {
                 return@withLock list
             }
         }
@@ -207,8 +207,12 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         // Oppo R9 does not list a generic raw audio decoder, yet it can be instantiated by name.
                         try {
                             val rawMediaCodec = MediaCodec.createByCodecName(GOOGLE_RAW_DECODER)
-                            //noinspection NewApi
-                            mediaCodecInfos += rawMediaCodec.codecInfo
+                            try {
+                                //noinspection NewApi
+                                mediaCodecInfos += rawMediaCodec.codecInfo
+                            } finally {
+                                rawMediaCodec.release()
+                            }
                         } catch (_: Exception) {}
                     }
 
@@ -320,9 +324,9 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         if (!videoList.isEmpty()) videoList.asMutableList().sortWith(comparator)
 
         synchronized(codecListLock) {
-            if (audioCodecList.isEmpty()) audioCodecList = audioList
-            if (videoCodecList.isEmpty()) videoCodecList = videoList
-            if (isAudio) audioCodecList else videoCodecList
+            if (audioCodecList == null) audioCodecList = audioList
+            if (videoCodecList == null) videoCodecList = videoList
+            (if (isAudio) audioCodecList else videoCodecList) ?: emptyObjectList()
         }
     }
 }
@@ -1033,7 +1037,7 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
     propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.frame_rate), framerateString))
 
-    val frameRatePerResolutions = getFrameRatePerResolutions(context, codecId, videoCapabilities)
+    val frameRatePerResolutions = getFrameRatePerResolutions(context, codecId, videoCapabilities, maxResolution)
     if (frameRatePerResolutions.isNotEmpty()) {
         propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.max_frame_rate_per_resolution), frameRatePerResolutions))
@@ -1161,13 +1165,13 @@ private fun getSupportedFrameRatesFor(codecId: String, videoCapabilities: MediaC
 }
 
 private fun getFrameRatePerResolutions(context: Context, codecId: String,
-                                       videoCapabilities: MediaCodecInfo.VideoCapabilities): String {
+                                       videoCapabilities: MediaCodecInfo.VideoCapabilities,
+                                       maxResolution: IntArray): String {
     val capabilities = StringBuilder()
     var maxFrameRate: Double
     val fpsString = context.getString(R.string.frames_per_second)
     val settings = context.settingsRepository.getSettingsSync()
     val option = settings.knownResolutions.toInt()
-    val maxResolution = getMaxResolution(codecId, videoCapabilities)
     if (maxResolution.isEmpty()) return ""
 
     framerateResolutions.forEachIndexed { index, resolution ->
@@ -1227,13 +1231,16 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
     }
 
     val settings = context.settingsRepository.getSettingsSync()
+    val option = settings.knownValuesProfileLevels.toInt()
+    val unknownString = context.getString(R.string.unknown)
     val profileList = mutableObjectListOf<String>()
-    
+
     val sortedProfiles = profileLevels.sortedBy { it.profile }
     val uniqueProfiles = mutableIntSetOf()
-    
+
     // Process unique profiles in reverse to keep the highest level for each profile
-    for (it in sortedProfiles.reversed()) {
+    for (i in sortedProfiles.lastIndex downTo 0) {
+        val it = sortedProfiles[i]
         if (!uniqueProfiles.add(it.profile)) continue
         
         var profile: String?
@@ -1363,23 +1370,22 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
             }
         }
 
-        profileList.add(0, getFormattedProfileLevelString(settings, context,
-                profile, it.profile, level, it.level).trim())
+        profileList.add(getFormattedProfileLevelString(option, unknownString,
+                profile, it.profile, level, it.level))
     }
 
     return if (!profileList.isEmpty()) {
-        profileList.asMutableList().joinToString("\n")
+        val mutableProfileList = profileList.asMutableList()
+        mutableProfileList.reverse()
+        mutableProfileList.joinToString("\n")
     } else {
         null
     }
 }
 
-private fun getFormattedProfileLevelString(settings: Settings, context: Context,
+private fun getFormattedProfileLevelString(option: Int, unknownString: String,
                                            profile: String?, profileInt: Int,
                                            level: String?, levelInt: Int): String {
-    val option = settings.knownValuesProfileLevels.toInt()
-    val unknownString = context.getString(R.string.unknown)
-
     val profileString = when (option) {
         0 -> profile ?: unknownString
         1 -> "${profile ?: unknownString} (${profileInt.toHexHstring()})"
@@ -1395,9 +1401,9 @@ private fun getFormattedProfileLevelString(settings: Settings, context: Context,
             else -> "$levelNameString ($levelInt)"
         }
 
-        "$profileString: $levelString\n"
+        "$profileString: $levelString"
     } else {
-        "$profileString\n"
+        profileString
     }
 }
 
