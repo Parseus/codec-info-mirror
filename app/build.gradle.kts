@@ -185,6 +185,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.metrics.performance)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
@@ -199,7 +200,7 @@ dependencies {
 
     debugImplementation(libs.leakcanary.android)
 
-    "tvImplementation"(libs.androidx.tv.foundation)
+    "tvImplementation"(libs.androidx.navigationevent.compose)
     "tvImplementation"(libs.androidx.tv.material)
 
     nonFreeTvImplementation(libs.coroutines.play.services)

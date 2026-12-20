@@ -23,6 +23,7 @@ import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.rememberAmbientModeManager
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.utils.WearApiVersionHelper
+import androidx.collection.emptyObjectList
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -32,6 +33,7 @@ import com.parseus.codecinfo.utils.getItemListString
 import com.parseus.codecinfo.utils.getSelectedCodecInfoString
 import com.parseus.codecinfo.utils.getSelectedDrmInfoString
 import com.parseus.codecinfo.utils.sharePlainText
+import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -45,14 +47,13 @@ import java.util.UUID
 class WearMainActivity : BaseCodecInfoActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
-    private val detailsViewModel: DetailsViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
 
     @Volatile
     private var isSettingsLoaded = false
 
     // Filled in onCreate, either from the saved state or with the home destination.
-    private val backstack = mutableStateListOf<Any>()
+    private val backstack = mutableStateListOf<WearNavKey>()
 
     private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
@@ -116,7 +117,6 @@ class WearMainActivity : BaseCodecInfoActivity() {
                         .collect { isAmbient ->
                             viewModel.setAmbientMode(isAmbient)
                             searchViewModel.setAmbientMode(isAmbient)
-                            detailsViewModel.setAmbientMode(isAmbient)
                         }
                 }
                 manager
@@ -154,10 +154,10 @@ class WearMainActivity : BaseCodecInfoActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putParcelableArrayList(KEY_BACKSTACK, ArrayList(backstack.filterIsInstance<WearNavKey>()))
+        outState.putParcelableArrayList(KEY_BACKSTACK, ArrayList(backstack))
     }
 
-    private fun handleIntent(intent: Intent, backstack: MutableList<Any>) {
+    private fun handleIntent(intent: Intent, backstack: MutableList<WearNavKey>) {
         val codecId = intent.getStringExtra("codecId")
         val codecName = intent.getStringExtra("codecName")
         val drmName = intent.getStringExtra("drmName")
@@ -203,7 +203,8 @@ class WearMainActivity : BaseCodecInfoActivity() {
 
     private fun launchShareDetails(codecId: String?, codecName: String?, drmName: String?, drmUuid: UUID?) {
         lifecycleScope.launch {
-            val propertyList = detailsViewModel.propertyList.value
+            val detailsKey = DetailsKey(codecId, codecName, drmName, drmUuid)
+            val propertyList = DetailsViewModel.getCachedDetails(this@WearMainActivity, detailsKey)?.first ?: emptyObjectList()
             val [textToShare, title] = withContext(Dispatchers.IO) {
                 when {
                     codecId != null && codecName != null -> {

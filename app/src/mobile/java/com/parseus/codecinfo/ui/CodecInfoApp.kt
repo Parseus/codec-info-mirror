@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.emptyObjectList
 import androidx.compose.animation.fadeIn
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -61,11 +62,12 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavEntry
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
@@ -74,15 +76,15 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
+import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.settings.AboutScreen
 import com.parseus.codecinfo.ui.settings.SettingsScreen
+import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.utils.copyDetails
 import com.parseus.codecinfo.utils.copyName
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
-import com.parseus.codecinfo.utils.getActivity
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
-import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.utils.shareItem
@@ -98,9 +100,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class DialogShown {
-    None, DeviceInfo, DeviceIssues, ShareOptions
-}
+private val AppNavKey.isDialogDestination: Boolean
+    get() = this is AppNavKey.DeviceInfo || this is AppNavKey.DeviceIssues || this is AppNavKey.Share
 
 @Composable
 fun CodecInfoApp(
@@ -111,15 +112,17 @@ fun CodecInfoApp(
     onDetailItemChanged: (SimpleInfo?) -> Unit,
     onShareDeviceInfo: () -> Unit,
     onCopyCurrentItem: () -> Unit,
-    onPasteIntoSearch: () -> Unit,
+    onPasteIntoSearch: () -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val activity = LocalActivity.current
+    val coroutineScope = rememberCoroutineScope()
 
     val mainViewModel: MainViewModel = viewModel()
     val itemsViewModel: ItemsViewModel = viewModel()
     val searchViewModel: SearchViewModel = viewModel()
     val inAppUpdateViewModel: InAppUpdateViewModel = viewModel()
+    val externalLinksViewModel: ExternalLinksViewModel = viewModel()
 
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -131,7 +134,8 @@ fun CodecInfoApp(
     }
 
     val backstack = mainViewModel.backstack
-    val listDetailStrategy = rememberListDetailSceneStrategy<Any>(
+    val dialogStrategy = remember { DialogSceneStrategy<AppNavKey>() }
+    val listDetailStrategy = rememberListDetailSceneStrategy<AppNavKey>(
         directive = twoPaneDirective,
         paneExpansionDragHandle = {
             VerticalDivider(
@@ -149,47 +153,56 @@ fun CodecInfoApp(
 
     val updateStatus by inAppUpdateViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
-    var openDialog by remember { mutableStateOf(DialogShown.None) }
     val showWarning by produceState(initialValue = false, context) {
         value = withContext(Dispatchers.IO) {
             loadDatabases(context)
             DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
         }
     }
-    val onDeviceInfoClick = remember { { openDialog = DialogShown.DeviceInfo } }
-    val onDeviceIssuesClick = remember { { openDialog = DialogShown.DeviceIssues } }
-    val onShareDetailed = remember(onShareOptionSelected) { {
-        if (Build.VERSION.SDK_INT >= 34) {
-            onShareOptionSelected(if (backstack.lastOrNull() != LIST_DESTINATION) 2 else 0)
-        } else {
-            openDialog = DialogShown.ShareOptions
-        }
-    } }
-    val onItemClick = remember(isTwoPane) { { item: SimpleInfo ->
-        mainViewModel.pushBackstack(item, isTwoPane)
-    } }
 
-    val onCopyName = remember(context, snackbarHostState) { { item: SimpleInfo ->
-        lifecycleOwner.lifecycleScope.launch { copyName(context, item, snackbarHostState) }
+    val onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) }
+    val onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) }
+    val onShareDetailed = {
+        val hasSelectedItem = backstack.any { it is AppNavKey.Details }
+        if (Build.VERSION.SDK_INT >= 34) {
+            onShareOptionSelected(if (hasSelectedItem) 2 else 0)
+        } else {
+            mainViewModel.pushBackstack(AppNavKey.Share)
+        }
+    }
+    val onItemClick = { item: SimpleInfo ->
+        mainViewModel.pushBackstack(AppNavKey.Details(item), isTwoPane)
+    }
+
+    val onCopyName = { item: SimpleInfo ->
+        coroutineScope.launch { copyName(context, item, snackbarHostState) }
         Unit
-    } }
-    val onCopyDetails = remember(context, snackbarHostState) { { item: SimpleInfo ->
-        copyDetails(context, lifecycleOwner, item, snackbarHostState)
-    } }
-    val onShare = remember(context, onShareSingleItem) { { item: SimpleInfo ->
-        shareItem(context, lifecycleOwner, item, onShareSingleItem)
-    } }
+    }
+    val onCopyDetails = { item: SimpleInfo ->
+        copyDetails(context, coroutineScope, item, snackbarHostState)
+    }
+    val onShare = { item: SimpleInfo ->
+        shareItem(context, coroutineScope, item, onShareSingleItem)
+    }
 
     val currentDestination = backstack.lastOrNull()
+    val underlyingScreen = backstack.lastOrNull { !it.isDialogDestination }
     TrackScreenState(currentDestination.toString())
 
     val lastNotifiedDetail = remember { arrayOfNulls<SimpleInfo?>(1) }
     SideEffect {
-        val detail = currentDestination as? SimpleInfo
+        val detail = (underlyingScreen as? AppNavKey.Details)?.item
         if (lastNotifiedDetail[0] != detail) {
             lastNotifiedDetail[0] = detail
             onDetailItemChanged(detail)
         }
+    }
+
+    val dialogProperties = remember {
+        DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     }
 
     Scaffold(
@@ -211,12 +224,12 @@ fun CodecInfoApp(
                         }
 
                         Key.I -> {
-                            mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION)
+                            mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
                             true
                         }
 
                         Key.G -> {
-                            mainViewModel.pushBackstack(ABOUT_DESTINATION)
+                            mainViewModel.pushBackstack(AppNavKey.About)
                             true
                         }
 
@@ -255,16 +268,15 @@ fun CodecInfoApp(
                 } else false
             },
         topBar = {
-            val currentScreen = backstack.lastOrNull()
-            if (currentScreen != SETTINGS_DESTINATION && currentScreen != ABOUT_DESTINATION) {
+            if (underlyingScreen != AppNavKey.Settings && underlyingScreen != AppNavKey.About) {
                 Column {
-                    if (isTwoPane || currentScreen != LIST_DESTINATION) {
+                    if (isTwoPane || underlyingScreen != AppNavKey.List) {
                         TopAppBar(
                             title = {
                                 Text(stringResource(R.string.app_name))
                             },
                             navigationIcon = {
-                                if (!isTwoPane && currentScreen != LIST_DESTINATION) {
+                                if (!isTwoPane && underlyingScreen != AppNavKey.List) {
                                     TooltipIconButton(
                                         painter = painterResource(R.drawable.ic_back),
                                         contentDescription = stringResource(R.string.action_back)
@@ -330,179 +342,170 @@ fun CodecInfoApp(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         val navFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val slideMetadata = remember {
+            NavDisplay.transitionSpec {
+                slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
+            } + NavDisplay.popTransitionSpec {
+                slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+            }
+        }
+        val entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator<AppNavKey>(),
+            rememberViewModelStoreNavEntryDecorator<AppNavKey>()
+        )
+
         NavDisplay(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
             backStack = backstack,
-            sceneStrategies = listOf(listDetailStrategy),
+            entryDecorators = entryDecorators,
+            sceneStrategies = listOf(dialogStrategy, listDetailStrategy),
             transitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
             popTransitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
             onBack = {
-                if (backstack.size > 1) {
-                    val poppedScreen = backstack.removeAt(backstack.size - 1)
-                    if (poppedScreen == SETTINGS_DESTINATION && needsRefresh) {
-                        itemsViewModel.refreshData(context)
-                        needsRefresh = false
-                    }
+                val poppedScreen = mainViewModel.popBackstack()
+                if (poppedScreen == AppNavKey.Settings && needsRefresh) {
+                    itemsViewModel.refreshData(context)
+                    needsRefresh = false
                 }
-            }
-        ) { key: Any ->
-            when (key) {
-                LIST_DESTINATION -> {
-                    NavEntry(
-                        key = key,
-                        metadata = ListDetailSceneStrategy.listPane(
-                            detailPlaceholder = {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(stringResource(R.string.no_item_selected))
-                                }
+            },
+            entryProvider = entryProvider {
+                entry<AppNavKey.List>(
+                    metadata = ListDetailSceneStrategy.listPane(
+                        detailPlaceholder = {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(stringResource(R.string.no_item_selected))
                             }
-                        ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
-                    ) {
-                        MainScreen(
-                            modifier = Modifier.focusRequester(searchFocusRequester),
-                            isWideScreen = isTwoPane,
-                            showWarning = showWarning,
-                            onItemClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare,
-                            onSettingsClick = onSettingsClick,
-                            onDeviceInfoClick = onDeviceInfoClick,
-                            onDeviceIssuesClick = onDeviceIssuesClick,
-                            onVoiceSearchClick = onVoiceSearchClick,
-                            onShareDialogClick = onShareDetailed
-                        )
-                    }
+                        }
+                    ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
+                ) {
+                    MainScreen(
+                        modifier = Modifier.focusRequester(searchFocusRequester),
+                        viewModel = itemsViewModel,
+                        searchViewModel = searchViewModel,
+                        isWideScreen = isTwoPane,
+                        showWarning = showWarning,
+                        onItemClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare,
+                        onSettingsClick = onSettingsClick,
+                        onDeviceInfoClick = onDeviceInfoClick,
+                        onDeviceIssuesClick = onDeviceIssuesClick,
+                        onVoiceSearchClick = onVoiceSearchClick,
+                        onShareDialogClick = onShareDetailed
+                    )
                 }
-                SETTINGS_DESTINATION -> {
-                    NavEntry(
-                        key = key,
-                        metadata = NavDisplay.transitionSpec { slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut() }
-                                + NavDisplay.popTransitionSpec { slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut() }                    ) {
-                        SettingsScreen(
-                            onBackClick = {
+
+                entry<AppNavKey.Settings>(metadata = slideMetadata) {
+                    SettingsScreen(
+                        onBackClick = {
+                            mainViewModel.popBackstack()
+                            if (needsRefresh) {
+                                itemsViewModel.refreshData(context)
+                                needsRefresh = false
+                            }
+                        },
+                        onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
+                        onFeedbackClick = {
+                            coroutineScope.launch {
+                                context.sendFeedbackEmail(snackbarHostState)
+                            }
+                        },
+                        onSettingChanged = { keyChanged ->
+                            if (keyChanged == "dynamic_theme" || keyChanged == "immersive_mode") {
+                                activity?.let { ActivityCompat.recreate(it) }
+                            } else {
+                                needsRefresh = true
+                            }
+                        }
+                    )
+                }
+
+                entry<AppNavKey.About>(metadata = slideMetadata) {
+                    AboutScreen(
+                        snackbarHostState = snackbarHostState,
+                        onBackClick = { mainViewModel.popBackstack() },
+                        onRateAppClick = { launchStoreIntent(context) },
+                        externalLinksViewModel = externalLinksViewModel
+                    )
+                }
+
+                entry<AppNavKey.Details>(
+                    metadata = ListDetailSceneStrategy.detailPane()
+                ) { key ->
+                    DetailsScreenWrapper(
+                        item = key.item,
+                        itemsViewModel = itemsViewModel
+                    )
+                }
+
+                entry<AppNavKey.DeviceInfo>(
+                    metadata = DialogSceneStrategy.dialog(dialogProperties)
+                ) {
+                    val properties by produceState(
+                        initialValue = emptyObjectList(),
+                        context
+                    ) {
+                        value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 560.dp)
+                            .padding(horizontal = 24.dp)
+                    ) {
+                        DeviceInfoScreen(
+                            properties = properties,
+                            onShareClick = {
                                 mainViewModel.popBackstack()
-                                if (needsRefresh) {
-                                    itemsViewModel.refreshData(context)
-                                    needsRefresh = false
-                                }
+                                onShareDeviceInfo()
                             },
-                            onAboutClick = { mainViewModel.pushBackstack(ABOUT_DESTINATION) },
-                            onFeedbackClick = {
-                                lifecycleOwner.lifecycleScope.launch {
-                                    context.sendFeedbackEmail(snackbarHostState)
-                                }
-                            },
-                            onSettingChanged = { keyChanged ->
-                                if (keyChanged == "dynamic_theme" || keyChanged == "immersive_mode") {
-                                    context.getActivity()?.let {
-                                        ActivityCompat.recreate(it)
-                                    }
-                                } else {
-                                    needsRefresh = true
-                                }
-                            }
+                            onCloseClick = { mainViewModel.popBackstack() }
                         )
                     }
                 }
-                ABOUT_DESTINATION -> {
-                    NavEntry(
-                        key = key,
-                        metadata = NavDisplay.transitionSpec { slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut() }
-                                + NavDisplay.popTransitionSpec { slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut() }                    ) {
-                        AboutScreen(
-                            snackbarHostState = snackbarHostState,
-                            onBackClick = { mainViewModel.popBackstack() },
-                            onRateAppClick = { launchStoreIntent(context) }
-                        )
-                    }
-                }
-                else -> {
-                    NavEntry(
-                        key = key,
-                        metadata = ListDetailSceneStrategy.detailPane()
+
+                entry<AppNavKey.DeviceIssues>(
+                    metadata = DialogSceneStrategy.dialog(dialogProperties)
+                ) {
+                    val deviceIssuesList by produceState(
+                        initialValue = emptyObjectList(),
+                        context
                     ) {
-                        (key as? SimpleInfo)?.let { item ->
-                            DetailsScreenWrapper(
-                                item = item,
-                                itemsViewModel = itemsViewModel
-                            )
+                        value = withContext(Dispatchers.IO) {
+                            loadDatabases(context)
+                            DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
                         }
                     }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 560.dp)
+                            .padding(horizontal = 24.dp)
+                    ) {
+                        DeviceIssuesScreen(
+                            deviceIssuesList = deviceIssuesList,
+                            onCloseClick = { mainViewModel.popBackstack() }
+                        )
+                    }
                 }
-            }
-        }
-    }
 
-    when (openDialog) {
-        DialogShown.DeviceInfo -> {
-            val properties by produceState(
-                initialValue = emptyObjectList(),
-                context
-            ) {
-                value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
-            }
-            BasicAlertDialog(
-                onDismissRequest = { openDialog = DialogShown.None },
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .padding(horizontal = 24.dp),
-                properties = DialogProperties(
-                    usePlatformDefaultWidth = false,
-                    decorFitsSystemWindows = false
-                )
-            ) {
-                DeviceInfoScreen(
-                    properties = properties,
-                    onShareClick = {
-                        openDialog = DialogShown.None
-                        onShareDeviceInfo()
-                    },
-                    onCloseClick = { openDialog = DialogShown.None }
-                )
-            }
-        }
-        DialogShown.DeviceIssues -> {
-            val deviceIssuesList by produceState(
-                initialValue = emptyObjectList(),
-                context
-            ) {
-                value = withContext(Dispatchers.IO) {
-                    loadDatabases(context)
-                    DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+                entry<AppNavKey.Share>(
+                    metadata = DialogSceneStrategy.dialog(dialogProperties)
+                ) {
+                    ShareSelectionDialog(
+                        isDrmTab = InfoType.currentInfoType == InfoType.DRM,
+                        hasSelectedItem = backstack.any { it is AppNavKey.Details },
+                        onDismiss = { mainViewModel.popBackstack() },
+                        onOptionSelected = onShareOptionSelected
+                    )
                 }
             }
-            BasicAlertDialog(
-                onDismissRequest = { openDialog = DialogShown.None },
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .padding(horizontal = 24.dp),
-                properties = DialogProperties(
-                    usePlatformDefaultWidth = false,
-                    decorFitsSystemWindows = false
-                )
-            ) {
-                DeviceIssuesScreen(
-                    deviceIssuesList = deviceIssuesList,
-                    onCloseClick = { openDialog = DialogShown.None }
-                )
-            }
-        }
-        DialogShown.ShareOptions -> {
-            ShareSelectionDialog(
-                isDrmTab = InfoType.currentInfoType == InfoType.DRM,
-                hasSelectedItem = backstack.lastOrNull() != LIST_DESTINATION,
-                onDismiss = { openDialog = DialogShown.None },
-                onOptionSelected = onShareOptionSelected
-            )
-        }
-        DialogShown.None -> {}
+        )
     }
 }
 

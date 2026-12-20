@@ -3,7 +3,6 @@ package com.parseus.codecinfo.ui.settings
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
-import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -539,7 +538,7 @@ private fun ListPreference(
     SegmentedListItem(
         onClick = { showDialog = true },
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        modifier = modifier.clickable { showDialog = true },
+        modifier = modifier,
         content = {
             Text(
                 text = title,

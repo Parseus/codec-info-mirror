@@ -17,7 +17,7 @@ fun WearDetailsWrapper(
     key: WearNavKey.Details,
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
-    itemsViewModel: ItemsViewModel = viewModel(),
+    itemsViewModel: ItemsViewModel,
     detailsViewModel: DetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -26,7 +26,6 @@ fun WearDetailsWrapper(
     }
     val uiState by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val cachedDetails = remember(detailsKey) { DetailsViewModel.getCachedDetails(context, detailsKey) }
-    val isAmbientModeByViewModel by detailsViewModel.isAmbientMode.collectAsStateWithLifecycle()
 
     val isMatchingState = uiState.key == detailsKey
     val propertyList = if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
@@ -46,7 +45,7 @@ fun WearDetailsWrapper(
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,
-        isAmbientMode = isAmbientMode || isAmbientModeByViewModel,
+        isAmbientMode = isAmbientMode,
         onShareClick = onShareClick
     )
 }

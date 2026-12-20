@@ -21,7 +21,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
@@ -108,47 +107,8 @@ class MainActivity : BaseCodecInfoActivity() {
 
         setContent {
             CodecInfoTheme {
-                val onRateClick = remember(this) { { launchStoreIntent(this) } }
                 val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
                 val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
-
-                val onSettingsClick: () -> Unit = remember { { mainViewModel.pushBackstack(SETTINGS_DESTINATION) } }
-                val onVoiceSearchClick = remember { { launchVoiceSearch() } }
-                val onShareSingleItem = remember(colorPrimary) {
-                    { text: String, title: String ->
-                        shareSingleItem(text, title, colorPrimary)
-                    }
-                }
-                val onDetailItemChanged = remember { { item: Any? -> mainViewModel.updateCurrentDetailItem(item) } }
-                val onShareOptionSelected = remember(colorPrimary) {
-                    { option: Int ->
-                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
-                    }
-                }
-                val onCopyCurrentItem: () -> Unit = remember {
-                    {
-                        mainViewModel.currentDetailItem?.let { item ->
-                            val name = (item as? SimpleInfo)?.displayName ?: window.currentFocus?.tag?.toString()
-                            if (name != null) {
-                                lifecycleScope.launch {
-                                    copyToClipboard(getString(R.string.app_name), name, mainViewModel.snackbarHostState)
-                                }
-                            }
-                        }
-                    }
-                }
-                val onPasteIntoSearch = remember {
-                    {
-                        val clipboard = getSystemService(ClipboardManager::class.java)
-                        val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-                        if (!text.isNullOrEmpty()) {
-                            searchViewModel.setSearchQuery(text)
-                        }
-                    }
-                }
-                val onShareDeviceInfo = remember(colorPrimary) {
-                    { launchShareIntent(3, null, colorPrimary) }
-                }
 
                 val currentColorPrimary by rememberUpdatedState(colorPrimary)
                 val currentColorSurface by rememberUpdatedState(colorSurface)
@@ -184,17 +144,32 @@ class MainActivity : BaseCodecInfoActivity() {
                 }
 
                 CodecInfoApp(
-                    onSettingsClick = onSettingsClick,
-                    onVoiceSearchClick = onVoiceSearchClick,
-                    onShareSingleItem = onShareSingleItem,
-                    onDetailItemChanged = onDetailItemChanged,
-                    onShareOptionSelected = onShareOptionSelected,
-                    onCopyCurrentItem = onCopyCurrentItem,
-                    onPasteIntoSearch = onPasteIntoSearch,
-                    onShareDeviceInfo = onShareDeviceInfo
+                    onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
+                    onVoiceSearchClick = { launchVoiceSearch() },
+                    onShareSingleItem = { text, title -> shareSingleItem(text, title, colorPrimary) },
+                    onDetailItemChanged = { item -> mainViewModel.updateCurrentDetailItem(item) },
+                    onShareOptionSelected = { option ->
+                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
+                    },
+                    onCopyCurrentItem = {
+                        mainViewModel.currentDetailItem?.let { item ->
+                            val name = item.displayName
+                            lifecycleScope.launch {
+                                copyToClipboard(getString(R.string.app_name), name, mainViewModel.snackbarHostState)
+                            }
+                        }
+                    },
+                    onPasteIntoSearch = {
+                        val clipboard = getSystemService(ClipboardManager::class.java)
+                        val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+                        if (!text.isNullOrEmpty()) {
+                            searchViewModel.setSearchQuery(text)
+                        }
+                    },
+                    onShareDeviceInfo = { launchShareIntent(3, null, colorPrimary) }
                 )
 
-                RateBottomSheet(onRateClick = onRateClick)
+                RateBottomSheet(onRateClick = { launchStoreIntent(this) })
             }
         }
 
@@ -249,7 +224,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 intent.action = null
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
-                mainViewModel.pushBackstack(SETTINGS_DESTINATION)
+                mainViewModel.pushBackstack(AppNavKey.Settings)
                 intent.action = null
             }
 

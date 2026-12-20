@@ -8,14 +8,14 @@ import android.content.res.Resources
 import android.net.Uri
 import android.speech.RecognizerIntent
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.collection.ObjectList
+import androidx.collection.emptyObjectList
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
@@ -24,14 +24,15 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavEntry
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.collection.ObjectList
-import androidx.collection.emptyObjectList
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
@@ -52,8 +53,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TvCodecInfoApp() {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val resources = LocalResources.current
+    val coroutineScope = rememberCoroutineScope()
 
     val mainViewModel: MainViewModel = viewModel()
     val itemsViewModel: ItemsViewModel = viewModel()
@@ -71,99 +72,94 @@ fun TvCodecInfoApp() {
         }
     }
 
-    val onBackClick = remember { {
-        if (backstack.size > 1) {
-            val poppedScreen = backstack.lastOrNull()
-            mainViewModel.popBackstack()
-
-            if (poppedScreen == SETTINGS_DESTINATION && needsRefresh) {
-                itemsViewModel.refreshData(context)
-                needsRefresh = false
-            }
-        }
-    } }
-
-    val isBackHandlerEnabled = backstack.size > 1
-    BackHandler(enabled = isBackHandlerEnabled) { onBackClick() }
-
-    val shortcutHandler = remember(context, resources, mainViewModel, itemsViewModel, searchViewModel, onBackClick) {
-        { event: KeyEvent ->
-            if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
-                when (event.key) {
-                    Key.F -> { mainViewModel.pushBackstack(SEARCH_DESTINATION); true }
-                    Key.S -> { mainViewModel.pushBackstack(SHARE_DESTINATION); true }
-                    Key.Comma -> { mainViewModel.pushBackstack(SETTINGS_DESTINATION); true }
-                    Key.I -> { mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION); true }
-                    Key.G -> { mainViewModel.pushBackstack(ABOUT_DESTINATION); true }
-                    Key.C -> {
-                        val textToCopy = (backstack.lastOrNull() as? SimpleInfo)?.displayName
-                        if (textToCopy != null) context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
-                        true
-                    }
-                    Key.V -> {
-                        context.handlePaste { query ->
-                            mainViewModel.pushBackstack(SEARCH_DESTINATION)
-                            searchViewModel.setSearchQuery(query)
-                        }
-                        true
-                    }
-                    Key.One -> { itemsViewModel.selectTab(InfoType.Audio.tabPosition); if (backstack.lastOrNull() != LIST_DESTINATION) onBackClick(); true }
-                    Key.Two -> { itemsViewModel.selectTab(InfoType.Video.tabPosition); if (backstack.lastOrNull() != LIST_DESTINATION) onBackClick(); true }
-                    Key.Three -> { itemsViewModel.selectTab(InfoType.DRM.tabPosition); if (backstack.lastOrNull() != LIST_DESTINATION) onBackClick(); true }
-                    else -> false
-                }
-            } else false
+    val onBackClick = {
+        val poppedScreen = mainViewModel.popBackstack()
+        if (poppedScreen == AppNavKey.Settings && needsRefresh) {
+            itemsViewModel.refreshData(context)
+            needsRefresh = false
         }
     }
 
-    Box(modifier = Modifier
-        .fillMaxSize()
-        // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
-        .semantics { testTagsAsResourceId = true }
-        .onPreviewKeyEvent(shortcutHandler)) {
+    val shortcutHandler: (KeyEvent) -> Boolean = { event ->
+        if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+            when (event.key) {
+                Key.F -> { mainViewModel.pushBackstack(AppNavKey.Search); true }
+                Key.S -> { mainViewModel.pushBackstack(AppNavKey.Share); true }
+                Key.Comma -> { mainViewModel.pushBackstack(AppNavKey.Settings); true }
+                Key.I -> { mainViewModel.pushBackstack(AppNavKey.DeviceInfo); true }
+                Key.G -> { mainViewModel.pushBackstack(AppNavKey.About); true }
+                Key.C -> {
+                    val textToCopy = (backstack.lastOrNull() as? AppNavKey.Details)?.item?.displayName
+                    if (textToCopy != null) context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
+                    true
+                }
+                Key.V -> {
+                    context.handlePaste { query ->
+                        mainViewModel.pushBackstack(AppNavKey.Search)
+                        searchViewModel.setSearchQuery(query)
+                    }
+                    true
+                }
+                Key.One -> { itemsViewModel.selectTab(InfoType.Audio.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
+                Key.Two -> { itemsViewModel.selectTab(InfoType.Video.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
+                Key.Three -> { itemsViewModel.selectTab(InfoType.DRM.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
+                else -> false
+            }
+        } else false
+    }
+
+    val entryDecorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator<AppNavKey>(),
+        rememberViewModelStoreNavEntryDecorator<AppNavKey>()
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+            .semantics { testTagsAsResourceId = true }
+            .onPreviewKeyEvent(shortcutHandler)
+    ) {
         NavDisplay(
             backStack = backstack,
+            entryDecorators = entryDecorators,
             onBack = onBackClick,
             transitionSpec = {
                 slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
             },
             popTransitionSpec = {
                 slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
-            }
-        ) { key ->
-            when (key) {
-                LIST_DESTINATION -> NavEntry(key) {
-                    ListRoute(mainViewModel, itemsViewModel, hasDeviceIssues, lifecycleOwner.lifecycleScope)
+            },
+            entryProvider = entryProvider {
+                entry<AppNavKey.List> {
+                    ListRoute(mainViewModel, itemsViewModel, hasDeviceIssues, coroutineScope)
                 }
-                SETTINGS_DESTINATION -> NavEntry(key) {
-                    val onSettingChanged = remember { { _: String -> needsRefresh = true } }
-                    TvSettingsScreen(onSettingChanged = onSettingChanged)
+                entry<AppNavKey.Settings> {
+                    TvSettingsScreen(onSettingChanged = { needsRefresh = true })
                 }
-                SEARCH_DESTINATION -> NavEntry(key) {
-                    SearchRoute(mainViewModel, searchViewModel, lifecycleOwner.lifecycleScope)
+                entry<AppNavKey.Search> {
+                    SearchRoute(mainViewModel, searchViewModel, coroutineScope)
                 }
-                ABOUT_DESTINATION -> NavEntry(key) {
+                entry<AppNavKey.About> {
                     AboutRoute(onBackClick)
                 }
-                DEVICE_INFO_DESTINATION -> NavEntry(key) {
-                    DeviceInfoRoute(lifecycleOwner.lifecycleScope)
+                entry<AppNavKey.DeviceInfo> {
+                    DeviceInfoRoute(coroutineScope)
                 }
-                DEVICE_ISSUES_DESTINATION -> NavEntry(key) {
+                entry<AppNavKey.DeviceIssues> {
                     DeviceIssuesRoute()
                 }
-                SHARE_DESTINATION -> NavEntry(key) {
+                entry<AppNavKey.Share> {
                     TvShareScreen(onDismiss = onBackClick)
                 }
-                KEYBOARD_SHORTCUTS_DESTINATION -> NavEntry(key) {
+                entry<AppNavKey.KeyboardShortcuts> {
                     TvKeyboardShortcutsScreen(onDismiss = onBackClick)
                 }
-                else -> NavEntry(key) {
-                    (key as? SimpleInfo)?.let {
-                        TvDetailsScreenWrapper(item = key)
-                    }
+                entry<AppNavKey.Details> { key ->
+                    TvDetailsScreenWrapper(item = key.item)
                 }
             }
-        }
+        )
 
         RateDialog(onRateClick = { launchStoreIntent(context) })
     }
@@ -181,17 +177,17 @@ private fun ListRoute(
     MainTvScreen(
         viewModel = itemsViewModel,
         hasDeviceIssues = hasDeviceIssues,
-        onItemClick = remember { { mainViewModel.pushBackstack(it) } },
-        onCopyName = remember { { item -> copyItemName(context, resources, item) } },
-        onCopyDetails = remember { { item -> copyItemDetails(context, resources, scope, item) } },
-        onShare = remember { { item -> shareItem(context, resources, scope, item) } },
-        onSettingsClick = remember { { mainViewModel.pushBackstack(SETTINGS_DESTINATION) } },
-        onDeviceInfoClick = remember { { mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION) } },
-        onDeviceIssuesClick = remember { { mainViewModel.pushBackstack(DEVICE_ISSUES_DESTINATION) } },
-        onAboutClick = remember { { mainViewModel.pushBackstack(ABOUT_DESTINATION) } },
-        onSearchClick = remember { { mainViewModel.pushBackstack(SEARCH_DESTINATION) } },
-        onKeyboardShortcutsClick = remember { { mainViewModel.pushBackstack(KEYBOARD_SHORTCUTS_DESTINATION) } },
-        onShareClick = remember { { mainViewModel.pushBackstack(SHARE_DESTINATION) } }
+        onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
+        onCopyName = { item -> copyItemName(context, resources, item) },
+        onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
+        onShare = { item -> shareItem(context, resources, scope, item) },
+        onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
+        onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) },
+        onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) },
+        onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
+        onSearchClick = { mainViewModel.pushBackstack(AppNavKey.Search) },
+        onKeyboardShortcutsClick = { mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts) },
+        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share) }
     )
 }
 
@@ -217,22 +213,20 @@ private fun SearchRoute(
 
     TvSearchScreen(
         viewModel = searchViewModel,
-        onItemClick = remember { { mainViewModel.pushBackstack(it) } },
-        onCopyName = remember { { item: SimpleInfo -> copyItemName(context, resources, item) } },
-        onCopyDetails = remember { { item: SimpleInfo -> copyItemDetails(context, resources, scope, item) } },
-        onShare = remember { { item: SimpleInfo -> shareItem(context, resources, scope, item) } },
-        onVoiceSearchClick = remember {
-            {
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                    putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.search_hint))
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                }
-                try {
-                    voiceSearchLauncher.launch(intent)
-                } catch (_: Exception) {
-                    ToastCompat.makeText(context, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
-                }
+        onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
+        onCopyName = { item -> copyItemName(context, resources, item) },
+        onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
+        onShare = { item -> shareItem(context, resources, scope, item) },
+        onVoiceSearchClick = {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.search_hint))
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            try {
+                voiceSearchLauncher.launch(intent)
+            } catch (_: Exception) {
+                ToastCompat.makeText(context, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
             }
         }
     )
@@ -245,14 +239,18 @@ private fun AboutRoute(onBackClick: () -> Unit) {
     var previousSubScreen by rememberSaveable { mutableStateOf(AboutSubScreen.Main) }
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
 
-    BackHandler(enabled = fallbackUrl != null || currentSubScreen != AboutSubScreen.Main) {
-        if (fallbackUrl != null) {
-            fallbackUrl = null
-        } else {
-            previousSubScreen = currentSubScreen
-            currentSubScreen = AboutSubScreen.Main
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = fallbackUrl != null || currentSubScreen != AboutSubScreen.Main,
+        onBackCompleted = {
+            if (fallbackUrl != null) {
+                fallbackUrl = null
+            } else {
+                previousSubScreen = currentSubScreen
+                currentSubScreen = AboutSubScreen.Main
+            }
         }
-    }
+    )
 
     if (fallbackUrl != null) {
         TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
@@ -314,7 +312,11 @@ private fun DeviceIssuesRoute() {
         }
     }
 
-    BackHandler(enabled = fallbackUrl != null) { fallbackUrl = null }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = fallbackUrl != null,
+        onBackCompleted = { fallbackUrl = null }
+    )
 
     if (fallbackUrl != null) {
         TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
@@ -329,8 +331,8 @@ private fun DeviceIssuesRoute() {
 @Composable
 private fun TvDetailsScreenWrapper(item: SimpleInfo) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val resources = LocalResources.current
+    val coroutineScope = rememberCoroutineScope()
 
     val viewModel: DetailsViewModel = viewModel()
     val key = remember(item) { DetailsKey.from(item) }
@@ -355,7 +357,7 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo) {
         onCopyValue = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.value) },
         onCopyFull = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.toString()) },
         onShare = {
-            lifecycleOwner.lifecycleScope.launch {
+            coroutineScope.launch {
                 val text = withContext(Dispatchers.IO) {
                     getSelectedItemInfoString(context, item, propertyList)
                 }

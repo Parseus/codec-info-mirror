@@ -33,22 +33,22 @@ class TvMainActivity : BaseCodecInfoActivity() {
         if (event.repeatCount == 0) {
             when (keyCode) {
                 KeyEvent.KEYCODE_MENU -> {
-                    mainViewModel.pushBackstack(SETTINGS_DESTINATION)
+                    mainViewModel.pushBackstack(AppNavKey.Settings)
                     return true
                 }
 
                 KeyEvent.KEYCODE_INFO -> {
-                    mainViewModel.pushBackstack(DEVICE_INFO_DESTINATION)
+                    mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
                     return true
                 }
 
                 KeyEvent.KEYCODE_SEARCH -> {
-                    mainViewModel.pushBackstack(SEARCH_DESTINATION)
+                    mainViewModel.pushBackstack(AppNavKey.Search)
                     return true
                 }
 
                 KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_BOOKMARK -> {
-                    mainViewModel.pushBackstack(ABOUT_DESTINATION)
+                    mainViewModel.pushBackstack(AppNavKey.About)
                     return true
                 }
             }

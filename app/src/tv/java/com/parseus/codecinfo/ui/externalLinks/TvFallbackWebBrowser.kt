@@ -3,7 +3,6 @@ package com.parseus.codecinfo.ui.externalLinks
 import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
@@ -26,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 
@@ -39,7 +41,10 @@ fun TvFallbackWebBrowser(
     var isLoading by remember { mutableStateOf(true) }
 
     // Intercept the TV remote 'Back' button to close the browser
-    BackHandler(onBack = onDismissRequest)
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = onDismissRequest
+    )
 
     Surface(
         modifier = Modifier.fillMaxSize(),
