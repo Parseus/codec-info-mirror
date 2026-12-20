@@ -53,7 +53,6 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         FallbackHardenedWebView(context).apply {
-                            allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
                             loadUrl(url.toString())
                         }
                     },

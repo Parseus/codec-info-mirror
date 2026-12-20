@@ -25,7 +25,7 @@ class FallbackHardenedWebView : HardenedWebView {
     constructor(context: Context, attrs: AttributeSet?): super(context, attrs)
     constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int): super(context, attrs, defStyleAttr)
 
-    var allowedHosts = arrayListOf<String>()
+    var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
 
     // WebSettings should only be accessed on the UI thread, while requests are intercepted on a background one.
     private val userAgent: String
@@ -173,7 +173,7 @@ class FallbackHardenedWebView : HardenedWebView {
     }
 
     private class SavedState : BaseSavedState {
-        var allowedHosts = arrayListOf<String>()
+        var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
 
         constructor(source: Parcel) : super(source) {
             allowedHosts = source.createStringArrayList() ?: arrayListOf()

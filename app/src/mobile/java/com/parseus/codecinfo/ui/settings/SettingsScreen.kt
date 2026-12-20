@@ -38,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,25 +72,13 @@ fun SettingsScreen(
     onFeedbackClick: () -> Unit,
     onSettingChanged: (String) -> Unit
 ) {
-    val onBackClickState = rememberUpdatedState(onBackClick)
-    val onBackClickStable = remember { { onBackClickState.value() } }
-
-    val onAboutClickState = rememberUpdatedState(onAboutClick)
-    val onAboutClickStable = remember { { onAboutClickState.value() } }
-
-    val onFeedbackClickState = rememberUpdatedState(onFeedbackClick)
-    val onFeedbackClickStable = remember { { onFeedbackClickState.value() } }
-
-    val onSettingChangedState = rememberUpdatedState(onSettingChanged)
-    val onSettingChangedStable: (String) -> Unit = remember { { onSettingChangedState.value(it) } }
-
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
     val settingsRepository = context.settingsRepository
     val onSettingUpdateStable: (String, Any, Boolean) -> Unit = remember(
-        settingsRepository, onSettingChangedStable, coroutineScope
+        settingsRepository, onSettingChanged, coroutineScope
     ) { { key, value, triggerSideEffect ->
         coroutineScope.launch {
             when (value) {
@@ -99,16 +86,16 @@ fun SettingsScreen(
                 is Boolean -> settingsRepository.putBoolean(key, value)
             }
             if (triggerSideEffect) {
-                onSettingChangedStable(key)
+                onSettingChanged(key)
             }
         }
     } }
 
     SettingsScreenContent(
         settings = settings,
-        onBackClick = onBackClickStable,
-        onAboutClick = onAboutClickStable,
-        onFeedbackClick = onFeedbackClickStable,
+        onBackClick = onBackClick,
+        onAboutClick = onAboutClick,
+        onFeedbackClick = onFeedbackClick,
         onSettingUpdate = onSettingUpdateStable
     )
 }
@@ -329,9 +316,7 @@ private fun LazyListScope.sortingFilteringPreferences(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
-            val showAliasOption by rememberSaveable(Build.VERSION.SDK_INT) {
-                mutableStateOf(Build.VERSION.SDK_INT >= 29)
-            }
+            val showAliasOption = Build.VERSION.SDK_INT >= 29
             var itemIndex = 0
             val itemCount = 3 + (if (showAliasOption) 1 else 0)
 

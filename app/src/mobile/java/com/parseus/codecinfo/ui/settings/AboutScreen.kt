@@ -91,9 +91,7 @@ fun AboutScreen(
     if (!hasPrefetched) {
         LaunchedEffect(Unit) {
             externalLinksViewModel.setPrefetchedExternalLink(REPOSITORY_PAGE.toUri())
-            coroutineScope.launch {
-                externalLinksViewModel.setPrefetchedExternalLink(ISSUE_PAGE.toUri())
-            }
+            externalLinksViewModel.setPrefetchedExternalLink(ISSUE_PAGE.toUri())
             hasPrefetched = true
         }
     }

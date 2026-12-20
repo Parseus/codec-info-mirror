@@ -91,7 +91,6 @@ fun TvFallbackWebBrowser(
                     },
                 factory = { context ->
                     FallbackHardenedWebView(context).apply {
-                        allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
                         setBackgroundColor(Color.Transparent.toArgb())
                         settings.textZoom = 150 // Improved legibility for TV (10-foot UI)
 
