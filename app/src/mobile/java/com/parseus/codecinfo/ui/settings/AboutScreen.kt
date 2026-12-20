@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -128,15 +127,9 @@ fun AboutScreen(
 
             appVersion?.let {
                 item {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = stringResource(R.string.about_version_header),
-                                style = MaterialTheme.typography.labelLarge)
-                        },
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .clip(ListItemDefaults.segmentedShapes(0, 1).shape),
+                    SegmentedListItem(
+                        shapes = ListItemDefaults.segmentedShapes(0, 1),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         supportingContent = {
                             Text(
                                 text = it,
@@ -149,7 +142,12 @@ fun AboutScreen(
                         colors = ListItemDefaults.segmentedColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
-                    )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_version_header),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
 
                 item {

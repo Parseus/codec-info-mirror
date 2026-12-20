@@ -214,16 +214,13 @@ fun DrmItem(
 
     Box {
         ListItem(
+            onClick = onClick,
+            onLongClick = { showMenu = true },
             modifier = modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
                     contentDescription = contentDesc
-                    role = Role.Button
                 }
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = { showMenu = true }
-                )
                 .pointerHoverIcon(PointerIcon.Hand),
             overlineContent = {
                 Text(
@@ -231,21 +228,6 @@ fun DrmItem(
                     style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
                     color = primaryColor
                 )
-            },
-            headlineContent = {
-                if (highlightedName != null) {
-                    AutoResizeText(
-                        text = highlightedName,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                } else {
-                    AutoResizeText(
-                        text = drm.drmName,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
             },
             supportingContent = if (!isTwoPane) {
                 {
@@ -256,7 +238,21 @@ fun DrmItem(
                 }
             } else null,
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
+        ) {
+            if (highlightedName != null) {
+                AutoResizeText(
+                    text = highlightedName,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Medium
+                )
+            } else {
+                AutoResizeText(
+                    text = drm.drmName,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
 
         if (showMenu) {
             ItemActionMenu(

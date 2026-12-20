@@ -310,15 +310,6 @@ fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
                                 .shimmerEffect()
                         )
                     },
-                    headlineContent = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.6f)
-                                .height(20.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .shimmerEffect()
-                        )
-                    },
                     supportingContent = {
                         Box(
                             modifier = Modifier
@@ -337,7 +328,15 @@ fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
                         )
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.6f)
+                            .height(20.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .shimmerEffect()
+                    )
+                }
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.outlineVariant

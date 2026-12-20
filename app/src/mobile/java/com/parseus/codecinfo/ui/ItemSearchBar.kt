@@ -1,51 +1,56 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
+import androidx.collection.emptyObjectList
+import androidx.collection.objectListOf
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.parseus.codecinfo.R
-import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.viewmodels.SearchResultState
-import com.parseus.codecinfo.viewmodels.SearchSuggestionState
-import com.parseus.codecinfo.viewmodels.SearchViewModel
-import androidx.collection.emptyObjectList
-import androidx.collection.objectListOf
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.utils.getActivity
+import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
+import com.parseus.codecinfo.viewmodels.SearchResultState
+import com.parseus.codecinfo.viewmodels.SearchSuggestionState
+import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 @Composable
 fun ItemSearchBar(
@@ -64,63 +69,73 @@ fun ItemSearchBar(
     onShareDialogClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    val coroutineScope = rememberCoroutineScope()
     val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-
-    var query by rememberSaveable { mutableStateOf("") }
-    var active by rememberSaveable { mutableStateOf(false) }
-
-    val focusManager = LocalFocusManager.current
-    // This prevents the search bar from staying expanded
-    // if the system autofocuses it on a fresh launch
-    LaunchedEffect(Unit) {
-        focusManager.clearFocus()
-        active = false
-    }
-
-    val view = LocalView.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    val onQueryChangeStable: (String) -> Unit = remember(viewModel) { {
-        query = it
-        viewModel.setSearchQuery(it)
-    } }
-    val onActiveChangeStable: (Boolean) -> Unit = remember(context, view, settings.immersiveMode) { { expanded ->
-        active = expanded
-        if (!expanded && settings.immersiveMode) {
-            val window = context.getActivity()?.window ?: view.context.getActivity()?.window
-            if (window != null) {
-                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                insetsController.hide(WindowInsetsCompat.Type.systemBars())
-                insetsController.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+    val searchBarState = rememberSearchBarState()
+    val queryState = viewModel.queryState
+
+    val focusManager = LocalFocusManager.current
+    // Prevent the search bar from staying expanded if the system autofocuses it on fresh launch.
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus()
+        if (searchBarState.currentValue != SearchBarValue.Collapsed) {
+            searchBarState.animateToCollapsed()
         }
-    } }
-    val onSearchStable: (String) -> Unit = remember(context, viewModel) { {
-        viewModel.addToHistory(context, it)
-    } }
-    val onItemClickStable: (SimpleInfo) -> Unit = remember(context, query, viewModel, onItemClick) { { item ->
-        viewModel.addToHistory(context, query)
-        onItemClick(item)
-    } }
-    val onRemoveHistoryStable: (String) -> Unit = remember(context, viewModel) { {
-        viewModel.removeFromHistory(context, it)
-    } }
+    }
+
+    // Expand automatically when a non-empty query is injected externally (e.g., voice search or Ctrl+V).
+    LaunchedEffect(searchBarState, queryState) {
+        snapshotFlow { queryState.text.toString() }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect { text ->
+                if (text.isNotEmpty() && searchBarState.targetValue == SearchBarValue.Collapsed) {
+                    searchBarState.animateToExpanded()
+                }
+            }
+    }
+
+    // Re-apply immersive mode when collapsing the search bar.
+    LaunchedEffect(searchBarState, activity, settings.immersiveMode) {
+        if (!settings.immersiveMode) return@LaunchedEffect
+        var wasExpanded = false
+        snapshotFlow { searchBarState.currentValue == SearchBarValue.Expanded }
+            .distinctUntilChanged()
+            .collect { expanded ->
+                if (expanded) {
+                    wasExpanded = true
+                } else if (wasExpanded) {
+                    wasExpanded = false
+                    activity?.window?.let { window ->
+                        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                        insetsController.hide(WindowInsetsCompat.Type.systemBars())
+                        insetsController.systemBarsBehavior =
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    }
+                }
+            }
+    }
 
     ItemSearchBarContent(
         modifier = modifier,
         isWideScreen = isWideScreen,
         showWarning = showWarning,
-        query = query,
-        onQueryChange = onQueryChangeStable,
-        active = active,
-        onActiveChange = onActiveChangeStable,
+        queryState = queryState,
+        searchBarState = searchBarState,
         resultState = resultState,
         suggestionState = suggestionState,
-        onSearch = onSearchStable,
-        onItemClick = onItemClickStable,
-        onRemoveHistory = onRemoveHistoryStable,
+        onSearch = { viewModel.addToHistory(context, it) },
+        onClearQuery = { viewModel.clearSearchQuery() },
+        onItemClick = { item ->
+            viewModel.addToHistory(context, queryState.text.toString())
+            coroutineScope.launch { searchBarState.animateToCollapsed() }
+            onItemClick(item)
+        },
+        onRemoveHistory = { viewModel.removeFromHistory(context, it) },
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,
         onShare = onShare,
@@ -137,13 +152,12 @@ fun ItemSearchBarContent(
     modifier: Modifier = Modifier,
     isWideScreen: Boolean = false,
     showWarning: Boolean = false,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    active: Boolean,
-    onActiveChange: (Boolean) -> Unit,
+    queryState: TextFieldState,
+    searchBarState: SearchBarState,
     resultState: SearchResultState,
     suggestionState: SearchSuggestionState,
     onSearch: (String) -> Unit,
+    onClearQuery: () -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onRemoveHistory: (String) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
@@ -157,9 +171,48 @@ fun ItemSearchBarContent(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val coroutineScope = rememberCoroutineScope()
 
     val historyPainter = painterResource(R.drawable.ic_search_history)
     val closePainter = painterResource(R.drawable.ic_close)
+
+    val inputField: @Composable () -> Unit = {
+        SearchInputField(
+            isWideScreen = isWideScreen,
+            queryState = queryState,
+            searchBarState = searchBarState,
+            onSearch = onSearch,
+            onClearQuery = onClearQuery,
+            onCollapse = { coroutineScope.launch { searchBarState.animateToCollapsed() } },
+            focusManager = focusManager,
+            keyboardController = keyboardController,
+            closePainter = closePainter,
+            onVoiceSearchClick = onVoiceSearchClick,
+            showWarning = showWarning,
+            onDeviceIssuesClick = onDeviceIssuesClick,
+            onDeviceInfoClick = onDeviceInfoClick,
+            onSettingsClick = onSettingsClick,
+            onShareDialogClick = onShareDialogClick
+        )
+    }
+
+    val resultsContent: @Composable ColumnScope.() -> Unit = {
+        SearchBarResults(
+            query = queryState.text.toString(),
+            suggestionState = suggestionState,
+            resultState = resultState,
+            onItemClick = onItemClick,
+            onCopyName = onCopyName,
+            onCopyDetails = onCopyDetails,
+            onShare = onShare,
+            historyPainter = historyPainter,
+            onRemoveHistory = onRemoveHistory,
+            onSelectHistory = { historyItem ->
+                queryState.setTextAndPlaceCursorAtEnd(historyItem)
+                onSearch(historyItem)
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -168,85 +221,23 @@ fun ItemSearchBarContent(
             .focusable(),
         contentAlignment = Alignment.TopCenter
     ) {
+        SearchBar(
+            state = searchBarState,
+            inputField = inputField,
+            modifier = modifier.fillMaxWidth()
+        )
+
         if (isWideScreen) {
-            DockedSearchBar(
-                modifier = modifier.fillMaxWidth(),
-                inputField = {
-                    SearchInputField(
-                        isWideScreen = isWideScreen,
-                        query = query,
-                        onQueryChange = onQueryChange,
-                        onSearch = onSearch,
-                        focusManager = focusManager,
-                        keyboardController = keyboardController,
-                        active = active,
-                        onActiveChange = onActiveChange,
-                        closePainter = closePainter,
-                        onVoiceSearchClick = onVoiceSearchClick,
-                        showWarning = showWarning,
-                        onDeviceIssuesClick = onDeviceIssuesClick,
-                        onDeviceInfoClick = onDeviceInfoClick,
-                        onSettingsClick = onSettingsClick,
-                        onShareDialogClick = onShareDialogClick
-                    )
-                },
-                expanded = active,
-                onExpandedChange = onActiveChange,
-                content = {
-                    SearchBarResults(
-                        query = query,
-                        suggestionState = suggestionState,
-                        resultState = resultState,
-                        onItemClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare,
-                        historyPainter = historyPainter,
-                        onRemoveHistory = onRemoveHistory,
-                        onQueryChange = onQueryChange,
-                        onSearch = onSearch
-                    )
-                }
+            ExpandedDockedSearchBar(
+                state = searchBarState,
+                inputField = inputField,
+                content = resultsContent
             )
         } else {
-            SearchBar(
-                modifier = Modifier.fillMaxWidth(),
-                inputField = {
-                    SearchInputField(
-                        isWideScreen = isWideScreen,
-                        query = query,
-                        onQueryChange = onQueryChange,
-                        onSearch = onSearch,
-                        focusManager = focusManager,
-                        keyboardController = keyboardController,
-                        active = active,
-                        onActiveChange = onActiveChange,
-                        closePainter = closePainter,
-                        onVoiceSearchClick = onVoiceSearchClick,
-                        showWarning = showWarning,
-                        onDeviceIssuesClick = onDeviceIssuesClick,
-                        onDeviceInfoClick = onDeviceInfoClick,
-                        onSettingsClick = onSettingsClick,
-                        onShareDialogClick = onShareDialogClick
-                    )
-                },
-                expanded = active,
-                onExpandedChange = onActiveChange,
-                content = {
-                    SearchBarResults(
-                        query = query,
-                        suggestionState = suggestionState,
-                        resultState = resultState,
-                        onItemClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare,
-                        historyPainter = historyPainter,
-                        onRemoveHistory = onRemoveHistory,
-                        onQueryChange = onQueryChange,
-                        onSearch = onSearch
-                    )
-                }
+            ExpandedFullScreenSearchBar(
+                state = searchBarState,
+                inputField = inputField,
+                content = resultsContent
             )
         }
     }
@@ -263,8 +254,7 @@ private fun SearchBarResults(
     onShare: (SimpleInfo) -> Unit,
     historyPainter: Painter,
     onRemoveHistory: (String) -> Unit,
-    onQueryChange: (String) -> Unit,
-    onSearch: (String) -> Unit
+    onSelectHistory: (String) -> Unit
 ) {
     val isQueryEmpty = query.isEmpty()
 
@@ -304,7 +294,7 @@ private fun SearchBarResults(
                             text = historyItem,
                             painter = historyPainter,
                             onRemove = { onRemoveHistory(historyItem) },
-                            onClick = { onQueryChange(historyItem); onSearch(historyItem) }
+                            onClick = { onSelectHistory(historyItem) }
                         )
                     }
                     item(key = "history_divider", contentType = "divider") {
@@ -319,13 +309,13 @@ private fun SearchBarResults(
 @Composable
 private fun SearchInputField(
     isWideScreen: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    queryState: TextFieldState,
+    searchBarState: SearchBarState,
     onSearch: (String) -> Unit,
+    onClearQuery: () -> Unit,
+    onCollapse: () -> Unit,
     focusManager: FocusManager,
     keyboardController: SoftwareKeyboardController?,
-    active: Boolean,
-    onActiveChange: (Boolean) -> Unit,
     closePainter: Painter,
     onVoiceSearchClick: () -> Unit,
     showWarning: Boolean,
@@ -334,37 +324,36 @@ private fun SearchInputField(
     onSettingsClick: () -> Unit,
     onShareDialogClick: () -> Unit
 ) {
+    val isExpanded = searchBarState.targetValue == SearchBarValue.Expanded
+
     SearchBarDefaults.InputField(
-        query = query,
-        onQueryChange = onQueryChange,
+        textFieldState = queryState,
+        searchBarState = searchBarState,
         onSearch = {
             onSearch(it)
             focusManager.clearFocus()
             keyboardController?.hide()
         },
-        expanded = active,
-        onExpandedChange = onActiveChange,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("SearchField"),
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = {
             TooltipIconButton(
-                painter = painterResource(if (active) R.drawable.ic_back else R.drawable.ic_search),
-                contentDescription = stringResource(if (active) R.string.action_back else R.string.action_search)
+                painter = painterResource(if (isExpanded) R.drawable.ic_back else R.drawable.ic_search),
+                contentDescription = stringResource(if (isExpanded) R.string.action_back else R.string.action_search)
             ) {
-                if (active) onActiveChange(false)
+                if (isExpanded) onCollapse()
             }
         },
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (active && query.isNotEmpty()) {
+                if (isExpanded && queryState.text.isNotEmpty()) {
                     TooltipIconButton(
                         painter = closePainter,
-                        contentDescription = stringResource(R.string.action_clear)
-                    ) {
-                        onQueryChange("")
-                    }
+                        contentDescription = stringResource(R.string.action_clear),
+                        onClick = onClearQuery
+                    )
                 } else {
                     val context = LocalContext.current
                     val isVoiceSearchAvailable = rememberSaveable(context) {
@@ -382,7 +371,7 @@ private fun SearchInputField(
                     }
                 }
             }
-        },
+        }
     )
 }
 
@@ -443,9 +432,10 @@ private fun SuggestionItem(
     onClick: () -> Unit
 ) {
     val removeLabel = stringResource(R.string.action_clear)
+    val searchLabel = stringResource(R.string.action_search)
 
     ListItem(
-        headlineContent = { Text(text) },
+        onClick = onClick,
         leadingContent = { Icon(painter, contentDescription = null) },
         trailingContent = onRemove?.let {
             {
@@ -454,23 +444,21 @@ private fun SuggestionItem(
                 }
             }
         },
-        modifier = Modifier
-            .clickable(
-                onClickLabel = stringResource(R.string.action_search),
-                onClick = onClick
-            )
-            .semantics {
-                if (onRemove != null) {
-                    customActions = listOf(
-                        CustomAccessibilityAction(
-                            label = removeLabel,
-                            action = { onRemove(); true }
-                        )
+        modifier = Modifier.semantics {
+            onClick(label = searchLabel, action = null)
+            if (onRemove != null) {
+                customActions = listOf(
+                    CustomAccessibilityAction(
+                        label = removeLabel,
+                        action = { onRemove(); true }
                     )
-                }
-            },
+                )
+            }
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    ) {
+        Text(text)
+    }
 }
 
 @Composable
@@ -517,11 +505,14 @@ fun TooltipIconButton(
 private fun PreviewItemSearchBarInactive() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState()
             ItemSearchBarContent(
-                query = "", onQueryChange = {}, active = false, onActiveChange = {},
+                queryState = queryState,
+                searchBarState = rememberSearchBarState(SearchBarValue.Collapsed),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(),
-                onSearch = {}, onItemClick = {}, onRemoveHistory = {},
+                onSearch = {}, onClearQuery = { queryState.clearText() },
+                onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
                 onVoiceSearchClick = {}, onShareDialogClick = {}
@@ -535,11 +526,14 @@ private fun PreviewItemSearchBarInactive() {
 private fun PreviewItemSearchBarActiveEmpty() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState()
             ItemSearchBarContent(
-                query = "", onQueryChange = {}, active = true, onActiveChange = {},
+                queryState = queryState,
+                searchBarState = rememberSearchBarState(SearchBarValue.Expanded),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(),
-                onSearch = {}, onItemClick = {}, onRemoveHistory = {},
+                onSearch = {}, onClearQuery = { queryState.clearText() },
+                onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
                 onVoiceSearchClick = {}, onShareDialogClick = {}
@@ -553,13 +547,16 @@ private fun PreviewItemSearchBarActiveEmpty() {
 private fun PreviewItemSearchBarWithHistory() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState()
             ItemSearchBarContent(
-                query = "", onQueryChange = {}, active = true, onActiveChange = {},
+                queryState = queryState,
+                searchBarState = rememberSearchBarState(SearchBarValue.Expanded),
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(
                     historySuggestions = objectListOf("h264", "vp9", "hevc")
                 ),
-                onSearch = {}, onItemClick = {}, onRemoveHistory = {},
+                onSearch = {}, onClearQuery = { queryState.clearText() },
+                onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
                 onVoiceSearchClick = {}, onShareDialogClick = {}
@@ -573,8 +570,10 @@ private fun PreviewItemSearchBarWithHistory() {
 private fun PreviewItemSearchBarWithResults() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState("av1")
             ItemSearchBarContent(
-                query = "av1", onQueryChange = {}, active = true, onActiveChange = {},
+                queryState = queryState,
+                searchBarState = rememberSearchBarState(SearchBarValue.Expanded),
                 resultState = SearchResultState(
                     query = "av1",
                     isQueryEmpty = false,
@@ -592,7 +591,8 @@ private fun PreviewItemSearchBarWithResults() {
                     drmResults = emptyObjectList()
                 ),
                 suggestionState = SearchSuggestionState(),
-                onSearch = {}, onItemClick = {}, onRemoveHistory = {},
+                onSearch = {}, onClearQuery = { queryState.clearText() },
+                onItemClick = {}, onRemoveHistory = {},
                 onCopyName = {}, onCopyDetails = {}, onShare = {},
                 onSettingsClick = {}, onDeviceInfoClick = {}, onDeviceIssuesClick = {},
                 onVoiceSearchClick = {}, onShareDialogClick = {}

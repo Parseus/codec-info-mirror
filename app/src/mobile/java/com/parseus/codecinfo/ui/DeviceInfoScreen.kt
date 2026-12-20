@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -31,10 +31,7 @@ fun DeviceInfoScreen(
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit
 ) {
-    val configuration = LocalConfiguration.current
-    val isWideScreen = remember(configuration) {
-        configuration.screenWidthDp.dp > 800.dp
-    }
+    val isWideScreen = LocalWindowInfo.current.containerDpSize.width > 800.dp
 
     Surface(
         modifier = Modifier

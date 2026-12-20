@@ -5,14 +5,17 @@ import androidx.collection.objectListOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,26 +73,18 @@ fun TvSearchScreen(
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    var query by rememberSaveable { mutableStateOf(initialQuery ?: "") }
+    val queryState = viewModel.queryState
 
     LaunchedEffect(Unit) {
         viewModel.initData(context)
-        if (query.isNotEmpty()) {
-            viewModel.setSearchQuery(query)
+        if (!initialQuery.isNullOrEmpty()) {
+            viewModel.setSearchQuery(initialQuery)
         }
     }
 
-    val onQueryChangeStable = remember(viewModel) { { it: String ->
-        query = it
-        viewModel.setSearchQuery(it)
-    } }
-    val onSearchStable = remember(context, viewModel) { { it: String -> viewModel.addToHistory(context, it) } }
-    val onRemoveHistoryStable = remember(context, viewModel) { { it: String -> viewModel.removeFromHistory(context, it) } }
-
     TvSearchScreenContent(
         modifier = modifier,
-        query = query,
-        onQueryChange = onQueryChangeStable,
+        queryState = queryState,
         resultState = resultState,
         suggestionState = suggestionState,
         showHwIcon = settings.showHwIcon,
@@ -98,16 +93,16 @@ fun TvSearchScreen(
         onCopyDetails = onCopyDetails,
         onShare = onShare,
         onVoiceSearchClick = onVoiceSearchClick,
-        onSearch = onSearchStable,
-        onRemoveHistory = onRemoveHistoryStable
+        onSearch = { viewModel.addToHistory(context, it) },
+        onClearQuery = { viewModel.clearSearchQuery() },
+        onRemoveHistory = { viewModel.removeFromHistory(context, it) }
     )
 }
 
 @Composable
 private fun TvSearchScreenContent(
     modifier: Modifier = Modifier,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    queryState: TextFieldState,
     resultState: SearchResultState,
     suggestionState: SearchSuggestionState,
     showHwIcon: Boolean,
@@ -117,6 +112,7 @@ private fun TvSearchScreenContent(
     onShare: (SimpleInfo) -> Unit,
     onVoiceSearchClick: () -> Unit,
     onSearch: (String) -> Unit,
+    onClearQuery: () -> Unit,
     onRemoveHistory: (String) -> Unit
 ) {
     Column(modifier = modifier
@@ -124,17 +120,16 @@ private fun TvSearchScreenContent(
         .overscanSafePadding()
     ) {
         TvSearchInput(
-            query = query,
-            onQueryChange = onQueryChange,
+            queryState = queryState,
             onVoiceSearchClick = onVoiceSearchClick,
             onSearch = onSearch,
-            onClearClick = { onQueryChange("") }
+            onClearClick = onClearQuery
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         AnimatedContent(
-            targetState = query.isEmpty(),
+            targetState = queryState.text.isEmpty(),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             label = "SearchContent"
         ) { isQueryEmpty ->
@@ -150,7 +145,7 @@ private fun TvSearchScreenContent(
                 TvSearchHistory(
                     suggestions = suggestionState.historySuggestions,
                     onSuggestionClick = {
-                        onQueryChange(it)
+                        queryState.setTextAndPlaceCursorAtEnd(it)
                         onSearch(it)
                     },
                     onRemoveHistory = onRemoveHistory
@@ -171,8 +166,7 @@ private fun TvSearchScreenContent(
 
 @Composable
 private fun TvSearchInput(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    queryState: TextFieldState,
     onVoiceSearchClick: () -> Unit,
     onSearch: (String) -> Unit,
     onClearClick: () -> Unit
@@ -191,21 +185,12 @@ private fun TvSearchInput(
         focusRequester.requestFocus()
     }
 
-    val keyboardActions = remember(query, onSearch, focusManager, keyboardController) {
-        KeyboardActions(onSearch = {
-            onSearch(query)
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        })
-    }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            state = queryState,
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focusRequester)
@@ -213,15 +198,19 @@ private fun TvSearchInput(
             placeholder = { M3Text(stringResource(R.string.search_hint)) },
             leadingIcon = { M3Icon(painterResource(R.drawable.ic_search), null) },
             trailingIcon = {
-                if (query.isNotEmpty()) {
+                if (queryState.text.isNotEmpty()) {
                     IconButton(onClick = onClearClick) {
                         M3Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_clear))
                     }
                 }
             },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = keyboardActions,
+            onKeyboardAction = {
+                onSearch(queryState.text.toString())
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -452,9 +441,9 @@ private fun TvSearchHeader(text: String) {
 private fun TvSearchEmptyPreview() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState()
             TvSearchScreenContent(
-                query = "",
-                onQueryChange = {},
+                queryState = queryState,
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(),
                 showHwIcon = true,
@@ -464,6 +453,7 @@ private fun TvSearchEmptyPreview() {
                 onShare = {},
                 onVoiceSearchClick = {},
                 onSearch = {},
+                onClearQuery = { queryState.clearText() },
                 onRemoveHistory = {}
             )
         }
@@ -475,9 +465,9 @@ private fun TvSearchEmptyPreview() {
 private fun TvSearchHistoryPreview() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState()
             TvSearchScreenContent(
-                query = "",
-                onQueryChange = {},
+                queryState = queryState,
                 resultState = SearchResultState(),
                 suggestionState = SearchSuggestionState(
                     historySuggestions = objectListOf("h264", "vp9", "hevc")
@@ -489,6 +479,7 @@ private fun TvSearchHistoryPreview() {
                 onShare = {},
                 onVoiceSearchClick = {},
                 onSearch = {},
+                onClearQuery = { queryState.clearText() },
                 onRemoveHistory = {}
             )
         }
@@ -500,9 +491,9 @@ private fun TvSearchHistoryPreview() {
 private fun TvSearchResultsPreview() {
     CodecInfoTheme {
         Surface {
+            val queryState = rememberTextFieldState("avc")
             TvSearchScreenContent(
-                query = "avc",
-                onQueryChange = {},
+                queryState = queryState,
                 resultState = SearchResultState(
                     query = "avc",
                     isQueryEmpty = false,
@@ -542,6 +533,7 @@ private fun TvSearchResultsPreview() {
                 onShare = {},
                 onVoiceSearchClick = {},
                 onSearch = {},
+                onClearQuery = { queryState.clearText() },
                 onRemoveHistory = {}
             )
         }
