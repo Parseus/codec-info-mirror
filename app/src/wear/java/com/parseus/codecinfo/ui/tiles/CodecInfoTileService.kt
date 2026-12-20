@@ -20,11 +20,15 @@ import com.materialkolor.ktx.DynamicScheme
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.WearMainActivity
 import com.parseus.codecinfo.ui.theme.SeedColor
 import com.parseus.codecinfo.ui.theme.TertiarySeedColor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 private val defaultTileColorScheme: ColorScheme by lazy {
     val scheme = DynamicScheme(
@@ -70,11 +74,14 @@ private val defaultTileColorScheme: ColorScheme by lazy {
 class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTileColorScheme) {
 
     override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile = trace("tileResponse") {
-        val (codecCount, drmCount) = coroutineScope {
-            val audioCodecs = async { getSimpleCodecInfoList(context, true) }
-            val videoCodecs = async { getSimpleCodecInfoList(context, false) }
-            val drmInfo = async { getSimpleDrmInfoList(context) }
-            (audioCodecs.await().size + videoCodecs.await().size) to drmInfo.await().size
+        val (codecCount, drmCount) = withContext(Dispatchers.IO) {
+            context.settingsRepository.isLoaded.first { it }
+            coroutineScope {
+                val audioCodecs = async { getSimpleCodecInfoList(context, true) }
+                val videoCodecs = async { getSimpleCodecInfoList(context, false) }
+                val drmInfo = async { getSimpleDrmInfoList(context) }
+                (audioCodecs.await().size + videoCodecs.await().size) to drmInfo.await().size
+            }
         }
 
         TileBuilders.Tile.Builder()
