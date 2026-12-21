@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.res.painterResource
@@ -34,17 +36,28 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun DeviceInfoScreen(
     properties: ObjectList<DetailsProperty>,
+    isSidePane: Boolean = false,
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit,
     onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null
 ) {
+    val listState = rememberLazyListState()
+
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
-        color = AlertDialogDefaults.containerColor,
-        shape = AlertDialogDefaults.shape
+        modifier = if (isSidePane) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+        },
+        color = if (isSidePane) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            AlertDialogDefaults.containerColor
+        },
+        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -66,15 +79,27 @@ fun DeviceInfoScreen(
                     contentDescription = stringResource(R.string.action_share),
                     onClick = onShareClick
                 )
+                if (isSidePane) {
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_close),
+                        onClick = onCloseClick
+                    )
+                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
-                contentPadding = PaddingValues(vertical = 8.dp)
+                    .weight(1f, fill = isSidePane)
+                    .verticalInteractiveScrollbar(listState),
+                contentPadding = PaddingValues(
+                    top = 8.dp,
+                    bottom = if (isSidePane) 16.dp else 8.dp
+                )
             ) {
                 items(
                     count = properties.size,
@@ -90,16 +115,21 @@ fun DeviceInfoScreen(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!isSidePane) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                TextButton(onClick = onCloseClick) {
-                    Text(stringResource(android.R.string.ok))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    TextButton(
+                        onClick = onCloseClick,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(android.R.string.ok))
+                    }
                 }
             }
         }

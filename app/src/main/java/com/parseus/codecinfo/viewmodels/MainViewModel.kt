@@ -38,16 +38,40 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
         savedStateHandle["checks_performed"] = true
     }
 
-    fun pushBackstack(destination: AppNavKey, isWideScreen: Boolean = false) {
+    private fun AppNavKey.isExtraPaneDestination(): Boolean =
+        this is AppNavKey.DeviceInfo || this is AppNavKey.DeviceIssues
+
+    fun pushBackstack(
+        destination: AppNavKey,
+        isWideScreen: Boolean = false,
+        isThreePane: Boolean = false
+    ) {
         if (backstack.lastOrNull() == destination) return
 
-        val isCurrentDetail = backstack.lastOrNull() is AppNavKey.Details
-        val isNewDetail = destination is AppNavKey.Details
+        val lastEntry = backstack.lastOrNull()
+        when {
+            isThreePane && destination.isExtraPaneDestination() && lastEntry?.isExtraPaneDestination() == true -> {
+                backstack[backstack.lastIndex] = destination
+            }
 
-        if (isWideScreen && isCurrentDetail && isNewDetail) {
-            backstack[backstack.lastIndex] = destination
-        } else {
-            backstack.add(destination)
+            isWideScreen && destination is AppNavKey.Details -> {
+                if (lastEntry is AppNavKey.Details) {
+                    backstack[backstack.lastIndex] = destination
+                } else if (isThreePane && lastEntry?.isExtraPaneDestination() == true) {
+                    val existingDetailIndex = backstack.indexOfLast { it is AppNavKey.Details }
+                    if (existingDetailIndex != -1) {
+                        backstack[existingDetailIndex] = destination
+                    } else {
+                        backstack.add(backstack.lastIndex, destination)
+                    }
+                } else {
+                    backstack.add(destination)
+                }
+            }
+
+            else -> {
+                backstack.add(destination)
+            }
         }
         savedStateHandle["backstack"] = ArrayList(backstack)
     }

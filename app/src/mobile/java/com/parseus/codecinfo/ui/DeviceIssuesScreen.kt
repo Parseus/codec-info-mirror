@@ -6,11 +6,15 @@ import androidx.collection.objectListOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,33 +41,64 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun DeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
     modifier: Modifier = Modifier,
+    isSidePane: Boolean = false,
     onCloseClick: () -> Unit = {},
     onLinkClicked: ((String) -> Unit)? = null
 ) {
+    val listState = rememberLazyListState()
+
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
-        color = AlertDialogDefaults.containerColor,
-        shape = AlertDialogDefaults.shape
+        modifier = if (isSidePane) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+        },
+        color = if (isSidePane) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            AlertDialogDefaults.containerColor
+        },
+        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.known_issue_warning),
-                style = MaterialTheme.typography.headlineSmall,
-                color = AlertDialogDefaults.titleContentColor,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .semantics { heading() }
-            )
+                    .padding(
+                        start = 24.dp,
+                        end = if (isSidePane) 12.dp else 24.dp,
+                        top = 16.dp,
+                        bottom = if (isSidePane) 12.dp else 16.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.known_issue_warning),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = AlertDialogDefaults.titleContentColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+                if (isSidePane) {
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_close),
+                        onClick = onCloseClick
+                    )
+                }
+            }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             LazyColumn(
+                state = listState,
                 modifier = modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
+                    .weight(1f, fill = isSidePane)
+                    .verticalInteractiveScrollbar(listState),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 items(
@@ -76,16 +113,21 @@ fun DeviceIssuesScreen(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!isSidePane) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                TextButton(onClick = onCloseClick) {
-                    Text(stringResource(android.R.string.ok))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    TextButton(
+                        onClick = onCloseClick,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(android.R.string.ok))
+                    }
                 }
             }
         }

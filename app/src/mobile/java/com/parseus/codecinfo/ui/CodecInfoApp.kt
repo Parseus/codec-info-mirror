@@ -4,21 +4,20 @@ import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.emptyObjectList
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FadeThroughNavigationTransitions
+import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -54,13 +53,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
@@ -76,6 +75,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
@@ -133,16 +133,21 @@ fun CodecInfoApp(
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isTwoPane = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val twoPaneDirective = remember(adaptiveInfo, isTwoPane) {
+    val isThreePane = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
+    val paneDirective = remember(adaptiveInfo, isTwoPane, isThreePane) {
         calculatePaneScaffoldDirective(adaptiveInfo).let {
-            if (isTwoPane) it.copy(maxHorizontalPartitions = 2) else it
+            when {
+                isThreePane -> it.copy(maxHorizontalPartitions = 3)
+                isTwoPane -> it.copy(maxHorizontalPartitions = 2)
+                else -> it
+            }
         }
     }
 
     val backstack = mainViewModel.backstack
     val dialogStrategy = remember { DialogSceneStrategy<AppNavKey>() }
     val listDetailStrategy = rememberListDetailSceneStrategy<AppNavKey>(
-        directive = twoPaneDirective,
+        directive = paneDirective,
         paneExpansionDragHandle = { state ->
             val interactionSource = remember { MutableInteractionSource() }
             VerticalDragHandle(
@@ -169,8 +174,8 @@ fun CodecInfoApp(
         }
     }
 
-    val onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) }
-    val onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) }
+    val onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo, isTwoPane, isThreePane) }
+    val onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues, isTwoPane, isThreePane) }
     val onShareDetailed = {
         val hasSelectedItem = backstack.any { it is AppNavKey.Details }
         if (Build.VERSION.SDK_INT >= 34) {
@@ -180,7 +185,7 @@ fun CodecInfoApp(
         }
     }
     val onItemClick = { item: SimpleInfo ->
-        mainViewModel.pushBackstack(AppNavKey.Details(item), isTwoPane)
+        mainViewModel.pushBackstack(AppNavKey.Details(item), isTwoPane, isThreePane)
     }
 
     val onCopyName = { item: SimpleInfo ->
@@ -237,6 +242,9 @@ fun CodecInfoApp(
     val showOuterTopBar = isTwoPane &&
         underlyingScreen != AppNavKey.Settings &&
         underlyingScreen != AppNavKey.About
+    val isCompactListScreen = !showOuterTopBar && underlyingScreen == AppNavKey.List
+    val showExtraAsSidePane = isThreePane &&
+        (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
 
     Scaffold(
         modifier = Modifier
@@ -257,7 +265,7 @@ fun CodecInfoApp(
                         }
 
                         Key.I -> {
-                            mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
+                            mainViewModel.pushBackstack(AppNavKey.DeviceInfo, isTwoPane, isThreePane)
                             true
                         }
 
@@ -300,10 +308,10 @@ fun CodecInfoApp(
                     }
                 } else false
             },
-        contentWindowInsets = if (showOuterTopBar) {
-            ScaffoldDefaults.contentWindowInsets
-        } else {
-            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        contentWindowInsets = when {
+            showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
+            isCompactListScreen -> WindowInsets(0)
+            else -> ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         },
         topBar = {
             if (showOuterTopBar) {
@@ -328,18 +336,32 @@ fun CodecInfoApp(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = if (isCompactListScreen) {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = 64.dp)
+                } else {
+                    Modifier
+                }
+            )
+        }
     ) { innerPadding ->
-        val navFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val slideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-        val slideEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        val slideMetadata = remember(slideSpatialSpec, slideEffectsSpec) {
+        val density = LocalDensity.current
+        val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
+        val sharedAxisMetadata = remember(density, scrimColor) {
             NavDisplay.transitionSpec {
-                slideInHorizontally(slideSpatialSpec) { it } + fadeIn(slideEffectsSpec) togetherWith
-                    slideOutHorizontally(slideSpatialSpec) { -it } + fadeOut(slideEffectsSpec)
+                HorizontalSharedAxisNavigationTransitions.forwardTransform()
             } + NavDisplay.popTransitionSpec {
-                slideInHorizontally(slideSpatialSpec) { -it } + fadeIn(slideEffectsSpec) togetherWith
-                    slideOutHorizontally(slideSpatialSpec) { it } + fadeOut(slideEffectsSpec)
+                HorizontalSharedAxisNavigationTransitions.backwardTransform()
+            } + NavDisplay.predictivePopTransformSpec { backEvent ->
+                HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
+                    backEvent = backEvent,
+                    density = density,
+                    scrimColor = scrimColor
+                )
             }
         }
         val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
@@ -359,8 +381,14 @@ fun CodecInfoApp(
             backStack = backstack,
             entryDecorators = entryDecorators,
             sceneStrategies = sceneStrategies,
-            transitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
-            popTransitionSpec = { fadeIn(navFadeSpec) togetherWith fadeOut(navFadeSpec) },
+            transitionSpec = { FadeThroughNavigationTransitions.transform() },
+            popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
+            predictivePopTransformSpec = { backEvent ->
+                FadeThroughNavigationTransitions.predictiveBackTransform(
+                    backEvent = backEvent,
+                    density = density
+                )
+            },
             onBack = {
                 val poppedScreen = mainViewModel.popBackstack()
                 if (poppedScreen == AppNavKey.Settings && needsRefresh) {
@@ -402,7 +430,7 @@ fun CodecInfoApp(
                     )
                 }
 
-                entry<AppNavKey.Settings>(metadata = slideMetadata) {
+                entry<AppNavKey.Settings>(metadata = sharedAxisMetadata) {
                     SettingsScreen(
                         onBackClick = {
                             mainViewModel.popBackstack()
@@ -428,7 +456,7 @@ fun CodecInfoApp(
                     )
                 }
 
-                entry<AppNavKey.About>(metadata = slideMetadata) {
+                entry<AppNavKey.About>(metadata = sharedAxisMetadata) {
                     AboutScreen(
                         snackbarHostState = snackbarHostState,
                         onBackClick = { mainViewModel.popBackstack() },
@@ -438,7 +466,7 @@ fun CodecInfoApp(
                 }
 
                 entry<AppNavKey.Details>(
-                    metadata = ListDetailSceneStrategy.detailPane()
+                    metadata = ListDetailSceneStrategy.detailPane() + sharedAxisMetadata
                 ) { key ->
                     DetailsScreenWrapper(
                         item = key.item,
@@ -446,6 +474,8 @@ fun CodecInfoApp(
                         isTwoPane = isTwoPane,
                         onBackClick = { mainViewModel.popBackstack() },
                         onShareClick = { onShare(key.item) },
+                        onCopyName = { onCopyName(key.item) },
+                        onCopyDetails = { onCopyDetails(key.item) },
                         onCopyPropertyValue = onCopyPropertyValue,
                         onCopyPropertyFull = onCopyPropertyFull,
                         onLinkClicked = onExternalLinkClicked
@@ -453,7 +483,11 @@ fun CodecInfoApp(
                 }
 
                 entry<AppNavKey.DeviceInfo>(
-                    metadata = DialogSceneStrategy.dialog(dialogProperties)
+                    metadata = if (showExtraAsSidePane) {
+                        ListDetailSceneStrategy.extraPane()
+                    } else {
+                        DialogSceneStrategy.dialog(dialogProperties)
+                    }
                 ) {
                     val properties by produceState(
                         initialValue = emptyObjectList(),
@@ -461,13 +495,10 @@ fun CodecInfoApp(
                     ) {
                         value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
                     }
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 560.dp)
-                            .padding(horizontal = 24.dp)
-                    ) {
+                    if (showExtraAsSidePane) {
                         DeviceInfoScreen(
                             properties = properties,
+                            isSidePane = true,
                             onShareClick = {
                                 mainViewModel.popBackstack()
                                 onShareDeviceInfo()
@@ -476,11 +507,32 @@ fun CodecInfoApp(
                             onCopyPropertyValue = onCopyPropertyValue,
                             onCopyPropertyFull = onCopyPropertyFull
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 560.dp)
+                                .padding(horizontal = 24.dp)
+                        ) {
+                            DeviceInfoScreen(
+                                properties = properties,
+                                onShareClick = {
+                                    mainViewModel.popBackstack()
+                                    onShareDeviceInfo()
+                                },
+                                onCloseClick = { mainViewModel.popBackstack() },
+                                onCopyPropertyValue = onCopyPropertyValue,
+                                onCopyPropertyFull = onCopyPropertyFull
+                            )
+                        }
                     }
                 }
 
                 entry<AppNavKey.DeviceIssues>(
-                    metadata = DialogSceneStrategy.dialog(dialogProperties)
+                    metadata = if (showExtraAsSidePane) {
+                        ListDetailSceneStrategy.extraPane()
+                    } else {
+                        DialogSceneStrategy.dialog(dialogProperties)
+                    }
                 ) {
                     val deviceIssuesList by produceState(
                         initialValue = emptyObjectList(),
@@ -491,16 +543,25 @@ fun CodecInfoApp(
                             DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
                         }
                     }
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 560.dp)
-                            .padding(horizontal = 24.dp)
-                    ) {
+                    if (showExtraAsSidePane) {
                         DeviceIssuesScreen(
                             deviceIssuesList = deviceIssuesList,
+                            isSidePane = true,
                             onCloseClick = { mainViewModel.popBackstack() },
                             onLinkClicked = onExternalLinkClicked
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 560.dp)
+                                .padding(horizontal = 24.dp)
+                        ) {
+                            DeviceIssuesScreen(
+                                deviceIssuesList = deviceIssuesList,
+                                onCloseClick = { mainViewModel.popBackstack() },
+                                onLinkClicked = onExternalLinkClicked
+                            )
+                        }
                     }
                 }
 
@@ -526,6 +587,8 @@ private fun DetailsScreenWrapper(
     isTwoPane: Boolean,
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
     onCopyPropertyValue: (DetailsProperty) -> Unit,
     onCopyPropertyFull: (DetailsProperty) -> Unit,
     onLinkClicked: (String) -> Unit,
@@ -563,8 +626,11 @@ private fun DetailsScreenWrapper(
         isLoading = isLoading,
         hasKnownProblems = hasKnownProblems,
         isTwoPane = isTwoPane,
+        isDrm = item is DrmSimpleInfo,
         onBackClick = onBackClick,
         onShareClick = onShareClick,
+        onCopyName = onCopyName,
+        onCopyDetails = onCopyDetails,
         onCopyPropertyValue = onCopyPropertyValue,
         onCopyPropertyFull = onCopyPropertyFull,
         onLinkClicked = onLinkClicked
