@@ -95,17 +95,18 @@ private val framerateResolutions = arrayOf(
         intArrayOf(3840, 2160),
         intArrayOf(7680, 4320)
 )
+// Resolution class paired with an optional format string resource (0 = none) for its variant.
 private val framerateClasses = arrayOf(
-        "144p", "144p (YouTube)",
-        "240p", "240p (widescreen)",
-        "360p", "360p (widescreen)",
-        "480p", "480p (widescreen)",
-        "576p",
-        "720p",
-        "1080p",
-        "1440p",
-        "4K",
-        "8K"
+        "144p" to 0, "144p" to R.string.resolution_youtube,
+        "240p" to 0, "240p" to R.string.resolution_widescreen,
+        "360p" to 0, "360p" to R.string.resolution_widescreen,
+        "480p" to 0, "480p" to R.string.resolution_widescreen,
+        "576p" to 0,
+        "720p" to 0,
+        "1080p" to 0,
+        "1440p" to 0,
+        "4K" to 0,
+        "8K" to 0
 )
 
 private val knownVendorLowLatencyOptions = objectListOf(
@@ -239,7 +240,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         KNOWN_PROBLEMS_DB
                             .fastFilter { it.codecName != null }
                             .fastGroupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
-                            .forEach { (name, list) -> put(name, list) }
+                            .forEach { [name, list] -> put(name, list) }
                     }
                 }
             }
@@ -249,7 +250,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         val seenVideoCodecs = mutableScatterSetOf<String>()
 
         trace("iterateAndQueryCodecs") {
-            for ((codecIndex, mediaCodecInfo) in mediaCodecInfos.withIndex()) {
+            for ([codecIndex, mediaCodecInfo] in mediaCodecInfos.withIndex()) {
                 val types = mediaCodecInfo.supportedTypes
                 // Code for extension function is copied here to reduce the number of array allocations.
                 val isAudioCodec = types.any { it.contains("audio", true) }
@@ -777,7 +778,7 @@ private fun handleQualityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabi
         if (qualityRangeLower != qualityRangeUpper) {
             propertyList.add(DetailsProperty(propertyList.size.toLong(),
                     context.getString(R.string.quality_range),
-                    "$qualityRangeLower — $qualityRangeUpper " +
+                    "${context.rangeString(qualityRangeLower, qualityRangeUpper)} " +
                         "(${context.getString(R.string.range_default)}: $defaultQuality)"))
         }
     }
@@ -797,7 +798,7 @@ private fun handleComplexityRange(encoderCapabilities: MediaCodecInfo.EncoderCap
             defaultComplexity = defaultMediaFormat.getInteger(MediaFormat.KEY_COMPLEXITY)
         }
 
-        val complexityRangeString = "$complexityLower — $complexityUpper " +
+        val complexityRangeString = "${context.rangeString(complexityLower, complexityUpper)} " +
                 "(${context.getString(R.string.range_default)}: $defaultComplexity)"
 
         propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.complexity_range), complexityRangeString))
@@ -818,7 +819,7 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
             if (range.lower == range.upper) {
                 range.lower.toString()
             } else {
-                "${range.lower} \u2014 ${range.upper}"
+                context.rangeString(range.lower, range.upper)
             }
         }
     } else {
@@ -827,7 +828,7 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
         }
 
         if (minChannelCount != maxChannelCount) {
-            "$minChannelCount \u2014 $maxChannelCount"
+            context.rangeString(minChannelCount, maxChannelCount)
         } else {
             maxChannelCount.toString()
         }
@@ -838,27 +839,28 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
 
     val bitrateRangeString = when {
         codecId == "audio/amr-wb-plus" -> // Source: http://www.voiceage.com/AMR-WBplus.html
-            "Mono: 6 Kbps \u2014 36 Kbps\nStereo: 7 Kbps \u2014 48 Kbps"
+            context.getString(R.string.bitrate_range_mono_stereo,
+                context.bitrateRangeString(6_000, 36_000), context.bitrateRangeString(7_000, 48_000))
 
         // Source: https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
         codecId.contains("wma") -> when {
             codecId.endsWith("wma-voice")
-                    || codecName.contains("wmsVoice", true) -> "4 Kbps \u2014 20 Kbps"
+                    || codecName.contains("wmsVoice", true) -> context.bitrateRangeString(4_000, 20_000)
             codecName.endsWith("wma10Pro", true)
                     || codecName.contains("WMAPRODecoder", true)
                     || codecId.endsWith("wma-pro")
-                    || codecId.endsWith("wmapro") -> "24 Kbps \u2014 768 Kbps"
+                    || codecId.endsWith("wmapro") -> context.bitrateRangeString(24_000, 768_000)
             codecName.endsWith("wmaLossLess", true)
-                    || codecId.endsWith("wma-lossless") -> "470 Kbps \u2014 940 Kbps"
-            else -> "64 Kbps \u2014 192 Kbps"
+                    || codecId.endsWith("wma-lossless") -> context.bitrateRangeString(470_000, 940_000)
+            else -> context.bitrateRangeString(64_000, 192_000)
         }
 
         else -> {
             val bitrateRange = audioCapabilities.bitrateRange
             if (bitrateRange.lower == bitrateRange.upper || bitrateRange.lower == 1) {
-                bitrateRange.upper.toBytesPerSecond()
+                bitrateRange.upper.toBytesPerSecond(context)
             } else {
-                "${bitrateRange.lower.toBytesPerSecond()} \u2014 ${bitrateRange.upper.toBytesPerSecond()}"
+                context.bitrateRangeString(bitrateRange.lower, bitrateRange.upper)
             }
         }
     }
@@ -869,24 +871,24 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
     val sampleRates = audioCapabilities.supportedSampleRateRanges
     val sampleRatesString = when {
         // Source: https://github.com/macosforge/alac/blob/master/ReadMe.txt
-        codecId.contains("alac") -> "1 kHz \u2014 384 kHz"
+        codecId.contains("alac") -> context.rangeString(context.getString(R.string.unit_khz, "1"), context.getString(R.string.unit_khz, "384"))
 
         // Source: http://www.3gpp.org/ftp/Specs/html-info/26290.htm
         codecId == "audio/amr-wb-plus" -> {
-            "16.0, 24.0, 32.0, 48.0 kHz"
+            context.getString(R.string.unit_khz, "16.0, 24.0, 32.0, 48.0")
         }
 
         // Source: https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
         codecId.contains("wma") -> when {
             codecId.endsWith("wma-voice")
-                    || codecName.contains("wmsVoice", true) -> "8.0, 11.025, 12.0, 16.0, 22.05 kHz"
+                    || codecName.contains("wmsVoice", true) -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05")
             codecName.endsWith("wma10Pro", true)
                     || codecName.contains("WMAPRODecoder", true)
                     || codecId.endsWith("wma-pro")
-                    || codecId.endsWith("wmapro") -> "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0 kHz"
+                    || codecId.endsWith("wmapro") -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0")
             codecName.endsWith("wmaLossLess", true)
-                    || codecId.endsWith("wma-lossless") -> "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0 kHz"
-            else -> "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0 kHz"
+                    || codecId.endsWith("wma-lossless") -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0")
+            else -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0")
         }
 
         sampleRates.size > 1 -> {
@@ -896,8 +898,7 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
                 rates.append(", ").append(sampleRates[rate].upper.toKiloHertz())
             }
 
-            rates.append(" kHz")
-            rates.toString()
+            context.getString(R.string.unit_khz, rates.toString())
         }
 
         else -> {
@@ -911,9 +912,9 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
                 upper = min(upper, AC3_MAX_SAMPLE_RATE)
             }
             if (lower == upper) {
-                "${upper.toKiloHertz()} kHz"
+                context.getString(R.string.unit_khz, upper.toKiloHertz().toString())
             } else {
-                "${lower.toKiloHertz()} kHz \u2014 ${upper.toKiloHertz()} kHz"
+                context.rangeString(context.getString(R.string.unit_khz, lower.toKiloHertz().toString()), context.getString(R.string.unit_khz, upper.toKiloHertz().toString()))
             }
         }
     }
@@ -1026,13 +1027,13 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
     val bitrateRange = videoCapabilities.bitrateRange
     propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.max_bitrate),
-            bitrateRange.upper.toBytesPerSecond()))
+            bitrateRange.upper.toBytesPerSecond(context)))
 
     val framerates = getSupportedFrameRates(codecId, videoCapabilities)
     val framerateString = if (framerates.lower == framerates.upper) {
         "${framerates.upper} ${context.getString(R.string.frames_per_second)}"
     } else {
-        "${framerates.lower} \u2014 ${framerates.upper} ${context.getString(R.string.frames_per_second)}"
+        "${context.rangeString(framerates.lower, framerates.upper)} ${context.getString(R.string.frames_per_second)}"
     }
     propertyList.add(DetailsProperty(propertyList.size.toLong(),
             context.getString(R.string.frame_rate), framerateString))
@@ -1110,7 +1111,7 @@ private fun getMaxResolution(codecId: String, videoCapabilities: MediaCodecInfo.
     // Some devices (e.g. Samsung, Huawei, and Pixel 6) under-report their encoding
     // capabilities. The supported height reported for H265@3840x2160 is 2144,
     // and H264@1920x1080 is 1072.
-    // Cross reference with CamcorderProfile to ensure a resolution is supported.
+    // Cross-reference with CamcorderProfile to ensure a resolution is supported.
     // Several other devices also indicate a wrong resolution (174x174) for MPEG-4 SP.
     // On Huawei Mate 9, HEVC reports only H265@3840x2112 instead of full 4K.
     if (maxHeight == 1072 && CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_1080P)) {
@@ -1196,7 +1197,12 @@ private fun getFrameRatePerResolutions(context: Context, codecId: String,
                 } catch (_: Throwable) {}
 
                 val resolutionPrefix = if (option == 0) {
-                    framerateClasses[index]
+                    val [resolutionClass, variantFormatRes] = framerateClasses[index]
+                    if (variantFormatRes != 0) {
+                        context.getString(variantFormatRes, resolutionClass)
+                    } else {
+                        resolutionClass
+                    }
                 } else {
                     "${resolution[0]}x${resolution[1]}"
                 }
@@ -1208,6 +1214,13 @@ private fun getFrameRatePerResolutions(context: Context, codecId: String,
 
     return capabilities.toString().dropLast(1) // Remove the last \n
 }
+
+// Values are passed as strings to keep Latin digits regardless of the locale.
+private fun Context.rangeString(lower: Any, upper: Any) =
+    getString(R.string.range_format, lower.toString(), upper.toString())
+
+private fun Context.bitrateRangeString(lower: Int, upper: Int) =
+    rangeString(lower.toBytesPerSecond(this), upper.toBytesPerSecond(this))
 
 private fun isSizeSupported(videoCapabilities: MediaCodecInfo.VideoCapabilities, width: Int, height: Int): Boolean {
     if (videoCapabilities.isSizeSupported(width, height)) return true

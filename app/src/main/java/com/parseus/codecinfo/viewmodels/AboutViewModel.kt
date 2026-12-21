@@ -12,6 +12,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ChangelogEntry
 import com.parseus.codecinfo.utils.getAppVersionString
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
             val html = application.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
             AnnotatedString.fromHtml(html)
         } catch (_: Exception) {
-            AnnotatedString("Error loading changelog")
+            AnnotatedString(application.getString(R.string.changelog_loading_error))
         }
         emit(text)
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily, null)

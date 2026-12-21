@@ -99,36 +99,36 @@ private fun getReadableOutputChannelMask(context: Context, channelMask: Int) = w
     CHANNEL_OUT_7POINT1POINT4 -> "7.1.4"
     CHANNEL_OUT_9POINT1POINT4 -> "9.1.4"
     CHANNEL_OUT_9POINT1POINT6 -> "9.1.6"
-    CHANNEL_OUT_BACK_CENTER -> "Back center"
-    CHANNEL_OUT_BACK_LEFT -> "Back left"
-    CHANNEL_OUT_BACK_RIGHT -> "Back right"
-    CHANNEL_OUT_BOTTOM_FRONT_CENTER -> "Bottom front center"
-    CHANNEL_OUT_BOTTOM_FRONT_LEFT -> "Bottom front left"
-    CHANNEL_OUT_BOTTOM_FRONT_RIGHT -> "Bottom front right"
-    CHANNEL_OUT_DEFAULT -> "Default"
-    CHANNEL_OUT_FRONT_CENTER -> "Front center"
-    CHANNEL_OUT_FRONT_LEFT -> "Front left / Mono"
-    CHANNEL_OUT_FRONT_LEFT_OF_CENTER -> "Front left of center"
-    CHANNEL_OUT_FRONT_RIGHT -> "Front right"
-    CHANNEL_OUT_FRONT_RIGHT_OF_CENTER -> "Front right of center"
-    CHANNEL_OUT_FRONT_WIDE_LEFT -> "Front wide left"
-    CHANNEL_OUT_FRONT_WIDE_RIGHT -> "Front wide right"
-    CHANNEL_OUT_LOW_FREQUENCY -> "Low frequency effect"
-    CHANNEL_OUT_LOW_FREQUENCY_2 -> "Second low frequency effect"
-    CHANNEL_OUT_QUAD -> "Quad"
-    CHANNEL_OUT_SIDE_LEFT -> "Side left"
-    CHANNEL_OUT_SIDE_RIGHT -> "Side right"
-    CHANNEL_OUT_STEREO -> "Stereo"
-    CHANNEL_OUT_SURROUND -> "Surround"
-    CHANNEL_OUT_TOP_BACK_CENTER -> "Top back center"
-    CHANNEL_OUT_TOP_BACK_LEFT -> "Top back left"
-    CHANNEL_OUT_TOP_BACK_RIGHT -> "Top back right"
-    CHANNEL_OUT_TOP_CENTER -> "Top center"
-    CHANNEL_OUT_TOP_FRONT_CENTER -> "Top front center"
-    CHANNEL_OUT_TOP_FRONT_LEFT -> "Top front left"
-    CHANNEL_OUT_TOP_FRONT_RIGHT -> "Top front right"
-    CHANNEL_OUT_TOP_SIDE_LEFT -> "Top side left"
-    CHANNEL_OUT_TOP_SIDE_RIGHT -> "Top side right"
+    CHANNEL_OUT_BACK_CENTER -> context.getString(R.string.channel_out_back_center)
+    CHANNEL_OUT_BACK_LEFT -> context.getString(R.string.channel_out_back_left)
+    CHANNEL_OUT_BACK_RIGHT -> context.getString(R.string.channel_out_back_right)
+    CHANNEL_OUT_BOTTOM_FRONT_CENTER -> context.getString(R.string.channel_out_bottom_front_center)
+    CHANNEL_OUT_BOTTOM_FRONT_LEFT -> context.getString(R.string.channel_out_bottom_front_left)
+    CHANNEL_OUT_BOTTOM_FRONT_RIGHT -> context.getString(R.string.channel_out_bottom_front_right)
+    CHANNEL_OUT_DEFAULT -> context.getString(R.string.channel_out_default)
+    CHANNEL_OUT_FRONT_CENTER -> context.getString(R.string.channel_out_front_center)
+    CHANNEL_OUT_FRONT_LEFT -> context.getString(R.string.channel_out_front_left)
+    CHANNEL_OUT_FRONT_LEFT_OF_CENTER -> context.getString(R.string.channel_out_front_left_of_center)
+    CHANNEL_OUT_FRONT_RIGHT -> context.getString(R.string.channel_out_front_right)
+    CHANNEL_OUT_FRONT_RIGHT_OF_CENTER -> context.getString(R.string.channel_out_front_right_of_center)
+    CHANNEL_OUT_FRONT_WIDE_LEFT -> context.getString(R.string.channel_out_front_wide_left)
+    CHANNEL_OUT_FRONT_WIDE_RIGHT -> context.getString(R.string.channel_out_front_wide_right)
+    CHANNEL_OUT_LOW_FREQUENCY -> context.getString(R.string.channel_out_low_frequency)
+    CHANNEL_OUT_LOW_FREQUENCY_2 -> context.getString(R.string.channel_out_low_frequency_2)
+    CHANNEL_OUT_QUAD -> context.getString(R.string.channel_out_quad)
+    CHANNEL_OUT_SIDE_LEFT -> context.getString(R.string.channel_out_side_left)
+    CHANNEL_OUT_SIDE_RIGHT -> context.getString(R.string.channel_out_side_right)
+    CHANNEL_OUT_STEREO -> context.getString(R.string.channel_out_stereo)
+    CHANNEL_OUT_SURROUND -> context.getString(R.string.channel_out_surround)
+    CHANNEL_OUT_TOP_BACK_CENTER -> context.getString(R.string.channel_out_top_back_center)
+    CHANNEL_OUT_TOP_BACK_LEFT -> context.getString(R.string.channel_out_top_back_left)
+    CHANNEL_OUT_TOP_BACK_RIGHT -> context.getString(R.string.channel_out_top_back_right)
+    CHANNEL_OUT_TOP_CENTER -> context.getString(R.string.channel_out_top_center)
+    CHANNEL_OUT_TOP_FRONT_CENTER -> context.getString(R.string.channel_out_top_front_center)
+    CHANNEL_OUT_TOP_FRONT_LEFT -> context.getString(R.string.channel_out_top_front_left)
+    CHANNEL_OUT_TOP_FRONT_RIGHT -> context.getString(R.string.channel_out_top_front_right)
+    CHANNEL_OUT_TOP_SIDE_LEFT -> context.getString(R.string.channel_out_top_side_left)
+    CHANNEL_OUT_TOP_SIDE_RIGHT -> context.getString(R.string.channel_out_top_side_right)
     else -> "${context.getString(R.string.unknown)} ($channelMask)"
 }
 
@@ -198,8 +198,8 @@ private fun addTvSpecificInfo(context: Context, propertyList: MutableObjectList<
         val tvInfo = buildString {
             val features = mapOf(
                 PackageManager.FEATURE_LEANBACK to "Leanback",
-                PackageManager.FEATURE_TELEVISION to "Television",
-                PackageManager.FEATURE_LIVE_TV to "Live TV",
+                PackageManager.FEATURE_TELEVISION to context.getString(R.string.tv_feature_television),
+                PackageManager.FEATURE_LIVE_TV to context.getString(R.string.tv_feature_live_tv),
                 "android.hardware.hdmi.cec" to "HDMI-CEC"
             )
             val supportedFeatures = features.filter { (feature, _) ->

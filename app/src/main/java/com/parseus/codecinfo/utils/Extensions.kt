@@ -107,13 +107,14 @@ fun Int.toKiloHertz(): Float {
     return this / 1000f
 }
 
-fun Int.toBytesPerSecond(): String {
+fun Int.toBytesPerSecond(context: Context): String {
+    // Numbers are passed as strings to keep Latin digits regardless of the locale.
     return when {
-        this == Int.MAX_VALUE -> "2 Gbps"
-        this >= 1000000000 -> (this / 1000000000).toString() + " Gbps"
-        this >= 1000000 -> (this / 1000000).toString() + " Mbps"
-        this >= 1000 -> (this / 1000).toString() + " Kbps"
-        else -> "$this bps"
+        this == Int.MAX_VALUE -> context.getString(R.string.unit_gbps, "2")
+        this >= 1000000000 -> context.getString(R.string.unit_gbps, (this / 1000000000).toString())
+        this >= 1000000 -> context.getString(R.string.unit_mbps, (this / 1000000).toString())
+        this >= 1000 -> context.getString(R.string.unit_kbps, (this / 1000).toString())
+        else -> context.getString(R.string.unit_bps, toString())
     }
 }
 

@@ -40,6 +40,12 @@
     <string name="alias_for">Alias for</string>
 
     <string name="frames_per_second">fps</string>
+    <string name="unit_bps">%1$s bps</string>
+    <string name="unit_kbps">%1$s Kbps</string>
+    <string name="unit_mbps">%1$s Mbps</string>
+    <string name="unit_gbps">%1$s Gbps</string>
+    <string name="unit_khz">%1$s kHz</string>
+
     <string name="unknown">Unknown</string>
     <string name="unknown_or_not_supported">Unknown or not supported</string>
 
@@ -49,6 +55,7 @@
     <string name="max_instances">Max supported instances</string>
 
     <string name="bitrate_range">Bitrate range</string>
+    <string name="bitrate_range_mono_stereo">Mono: %1$s\nStereo: %2$s</string>
     <string name="input_channels">Input channels</string>
     <string name="sample_rates">Sample rates</string>
 
@@ -64,6 +71,8 @@
     <string name="frame_rate">Frame rate</string>
     <string name="max_frame_rate_per_resolution">Max frame rate per resolution</string>
     <string name="achievable_frame_rate_format">(achievable: %s)</string>
+    <string name="resolution_widescreen">%1$s (widescreen)</string>
+    <string name="resolution_youtube">%1$s (YouTube)</string>
     <string name="color_profiles">Color profiles</string>
     <string name="color_format">Color format</string>
 
@@ -104,6 +113,7 @@
     <string name="complexity_range">Encoding complexity range</string>
     <string name="quality_range">Encoding quality range</string>
     <string name="range_default">default</string>
+    <string name="range_format">%1$s \u2014 %2$s</string>
 
     <string name="hardware_acceleration">Hardware acceleration</string>
     <string name="software_only">Software-only</string>
@@ -254,6 +264,39 @@
     <string name="minimal_post_processing">Minimal post-processing (Auto Low-Latency Mode/Game Mode) support</string>
     <string name="volume_fixed">Volume is fixed</string>
     <string name="tv_features">TV features</string>
+    <string name="tv_feature_television">Television</string>
+    <string name="tv_feature_live_tv">Live TV</string>
+
+    <string name="channel_out_back_center">Back center</string>
+    <string name="channel_out_back_left">Back left</string>
+    <string name="channel_out_back_right">Back right</string>
+    <string name="channel_out_bottom_front_center">Bottom front center</string>
+    <string name="channel_out_bottom_front_left">Bottom front left</string>
+    <string name="channel_out_bottom_front_right">Bottom front right</string>
+    <string name="channel_out_default">Default</string>
+    <string name="channel_out_front_center">Front center</string>
+    <string name="channel_out_front_left">Front left / Mono</string>
+    <string name="channel_out_front_left_of_center">Front left of center</string>
+    <string name="channel_out_front_right">Front right</string>
+    <string name="channel_out_front_right_of_center">Front right of center</string>
+    <string name="channel_out_front_wide_left">Front wide left</string>
+    <string name="channel_out_front_wide_right">Front wide right</string>
+    <string name="channel_out_low_frequency">Low frequency effect</string>
+    <string name="channel_out_low_frequency_2">Second low frequency effect</string>
+    <string name="channel_out_quad">Quad</string>
+    <string name="channel_out_side_left">Side left</string>
+    <string name="channel_out_side_right">Side right</string>
+    <string name="channel_out_stereo">Stereo</string>
+    <string name="channel_out_surround">Surround</string>
+    <string name="channel_out_top_back_center">Top back center</string>
+    <string name="channel_out_top_back_left">Top back left</string>
+    <string name="channel_out_top_back_right">Top back right</string>
+    <string name="channel_out_top_center">Top center</string>
+    <string name="channel_out_top_front_center">Top front center</string>
+    <string name="channel_out_top_front_left">Top front left</string>
+    <string name="channel_out_top_front_right">Top front right</string>
+    <string name="channel_out_top_side_left">Top side left</string>
+    <string name="channel_out_top_side_right">Top side right</string>
 
     <string name="pcm_encoding">PCM encoding</string>
     <string name="pcm_encoding_8bit">8-bit</string>
@@ -264,6 +307,7 @@
     <string name="latency">Latency (frames)</string>
 
     <string name="loading_changelog_content_description">Loading changelog</string>
+    <string name="changelog_loading_error">Error loading changelog</string>
 
     <string name="settings_category_display">Display</string>
     <string name="settings_dynamic_theme">Dynamic theme</string>
