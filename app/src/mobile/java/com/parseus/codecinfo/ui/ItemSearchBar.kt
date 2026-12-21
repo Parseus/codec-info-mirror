@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
@@ -67,6 +69,7 @@ fun ItemSearchBar(
     isWideScreen: Boolean = false,
     showWarning: Boolean = false,
     selectedItem: SimpleInfo? = null,
+    scrollBehavior: SearchBarScrollBehavior? = null,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -153,6 +156,7 @@ fun ItemSearchBar(
         isWideScreen = isWideScreen,
         showWarning = showWarning,
         selectedItem = selectedItem,
+        scrollBehavior = scrollBehavior,
         queryState = queryState,
         searchBarState = searchBarState,
         resultState = resultState,
@@ -182,6 +186,7 @@ fun ItemSearchBarContent(
     isWideScreen: Boolean = false,
     showWarning: Boolean = false,
     selectedItem: SimpleInfo? = null,
+    scrollBehavior: SearchBarScrollBehavior? = null,
     queryState: TextFieldState,
     searchBarState: SearchBarState,
     resultState: SearchResultState,
@@ -239,35 +244,57 @@ fun ItemSearchBarContent(
     val useDockedSearchBar = isWideScreen &&
         windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
-    AppBarWithSearch(
-        state = searchBarState,
-        inputField = inputField,
-        modifier = modifier.focusable(),
-        actions = {
-            if (isWideScreen) {
-                GlobalActions(
-                    showWarning = showWarning,
-                    onDeviceIssuesClick = onDeviceIssuesClick,
-                    onDeviceInfoClick = onDeviceInfoClick,
-                    onSettingsClick = onSettingsClick,
-                    onShareDialogClick = onShareDialogClick
-                )
-            } else {
-                TooltipIconButton(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = stringResource(R.string.action_settings),
-                    onClick = onSettingsClick,
-                    modifier = Modifier.testTag("SettingsButton")
-                )
-                CompactOverflowActionsMenu(
-                    showWarning = showWarning,
-                    onDeviceIssuesClick = onDeviceIssuesClick,
-                    onDeviceInfoClick = onDeviceInfoClick,
-                    onShareDialogClick = onShareDialogClick
-                )
-            }
+    val appBarColors = SearchBarDefaults.appBarWithSearchColors()
+    val searchBarActions: @Composable RowScope.() -> Unit = {
+        if (isWideScreen) {
+            GlobalActions(
+                showWarning = showWarning,
+                onDeviceIssuesClick = onDeviceIssuesClick,
+                onDeviceInfoClick = onDeviceInfoClick,
+                onSettingsClick = onSettingsClick,
+                onShareDialogClick = onShareDialogClick
+            )
+        } else {
+            TooltipIconButton(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.action_settings),
+                onClick = onSettingsClick,
+                modifier = Modifier.testTag("SettingsButton")
+            )
+            CompactOverflowActionsMenu(
+                showWarning = showWarning,
+                onDeviceIssuesClick = onDeviceIssuesClick,
+                onDeviceInfoClick = onDeviceInfoClick,
+                onShareDialogClick = onShareDialogClick
+            )
         }
-    )
+    }
+
+    if (scrollBehavior != null) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SearchBarTopInsetSpacer(
+                scrollBehavior = scrollBehavior,
+                colors = appBarColors
+            )
+            AppBarWithSearch(
+                state = searchBarState,
+                inputField = inputField,
+                modifier = modifier.focusable(),
+                colors = appBarColors,
+                windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
+                scrollBehavior = scrollBehavior,
+                actions = searchBarActions
+            )
+        }
+    } else {
+        AppBarWithSearch(
+            state = searchBarState,
+            inputField = inputField,
+            modifier = modifier.focusable(),
+            colors = appBarColors,
+            actions = searchBarActions
+        )
+    }
 
     if (useDockedSearchBar) {
         ExpandedDockedSearchBarWithGap(
@@ -282,6 +309,37 @@ fun ItemSearchBarContent(
             content = resultsContent
         )
     }
+}
+
+@Composable
+private fun SearchBarTopInsetSpacer(
+    scrollBehavior: SearchBarScrollBehavior,
+    colors: AppBarWithSearchColors
+) {
+    val useScrolledColor by remember(scrollBehavior) {
+        derivedStateOf {
+            val state = scrollBehavior.scrollState
+            val limit = state.scrollOffsetLimit
+            val isBarVisible = limit == 0f || state.scrollOffset > limit + 0.5f
+            val overlappedFraction = if (limit != 0f) {
+                1f - ((limit - state.contentOffset).coerceIn(limit, 0f) / limit)
+            } else {
+                0f
+            }
+            isBarVisible && overlappedFraction > 0.01f
+        }
+    }
+    val containerColor = animateColorAsState(
+        targetValue = if (useScrolledColor) colors.scrolledAppBarContainerColor else colors.appBarContainerColor,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "searchBarTopInsetColor"
+    )
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(SearchBarDefaults.windowInsets)
+            .drawBehind { drawRect(containerColor.value) }
+    )
 }
 
 @Composable
@@ -455,6 +513,7 @@ private fun CompactOverflowActionsMenu(
         ) {
             IconButton(
                 onClick = { expanded = true },
+                shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.semantics(mergeDescendants = true) {}
             ) {
                 BadgedBox(
@@ -642,6 +701,7 @@ fun TooltipIconButton(
         ) {
             IconButton(
                 onClick = onClick,
+                shapes = IconButtonDefaults.shapes(),
                 modifier = modifier.semantics(mergeDescendants = true) {}
             ) {
                 Icon(painter = painter, contentDescription = contentDescription)
@@ -650,6 +710,7 @@ fun TooltipIconButton(
     } else {
         IconButton(
             onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
             modifier = modifier.semantics(mergeDescendants = true) {}
         ) {
             Icon(painter = painter, contentDescription = contentDescription)
