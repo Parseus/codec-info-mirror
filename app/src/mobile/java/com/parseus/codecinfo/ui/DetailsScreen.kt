@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -66,8 +67,11 @@ fun DetailsScreen(
     isLoading: Boolean = false,
     hasKnownProblems: Boolean = false,
     isTwoPane: Boolean = false,
+    isDrm: Boolean = false,
     onBackClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
+    onCopyName: (() -> Unit)? = null,
+    onCopyDetails: (() -> Unit)? = null,
     onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
     onLinkClicked: ((String) -> Unit)? = null
@@ -122,6 +126,16 @@ fun DetailsScreen(
                         style = MaterialTheme.typography.titleLargeEmphasized
                     )
                 },
+                actions = {
+                    onShareClick?.let {
+                        DetailsActionsSplitButton(
+                            isDrm = isDrm,
+                            onShareClick = it,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails
+                        )
+                    }
+                },
                 windowInsets = WindowInsets(0),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -153,10 +167,11 @@ fun DetailsScreen(
                 },
                 actions = {
                     onShareClick?.let {
-                        TooltipIconButton(
-                            painter = painterResource(R.drawable.ic_share),
-                            contentDescription = stringResource(R.string.action_share),
-                            onClick = it
+                        DetailsActionsSplitButton(
+                            isDrm = isDrm,
+                            onShareClick = it,
+                            onCopyName = onCopyName,
+                            onCopyDetails = onCopyDetails
                         )
                     }
                 },
@@ -329,6 +344,157 @@ private fun ExpandableHeader(
                 modifier = Modifier.graphicsLayer { rotationZ = rotation },
                 tint = MaterialTheme.colorScheme.error
             )
+        }
+    }
+}
+
+@Composable
+private fun DetailsActionsSplitButton(
+    isDrm: Boolean,
+    onShareClick: () -> Unit,
+    onCopyName: (() -> Unit)?,
+    onCopyDetails: (() -> Unit)?
+) {
+    if (onCopyName == null && onCopyDetails == null) {
+        TooltipIconButton(
+            painter = painterResource(R.drawable.ic_share),
+            contentDescription = stringResource(R.string.action_share),
+            onClick = onShareClick
+        )
+        return
+    }
+
+    var menuExpanded by remember { mutableStateOf(false) }
+    val shareLabel = stringResource(R.string.action_share)
+    val moreLabel = stringResource(R.string.action_more_item_actions)
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (menuExpanded) 0f else 180f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "splitButtonArrowRotation"
+    )
+    val stateDesc = stringResource(if (menuExpanded) R.string.state_expanded else R.string.state_collapsed)
+
+    Box(modifier = Modifier.padding(end = 8.dp)) {
+        SplitButtonLayout(
+            leadingButton = {
+                TooltipBox(
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                        TooltipAnchorPosition.Below
+                    ),
+                    tooltip = {
+                        PlainTooltip { Text(shareLabel) }
+                    },
+                    state = rememberTooltipState(isPersistent = false)
+                ) {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = onShareClick,
+                        shapes = SplitButtonDefaults.leadingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight
+                        ),
+                        contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(
+                            SplitButtonDefaults.SmallContainerHeight
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = shareLabel,
+                            modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
+                        )
+                    }
+                }
+            },
+            trailingButton = {
+                TooltipBox(
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                        TooltipAnchorPosition.Below
+                    ),
+                    tooltip = {
+                        PlainTooltip { Text(moreLabel) }
+                    },
+                    state = rememberTooltipState(isPersistent = false)
+                ) {
+                    SplitButtonDefaults.TonalTrailingButton(
+                        checked = menuExpanded,
+                        onCheckedChange = { menuExpanded = it },
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight
+                        ),
+                        contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(
+                            SplitButtonDefaults.SmallContainerHeight
+                        ),
+                        modifier = Modifier.semantics {
+                            stateDescription = stateDesc
+                            contentDescription = moreLabel
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(SplitButtonDefaults.TrailingIconSize)
+                                .graphicsLayer { rotationZ = arrowRotation }
+                        )
+                    }
+                }
+            }
+        )
+
+        DropdownMenuPopup(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 1)
+            ) {
+                if (onCopyName != null && onCopyDetails != null) {
+                    DropdownMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            onCopyName()
+                        },
+                        text = {
+                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name))
+                        },
+                        shape = MenuDefaults.leadingItemShape,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) }
+                    )
+                    DropdownMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            onCopyDetails()
+                        },
+                        text = {
+                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details))
+                        },
+                        shape = MenuDefaults.trailingItemShape,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null) }
+                    )
+                } else if (onCopyName != null) {
+                    DropdownMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            onCopyName()
+                        },
+                        text = {
+                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name))
+                        },
+                        shape = MenuDefaults.standaloneItemShape,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) }
+                    )
+                } else if (onCopyDetails != null) {
+                    DropdownMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            onCopyDetails()
+                        },
+                        text = {
+                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details))
+                        },
+                        shape = MenuDefaults.standaloneItemShape,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null) }
+                    )
+                }
+            }
         }
     }
 }
