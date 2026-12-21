@@ -5,20 +5,17 @@ import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarScrollBehavior
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
@@ -33,7 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -76,12 +73,21 @@ fun MainScreen(
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
     TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
+    val searchScrollBehavior = if (!isWideScreen) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
+    val onFilterChanged = remember(viewModel, searchViewModel, context) {
+        {
+            viewModel.refreshCodecs(context)
+            searchViewModel.refreshIfInitialized(context)
+        }
+    }
 
     MainScreenContent(
         pagerState = pagerState,
+        scrollBehavior = searchScrollBehavior,
         topContent = {
             if (!isWideScreen) {
                 ItemSearchBar(
@@ -90,6 +96,7 @@ fun MainScreen(
                     isWideScreen = false,
                     showWarning = showWarning,
                     selectedItem = selectedItem,
+                    scrollBehavior = searchScrollBehavior,
                     onItemClick = onItemClick,
                     onCopyName = onCopyName,
                     onCopyDetails = onCopyDetails,
@@ -109,6 +116,7 @@ fun MainScreen(
                 isActivePage = pagerState.settledPage == page,
                 viewModel = viewModel,
                 selectedItem = selectedItem,
+                onFilterChanged = onFilterChanged,
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
@@ -141,6 +149,7 @@ fun MainScreen(
 @Composable
 private fun MainScreenContent(
     pagerState: PagerState,
+    scrollBehavior: SearchBarScrollBehavior? = null,
     topContent: @Composable () -> Unit = {},
     pagerContent: @Composable (Int) -> Unit
 ) {
@@ -219,33 +228,18 @@ private fun MainScreenContent(
             }
         }
     } else {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (scrollBehavior != null) {
+                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
             topContent()
-            PrimaryTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                containerColor = Color.Transparent
-            ) {
-                InfoType.entries.forEach { infoType ->
-                    val isSelected = pagerState.currentPage == infoType.tabPosition
-                    Tab(
-                        selected = isSelected,
-                        onClick = {
-                            coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
-                        },
-                        text = { Text(stringResource(infoType.tabTextResId)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
-                                ),
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier.testTag("Tab_${infoType.name}")
-                    )
-                }
-            }
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -254,6 +248,27 @@ private fun MainScreenContent(
                 userScrollEnabled = true
             ) { page ->
                 pagerContent(page)
+            }
+            ShortNavigationBar {
+                InfoType.entries.forEach { infoType ->
+                    val isSelected = pagerState.currentPage == infoType.tabPosition
+                    ShortNavigationBarItem(
+                        selected = isSelected,
+                        onClick = {
+                            coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
+                        },
+                        icon = {
+                            Icon(
+                                painter = painterResource(
+                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
+                                ),
+                                contentDescription = null
+                            )
+                        },
+                        label = { Text(stringResource(infoType.tabTextResId)) },
+                        modifier = Modifier.testTag("Tab_${infoType.name}")
+                    )
+                }
             }
         }
     }
@@ -265,6 +280,7 @@ private fun MainPagerContent(
     isActivePage: Boolean,
     viewModel: ItemsViewModel,
     selectedItem: SimpleInfo?,
+    onFilterChanged: () -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -314,6 +330,7 @@ private fun MainPagerContent(
         isActivePage = isActivePage,
         onScrollStateChanged = onScrollStateChanged,
         onVisibleItemsChanged = onVisibleItemsChanged,
+        onFilterChanged = onFilterChanged,
         onItemClick = onItemClick,
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,
