@@ -14,7 +14,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -182,7 +182,8 @@ fun CodecItem(
                                 StatusIconWithTooltip(
                                     painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                                     tint = MaterialTheme.colorScheme.error,
-                                    tooltipText = stringResource(R.string.known_issue_detected)
+                                    tooltipTitle = stringResource(R.string.known_issue_detected),
+                                    tooltipDescription = stringResource(R.string.tooltip_known_issue_description)
                                 )
                             }
                             if (showHardwareIcon) {
@@ -193,7 +194,8 @@ fun CodecItem(
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
-                                    tooltipText = stringResource(R.string.hardware_acceleration)
+                                    tooltipTitle = stringResource(R.string.hardware_acceleration),
+                                    tooltipDescription = stringResource(R.string.tooltip_hw_acceleration_description)
                                 )
                             }
                         }
@@ -425,7 +427,8 @@ private fun CodecTypeBadge(
 private fun StatusIconWithTooltip(
     painter: Painter,
     tint: Color,
-    tooltipText: String,
+    tooltipTitle: String,
+    tooltipDescription: String,
     modifier: Modifier = Modifier
 ) {
     TooltipBox(
@@ -433,8 +436,11 @@ private fun StatusIconWithTooltip(
             TooltipAnchorPosition.Above
         ),
         tooltip = {
-            PlainTooltip {
-                Text(text = tooltipText)
+            RichTooltip(
+                title = { Text(text = tooltipTitle) },
+                caretShape = TooltipDefaults.caretShape()
+            ) {
+                Text(text = tooltipDescription)
             }
         },
         state = rememberTooltipState(isPersistent = false)
