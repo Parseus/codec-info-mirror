@@ -67,6 +67,7 @@ import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.rememberZippedOptions
+import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.getDefaultThemeOption
 import com.parseus.codecinfo.utils.isBatterySaverDisallowed
@@ -146,9 +147,11 @@ private fun SettingsScreenContent(
             contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .fillMaxSize()
+                    .verticalInteractiveScrollbar(listState)
                     .focusRestorer()
                     .testTag("SettingsList"),
                 contentPadding = PaddingValues(bottom = 16.dp)
@@ -567,7 +570,7 @@ private fun ListPreference(
                         .selectableGroup()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    options.forEach { (label, optionValue) ->
+                    options.forEach { [label, optionValue] ->
                         val isSelected = optionValue == value
                         Row(
                             Modifier

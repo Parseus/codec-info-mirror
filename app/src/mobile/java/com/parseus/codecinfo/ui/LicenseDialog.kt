@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -38,6 +39,8 @@ fun LicenseDialog(
         }
     }
 
+    val listState = rememberLazyListState()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -48,7 +51,10 @@ fun LicenseDialog(
         },
         text = {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalInteractiveScrollbar(listState),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -65,7 +71,10 @@ fun LicenseDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes()
+            ) {
                 Text(stringResource(android.R.string.ok))
             }
         },

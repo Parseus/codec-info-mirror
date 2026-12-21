@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,9 +26,12 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.COMMON_KEYBOARD_SHORTCUTS
 import com.parseus.codecinfo.ui.ESCAPE_KEYBOARD_SHORTCUT
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 
 @Composable
 fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
+    val scrollState = rememberScrollState()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -43,7 +47,11 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
             )
         },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier
+                    .verticalInteractiveScrollbar(scrollState)
+                    .verticalScroll(scrollState)
+            ) {
                 COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
                     KeyboardShortcutRow(shortcut.keyLabelResId, shortcut.descriptionResId)
                 }
@@ -52,7 +60,10 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes()
+            ) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

@@ -175,11 +175,12 @@ fun DetailsScreen(
             )
         } else if (isExpandedWidth) {
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(2),
+                columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
                 state = gridState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .verticalInteractiveScrollbar(gridState)
                     .focusRestorer()
                     .testTag("DetailsList"),
                 contentPadding = PaddingValues(
@@ -233,6 +234,7 @@ fun DetailsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .verticalInteractiveScrollbar(listState)
                     .focusRestorer()
                     .testTag("DetailsList"),
                 contentPadding = PaddingValues(

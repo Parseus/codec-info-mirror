@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -70,6 +72,7 @@ import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 import com.parseus.codecinfo.utils.SHOW_RATE_APP
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.viewmodels.AboutViewModel
@@ -105,6 +108,7 @@ fun AboutScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = rememberLazyListState()
     val isExpandedWidth = currentWindowAdaptiveInfoV2()
         .windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
@@ -164,9 +168,11 @@ fun AboutScreen(
                 }
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .weight(0.6f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .verticalInteractiveScrollbar(listState),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
                 ) {
                     item {
@@ -193,9 +199,11 @@ fun AboutScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .widthIn(max = 840.dp)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .verticalInteractiveScrollbar(listState),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     item {
@@ -441,6 +449,7 @@ private fun ChangelogBottomSheet(
     onDismissRequest: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val changelogScrollState = rememberScrollState()
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Expanded,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -466,7 +475,8 @@ private fun ChangelogBottomSheet(
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
+                    .verticalInteractiveScrollbar(changelogScrollState)
+                    .verticalScroll(changelogScrollState)
             ) {
                 changelogText?.let { text ->
                     Text(
@@ -495,6 +505,7 @@ private fun ChangelogBottomSheet(
                         onDismissRequest()
                     }
                 },
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.End)
             ) {
                 Text(stringResource(android.R.string.ok))
