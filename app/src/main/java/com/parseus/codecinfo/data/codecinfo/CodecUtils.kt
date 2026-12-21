@@ -589,7 +589,10 @@ private fun enrichCodecDetailsWithVendorParams(
             MediaCodec.createByCodecName(codecName)
         }
         try {
-            codec.supportedVendorParameters
+            // Descriptors must be queried before the codec is released.
+            codec.supportedVendorParameters.map { name ->
+                name to runCatching { codec.getParameterDescriptor(name) }.getOrNull()?.type
+            }
         } finally {
             codec.release()
         }
@@ -613,7 +616,7 @@ private fun enrichCodecDetailsWithVendorParams(
 
     var indexOffset = 0
     if (hasLowLatencyToInsert) {
-        val vendorLowLatencyKey = vendorParams.find { it in knownVendorLowLatencyOptions }
+        val vendorLowLatencyKey = vendorParams.find { it.first in knownVendorLowLatencyOptions }?.first
         val featureString = if (vendorLowLatencyKey != null) {
             val supportStringResId = if (isEncoder)
                 R.string.feature_low_latency_vendor_supported_encoder
@@ -640,12 +643,28 @@ private fun enrichCodecDetailsWithVendorParams(
             DetailsProperty(
                 VENDOR_PARAMETERS_PROPERTY_ID,
                 context.getString(R.string.vendor_parameters),
-                vendorParams.joinToString("\n")
+                vendorParams.joinToString("\n") { param ->
+                    getVendorParameterTypeString(context, param.second)?.let {
+                        context.getString(R.string.vendor_parameter_with_type, param.first, it)
+                    } ?: param.first
+                }
             )
         )
     }
 
     return CachedCodecDetails(updatedProperties, hasVendorDetails = true)
+}
+
+private fun getVendorParameterTypeString(context: Context, type: Int?): String? {
+    val typeResId = when (type) {
+        MediaFormat.TYPE_INTEGER -> R.string.vendor_parameter_type_integer
+        MediaFormat.TYPE_LONG -> R.string.vendor_parameter_type_long
+        MediaFormat.TYPE_FLOAT -> R.string.vendor_parameter_type_float
+        MediaFormat.TYPE_STRING -> R.string.vendor_parameter_type_string
+        MediaFormat.TYPE_BYTE_BUFFER -> R.string.vendor_parameter_type_byte_buffer
+        else -> return null
+    }
+    return context.getString(typeResId)
 }
 
 private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,

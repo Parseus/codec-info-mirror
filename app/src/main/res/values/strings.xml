@@ -93,6 +93,12 @@
     <string name="encoding_statistics">Exporting encoding statistics</string>
     <string name="hdr_editing">HDR editing</string>
     <string name="vendor_parameters">Supported vendor parameters</string>
+    <string name="vendor_parameter_with_type">%1$s (%2$s)</string>
+    <string name="vendor_parameter_type_integer" translatable="false">Integer</string>
+    <string name="vendor_parameter_type_long" translatable="false">Long</string>
+    <string name="vendor_parameter_type_float" translatable="false">Float</string>
+    <string name="vendor_parameter_type_string" translatable="false">String</string>
+    <string name="vendor_parameter_type_byte_buffer" translatable="false">ByteBuffer</string>
     <string name="detached_surface">Can detach the surface when in Surface mode</string>
     <string name="dynamic_color_aspects">Dynamic change of color aspects</string>
     <string name="hlg_editing">HLG editing</string>
