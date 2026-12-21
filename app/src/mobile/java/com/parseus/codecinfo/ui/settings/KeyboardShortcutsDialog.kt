@@ -64,7 +64,7 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
                 onClick = onDismiss,
                 shapes = ButtonDefaults.shapes()
             ) {
-                Text(stringResource(android.R.string.cancel))
+                Text(stringResource(android.R.string.ok))
             }
         },
         modifier = Modifier

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -97,15 +98,24 @@ private fun RateBottomSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextButton(onClick = onNegativeAction) {
+                TextButton(
+                    onClick = onNegativeAction,
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no))
                 }
                 if (currentStep == RateAppStep.Rate) {
-                    TextButton(onClick = onLaterAction) {
+                    TextButton(
+                        onClick = onLaterAction,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
                         Text(stringResource(R.string.rate_popup_later))
                     }
                 }
-                Button(onClick = onPositiveAction) {
+                Button(
+                    onClick = onPositiveAction,
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok))
                 }
             }
