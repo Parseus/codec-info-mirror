@@ -24,10 +24,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun WearHomePager(
+    modifier: Modifier = Modifier,
     hasDeviceIssues: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onMoreActionClick: (MoreAction) -> Unit,
-    modifier: Modifier = Modifier,
     viewModel: ItemsViewModel = viewModel()
 ) {
     val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()

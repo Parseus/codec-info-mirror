@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
@@ -21,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
@@ -48,7 +48,6 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.CardDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonDefaults
 import androidx.wear.compose.material3.EdgeButtonSize
@@ -63,6 +62,9 @@ import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.material3.placeholder
+import androidx.wear.compose.material3.placeholderShimmer
+import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicator
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
@@ -145,8 +147,56 @@ fun WearDetailsScreen(
     ) { paddingValues ->
         if (isLoading) {
             if (!isAmbientMode) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                val placeholderState = rememberPlaceholderState(isVisible = true)
+                TransformingLazyColumn(
+                    state = columnState,
+                    contentPadding = paddingValues,
+                    userScrollEnabled = false,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item(key = "title_placeholder", contentType = "title_placeholder") {
+                        ListHeader(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding)
+                                .placeholderShimmer(placeholderState),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(18.dp)
+                                    .placeholder(placeholderState)
+                            )
+                        }
+                    }
+                    items(count = 4, key = { "placeholder_$it" }, contentType = { "placeholder" }) {
+                        TitleCard(
+                            title = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.55f)
+                                        .height(14.dp)
+                                        .placeholder(placeholderState)
+                                )
+                            },
+                            subtitle = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.85f)
+                                        .height(12.dp)
+                                        .placeholder(placeholderState)
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+                                .placeholderShimmer(placeholderState),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        )
+                    }
                 }
             }
         } else {
@@ -198,7 +248,6 @@ fun WearDetailsScreen(
                         ) { index ->
                             KnownProblemItem(
                                 problem = knownProblems[index],
-                                isAmbientMode = isAmbientMode,
                                 transformationSpec = transformationSpec
                             )
                         }
@@ -271,7 +320,6 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
 @Composable
 internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     problem: KnownProblem,
-    isAmbientMode: Boolean,
     transformationSpec: TransformationSpec
 ) {
     val description = remember(problem.description) {
@@ -279,8 +327,6 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     }
 
     TitleCard(
-        onClick = {},
-        enabled = false,
         title = {
             Text(
                 text = description,
@@ -332,8 +378,6 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
     }
 
     TitleCard(
-        onClick = {},
-        enabled = false,
         title = {
             if (property.name.isNotEmpty()) {
                 Text(

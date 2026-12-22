@@ -289,7 +289,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
                     }
                 }
                 items(options.size) { index ->
-                    val (label, optionValue) = options[index]
+                    val [label, optionValue] = options[index]
                     val isSelected = optionValue == value
                     RadioButton(
                         selected = isSelected,

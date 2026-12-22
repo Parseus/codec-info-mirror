@@ -28,7 +28,6 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun WearDeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
-    isAmbientMode: Boolean,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -68,7 +67,6 @@ fun WearDeviceIssuesScreen(
             ) { index ->
                 KnownProblemItem(
                     problem = deviceIssuesList[index],
-                    isAmbientMode = isAmbientMode,
                     transformationSpec = transformationSpec
                 )
             }
@@ -92,8 +90,7 @@ private fun WearDeviceIssuesScreenPreview() {
                     description = "Another issue that might affect performance.",
                     urls = objectListOf()
                 )
-            ),
-            isAmbientMode = false
+            )
         )
     }
 }
@@ -109,8 +106,7 @@ private fun WearDeviceIssuesScreenAmbientPreview() {
                     description = "This device has a <b>known issue</b> with some codecs.",
                     urls = objectListOf("https://google.com")
                 )
-            ),
-            isAmbientMode = true
+            )
         )
     }
 }
@@ -120,8 +116,7 @@ private fun WearDeviceIssuesScreenAmbientPreview() {
 private fun WearDeviceIssuesScreenEmptyPreview() {
     CodecInfoTheme {
         WearDeviceIssuesScreen(
-            deviceIssuesList = objectListOf(),
-            isAmbientMode = false
+            deviceIssuesList = objectListOf()
         )
     }
 }

@@ -190,7 +190,7 @@ fun WearApp(
                 }
 
                 entry<WearNavKey.DeviceIssues> {
-                    val deviceIssuesList by produceState<ObjectList<KnownProblem>>(
+                    val deviceIssuesList by produceState(
                         initialValue = emptyObjectList(),
                         context
                     ) {
@@ -200,8 +200,7 @@ fun WearApp(
                         }
                     }
                     WearDeviceIssuesScreen(
-                        deviceIssuesList = deviceIssuesList,
-                        isAmbientMode = isAmbientMode
+                        deviceIssuesList = deviceIssuesList
                     )
                 }
 
