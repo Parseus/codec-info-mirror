@@ -26,7 +26,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
@@ -88,8 +87,7 @@ fun WearApp(
 
     AppScaffold(
         // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        timeText = { TimeText() }
+        modifier = Modifier.semantics { testTagsAsResourceId = true }
     ) {
         NavDisplay(
             backStack = backstack,
