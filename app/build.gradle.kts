@@ -297,6 +297,8 @@ dependencies {
     nonFreeTvImplementation(libs.review)
     nonFreeTvImplementation(libs.review.ktx)
 
+    nonFreeWearImplementation(libs.androidx.concurrent.futures.ktx)
+    nonFreeWearImplementation(libs.androidx.wear.remote.interactions)
     nonFreeWearImplementation(libs.play.services.wearable)
 
     standardWearDebugImplementation(libs.androidx.glance.wear.tooling.preview)

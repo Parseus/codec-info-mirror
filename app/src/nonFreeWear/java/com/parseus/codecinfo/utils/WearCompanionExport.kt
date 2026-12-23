@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-private fun Context.isPlayServicesAvailable(): Boolean =
+internal fun Context.isPlayServicesAvailable(): Boolean =
     GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(this) ==
         ConnectionResult.SUCCESS
 

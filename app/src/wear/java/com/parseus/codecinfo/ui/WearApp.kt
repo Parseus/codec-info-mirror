@@ -10,9 +10,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -26,6 +28,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.OpenOnPhoneDialog
+import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
+import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
@@ -47,6 +52,7 @@ import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.isPhoneExportAvailable
 import com.parseus.codecinfo.utils.isShareIntentAvailable
+import com.parseus.codecinfo.utils.openUrlOnPhone
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -80,6 +86,25 @@ fun WearApp(
                     DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
                 }
         }
+
+    var showOpenOnPhoneDialog by remember { mutableStateOf(false) }
+    var isOpeningUrl by remember { mutableStateOf(false) }
+    val onOpenUrl: (String) -> Unit = { url ->
+        if (!isOpeningUrl) {
+            isOpeningUrl = true
+            coroutineScope.launch {
+                try {
+                    if (context.openUrlOnPhone(url.toUri())) {
+                        showOpenOnPhoneDialog = true
+                    } else {
+                        openUrl(context, url)
+                    }
+                } finally {
+                    isOpeningUrl = false
+                }
+            }
+        }
+    }
 
     TrackScreenState(backstack.last().toString())
 
@@ -181,8 +206,8 @@ fun WearApp(
                             appVersion = appVersion,
                             onChangelogClick = { backstack.add(WearNavKey.Changelog) },
                             onLicensesClick = { backstack.add(WearNavKey.Licenses) },
-                            onBugReportClick = { openUrl(context, ISSUE_PAGE) },
-                            onCodebergClick = { openUrl(context, REPOSITORY_PAGE) },
+                            onBugReportClick = { onOpenUrl(ISSUE_PAGE) },
+                            onCodebergClick = { onOpenUrl(REPOSITORY_PAGE) },
                             isAmbientMode = isAmbientMode,
                         )
                     }
@@ -195,7 +220,7 @@ fun WearApp(
                     entry<WearNavKey.Licenses> {
                         WearLicensesScreen(
                             libraries = VARIANT_LIBRARIES,
-                            onLibraryClick = { lib -> openUrl(context, lib.url) },
+                            onLibraryClick = { lib -> onOpenUrl(lib.url) },
                         )
                     }
 
@@ -313,6 +338,16 @@ fun WearApp(
                         WearSettingsScreen()
                     }
                 },
+        )
+
+        val openOnPhoneText = OpenOnPhoneDialogDefaults.text
+        val openOnPhoneStyle = OpenOnPhoneDialogDefaults.curvedTextStyle
+        OpenOnPhoneDialog(
+            visible = showOpenOnPhoneDialog,
+            onDismissRequest = { showOpenOnPhoneDialog = false },
+            curvedText = {
+                openOnPhoneDialogCurvedText(text = openOnPhoneText, style = openOnPhoneStyle)
+            },
         )
     }
 }
