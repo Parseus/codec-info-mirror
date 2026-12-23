@@ -44,7 +44,6 @@ fun MainTvScreen(
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
-    onAboutClick: () -> Unit,
     onSearchClick: () -> Unit,
     onShareClick: () -> Unit,
     onFilterChanged: () -> Unit = {}
@@ -98,9 +97,7 @@ fun MainTvScreen(
         onSettingsClick = onSettingsClick,
         onDeviceInfoClick = onDeviceInfoClick,
         onDeviceIssuesClick = onDeviceIssuesClick,
-        onAboutClick = onAboutClick,
         onSearchClick = onSearchClick,
-        onKeyboardShortcutsClick = onKeyboardShortcutsClick,
         onShareClick = onShareClick,
         onSelectTab = onSelectTabStable,
         onScrollStateChanged = onScrollStateChanged,
@@ -123,9 +120,7 @@ private fun MainTvScreenContent(
     onSettingsClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
-    onAboutClick: () -> Unit,
     onSearchClick: () -> Unit,
-    onKeyboardShortcutsClick: () -> Unit,
     onShareClick: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onScrollStateChanged: (Boolean) -> Unit = {},
@@ -142,9 +137,7 @@ private fun MainTvScreenContent(
                 onDeviceIssuesClick = onDeviceIssuesClick,
                 onDeviceInfoClick = onDeviceInfoClick,
                 onShareClick = onShareClick,
-                onKeyboardShortcutsClick = onKeyboardShortcutsClick,
-                onSettingsClick = onSettingsClick,
-                onAboutClick = onAboutClick
+                onSettingsClick = onSettingsClick
             )
         },
         modifier = modifier.fillMaxSize()
@@ -174,9 +167,7 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onShareClick: () -> Unit,
-    onKeyboardShortcutsClick: () -> Unit,
-    onSettingsClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onSettingsClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -195,15 +186,13 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
                 }
                 add(DrawerItemData(R.drawable.ic_device_info, R.string.device_info, onDeviceInfoClick))
                 add(DrawerItemData(R.drawable.ic_share, R.string.action_share, onShareClick))
-                add(DrawerItemData(R.drawable.ic_keyboard, R.string.keyboard_shortcuts, onKeyboardShortcutsClick))
                 add(DrawerItemData(R.drawable.ic_settings, R.string.action_settings, onSettingsClick))
-                add(DrawerItemData(R.drawable.ic_info, R.string.about_app, onAboutClick))
             }
         }
 
+        val dividerIndex = 1 + InfoType.INFO_TYPE_COUNT
         items.forEachIndexed { index, item ->
-            if (index == items.size - 5) {
-                // Add spacer before Device Info
+            if (index == dividerIndex) {
                 Spacer(modifier = Modifier.weight(1f))
             }
 
@@ -282,9 +271,7 @@ private fun MainTvScreenPreview() {
             onSettingsClick = {},
             onDeviceInfoClick = {},
             onDeviceIssuesClick = {},
-            onAboutClick = {},
             onSearchClick = {},
-            onKeyboardShortcutsClick = {},
             onShareClick = {},
             onSelectTab = {}
         )
@@ -305,9 +292,7 @@ private fun MainTvDrawerPreview() {
                     onDeviceIssuesClick = {},
                     onDeviceInfoClick = {},
                     onShareClick = {},
-                    onKeyboardShortcutsClick = {},
-                    onSettingsClick = {},
-                    onAboutClick = {}
+                    onSettingsClick = {}
                 )
             }
         ) {

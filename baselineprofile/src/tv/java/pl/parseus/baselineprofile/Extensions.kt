@@ -314,13 +314,27 @@ fun UiAutomatorTestScope.testOtherScreens() {
         logSkippedStep("Device issues screen")
     }
 
-    // 3. Device info, share (sharing itself would leave the app) and keyboard shortcuts screens
+    // 3. Device info and share (sharing itself would leave the app)
     openDrawerScreen("Device info", "DeviceInfoList")
     openDrawerScreen("Share", "ShareList", browse = false)
-    openDrawerScreen("Keyboard shortcuts", "KeyboardShortcutsList", browse = false)
 
-    // 4. About screen with its changelog and licenses
-    openSecondaryScreen("About Codec Info…", "AboutList")
+    // 4. Keyboard shortcuts and About (with its changelog and licenses) inside Settings
+    openSecondaryScreen("Settings", "SettingsList")
+    check(moveFocusTo { hasText("Keyboard shortcuts") }) {
+        "Couldn't move focus to the \"Keyboard shortcuts\" setting"
+    }
+    device.pressDPadCenter()
+    device.waitForIdle()
+    requireObjectByTag("KeyboardShortcutsList")
+    pressBackKey()
+    requireObjectByTag("SettingsList")
+
+    check(moveFocusTo { hasText("About Codec Info…") }) {
+        "Couldn't move focus to the \"About Codec Info…\" setting"
+    }
+    device.pressDPadCenter()
+    device.waitForIdle()
+    requireObjectByTag("AboutList")
     openAboutSubScreen("What's new", "ChangelogList")
     openAboutSubScreen("Licenses", "LicensesList")
     navigateBackToMainScreen()

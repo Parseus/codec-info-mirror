@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -127,17 +128,25 @@ fun TvCodecInfoApp() {
             entryDecorators = entryDecorators,
             onBack = onBackClick,
             transitionSpec = {
-                slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
+                (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 210, delayMillis = 90))) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = 90))
             },
             popTransitionSpec = {
-                slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+                (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 210, delayMillis = 90))) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = 90))
             },
             entryProvider = entryProvider {
                 entry<AppNavKey.List> {
-                    ListRoute(mainViewModel, itemsViewModel, hasDeviceIssues, coroutineScope)
+                    ListRoute(mainViewModel, itemsViewModel, searchViewModel, hasDeviceIssues, coroutineScope)
                 }
                 entry<AppNavKey.Settings> {
-                    TvSettingsScreen(onSettingChanged = { needsRefresh = true })
+                    TvSettingsScreen(
+                        onSettingChanged = { needsRefresh = true },
+                        onKeyboardShortcutsClick = { mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts) },
+                        onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) }
+                    )
                 }
                 entry<AppNavKey.Search> {
                     SearchRoute(mainViewModel, searchViewModel, coroutineScope)
@@ -171,6 +180,7 @@ fun TvCodecInfoApp() {
 private fun ListRoute(
     mainViewModel: MainViewModel,
     itemsViewModel: ItemsViewModel,
+    searchViewModel: SearchViewModel,
     hasDeviceIssues: Boolean,
     scope: CoroutineScope
 ) {
@@ -186,7 +196,6 @@ private fun ListRoute(
         onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
         onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) },
         onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) },
-        onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
         onSearchClick = { mainViewModel.pushBackstack(AppNavKey.Search) },
         onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share) },
         onFilterChanged = {

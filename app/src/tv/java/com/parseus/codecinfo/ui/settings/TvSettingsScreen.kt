@@ -24,14 +24,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
@@ -48,7 +55,9 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TvSettingsScreen(
-    onSettingChanged: (String) -> Unit
+    onSettingChanged: (String) -> Unit,
+    onKeyboardShortcutsClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
@@ -70,7 +79,9 @@ fun TvSettingsScreen(
 
     TvSettingsScreenContent(
         settings = settings,
-        onSettingUpdate = onSettingUpdate
+        onSettingUpdate = onSettingUpdate,
+        onKeyboardShortcutsClick = onKeyboardShortcutsClick,
+        onAboutClick = onAboutClick
     )
 }
 
@@ -78,6 +89,8 @@ fun TvSettingsScreen(
 private fun TvSettingsScreenContent(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
+    onKeyboardShortcutsClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -104,6 +117,7 @@ private fun TvSettingsScreenContent(
         ) {
             displayPreferences(settings, onSettingUpdate)
             sortingFilteringPreferences(settings, onSettingUpdate)
+            helpAndFeedbackPreferences(onKeyboardShortcutsClick, onAboutClick)
         }
     }
 }
@@ -225,6 +239,45 @@ private fun LazyListScope.sortingFilteringPreferences(
     }
 }
 
+private fun LazyListScope.helpAndFeedbackPreferences(
+    onKeyboardShortcutsClick: () -> Unit,
+    onAboutClick: () -> Unit
+) {
+    stickyHeader(key = "category_help_feedback", contentType = "category") {
+        PreferenceCategory(stringResource(R.string.settings_category_help_feedback))
+    }
+
+    item(key = "keyboard_shortcuts", contentType = "action_preference") {
+        ListItem(
+            selected = false,
+            onClick = onKeyboardShortcutsClick,
+            scale = ListItemScale.None,
+            headlineContent = { Text(stringResource(R.string.keyboard_shortcuts)) },
+            leadingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_keyboard),
+                    contentDescription = null
+                )
+            }
+        )
+    }
+
+    item(key = "about_app", contentType = "action_preference") {
+        ListItem(
+            selected = false,
+            onClick = onAboutClick,
+            scale = ListItemScale.None,
+            headlineContent = { Text(stringResource(R.string.settings_about_title)) },
+            leadingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_info),
+                    contentDescription = null
+                )
+            }
+        )
+    }
+}
+
 @Composable
 private fun PreferenceCategory(title: String) {
     Surface(
@@ -253,6 +306,11 @@ private fun SwitchPreference(
     ListItem(
         selected = false,
         onClick = { onCheckedChange(!checked) },
+        scale = ListItemScale.None,
+        modifier = Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        },
         headlineContent = { Text(title) },
         trailingContent = {
             Switch(checked = checked, onCheckedChange = null)
@@ -275,6 +333,7 @@ private fun ListPreference(
     ListItem(
         selected = false,
         onClick = { showDialog = true },
+        scale = ListItemScale.None,
         headlineContent = { Text(title) },
         supportingContent = { Text(currentLabel) }
     )
@@ -309,6 +368,7 @@ private fun ListPreference(
                                     onValueChange(optionValue)
                                     showDialog = false
                                 },
+                                scale = ListItemScale.None,
                                 headlineContent = { Text(label) },
                                 leadingContent = {
                                     RadioButton(selected = isSelected, onClick = null)
