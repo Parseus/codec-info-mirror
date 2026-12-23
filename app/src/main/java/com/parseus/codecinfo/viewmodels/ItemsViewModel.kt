@@ -27,13 +27,17 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,8 +57,9 @@ class ItemsViewModel : ViewModel() {
     private val _refreshDetailsTrigger = MutableSharedFlow<Unit>()
     val refreshDetailsTrigger: SharedFlow<Unit> = _refreshDetailsTrigger.asSharedFlow()
 
-    private val _selectTabFlow = MutableSharedFlow<Int>(extraBufferCapacity = 1)
-    val selectTabFlow = _selectTabFlow.asSharedFlow()
+    // A channel keeps the request until the UI starts collecting, e.g. on a cold start.
+    private val _selectTabRequests = Channel<Int>(Channel.CONFLATED)
+    val selectTabFlow: Flow<Int> = _selectTabRequests.receiveAsFlow()
 
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
@@ -270,8 +275,14 @@ class ItemsViewModel : ViewModel() {
             }
         }
 
+    /** Waits for the codec list to load. Returns null if the codec isn't on it. */
+    suspend fun findCodec(codecId: String, codecName: String, isAudio: Boolean): CodecSimpleInfo? =
+        (if (isAudio) allAudioState else allVideoState).filterNotNull().first().firstOrNull {
+            it.codecId == codecId && it.codecName == codecName
+        }
+
     fun selectTab(position: Int) {
-        _selectTabFlow.tryEmit(position)
+        _selectTabRequests.trySend(position)
     }
 
     fun setAmbientMode(isAmbient: Boolean) {

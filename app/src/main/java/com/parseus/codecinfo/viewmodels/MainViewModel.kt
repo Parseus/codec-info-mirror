@@ -10,11 +10,16 @@ import androidx.lifecycle.ViewModel
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.AppNavKey
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
     val snackbarHostState = SnackbarHostState()
-    val exportEvents = MutableSharedFlow<ExportRequest>(extraBufferCapacity = 1)
+
+    // A channel keeps the request until the UI starts collecting, e.g. on a cold start.
+    private val _exportEvents = Channel<ExportRequest>(Channel.BUFFERED)
+    val exportEvents: Flow<ExportRequest> = _exportEvents.receiveAsFlow()
 
     var pendingSafRequest: ExportRequest?
         get() = savedStateHandle["pending_saf_request"]
@@ -42,6 +47,10 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
         private set
 
     var isSettingsLoaded by mutableStateOf(false)
+
+    fun requestExport(request: ExportRequest) {
+        _exportEvents.trySend(request)
+    }
 
     fun updateCurrentDetailItem(item: SimpleInfo?) {
         currentDetailItem = item
