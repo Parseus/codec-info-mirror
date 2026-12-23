@@ -96,12 +96,11 @@ fun getDetailedDrmInfo(
 ): ObjectList<DetailsProperty> =
     trace("getDetailedDrmInfo") {
         synchronized(detailedDrmInfo) {
-            if (detailedDrmInfo[uuid] != null) {
-                return@trace detailedDrmInfo[uuid]!!.also {
-                    if (logToLogcat) {
-                        saveToLogcat(context, uuid, drmVendor, it)
-                    }
+            detailedDrmInfo[uuid]?.let {
+                if (logToLogcat) {
+                    saveToLogcat(context, uuid, drmVendor, it)
                 }
+                return@trace it
             }
         }
 

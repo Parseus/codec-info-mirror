@@ -2,6 +2,8 @@ package com.parseus.codecinfo.data.knownproblems
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
+import androidx.annotation.RawRes
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.runtime.Immutable
@@ -9,6 +11,7 @@ import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.utils.*
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.decodeFromStream
 
 @Volatile var KNOWN_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
@@ -24,7 +28,8 @@ import kotlinx.serialization.json.decodeFromStream
 
 private val databaseMutex = Mutex()
 
-@OptIn(ExperimentalSerializationApi::class)
+private const val TAG = "KnownProblem"
+
 suspend fun loadDatabases(context: Context) {
     if (DATABASES_INITIALIZED) return
 
@@ -33,33 +38,27 @@ suspend fun loadDatabases(context: Context) {
             if (DATABASES_INITIALIZED) return@withLock
 
             trace("loadDatabases") {
-                try {
-                    context.resources.openRawResource(R.raw.known_problems_list).use {
-                        val list: List<KnownProblem> =
-                            jsonInstance.decodeFromStream(it) ?: emptyList()
-                        KNOWN_PROBLEMS_DB = list.toObjectList()
-                    }
-                } catch (e: Exception) {
-                    KNOWN_PROBLEMS_DB = emptyObjectList()
-                    if (BuildConfig.DEBUG) e.printStackTrace()
-                }
-
-                try {
-                    context.resources.openRawResource(R.raw.device_problem_list).use {
-                        val list: List<KnownProblem> =
-                            jsonInstance.decodeFromStream(it) ?: emptyList()
-                        DEVICE_PROBLEMS_DB = list.toObjectList()
-                    }
-                } catch (e: Exception) {
-                    DEVICE_PROBLEMS_DB = emptyObjectList()
-                    if (BuildConfig.DEBUG) e.printStackTrace()
-                }
-
+                KNOWN_PROBLEMS_DB = loadProblemList(context, R.raw.known_problems_list)
+                DEVICE_PROBLEMS_DB = loadProblemList(context, R.raw.device_problem_list)
                 DATABASES_INITIALIZED = true
             }
         }
     }
 }
+
+@OptIn(ExperimentalSerializationApi::class)
+private fun loadProblemList(context: Context, @RawRes resId: Int): ObjectList<KnownProblem> =
+    try {
+        context.resources.openRawResource(resId).use {
+            jsonInstance.decodeFromStream<List<KnownProblem>?>(it).orEmpty().toObjectList()
+        }
+    } catch (e: IOException) {
+        if (BuildConfig.DEBUG) Log.e(TAG, "Failed to read problem list", e)
+        emptyObjectList()
+    } catch (e: SerializationException) {
+        if (BuildConfig.DEBUG) Log.e(TAG, "Failed to parse problem list", e)
+        emptyObjectList()
+    }
 
 private val sdkVersion: Int = Build.VERSION.SDK_INT
 private val device: String = Build.DEVICE

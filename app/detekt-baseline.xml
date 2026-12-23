@@ -6,7 +6,6 @@
     <ID>AbstractClassCanBeInterface:InAppUpdateViewModel.kt:AppUpdateStatus$AppUpdateStatus</ID>
     <ID>ComplexCondition:CodecUtils.kt:(filteringOption == 0 &amp;&amp; mediaCodecInfo.isEncoder) || (filteringOption == 1 &amp;&amp; !mediaCodecInfo.isEncoder)</ID>
     <ID>ComplexCondition:CodecUtils.kt:(maxHeight == 2144 || (maxHeight == 2112 &amp;&amp; Build.MODEL == "mha-l29")) &amp;&amp; CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_2160P)</ID>
-    <ID>ComplexCondition:CodecUtils.kt:SDK_INT &lt;= 25 &amp;&amp; Build.DEVICE == "R9" &amp;&amp; mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null &amp;&amp; mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null</ID>
     <ID>ComplexCondition:DetailsViewModel.kt:DetailsViewModel$!forceRefresh &amp;&amp; currentState.key == key &amp;&amp; (currentState.propertyList.isNotEmpty() || currentState.isLoading)</ID>
     <ID>ComplexCondition:KnownProblem.kt:KnownProblem$("tv" == version.platform &amp;&amp; !isTv) || ("mobile" == version.platform &amp;&amp; isTv)</ID>
     <ID>ComplexCondition:WearExportContract.kt:rawName.isBlank() || rawName.contains("..") || rawName.contains('/') || rawName.contains('\\')</ID>
@@ -950,9 +949,6 @@
     <ID>MaxLineLength:DeviceCapabilitiesUtils.kt:"${context.getString(R.string.spatializer_head_tracker_available)}: ${spatializer.isHeadTrackerAvailable}"</ID>
     <ID>MaxLineLength:DeviceIssuesScreen.kt:"This is a &lt;u&gt;sample&lt;/u&gt; description with &lt;b&gt;HTML&lt;/b&gt; support and a &lt;a href=\"https://google.com\"&gt;link&lt;/a&gt;."</ID>
     <ID>NoNameShadowing:PowerUtils.kt:BatterySaverMonitor.&lt;no name provided&gt;$context</ID>
-    <ID>PrintStackTrace:KnownProblem.kt:e</ID>
-    <ID>RedundantSuspendModifier:ExportFormatter.kt:suspend</ID>
-    <ID>RedundantSuspendModifier:ShareUtils.kt:suspend</ID>
     <ID>RedundantSuspendModifier:WearCompanionExport.kt:suspend</ID>
     <ID>RedundantSuspendModifier:WearExportMobileHook.kt:suspend</ID>
     <ID>ReturnCount:AppRatingViewModel.kt:AppRatingViewModel$suspend fun shouldShow: Boolean</ID>
@@ -973,8 +969,6 @@
     <ID>ReturnCount:TvMainActivity.kt:TvMainActivity$override fun onKeyDown: Boolean</ID>
     <ID>ReturnCount:WearExportContract.kt:fun sanitizeWearExportFileName: String?</ID>
     <ID>ReturnCount:WearExportListenerService.kt:WearExportListenerService$override fun onInputClosed</ID>
-    <ID>StringShouldBeRawString:TvCodecInfoApp.kt:"[^\\p{L}\\p{N}\\p{P}\\p{Z}]"</ID>
-    <ID>TooGenericExceptionCaught:KnownProblem.kt:e: Exception</ID>
     <ID>TooManyFunctions:CodecUtils.kt:com.parseus.codecinfo.data.codecinfo.CodecUtils.kt</ID>
     <ID>TooManyFunctions:DrmUtils.kt:com.parseus.codecinfo.data.drm.DrmUtils.kt</ID>
     <ID>TooManyFunctions:ExportFormatter.kt:com.parseus.codecinfo.utils.ExportFormatter.kt</ID>
@@ -989,21 +983,13 @@
     <ID>TooManyFunctions:ShareUtils.kt:com.parseus.codecinfo.utils.ShareUtils.kt</ID>
     <ID>TooManyFunctions:TvSettingsScreen.kt:com.parseus.codecinfo.ui.settings.TvSettingsScreen.kt</ID>
     <ID>UnsafeCallOnNullableType:CodecUtils.kt:capabilities.encoderCapabilities!!</ID>
-    <ID>UnsafeCallOnNullableType:CodecUtils.kt:it.codecName!!</ID>
     <ID>UnsafeCallOnNullableType:CodecUtils.kt:mediaFormat.getString("max-channel-count")!!</ID>
-    <ID>UnsafeCallOnNullableType:DrmUtils.kt:detailedDrmInfo[uuid]!!</ID>
-    <ID>UnsafeCallOnNullableType:Extensions.kt:getSystemService&lt;BatteryManager&gt;()!!</ID>
-    <ID>UnsafeCallOnNullableType:Extensions.kt:getSystemService&lt;UiModeManager&gt;()!!</ID>
     <ID>UnsafeCallOnNullableType:SettingsPlatformDefaults.kt:AppTheme.fromValue(defaultThemeValue)!!</ID>
     <ID>UnsafeCallOnNullableType:TvCodecInfoApp.kt:fallbackUrl!!</ID>
-    <ID>UnusedImport:ExportFormatter.kt:import kotlinx.serialization.encodeToString</ID>
     <ID>UnusedParameter:DeviceUtils.kt:context: android.content.Context</ID>
     <ID>UnusedParameter:RateDialog.kt:onRateClick: () -&gt; Unit</ID>
     <ID>UnusedParameter:SettingsPlatformDefaults.kt:context: Context</ID>
     <ID>UnusedParameter:SettingsPlatformDefaults.kt:storedValue: String?</ID>
-    <ID>UseAnyOrNoneInsteadOfFind:CodecUtils.kt:find { it.name == GOOGLE_RAW_DECODER }</ID>
-    <ID>UseAnyOrNoneInsteadOfFind:CodecUtils.kt:find { it.name == MEDIATEK_RAW_DECODER }</ID>
-    <ID>UseOrEmpty:KnownProblem.kt:jsonInstance.decodeFromStream(it) ?: emptyList()</ID>
     <ID>UseOrEmpty:SettingsRepository.kt:SettingsRepository$value ?: ""</ID>
     <ID>UseOrEmpty:WearAboutScreen.kt:appVersion ?: ""</ID>
     <ID>UseOrEmpty:WearDetailsWrapper.kt:(key.codecName ?: key.drmName) ?: ""</ID>

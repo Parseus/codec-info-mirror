@@ -474,11 +474,13 @@ private fun copyItemDetails(
     }
 }
 
+private val NON_PRINTABLE_REGEX = Regex("""[^\p{L}\p{N}\p{P}\p{Z}]""")
+
 private fun Context.handlePaste(onPaste: (String) -> Unit) {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val textToPaste = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
     if (textToPaste != null) {
-        val cleanedText = textToPaste.replace(Regex("[^\\p{L}\\p{N}\\p{P}\\p{Z}]"), "").trim()
+        val cleanedText = textToPaste.replace(NON_PRINTABLE_REGEX, "").trim()
         if (cleanedText.isNotEmpty()) onPaste(cleanedText)
     }
 }

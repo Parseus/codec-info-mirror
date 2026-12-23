@@ -79,15 +79,14 @@ fun Context.isTv(): Boolean {
 
     // https://developer.android.com/training/tv/start/hardware.html#runtime-check
     val isTv =
-        getSystemService<UiModeManager>()!!.currentModeType ==
+        getSystemService<UiModeManager>()?.currentModeType ==
             Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV) ||
             packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
             packageManager.hasSystemFeature(GOOGLE_ANDROID_TV_INSTALLED) ||
             packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-            (getSystemService<BatteryManager>()!!.getIntProperty(
-                BatteryManager.BATTERY_PROPERTY_CAPACITY
-            ) == 0 &&
+            (getSystemService<BatteryManager>()
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0 &&
                 !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
                 packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST) &&
                 packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))

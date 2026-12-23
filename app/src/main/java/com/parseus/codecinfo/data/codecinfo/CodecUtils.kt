@@ -220,11 +220,11 @@ suspend fun getSimpleCodecInfoList(
                             return emptyObjectList()
                         }
 
+                    val isOppoR9 = SDK_INT <= 25 && Build.DEVICE == "R9"
                     if (
-                        SDK_INT <= 25 &&
-                            Build.DEVICE == "R9" &&
-                            mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null &&
-                            mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null
+                        isOppoR9 &&
+                            mediaCodecInfos.none { it.name == GOOGLE_RAW_DECODER } &&
+                            mediaCodecInfos.any { it.name == MEDIATEK_RAW_DECODER }
                     ) {
                         // Oppo R9 does not list a generic raw audio decoder, yet it can be
                         // instantiated by name.
@@ -261,9 +261,10 @@ suspend fun getSimpleCodecInfoList(
                 if (knownProblemsMap == null) {
                     knownProblemsMap =
                         mutableScatterMapOf<String, ObjectList<KnownProblem>>().apply {
-                            KNOWN_PROBLEMS_DB.fastFilter { it.codecName != null }
-                                .fastGroupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
-                                .forEach { [name, list] -> put(name, list) }
+                            KNOWN_PROBLEMS_DB.fastGroupBy {
+                                    it.codecName?.lowercase(Locale.ENGLISH)
+                                }
+                                .forEach { [name, list] -> if (name != null) put(name, list) }
                         }
                 }
             }

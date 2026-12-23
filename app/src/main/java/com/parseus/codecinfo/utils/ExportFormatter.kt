@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private const val EXPORT_CACHE_DIR = "export"
@@ -189,7 +188,7 @@ private suspend fun resolveCodecProperties(
         getDetailedCodecInfo(context, codecId, codecName, logToLogcat = false)
     }
 
-private suspend fun resolveDrmProperties(
+private fun resolveDrmProperties(
     context: Context,
     drmUuid: java.util.UUID,
     cachedProperties: ObjectList<DetailsProperty>?,

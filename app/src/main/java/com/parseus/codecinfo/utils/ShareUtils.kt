@@ -115,7 +115,7 @@ suspend fun getSelectedCodecInfoString(
     properties.forEach { appendLine(it) }
 }
 
-suspend fun getSelectedDrmInfoString(
+fun getSelectedDrmInfoString(
     context: Context,
     drmName: String,
     drmUuid: UUID,
@@ -133,7 +133,7 @@ suspend fun getSelectedDrmInfoString(
     properties.forEach { appendLine(it) }
 }
 
-suspend fun getDeviceInfoString(context: Context): String = buildString {
+fun getDeviceInfoString(context: Context): String = buildString {
     appendLine("${context.labelString(R.string.device_info)}\n")
     getDeviceInfoCapabilities(context).forEach { appendLine(it) }
 }
