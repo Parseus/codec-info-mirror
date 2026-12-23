@@ -11,8 +11,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.parseus.codecinfo.R
 
-private const val TV_PACKAGE_STUB = "com.android.tv.frameworkpackagestubs"
-
 fun Context.copyToClipboard(label: String, text: String, showToast: Boolean = true) {
     copyPlainTextToClipboard(label, text)
 
@@ -36,7 +34,7 @@ fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {
     intent.addFlags(externalAppIntentFlags)
 
     val activityResolve = intent.resolveActivity(packageManager)
-    if (activityResolve != null && activityResolve.packageName != TV_PACKAGE_STUB) {
+    if (activityResolve != null && !isStubPackage(activityResolve.packageName)) {
         try {
             startActivity(intent)
         } catch (_: Exception) {

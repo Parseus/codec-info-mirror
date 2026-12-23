@@ -21,7 +21,10 @@ import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -37,10 +40,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.CodecSimpleInfo
-import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.ExportAction
+import com.parseus.codecinfo.data.ExportFormat
+import com.parseus.codecinfo.data.ExportRequest
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
-import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
@@ -70,6 +74,8 @@ class MainActivity : BaseCodecInfoActivity() {
     private val externalLinksViewModel: ExternalLinksViewModel by viewModels()
     private lateinit var externalLinksHelper: ExternalLinksHelper
 
+    private var notificationPermissionTick by mutableIntStateOf(0)
+
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
 
@@ -81,6 +87,42 @@ class MainActivity : BaseCodecInfoActivity() {
                 searchViewModel.setSearchQuery(query)
             }
         }
+    }
+
+    private val createDocumentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val pendingWearPath = mainViewModel.pendingSafWearFilePath
+        val pendingRequest = mainViewModel.pendingSafRequest
+        mainViewModel.pendingSafWearFilePath = null
+        mainViewModel.pendingSafRequest = null
+
+        val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+        if (uri == null) return@registerForActivityResult
+
+        lifecycleScope.launch {
+            val saved = when {
+                pendingWearPath != null -> {
+                    copyFileToUri(this@MainActivity, File(pendingWearPath), uri).also { ok ->
+                        if (ok) {
+                            WearExportStore.clearPendingExport(this@MainActivity)
+                            cancelWearExportNotification(this@MainActivity)
+                        }
+                    }
+                }
+                pendingRequest != null -> {
+                    val payload = buildExportPayload(this@MainActivity, pendingRequest.scope, pendingRequest.format)
+                    writeContentToUri(this@MainActivity, uri, payload.content)
+                }
+                else -> return@launch
+            }
+            mainViewModel.snackbarHostState.showSnackbar(
+                getString(if (saved) R.string.export_saved_success else R.string.export_saved_error)
+            )
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationPermissionTick++
+        handleWearNotificationPermissionResult(this, granted)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) = trace("MainActivity.onCreate") {
@@ -118,8 +160,8 @@ class MainActivity : BaseCodecInfoActivity() {
 
                 LaunchedEffect(Unit) {
                     launch {
-                        mainViewModel.shareEvents.collect { option ->
-                            launchShareIntent(option, mainViewModel.currentDetailItem, currentColorPrimary)
+                        mainViewModel.exportEvents.collect { request ->
+                            launchExport(request, currentColorPrimary)
                         }
                     }
                     launch {
@@ -146,14 +188,53 @@ class MainActivity : BaseCodecInfoActivity() {
                     }
                 }
 
+                val pendingWearExport by WearExportStore.pendingExport.collectAsStateWithLifecycle()
+                val isSafAvailable by produceState(initialValue = false) {
+                    value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
+                }
+                pendingWearExport?.let { export ->
+                    val showEnableNotifications = notificationPermissionTick >= 0 && shouldOfferWearNotificationPermission()
+                    IncomingWearExportDialog(
+                        export = export,
+                        isSafAvailable = isSafAvailable,
+                        showEnableNotifications = showEnableNotifications,
+                        onShare = {
+                            val shareIntent = buildFileShareIntent(
+                                this@MainActivity,
+                                File(export.filePath),
+                                export.mimeType,
+                                export.fileName
+                            )
+                            val launched = launchShareChooser(shareIntent)
+                            if (!launched) {
+                                lifecycleScope.launch {
+                                    mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+                                }
+                            } else {
+                                WearExportStore.clearPendingExport(this@MainActivity)
+                                cancelWearExportNotification(this@MainActivity)
+                            }
+                        },
+                        onSaveToFile = {
+                            mainViewModel.pendingSafRequest = null
+                            mainViewModel.pendingSafWearFilePath = export.filePath
+                            launchSafPicker(export.fileName, export.mimeType)
+                        },
+                        onEnableNotifications = {
+                            requestWearNotificationPermission(this@MainActivity, notificationPermissionLauncher)
+                        },
+                        onDismiss = {
+                            WearExportStore.clearPendingExport(this@MainActivity)
+                            cancelWearExportNotification(this@MainActivity)
+                        }
+                    )
+                }
+
                 CodecInfoApp(
                     onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
                     onVoiceSearchClick = { launchVoiceSearch() },
-                    onShareSingleItem = { text, title -> shareSingleItem(text, title, colorPrimary) },
+                    onExportRequest = { request -> launchExport(request, colorPrimary) },
                     onDetailItemChanged = { item -> mainViewModel.updateCurrentDetailItem(item) },
-                    onShareOptionSelected = { option ->
-                        launchShareIntent(option, mainViewModel.currentDetailItem, colorPrimary)
-                    },
                     onCopyCurrentItem = {
                         mainViewModel.currentDetailItem?.let { item ->
                             val name = item.displayName
@@ -168,8 +249,7 @@ class MainActivity : BaseCodecInfoActivity() {
                         if (!text.isNullOrEmpty()) {
                             searchViewModel.setSearchQuery(text)
                         }
-                    },
-                    onShareDeviceInfo = { launchShareIntent(3, null, colorPrimary) }
+                    }
                 )
 
                 RateBottomSheet(onRateClick = { launchStoreIntent(this) })
@@ -218,10 +298,17 @@ class MainActivity : BaseCodecInfoActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        val actionFormat = ExportFormat.fromPrefValue(
+            intent.getStringExtra(EXTRA_EXPORT_FORMAT) ?: settingsRepository.getSettingsSync().exportFormat
+        )
         when (intent.action) {
             Intent.ACTION_SEARCH -> {
-                intent.getStringExtra(SearchManager.QUERY)?.also { query ->
+                intent.getStringExtra(SearchManager.QUERY)?.takeIf { it.isNotBlank() }?.also { query ->
+                    // The search bar isn't visible on every screen, so start from the list.
+                    mainViewModel.popToRoot()
                     searchViewModel.setSearchQuery(query)
+                    searchViewModel.addToHistory(this, query)
+                    searchViewModel.requestExpand()
                 }
                 intent.action = null
             }
@@ -229,17 +316,31 @@ class MainActivity : BaseCodecInfoActivity() {
                 mainViewModel.pushBackstack(AppNavKey.Settings)
                 intent.action = null
             }
-
             ACTION_SHARE_LIST -> {
-                mainViewModel.shareEvents.tryEmit(0)
+                val isDrm = InfoType.currentInfoType == InfoType.DRM
+                mainViewModel.exportEvents.tryEmit(
+                    ExportRequest(ExportScope.CurrentList(isDrm), actionFormat, ExportAction.Share)
+                )
                 intent.action = null
             }
             ACTION_SHARE_ALL -> {
-                mainViewModel.shareEvents.tryEmit(1)
+                mainViewModel.exportEvents.tryEmit(
+                    ExportRequest(ExportScope.AllInfo, actionFormat, ExportAction.Share)
+                )
                 intent.action = null
             }
             ACTION_SHARE_DETAILS -> {
-                mainViewModel.shareEvents.tryEmit(2)
+                mainViewModel.currentDetailItem?.let { item ->
+                    mainViewModel.exportEvents.tryEmit(
+                        ExportRequest(ExportScope.fromItem(item), actionFormat, ExportAction.Share)
+                    )
+                }
+                intent.action = null
+            }
+            ACTION_HANDLE_WEAR_EXPORT -> {
+                val fileName = intent.getStringExtra(EXTRA_WEAR_EXPORT_FILE)
+                WearExportStore.loadPendingFromDisk(this, fileName)
+                cancelWearExportNotification(this)
                 intent.action = null
             }
         }
@@ -247,6 +348,8 @@ class MainActivity : BaseCodecInfoActivity() {
 
     override fun onResume() {
         super.onResume()
+        notificationPermissionTick++
+        WearExportStore.loadPendingFromDisk(this)
 
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {
@@ -283,81 +386,115 @@ class MainActivity : BaseCodecInfoActivity() {
         }
     }
 
-    private fun launchShareIntent(option: Int, item: Any?, @ColorInt shareIconColor: Int) {
-        val codecId = (item as? CodecSimpleInfo)?.codecId
-        val codecName = (item as? CodecSimpleInfo)?.codecName
-        val drmName = (item as? DrmSimpleInfo)?.drmName
-        val drmUuid = (item as? DrmSimpleInfo)?.drmUuid
-        val isCodecShared = codecId != null && codecName != null
-        val isDrmShared = drmName != null && drmUuid != null
-        val isCodecTab = InfoType.currentInfoType != InfoType.DRM
-
-        if (option == 2 && !isCodecShared && !isDrmShared) {
-            return
+    private fun launchSafPicker(fileName: String, mimeType: String) {
+        try {
+            createDocumentLauncher.launch(createSafDocumentIntent(fileName, mimeType))
+        } catch (_: ActivityNotFoundException) {
+            if (mimeType == ExportFormat.MARKDOWN.mimeType) {
+                try {
+                    createDocumentLauncher.launch(createSafDocumentIntent(fileName, ExportFormat.TXT.mimeType))
+                    return
+                } catch (_: ActivityNotFoundException) {
+                }
+            }
+            mainViewModel.pendingSafRequest = null
+            mainViewModel.pendingSafWearFilePath = null
+            lifecycleScope.launch {
+                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+            }
         }
+    }
 
-        lifecycleScope.launch {
-            val textToShare = withContext(Dispatchers.IO) {
-                when (option) {
-                    0 -> getItemListString(this@MainActivity)
-                    1 -> getAllInfoString(this@MainActivity)
-                    2 -> if (isCodecShared) {
-                        getSelectedCodecInfoString(this@MainActivity, codecId, codecName)
+    private fun launchExport(request: ExportRequest, @ColorInt shareIconColor: Int) {
+        when (request.action) {
+            ExportAction.SaveToFile -> {
+                mainViewModel.pendingSafWearFilePath = null
+                mainViewModel.pendingSafRequest = request
+                val fileName = buildExportFileName(request.scope, request.format)
+                launchSafPicker(fileName, request.format.mimeType)
+            }
+            ExportAction.Print -> {
+                lifecycleScope.launch {
+                    val report = buildPrintableReport(this@MainActivity, request.scope)
+                    if (!launchPrintReport(report)) {
+                        mainViewModel.snackbarHostState.showSnackbar(getString(R.string.print_error))
+                    }
+                }
+            }
+            ExportAction.Share -> {
+                val isCodecTab = InfoType.currentInfoType != InfoType.DRM
+                val detailItem = mainViewModel.currentDetailItem
+                lifecycleScope.launch {
+                    val payload = buildExportPayload(this@MainActivity, request.scope, request.format)
+                    val iconClipData = if (Build.VERSION.SDK_INT >= 29 && request.format == ExportFormat.TXT) {
+                        storeInfoIconForShare(shareIconColor)
                     } else {
-                        getSelectedDrmInfoString(this@MainActivity, drmName!!, drmUuid!!)
+                        null
                     }
-                    3 -> getDeviceInfoString(this@MainActivity)
-                    else -> ""
+                    val shareIntent = buildShareIntent(this@MainActivity, payload, iconClipData)
+                    val launched = launchShareChooser(shareIntent) { chooserIntent ->
+                        if (Build.VERSION.SDK_INT >= 34) {
+                            val customActions = mutableListOf<ChooserAction>()
+                            if (request.scope !is ExportScope.CurrentList) {
+                                val listLabel = getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
+                                customActions.add(
+                                    createShareAction(
+                                        this@MainActivity,
+                                        listLabel,
+                                        R.drawable.ic_sort,
+                                        ACTION_SHARE_LIST,
+                                        0,
+                                        request.format
+                                    )
+                                )
+                            }
+                            if (request.scope !is ExportScope.AllInfo) {
+                                customActions.add(
+                                    createShareAction(
+                                        this@MainActivity,
+                                        getString(R.string.codec_drm_all_info),
+                                        R.drawable.ic_info,
+                                        ACTION_SHARE_ALL,
+                                        1,
+                                        request.format
+                                    )
+                                )
+                            }
+                            val isDetailScope = request.scope is ExportScope.CodecDetails ||
+                                request.scope is ExportScope.DrmDetails
+                            if (!isDetailScope && detailItem != null) {
+                                val detailLabel = getString(
+                                    if (detailItem is com.parseus.codecinfo.data.CodecSimpleInfo) {
+                                        R.string.codec_details_selected
+                                    } else {
+                                        R.string.drm_details_selected
+                                    }
+                                )
+                                customActions.add(
+                                    createShareAction(
+                                        this@MainActivity,
+                                        detailLabel,
+                                        R.drawable.ic_hardware,
+                                        ACTION_SHARE_DETAILS,
+                                        2,
+                                        request.format
+                                    )
+                                )
+                            }
+                            if (customActions.isNotEmpty()) {
+                                chooserIntent.putExtra(
+                                    Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS,
+                                    customActions.toTypedArray()
+                                )
+                            }
+                        }
+                    }
+                    if (!launched) {
+                        mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+                    }
                 }
             }
-
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, textToShare)
-
-                val title = when (option) {
-                    0 -> getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
-                    1 -> getString(R.string.codec_drm_all_info)
-                    3 -> getString(R.string.device_info)
-                    else -> if (isCodecShared) {
-                        "${getString(R.string.codec_details)}: $codecName"
-                    } else {
-                        "${getString(R.string.drm_details)}: $drmName"
-                    }
-                }
-
-                putExtra(Intent.EXTRA_TITLE, title)
-
-                if (Build.VERSION.SDK_INT >= 29) {
-                    storeInfoIconForShare(shareIconColor)?.let {
-                        clipData = it
-                        flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    }
-                }
-            }
-
-            val chooserIntent = Intent.createChooser(shareIntent, null)
-
-            if (Build.VERSION.SDK_INT >= 34) {
-                val customActions = mutableListOf<ChooserAction>()
-
-                if (option != 0) {
-                    val listLabel = getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
-                    customActions.add(createShareAction(this@MainActivity, listLabel, R.drawable.ic_sort, ACTION_SHARE_LIST, 0))
-                }
-                if (option != 1) {
-                    customActions.add(createShareAction(this@MainActivity,
-                        getString(R.string.codec_drm_all_info), R.drawable.ic_info, ACTION_SHARE_ALL, 1))
-                }
-                if (option != 2 && item != null) {
-                    val detailLabel = getString(if (isCodecShared) R.string.codec_details_selected else R.string.drm_details_selected)
-                    customActions.add(createShareAction(this@MainActivity, detailLabel, R.drawable.ic_hardware, ACTION_SHARE_DETAILS, 2))
-                }
-
-                chooserIntent.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, customActions.toTypedArray())
-            }
-
-            startActivity(chooserIntent)
+            ExportAction.SendToPhone -> Unit
         }
     }
 
@@ -382,23 +519,5 @@ class MainActivity : BaseCodecInfoActivity() {
             val imageUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", iconFile)
             ClipData.newUri(contentResolver, null, imageUri)
         } catch (_: Exception) { null }
-    }
-
-    fun shareSingleItem(textToShare: String, title: String, @ColorInt shareIconColor: Int) {
-        lifecycleScope.launch {
-            val shareIntent = Intent.createChooser(Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, textToShare)
-                putExtra(Intent.EXTRA_TITLE, title)
-                if (Build.VERSION.SDK_INT >= 29) {
-                    storeInfoIconForShare(shareIconColor)?.let {
-                        clipData = it
-                        flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    }
-                }
-            }, null)
-            startActivity(shareIntent)
-        }
     }
 }

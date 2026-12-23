@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui
 import android.net.Uri
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +33,13 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ClickableSurfaceScale
+import androidx.tv.material3.Glow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
@@ -98,72 +103,112 @@ private fun TvDeviceIssueItem(
 
     val contentDesc = "${stringResource(R.string.known_issue_desc_header)}: ${annotatedDescription.text}"
 
-    Box(modifier = Modifier.semantics(mergeDescendants = true) {
-        contentDescription = contentDesc
-        role = Role.Button
-    }) {
+    if (knownProblem.urls.isEmpty()) {
         Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-            colors = ClickableSurfaceDefaults.colors(
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = contentDesc
+                },
+            shape = MaterialTheme.shapes.medium,
+            colors = SurfaceDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-            ),
-            onClick = {
-                if (knownProblem.urls.size == 1) {
-                    onOpenUrl(knownProblem.urls[0].toUri())
-                } else if (knownProblem.urls.size > 1) {
-                    showMenu = true
-                }
-            }
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.known_issue_desc_header),
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Text(
-                    text = annotatedDescription,
-                    modifier = Modifier.padding(top = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                if (knownProblem.urls.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.known_issue_sources_header),
-                        modifier = Modifier.padding(top = 8.dp),
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+            DeviceIssueCardContent(knownProblem, annotatedDescription)
+        }
+    } else {
+        val focusBorder = Border(
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+            shape = MaterialTheme.shapes.medium
+        )
+        Box(modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = contentDesc
+            role = Role.Button
+        }) {
+            Surface(
+                modifier = modifier.fillMaxWidth(),
+                scale = ClickableSurfaceScale.None,
+                shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    focusedBorder = focusBorder,
+                    pressedBorder = focusBorder
+                ),
+                glow = ClickableSurfaceDefaults.glow(
+                    focusedGlow = Glow(
+                        elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        elevation = 8.dp
                     )
-
-                    val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-                    val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles)
-                    Text(
-                        text = bulletedUrls,
-                        modifier = Modifier.padding(top = 4.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                ),
+                onClick = {
+                    if (knownProblem.urls.size == 1) {
+                        onOpenUrl(knownProblem.urls[0].toUri())
+                    } else {
+                        showMenu = true
+                    }
                 }
+            ) {
+                DeviceIssueCardContent(knownProblem, annotatedDescription)
+            }
+
+            if (showMenu && knownProblem.urls.size > 1) {
+                val actions = remember(knownProblem.urls, onOpenUrl) {
+                    knownProblem.urls.fastMap { url ->
+                        MenuAction(labelString = url, icon = R.drawable.ic_external_link) { onOpenUrl(url.toUri()) }
+                    }.asList()
+                }
+                ItemActionMenu(
+                    expanded = true,
+                    onDismissRequest = { showMenu = false },
+                    actions = actions
+                )
             }
         }
+    }
+}
 
-        if (showMenu && knownProblem.urls.size > 1) {
-            val actions = remember(knownProblem.urls, onOpenUrl) {
-                knownProblem.urls.fastMap { url ->
-                    MenuAction(labelString = url, icon = R.drawable.ic_external_link) { onOpenUrl(url.toUri()) }
-                }.asList()
-            }
-            ItemActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                actions = actions
+@Composable
+private fun DeviceIssueCardContent(
+    knownProblem: KnownProblem,
+    annotatedDescription: AnnotatedString
+) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            text = stringResource(R.string.known_issue_desc_header),
+            color = MaterialTheme.colorScheme.secondary,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Text(
+            text = annotatedDescription,
+            modifier = Modifier.padding(top = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        if (knownProblem.urls.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.known_issue_sources_header),
+                modifier = Modifier.padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+            val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles)
+            Text(
+                text = bulletedUrls,
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
             )
         }
     }

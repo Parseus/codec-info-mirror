@@ -2,6 +2,7 @@ package com.parseus.codecinfo.ui
 
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.SimpleInfo
 import kotlinx.parcelize.Parcelize
 
@@ -14,7 +15,7 @@ sealed interface AppNavKey : Parcelable {
     @Parcelize data object Search : AppNavKey
     @Parcelize data object DeviceInfo : AppNavKey
     @Parcelize data object DeviceIssues : AppNavKey
-    @Parcelize data object Share : AppNavKey
+    @Parcelize data class Share(val scope: ExportScope? = null) : AppNavKey
     @Parcelize data object KeyboardShortcuts : AppNavKey
 }
 

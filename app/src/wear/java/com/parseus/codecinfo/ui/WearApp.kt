@@ -5,7 +5,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
-import androidx.collection.objectListOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,11 +30,13 @@ import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
-import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.ExportAction
+import com.parseus.codecinfo.data.ExportFormat
+import com.parseus.codecinfo.data.ExportRequest
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
-import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -43,28 +45,30 @@ import com.parseus.codecinfo.utils.externalAppIntentFlags
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.isPhoneExportAvailable
+import com.parseus.codecinfo.utils.isShareIntentAvailable
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 @Composable
 fun WearApp(
     backstack: MutableList<WearNavKey>,
     onVoiceSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onShareDetails: (codecId: String?, codecName: String?, drmName: String?, drmUuid: UUID?) -> Unit,
-    onShareDeviceInfo: () -> Unit,
-    onShareItemList: (Boolean) -> Unit,
-    onShareAllInfo: () -> Unit,
+    onExportRequest: (ExportRequest) -> Unit,
     modifier: Modifier = Modifier,
     itemsViewModel: ItemsViewModel = viewModel(),
     aboutViewModel: AboutViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
     val hasDeviceIssues by produceState(initialValue = false, context) {
         value = withContext(Dispatchers.IO) {
@@ -103,7 +107,7 @@ fun WearApp(
                         onMoreActionClick = { action ->
                             when (action.id) {
                                 ID_SEARCH -> backstack.add(WearNavKey.Search())
-                                ID_SHARE -> backstack.add(WearNavKey.Share)
+                                ID_SHARE -> backstack.add(WearNavKey.Share(scope = null))
                                 ID_WARNINGS -> backstack.add(WearNavKey.DeviceIssues)
                                 ID_DEVICE_INFO -> backstack.add(WearNavKey.DeviceInfo)
                                 ID_SETTINGS -> onSettingsClick()
@@ -138,7 +142,18 @@ fun WearApp(
                     WearDetailsWrapper(
                         key = key,
                         isAmbientMode = isAmbientMode,
-                        onShareClick = { onShareDetails(key.codecId, key.codecName, key.drmName, key.drmUuid) },
+                        onShareClick = {
+                            val scope = when {
+                                key.codecId != null && key.codecName != null ->
+                                    ExportScope.CodecDetails(key.codecId, key.codecName)
+                                key.drmName != null && key.drmUuid != null ->
+                                    ExportScope.DrmDetails(key.drmName, key.drmUuid)
+                                else -> null
+                            }
+                            if (scope != null) {
+                                backstack.add(WearNavKey.Share(scope))
+                            }
+                        },
                         itemsViewModel = itemsViewModel
                     )
                 }
@@ -169,22 +184,45 @@ fun WearApp(
                     )
                 }
 
-                entry<WearNavKey.Share> {
+                entry<WearNavKey.Share> { key ->
+                    val formatPref by remember(context) {
+                        context.settingsRepository.settingsStateFlow
+                            .map { it.exportFormat }
+                            .distinctUntilChanged()
+                    }.collectAsStateWithLifecycle(
+                        initialValue = remember(context) { context.settingsRepository.getSettingsSync().exportFormat }
+                    )
+                    val selectedFormat = ExportFormat.fromPrefValue(formatPref)
+                    val isPhoneExportAvailable by produceState(initialValue = false, context) {
+                        value = context.isPhoneExportAvailable()
+                    }
+                    val isShareAvailable by produceState(initialValue = false, context, selectedFormat) {
+                        value = withContext(Dispatchers.IO) {
+                            context.isShareIntentAvailable(selectedFormat.mimeType)
+                        }
+                    }
+
                     WearShareScreen(
-                        actions = remember {
-                            val isDrm = InfoType.currentInfoType == InfoType.DRM
-                            val titleResId = if (isDrm) R.string.drm_list else R.string.codec_list
-                            objectListOf(
-                                MoreAction(ID_SHARE_ITEM_LIST, titleResId, R.drawable.ic_share),
-                                MoreAction(ID_SHARE_ALL_INFO, R.string.codec_drm_all_info, R.drawable.ic_share)
-                            )
-                        },
+                        scope = key.scope,
+                        selectedFormat = selectedFormat,
+                        isPhoneExportAvailable = isPhoneExportAvailable,
+                        isShareAvailable = isShareAvailable,
                         isAmbientMode = isAmbientMode,
-                        onActionClick = { action ->
-                            when (action.id) {
-                                ID_SHARE_ITEM_LIST -> onShareItemList(InfoType.currentInfoType == InfoType.DRM)
-                                ID_SHARE_ALL_INFO -> onShareAllInfo()
+                        onCycleFormat = {
+                            val next = selectedFormat.next()
+                            coroutineScope.launch {
+                                context.settingsRepository.setExportFormat(next.prefValue)
                             }
+                        },
+                        onScopeSelected = { chosenScope ->
+                            if (isPhoneExportAvailable) {
+                                backstack.add(WearNavKey.Share(chosenScope))
+                            } else {
+                                onExportRequest(ExportRequest(chosenScope, selectedFormat, ExportAction.Share))
+                            }
+                        },
+                        onActionSelected = { chosenScope, action ->
+                            onExportRequest(ExportRequest(chosenScope, selectedFormat, action))
                         }
                     )
                 }
@@ -217,7 +255,7 @@ fun WearApp(
                         knownProblems = emptyObjectList(),
                         isLoading = properties == null,
                         isAmbientMode = isAmbientMode,
-                        onShareClick = onShareDeviceInfo
+                        onShareClick = { backstack.add(WearNavKey.Share(ExportScope.DeviceInfo)) }
                     )
                 }
 
@@ -270,9 +308,6 @@ private const val ID_SETTINGS = 4
 private const val ID_ABOUT = 5
 private const val ID_DEVICE_INFO = 6
 
-private const val ID_SHARE_ITEM_LIST = 1
-private const val ID_SHARE_ALL_INFO = 2
-
 @WearPreviewDevices
 @Composable
 private fun WearAppPreview() {
@@ -282,10 +317,7 @@ private fun WearAppPreview() {
             backstack = backstack,
             onVoiceSearchClick = {},
             onSettingsClick = {},
-            onShareDetails = { _, _, _, _ -> },
-            onShareDeviceInfo = {},
-            onShareItemList = {},
-            onShareAllInfo = {}
+            onExportRequest = {}
         )
     }
 }

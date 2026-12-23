@@ -7,13 +7,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.AppNavKey
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
     val snackbarHostState = SnackbarHostState()
-    val shareEvents = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val exportEvents = MutableSharedFlow<ExportRequest>(extraBufferCapacity = 1)
+
+    var pendingSafRequest: ExportRequest?
+        get() = savedStateHandle["pending_saf_request"]
+        set(value) {
+            savedStateHandle["pending_saf_request"] = value
+        }
+
+    var pendingSafWearFilePath: String?
+        get() = savedStateHandle["pending_saf_wear_file"]
+        set(value) {
+            savedStateHandle["pending_saf_wear_file"] = value
+        }
 
     var currentDetailItem by mutableStateOf<SimpleInfo?>(savedStateHandle["current_detail"])
         private set
@@ -83,5 +96,13 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
             return popped
         }
         return null
+    }
+
+    fun popToRoot() {
+        if (backstack.size <= 1) return
+        while (backstack.size > 1) {
+            backstack.removeAt(backstack.lastIndex)
+        }
+        savedStateHandle["backstack"] = ArrayList(backstack)
     }
 }

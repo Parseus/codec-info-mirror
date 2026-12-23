@@ -1,6 +1,5 @@
 package com.parseus.codecinfo.ui
 
-import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.emptyObjectList
@@ -20,7 +19,6 @@ import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -76,10 +74,14 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.ExportFormat
+import com.parseus.codecinfo.data.ExportRequest
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
+import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.settings.AboutScreen
 import com.parseus.codecinfo.ui.settings.SettingsScreen
@@ -91,9 +93,10 @@ import com.parseus.codecinfo.utils.copyPropertyValue
 import com.parseus.codecinfo.utils.fastAny
 import com.parseus.codecinfo.utils.fastFilter
 import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
+import com.parseus.codecinfo.utils.isPrintingSupported
+import com.parseus.codecinfo.utils.isSafCreateDocumentAvailable
 import com.parseus.codecinfo.utils.launchStoreIntent
 import com.parseus.codecinfo.utils.sendFeedbackEmail
-import com.parseus.codecinfo.utils.shareItem
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
@@ -102,7 +105,9 @@ import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -113,10 +118,8 @@ private val AppNavKey.isDialogDestination: Boolean
 fun CodecInfoApp(
     onSettingsClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
-    onShareSingleItem: (String, String) -> Unit,
-    onShareOptionSelected: (Int) -> Unit,
+    onExportRequest: (ExportRequest) -> Unit,
     onDetailItemChanged: (SimpleInfo?) -> Unit,
-    onShareDeviceInfo: () -> Unit,
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Unit
 ) {
@@ -173,16 +176,25 @@ fun CodecInfoApp(
             DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
         }
     }
+    val isSafAvailable by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) { context.isSafCreateDocumentAvailable() }
+    }
+    val isPrintAvailable by produceState(initialValue = false, context) {
+        value = withContext(Dispatchers.IO) { context.isPrintingSupported() }
+    }
+    val selectedExportFormatPref by remember(context) {
+        context.settingsRepository.settingsStateFlow
+            .map { it.exportFormat }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember(context) { context.settingsRepository.getSettingsSync().exportFormat }
+    )
+    val selectedExportFormat = ExportFormat.fromPrefValue(selectedExportFormatPref)
 
     val onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo, isTwoPane, isThreePane) }
     val onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues, isTwoPane, isThreePane) }
     val onShareDetailed = {
-        val hasSelectedItem = backstack.any { it is AppNavKey.Details }
-        if (Build.VERSION.SDK_INT >= 34) {
-            onShareOptionSelected(if (hasSelectedItem) 2 else 0)
-        } else {
-            mainViewModel.pushBackstack(AppNavKey.Share)
-        }
+        mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
     }
     val onItemClick = { item: SimpleInfo ->
         mainViewModel.pushBackstack(AppNavKey.Details(item), isTwoPane, isThreePane)
@@ -207,7 +219,7 @@ fun CodecInfoApp(
         externalLinksViewModel.setLaunchedExternalLink(url.toUri())
     }
     val onShare = { item: SimpleInfo ->
-        shareItem(context, coroutineScope, item, onShareSingleItem)
+        mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item)))
     }
 
     val currentDestination = backstack.lastOrNull()
@@ -500,8 +512,7 @@ fun CodecInfoApp(
                             properties = properties,
                             isSidePane = true,
                             onShareClick = {
-                                mainViewModel.popBackstack()
-                                onShareDeviceInfo()
+                                mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo))
                             },
                             onCloseClick = { mainViewModel.popBackstack() },
                             onCopyPropertyValue = onCopyPropertyValue,
@@ -516,8 +527,7 @@ fun CodecInfoApp(
                             DeviceInfoScreen(
                                 properties = properties,
                                 onShareClick = {
-                                    mainViewModel.popBackstack()
-                                    onShareDeviceInfo()
+                                    mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo))
                                 },
                                 onCloseClick = { mainViewModel.popBackstack() },
                                 onCopyPropertyValue = onCopyPropertyValue,
@@ -567,12 +577,22 @@ fun CodecInfoApp(
 
                 entry<AppNavKey.Share>(
                     metadata = DialogSceneStrategy.dialog(dialogProperties)
-                ) {
+                ) { key ->
+                    val currentDetail = (backstack.lastOrNull { it is AppNavKey.Details } as? AppNavKey.Details)?.item
                     ShareSelectionDialog(
+                        initialScope = key.scope,
                         isDrmTab = InfoType.currentInfoType == InfoType.DRM,
-                        hasSelectedItem = backstack.any { it is AppNavKey.Details },
-                        onDismiss = { mainViewModel.popBackstack() },
-                        onOptionSelected = onShareOptionSelected
+                        selectedItem = currentDetail,
+                        selectedFormat = selectedExportFormat,
+                        isSafAvailable = isSafAvailable,
+                        isPrintAvailable = isPrintAvailable,
+                        onFormatSelected = { format ->
+                            coroutineScope.launch {
+                                context.settingsRepository.setExportFormat(format.prefValue)
+                            }
+                        },
+                        onActionSelected = onExportRequest,
+                        onDismiss = { mainViewModel.popBackstack() }
                     )
                 }
             }

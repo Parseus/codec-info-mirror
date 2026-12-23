@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
@@ -86,6 +87,7 @@ fun TvCodecItem(
             selected = false,
             onClick = { onClick(codec) },
             onLongClick = { showMenu = true },
+            scale = ListItemScale.None,
             headlineContent = {
                 if (highlightedName != null) {
                     Text(
@@ -227,6 +229,7 @@ fun TvDrmItem(
             selected = false,
             onClick = { onClick(drm) },
             onLongClick = { showMenu = true },
+            scale = ListItemScale.None,
             overlineContent = {
                 Text(
                     text = stringResource(R.string.category_drm),

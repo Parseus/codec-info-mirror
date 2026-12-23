@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_STEM_1
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -23,25 +24,23 @@ import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.rememberAmbientModeManager
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.utils.WearApiVersionHelper
-import androidx.collection.emptyObjectList
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.ExportAction
+import com.parseus.codecinfo.data.ExportRequest
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.utils.getAllInfoString
-import com.parseus.codecinfo.utils.getDeviceInfoString
-import com.parseus.codecinfo.utils.getItemListString
-import com.parseus.codecinfo.utils.getSelectedCodecInfoString
-import com.parseus.codecinfo.utils.getSelectedDrmInfoString
-import com.parseus.codecinfo.utils.sharePlainText
+import com.parseus.codecinfo.utils.buildExportPayload
+import com.parseus.codecinfo.utils.buildShareIntent
+import com.parseus.codecinfo.utils.launchShareChooser
+import com.parseus.codecinfo.utils.sendExportToPhone
 import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class WearMainActivity : BaseCodecInfoActivity() {
@@ -130,12 +129,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
                         backstack = backstack,
                         onVoiceSearchClick = { launchVoiceSearch() },
                         onSettingsClick = { backstack.add(WearNavKey.Settings) },
-                        onShareDetails = { codecId, codecName, drmName, drmUuid ->
-                            launchShareDetails(codecId, codecName, drmName, drmUuid)
-                        },
-                        onShareDeviceInfo = { launchShareDeviceInfo() },
-                        onShareItemList = { isDrm -> launchShareItemList(isDrm) },
-                        onShareAllInfo = { launchShareAllInfo() },
+                        onExportRequest = { request -> executeWearExport(request) },
                         searchViewModel = searchViewModel
                     )
                 }
@@ -200,44 +194,34 @@ class WearMainActivity : BaseCodecInfoActivity() {
         remoteInputLauncher.launch(intent)
     }
 
-    private fun launchShareDetails(codecId: String?, codecName: String?, drmName: String?, drmUuid: UUID?) {
+    private fun executeWearExport(request: ExportRequest) {
         lifecycleScope.launch {
-            val detailsKey = DetailsKey(codecId, codecName, drmName, drmUuid)
-            val propertyList = DetailsViewModel.getCachedDetails(this@WearMainActivity, detailsKey)?.first ?: emptyObjectList()
-            val [textToShare, title] = withContext(Dispatchers.IO) {
-                when {
-                    codecId != null && codecName != null -> {
-                        getSelectedCodecInfoString(this@WearMainActivity, codecId, codecName, propertyList) to "${getString(R.string.codec_details)}: $codecName"
-                    }
-                    drmName != null && drmUuid != null -> {
-                        getSelectedDrmInfoString(this@WearMainActivity, drmName, drmUuid, propertyList) to "${getString(R.string.drm_details)}: $drmName"
-                    }
-                    else -> "" to ""
-                }
+            val cachedProperties = when (val scope = request.scope) {
+                is ExportScope.CodecDetails -> DetailsViewModel.getCachedDetails(
+                    this@WearMainActivity,
+                    DetailsKey(scope.codecId, scope.codecName, null, null)
+                )?.first
+                is ExportScope.DrmDetails -> DetailsViewModel.getCachedDetails(
+                    this@WearMainActivity,
+                    DetailsKey(null, null, scope.drmName, scope.drmUuid)
+                )?.first
+                else -> null
             }
-            sharePlainText(textToShare, title)
-        }
-    }
-
-    private fun launchShareDeviceInfo() {
-        lifecycleScope.launch {
-            val textToShare = withContext(Dispatchers.IO) { getDeviceInfoString(this@WearMainActivity) }
-            sharePlainText(textToShare, getString(R.string.device_info))
-        }
-    }
-
-    private fun launchShareItemList(isDrm: Boolean) {
-        lifecycleScope.launch {
-            val textToShare = withContext(Dispatchers.IO) { getItemListString(this@WearMainActivity) }
-            val titleResId = if (isDrm) R.string.drm_list else R.string.codec_list
-            sharePlainText(textToShare, getString(titleResId))
-        }
-    }
-
-    private fun launchShareAllInfo() {
-        lifecycleScope.launch {
-            val textToShare = withContext(Dispatchers.IO) { getAllInfoString(this@WearMainActivity) }
-            sharePlainText(textToShare, getString(R.string.codec_drm_all_info))
+            val payload = buildExportPayload(this@WearMainActivity, request.scope, request.format, cachedProperties)
+            when (request.action) {
+                ExportAction.SendToPhone -> {
+                    val sent = sendExportToPhone(payload)
+                    val messageRes = if (sent) R.string.wear_export_sent_to_phone else R.string.wear_export_send_failed
+                    Toast.makeText(this@WearMainActivity, messageRes, Toast.LENGTH_SHORT).show()
+                }
+                ExportAction.Share -> {
+                    val shareIntent = buildShareIntent(this@WearMainActivity, payload)
+                    if (!launchShareChooser(shareIntent)) {
+                        Toast.makeText(this@WearMainActivity, R.string.no_apps_for_action, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                ExportAction.SaveToFile, ExportAction.Print -> Unit
+            }
         }
     }
 

@@ -3,4 +3,19 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="ImpliedTouchscreenHardware">
     <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application tools:ignore="MissingApplicationIcon">
+        <service
+            android:name=".utils.WearExportListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:pathPrefix="/export/" />
+            </intent-filter>
+        </service>
+    </application>
 </manifest>

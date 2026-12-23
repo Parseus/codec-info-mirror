@@ -1,3 +1,5 @@
+@file:Suppress("AvoidDuplicateDependencies")
+
 plugins {
     alias(libs.plugins.agp)
     alias(libs.plugins.parcelize)
@@ -167,6 +169,7 @@ kotlin {
 
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
+val nonFreeWearImplementation = configurations.create("nonFreeWearImplementation")
 
 dependencies {
     implementation(libs.coroutines)
@@ -190,8 +193,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.metrics.performance)
-    implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.tracing)
@@ -203,23 +206,15 @@ dependencies {
 
     debugImplementation(libs.leakcanary.android)
 
-    "tvImplementation"(libs.androidx.navigationevent.compose)
-    "tvImplementation"(libs.androidx.tv.material)
-
-    nonFreeTvImplementation(libs.coroutines.play.services)
-    nonFreeTvImplementation(libs.review)
-    nonFreeTvImplementation(libs.review.ktx)
-
-    "standardImplementation"(libs.hiddenapibypass)
-    "nonFreeImplementation"(libs.androidx.core.performance.play.services)
-    "nonFreeImplementation"(libs.play.services.basement)
-
     "mobileImplementation"(libs.androidx.browser)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.layout)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.navigation3)
     "mobileImplementation"(libs.androidx.window)
     "mobileImplementation"(libs.materialkolor.material3)
+
+    "tvImplementation"(libs.androidx.navigationevent.compose)
+    "tvImplementation"(libs.androidx.tv.material)
 
     "wearImplementation"(libs.androidx.wear.compose.foundation)
     "wearImplementation"(libs.androidx.wear.compose.material3)
@@ -231,11 +226,21 @@ dependencies {
     "wearImplementation"(libs.androidx.wear.protolayout.material3)
     "wearImplementation"(libs.androidx.wear.tiles)
 
-    nonFreeMobileImplementation(libs.coroutines.play.services)
+    "standardImplementation"(libs.hiddenapibypass)
+    "nonFreeImplementation"(libs.androidx.core.performance.play.services)
+    "nonFreeImplementation"(libs.coroutines.play.services)
+    "nonFreeImplementation"(libs.play.services.basement)
+
     nonFreeMobileImplementation(libs.app.update)
     nonFreeMobileImplementation(libs.app.update.ktx)
+    nonFreeMobileImplementation(libs.play.services.wearable)
     nonFreeMobileImplementation(libs.review)
     nonFreeMobileImplementation(libs.review.ktx)
+
+    nonFreeTvImplementation(libs.review)
+    nonFreeTvImplementation(libs.review.ktx)
+
+    nonFreeWearImplementation(libs.play.services.wearable)
 
     "baselineProfile"(project(":baselineprofile"))
 

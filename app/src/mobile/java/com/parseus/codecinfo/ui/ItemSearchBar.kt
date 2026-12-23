@@ -130,6 +130,15 @@ fun ItemSearchBar(
             }
     }
 
+    // Expand on queries submitted from outside the app (ACTION_SEARCH, ACTION_PROCESS_TEXT), including cold starts.
+    LaunchedEffect(searchBarState, viewModel) {
+        viewModel.expandRequests.collect {
+            if (searchBarState.targetValue == SearchBarValue.Collapsed) {
+                searchBarState.animateToExpanded()
+            }
+        }
+    }
+
     // Re-apply immersive mode when collapsing the search bar.
     LaunchedEffect(searchBarState, activity, immersiveMode) {
         if (!immersiveMode) return@LaunchedEffect

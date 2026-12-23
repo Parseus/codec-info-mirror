@@ -8,7 +8,6 @@
     <string name="close_details">Close details</string>
 
     <string name="choose_share">Choose info to share</string>
-    <string name="codec_details_selected">Selected codec details</string>
 
     <string name="app_theme_light">Light</string>
     <string name="app_theme_dark">Dark</string>
@@ -29,4 +28,19 @@
     <string name="tooltip_known_issue_description">This codec has known compatibility or stability issues on this device. Open details to learn more.</string>
 
     <string name="action_more_item_actions">More item actions</string>
+
+    <string name="action_print">Print</string>
+    <string name="print_job_name">Codec Info – %1$s</string>
+    <string name="print_page_footer">Codec Info — Page %1$d / %2$d</string>
+    <string name="print_error">Unable to start printing.</string>
+    <string name="print_device_summary">%1$s %2$s • Android %3$s (API %4$s)</string>
+
+    <string name="wear_export_received_title">Export received from watch</string>
+    <string name="wear_export_received_message">File: %1$s</string>
+    <string name="wear_export_enable_notifications">Enable notifications for future watch exports</string>
+
+    <string name="settings_category_wear">Wear OS</string>
+    <string name="settings_wear_export_notifications">Watch export notifications</string>
+    <string name="settings_wear_export_notifications_enabled">Enabled — tap to manage in system settings</string>
+    <string name="settings_wear_export_notifications_disabled">Disabled — tap to enable notifications for exports sent from your watch</string>
 </resources>

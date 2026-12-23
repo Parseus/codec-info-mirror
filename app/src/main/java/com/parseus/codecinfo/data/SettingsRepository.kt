@@ -76,7 +76,8 @@ data class Settings(
     val filterType: String,
     val sortType: String,
     val showAliases: Boolean,
-    val showHwCodecsOnly: Boolean
+    val showHwCodecsOnly: Boolean,
+    val exportFormat: String = "txt"
 )
 
 class SettingsRepository(private val context: Context) {
@@ -143,7 +144,8 @@ class SettingsRepository(private val context: Context) {
             filterType = preferences[FILTER_TYPE] ?: "2",
             sortType = preferences[SORT_TYPE] ?: "0",
             showAliases = preferences[SHOW_ALIASES] ?: false,
-            showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false
+            showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false,
+            exportFormat = preferences[EXPORT_FORMAT] ?: "txt"
         )
     }
 
@@ -199,6 +201,10 @@ class SettingsRepository(private val context: Context) {
         settingsStateFlow.first { it.showHwCodecsOnly == value }
     }
 
+    suspend fun setExportFormat(value: String) {
+        dataStore.edit { it[EXPORT_FORMAT] = value }
+    }
+
     fun putString(key: String, value: String?) {
         val prefKey = stringPreferencesKey(key)
         val newValue = value ?: ""
@@ -220,6 +226,7 @@ class SettingsRepository(private val context: Context) {
             OPEN_EXTERNAL_LINKS.name -> "0"
             FILTER_TYPE.name -> "2"
             SORT_TYPE.name -> "0"
+            EXPORT_FORMAT.name -> "txt"
             else -> null
         }
     }
@@ -280,6 +287,7 @@ class SettingsRepository(private val context: Context) {
         val SORT_TYPE = stringPreferencesKey("sort_type")
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
+        val EXPORT_FORMAT = stringPreferencesKey("export_format")
 
         val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
 
@@ -303,7 +311,8 @@ class SettingsRepository(private val context: Context) {
                 filterType = "2",
                 sortType = "0",
                 showAliases = false,
-                showHwCodecsOnly = false
+                showHwCodecsOnly = false,
+                exportFormat = "txt"
             )
         }
     }

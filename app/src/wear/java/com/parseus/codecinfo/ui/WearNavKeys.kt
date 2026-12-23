@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui
 import android.os.Parcelable
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.SimpleInfo
 import kotlinx.parcelize.Parcelize
 import java.util.UUID
@@ -39,7 +40,7 @@ sealed interface WearNavKey : Parcelable {
     @Parcelize
     data object Licenses : WearNavKey
     @Parcelize
-    data object Share : WearNavKey
+    data class Share(val scope: ExportScope? = null) : WearNavKey
     @Parcelize
     data object DeviceIssues : WearNavKey
     @Parcelize

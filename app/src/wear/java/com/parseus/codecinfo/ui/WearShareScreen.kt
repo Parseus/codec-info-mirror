@@ -1,16 +1,19 @@
 package com.parseus.codecinfo.ui
 
-import androidx.collection.ObjectList
-import androidx.collection.objectListOf
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -21,17 +24,27 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.ExportAction
+import com.parseus.codecinfo.data.ExportFormat
+import com.parseus.codecinfo.data.ExportScope
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable
 fun WearShareScreen(
-    actions: ObjectList<MoreAction>,
+    scope: ExportScope?,
+    selectedFormat: ExportFormat,
+    isPhoneExportAvailable: Boolean,
+    isShareAvailable: Boolean,
     isAmbientMode: Boolean,
-    onActionClick: (MoreAction) -> Unit,
+    onCycleFormat: () -> Unit,
+    onScopeSelected: (ExportScope) -> Unit,
+    onActionSelected: (ExportScope, ExportAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
+    val isDrmTab = InfoType.currentInfoType == InfoType.DRM
 
     ScreenScaffold(
         scrollState = columnState
@@ -51,41 +64,116 @@ fun WearShareScreen(
                     transformation = SurfaceTransformation(transformationSpec)
                 ) {
                     Text(
-                        text = stringResource(R.string.action_share),
+                        text = stringResource(
+                            if (scope == null) R.string.action_share else R.string.wear_export_choose_action
+                        ),
                         modifier = Modifier.semantics { heading() },
                         color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
-            items(
-                count = actions.size,
-                key = { actions[it].id },
-                contentType = { "action" }
-            ) { index ->
-                val action = actions[index]
-                MoreActionButton(
-                    action = action,
-                    onClick = { onActionClick(action) },
-                    transformationSpec = transformationSpec,
-                    isAmbientMode = isAmbientMode
+            item(key = "format_selector", contentType = "format") {
+                val formatLabel = stringResource(selectedFormat.labelResId)
+                Button(
+                    onClick = onCycleFormat,
+                    enabled = !isAmbientMode,
+                    colors = ButtonDefaults.outlinedButtonColors(),
+                    border = ButtonDefaults.outlinedButtonBorder(enabled = !isAmbientMode),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    label = {
+                        Text(stringResource(R.string.wear_export_format_button, formatLabel))
+                    }
                 )
+            }
+
+            if (scope == null) {
+                item(key = "scope_current_list", contentType = "action") {
+                    val listScope = ExportScope.CurrentList(isDrm = isDrmTab)
+                    MoreActionButton(
+                        action = MoreAction(
+                            ID_SHARE_ITEM_LIST,
+                            if (isDrmTab) R.string.drm_list else R.string.codec_list,
+                            R.drawable.ic_share
+                        ),
+                        onClick = { onScopeSelected(listScope) },
+                        transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode
+                    )
+                }
+                item(key = "scope_all_info", contentType = "action") {
+                    MoreActionButton(
+                        action = MoreAction(
+                            ID_SHARE_ALL_INFO,
+                            R.string.codec_drm_all_info,
+                            R.drawable.ic_share
+                        ),
+                        onClick = { onScopeSelected(ExportScope.AllInfo) },
+                        transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode
+                    )
+                }
+            } else {
+                if (isPhoneExportAvailable) {
+                    item(key = "action_send_to_phone", contentType = "action") {
+                        Button(
+                            onClick = { onActionSelected(scope, ExportAction.SendToPhone) },
+                            enabled = !isAmbientMode,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec),
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_send_to_phone),
+                                    contentDescription = null
+                                )
+                            },
+                            label = {
+                                Text(stringResource(R.string.action_send_to_phone))
+                            }
+                        )
+                    }
+                }
+                if (isShareAvailable || !isPhoneExportAvailable) {
+                    item(key = "action_share_local", contentType = "action") {
+                        MoreActionButton(
+                            action = MoreAction(
+                                ID_SHARE_LOCAL,
+                                R.string.action_share,
+                                R.drawable.ic_share
+                            ),
+                            onClick = { onActionSelected(scope, ExportAction.Share) },
+                            transformationSpec = transformationSpec,
+                            isAmbientMode = isAmbientMode
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+private const val ID_SHARE_ITEM_LIST = 1
+private const val ID_SHARE_ALL_INFO = 2
+private const val ID_SHARE_LOCAL = 3
 
 @WearPreviewDevices
 @Composable
 private fun WearShareScreenPreview() {
     CodecInfoTheme {
         WearShareScreen(
-            actions = objectListOf(
-                MoreAction(1, R.string.drm_list, R.drawable.ic_share),
-                MoreAction(2, R.string.codec_drm_all_info, R.drawable.ic_share)
-            ),
+            scope = null,
+            selectedFormat = ExportFormat.TXT,
+            isPhoneExportAvailable = true,
+            isShareAvailable = true,
             isAmbientMode = false,
-            onActionClick = {}
+            onCycleFormat = {},
+            onScopeSelected = {},
+            onActionSelected = { _, _ -> }
         )
     }
 }
@@ -95,12 +183,14 @@ private fun WearShareScreenPreview() {
 private fun WearShareScreenAmbientPreview() {
     CodecInfoTheme {
         WearShareScreen(
-            actions = objectListOf(
-                MoreAction(1, R.string.drm_list, R.drawable.ic_share),
-                MoreAction(2, R.string.codec_drm_all_info, R.drawable.ic_share)
-            ),
+            scope = ExportScope.AllInfo,
+            selectedFormat = ExportFormat.JSON,
+            isPhoneExportAvailable = true,
+            isShareAvailable = true,
             isAmbientMode = true,
-            onActionClick = {}
+            onCycleFormat = {},
+            onScopeSelected = {},
+            onActionSelected = { _, _ -> }
         )
     }
 }

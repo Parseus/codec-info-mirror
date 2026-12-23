@@ -13,7 +13,7 @@ compose-bom = "2026.12.01"
 core = "1.20.0"
 core-performance = "1.0.0"
 core-splashscreen = "1.2.0"
-coroutines = "1.11.0"
+coroutines = "1.12.0-rc01"
 datastore = "1.4.0-alpha01"
 espresso-core = "3.8.0-alpha04"
 fragment = "1.9.2"
@@ -27,6 +27,7 @@ navigation3 = "1.3.0-alpha07"
 navigationevent = "1.2.0"
 okio = "3.18.2"
 play-services-basement = "18.12.1"
+play-services-wearable = "20.0.1"
 profileinstaller = "1.4.1"
 review = "2.0.2"
 review-ktx = "2.0.2"
@@ -97,6 +98,7 @@ materialkolor-core = { module = "com.materialkolor:material-kolor-core", version
 materialkolor-material3 = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialkolor" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 play-services-basement = { group = "com.google.android.gms", name = "play-services-basement", version.ref = "play-services-basement" }
+play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "play-services-wearable" }
 plumber-android = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }
 review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "review-ktx" }
 review = { module = "com.google.android.play:review", version.ref = "review" }

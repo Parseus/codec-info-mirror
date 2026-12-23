@@ -7,10 +7,12 @@ import android.graphics.drawable.Icon
 import android.service.chooser.ChooserAction
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
+import com.parseus.codecinfo.data.ExportFormat
 
 const val ACTION_SHARE_LIST = "com.parseus.codecinfo.ACTION_SHARE_LIST"
 const val ACTION_SHARE_ALL = "com.parseus.codecinfo.ACTION_SHARE_ALL"
 const val ACTION_SHARE_DETAILS = "com.parseus.codecinfo.ACTION_SHARE_DETAILS"
+const val EXTRA_EXPORT_FORMAT = "extra_export_format"
 
 @RequiresApi(34)
 fun Activity.createShareAction(
@@ -18,14 +20,18 @@ fun Activity.createShareAction(
     title: String,
     @DrawableRes iconResId: Int,
     action: String,
-    option: Int
-) : ChooserAction {
+    option: Int,
+    format: ExportFormat
+): ChooserAction {
     val intent = Intent(this, targetActivity::class.java).apply {
         this.action = action
         putExtra("share_option", option)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
+        putExtra(EXTRA_EXPORT_FORMAT, format.prefValue)
+        addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+        )
     }
 
     val pendingIntent = PendingIntent.getActivity(

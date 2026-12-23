@@ -37,6 +37,7 @@
     <string name="encoder">Encoder</string>
 
     <string name="codec_details">Codec details</string>
+    <string name="codec_mime_type">MIME type</string>
     <string name="alias_for">Alias for</string>
 
     <string name="frames_per_second">fps</string>
@@ -338,4 +339,19 @@
     <string name="context_menu_copy_codec_details">Copy codec details</string>
     <string name="context_menu_copy_drm_name">Copy DRM name</string>
     <string name="context_menu_copy_drm_details">Copy DRM details</string>
+
+    <string name="export_format_label">Format</string>
+    <string name="export_device">Device</string>
+    <string name="export_device_summary">%1$s %2$s (Android %3$s, API %4$s)</string>
+    <string name="export_label_format">%1$s:</string>
+    <string name="export_title_with_name_format">%1$s: %2$s</string>
+    <string name="export_codec_and_drm_list_format">%1$s &amp; %2$s</string>
+    <string name="export_format_txt" translatable="false">TXT</string>
+    <string name="export_format_json" translatable="false">JSON</string>
+    <string name="export_format_markdown" translatable="false">Markdown</string>
+    <string name="action_save_to_file">Save to file</string>
+    <string name="export_saved_success">Export saved</string>
+    <string name="export_saved_error">Failed to save export</string>
+    <string name="export_no_options_available">No sharing or file manager apps are available on this device.</string>
+    <string name="codec_details_selected">Selected codec details</string>
 </resources>

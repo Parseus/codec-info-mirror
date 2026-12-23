@@ -3,9 +3,11 @@ package com.parseus.codecinfo.ui.settings
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -41,7 +44,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +57,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +68,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
@@ -72,9 +78,14 @@ import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.rememberZippedOptions
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.areWearExportNotificationsEnabled
 import com.parseus.codecinfo.utils.getDefaultThemeOption
+import com.parseus.codecinfo.utils.handleWearNotificationPermissionResult
+import com.parseus.codecinfo.utils.hasPairedWearDevice
 import com.parseus.codecinfo.utils.isBatterySaverDisallowed
 import com.parseus.codecinfo.utils.isNativeMonetAvailable
+import com.parseus.codecinfo.utils.openWearNotificationSettings
+import com.parseus.codecinfo.utils.requestWearNotificationPermission
 import kotlinx.coroutines.launch
 
 @Composable
@@ -85,8 +96,26 @@ fun SettingsScreen(
     onSettingChanged: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
+
+    val hasPairedWatch by produceState(initialValue = false, context) {
+        value = context.hasPairedWearDevice()
+    }
+    var notificationRefreshTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notificationRefreshTick++
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationRefreshTick++
+        activity?.let { handleWearNotificationPermissionResult(it, granted) }
+    }
+    val wearNotificationsEnabled = remember(notificationRefreshTick, context) {
+        context.areWearExportNotificationsEnabled()
+    }
 
     val settingsRepository = context.settingsRepository
     val onSettingUpdateStable: (String, Any, Boolean) -> Unit = remember(
@@ -105,6 +134,15 @@ fun SettingsScreen(
 
     SettingsScreenContent(
         settings = settings,
+        showWearNotifications = hasPairedWatch,
+        wearNotificationsEnabled = wearNotificationsEnabled,
+        onWearNotificationsClick = {
+            if (!wearNotificationsEnabled) {
+                activity?.let { requestWearNotificationPermission(it, notificationPermissionLauncher) }
+            } else {
+                openWearNotificationSettings(context)
+            }
+        },
         onBackClick = onBackClick,
         onAboutClick = onAboutClick,
         onFeedbackClick = onFeedbackClick,
@@ -118,7 +156,10 @@ private fun SettingsScreenContent(
     onBackClick: () -> Unit,
     onAboutClick: () -> Unit,
     onFeedbackClick: () -> Unit,
-    onSettingUpdate: (String, Any, Boolean) -> Unit
+    onSettingUpdate: (String, Any, Boolean) -> Unit,
+    showWearNotifications: Boolean = false,
+    wearNotificationsEnabled: Boolean = false,
+    onWearNotificationsClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showKeyboardShortcutsDialog by rememberSaveable { mutableStateOf(false) }
@@ -126,6 +167,7 @@ private fun SettingsScreenContent(
     val onKeyboardShortcutsDialogDismiss = remember { { showKeyboardShortcutsDialog = false } }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = rememberLazyListState()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -161,6 +203,9 @@ private fun SettingsScreenContent(
             ) {
                 displayPreferences(context, settings, onSettingUpdate)
                 sortingFilteringPreferences(settings, onSettingUpdate)
+                if (showWearNotifications) {
+                    wearPreferences(wearNotificationsEnabled, onWearNotificationsClick)
+                }
                 helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)
             }
         }
@@ -400,6 +445,35 @@ private fun LazyListScope.sortingFilteringPreferences(
                 onCheckedChange = { newValue ->
                     onSettingUpdate("show_hw_codecs_only", newValue, true)
                 }
+            )
+        }
+    }
+}
+
+private fun LazyListScope.wearPreferences(
+    notificationsEnabled: Boolean,
+    onNotificationsClick: () -> Unit
+) {
+    item {
+        PreferenceCategory(stringResource(R.string.settings_category_wear))
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            Preference(
+                index = 0,
+                count = 1,
+                iconResId = R.drawable.ic_notifications,
+                title = stringResource(R.string.settings_wear_export_notifications),
+                subtitle = stringResource(
+                    if (notificationsEnabled) {
+                        R.string.settings_wear_export_notifications_enabled
+                    } else {
+                        R.string.settings_wear_export_notifications_disabled
+                    }
+                ),
+                onClick = onNotificationsClick
             )
         }
     }

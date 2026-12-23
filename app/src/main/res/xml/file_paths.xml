@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path path="share/" name="share" />
+    <cache-path path="export/" name="export" />
+    <cache-path path="wear_exports/" name="wear_exports" />
+</paths>

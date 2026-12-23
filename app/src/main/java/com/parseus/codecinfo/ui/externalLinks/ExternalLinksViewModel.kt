@@ -3,23 +3,36 @@ package com.parseus.codecinfo.ui.externalLinks
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class ExternalLinksViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
-    val launchExternalLink: StateFlow<Uri?>
-        field = MutableStateFlow(null)
-    val prefetchExternalLink: StateFlow<Uri?>
-        field = MutableStateFlow(null)
+    private val _launchExternalLink = MutableSharedFlow<Uri>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val launchExternalLink: SharedFlow<Uri> = _launchExternalLink.asSharedFlow()
+
+    private val _prefetchExternalLink = MutableSharedFlow<Uri>(
+        extraBufferCapacity = 32,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val prefetchExternalLink: SharedFlow<Uri> = _prefetchExternalLink.asSharedFlow()
+
     val urlOpened = savedStateHandle.getStateFlow<Uri?>("url_opened", null)
 
     fun setLaunchedExternalLink(uri: Uri?) {
-        launchExternalLink.update { uri }
+        if (uri != null) {
+            _launchExternalLink.tryEmit(uri)
+        }
     }
 
     fun setPrefetchedExternalLink(uri: Uri?) {
-        prefetchExternalLink.update { uri }
+        if (uri != null) {
+            _prefetchExternalLink.tryEmit(uri)
+        }
     }
 
     fun setUrlOpened(uri: Uri?) {

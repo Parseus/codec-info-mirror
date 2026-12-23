@@ -37,6 +37,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
+import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
@@ -86,7 +87,7 @@ fun TvCodecInfoApp() {
         if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
             when (event.key) {
                 Key.F -> { mainViewModel.pushBackstack(AppNavKey.Search); true }
-                Key.S -> { mainViewModel.pushBackstack(AppNavKey.Share); true }
+                Key.S -> { mainViewModel.pushBackstack(AppNavKey.Share(scope = null)); true }
                 Key.Comma -> { mainViewModel.pushBackstack(AppNavKey.Settings); true }
                 Key.I -> { mainViewModel.pushBackstack(AppNavKey.DeviceInfo); true }
                 Key.G -> { mainViewModel.pushBackstack(AppNavKey.About); true }
@@ -155,19 +156,19 @@ fun TvCodecInfoApp() {
                     AboutRoute(onBackClick)
                 }
                 entry<AppNavKey.DeviceInfo> {
-                    DeviceInfoRoute(coroutineScope)
+                    DeviceInfoRoute(mainViewModel)
                 }
                 entry<AppNavKey.DeviceIssues> {
                     DeviceIssuesRoute()
                 }
-                entry<AppNavKey.Share> {
-                    TvShareScreen(onDismiss = onBackClick)
+                entry<AppNavKey.Share> { key ->
+                    TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
                 }
                 entry<AppNavKey.KeyboardShortcuts> {
                     TvKeyboardShortcutsScreen(onDismiss = onBackClick)
                 }
                 entry<AppNavKey.Details> { key ->
-                    TvDetailsScreenWrapper(item = key.item)
+                    TvDetailsScreenWrapper(item = key.item, mainViewModel = mainViewModel)
                 }
             }
         )
@@ -192,12 +193,12 @@ private fun ListRoute(
         onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
         onCopyName = { item -> copyItemName(context, resources, item) },
         onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
-        onShare = { item -> shareItem(context, resources, scope, item) },
+        onShare = { item -> mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
         onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
         onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) },
         onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) },
         onSearchClick = { mainViewModel.pushBackstack(AppNavKey.Search) },
-        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share) },
+        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share(scope = null)) },
         onFilterChanged = {
             itemsViewModel.refreshCodecs(context)
             searchViewModel.refreshIfInitialized(context)
@@ -230,7 +231,7 @@ private fun SearchRoute(
         onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
         onCopyName = { item -> copyItemName(context, resources, item) },
         onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
-        onShare = { item -> shareItem(context, resources, scope, item) },
+        onShare = { item -> mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
         onVoiceSearchClick = {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
@@ -289,7 +290,7 @@ private fun AboutRoute(onBackClick: () -> Unit) {
 }
 
 @Composable
-private fun DeviceInfoRoute(scope: CoroutineScope) {
+private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val properties by produceState<ObjectList<DetailsProperty>>(
@@ -303,12 +304,7 @@ private fun DeviceInfoRoute(scope: CoroutineScope) {
         properties = properties,
         onCopyValue = { context.copyToClipboard(resources.getString(R.string.app_name), it.value) },
         onCopyFull = { context.copyToClipboard(resources.getString(R.string.app_name), it.toString()) },
-        onShareClick = {
-            scope.launch {
-                val text = withContext(Dispatchers.IO) { getDeviceInfoString(context) }
-                context.sharePlainText(text, resources.getString(R.string.device_info), resources.getString(R.string.action_share))
-            }
-        }
+        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo)) }
     )
 }
 
@@ -343,10 +339,9 @@ private fun DeviceIssuesRoute() {
 }
 
 @Composable
-private fun TvDetailsScreenWrapper(item: SimpleInfo) {
+private fun TvDetailsScreenWrapper(item: SimpleInfo, mainViewModel: MainViewModel) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val coroutineScope = rememberCoroutineScope()
 
     val viewModel: DetailsViewModel = viewModel()
     val key = remember(item) { DetailsKey.from(item) }
@@ -370,14 +365,7 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo) {
         hasKnownProblems = hasKnownProblems,
         onCopyValue = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.value) },
         onCopyFull = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.toString()) },
-        onShare = {
-            coroutineScope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    getSelectedItemInfoString(context, item, propertyList)
-                }
-                context.sharePlainText(text, getSelectedItemTitle(context, item), resources.getString(R.string.action_share))
-            }
-        }
+        onShare = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) }
     )
 }
 
@@ -396,13 +384,6 @@ private fun copyItemDetails(context: Context, resources: Resources, scope: Corou
     scope.launch {
         val text = withContext(Dispatchers.IO) { getSelectedItemInfoString(context, item) }
         context.copyToClipboard(resources.getString(R.string.app_name), text)
-    }
-}
-
-private fun shareItem(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
-    scope.launch {
-        val text = withContext(Dispatchers.IO) { getSelectedItemInfoString(context, item) }
-        context.sharePlainText(text, getSelectedItemTitle(context, item), resources.getString(R.string.action_share))
     }
 }
 

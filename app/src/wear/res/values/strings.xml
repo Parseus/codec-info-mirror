@@ -5,4 +5,10 @@
     <string name="tile_launch_app">Launch app</string>
 
     <string name="more_options">More options</string>
+
+    <string name="action_send_to_phone">Send to phone</string>
+    <string name="wear_export_sent_to_phone">Sent to phone</string>
+    <string name="wear_export_send_failed">Failed to send to phone</string>
+    <string name="wear_export_format_button">Format: %1$s</string>
+    <string name="wear_export_choose_action">Send or share</string>
 </resources>

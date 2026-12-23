@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -50,6 +51,10 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private val searchQuery: Flow<String> = snapshotFlow { queryState.text.toString() }
         .distinctUntilChanged()
         .onEach { savedStateHandle["search_query"] = it }
+
+    // Buffered, because external queries usually arrive in onCreate before the search bar is composed.
+    private val _expandRequests = Channel<Unit>(Channel.CONFLATED)
+    val expandRequests: Flow<Unit> = _expandRequests.receiveAsFlow()
 
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
@@ -146,6 +151,10 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
             queryState.setTextAndPlaceCursorAtEnd(query)
         }
         savedStateHandle["search_query"] = query
+    }
+
+    fun requestExpand() {
+        _expandRequests.trySend(Unit)
     }
 
     fun clearSearchQuery() {
