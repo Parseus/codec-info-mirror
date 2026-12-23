@@ -7,6 +7,7 @@ config:
 complexity:
   LongMethod:
     allowedLines: 60
+    ignoreAnnotated: ['Composable']
   CyclomaticComplexMethod:
     allowedComplexity: 15
   LongParameterList:
@@ -15,11 +16,30 @@ complexity:
     ignoreDefaultParameters: true
     ignoreDataClasses: true
 
+coroutines:
+  # No DI framework: dispatchers are not swapped anywhere, so this is noise.
+  InjectDispatcher:
+    active: false
+  # Stubs in standard* flavors have to keep the signatures of their nonFree* counterparts.
+  RedundantSuspendModifier:
+    excludes: ['**/src/standard*/**']
+
+empty-blocks:
+  EmptyFunctionBlock:
+    excludes: ['**/src/standard*/**']
+
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
 
 style:
+  # Profile, level and color format enums mirror platform/OMX constants.
+  MagicNumber:
+    ignoreEnums: true
+  FunctionOnlyReturningConstant:
+    excludes: ['**/src/standard*/**']
+  UnusedParameter:
+    excludes: ['**/src/standard*/**']
   UnusedPrivateFunction:
     ignoreAnnotated:
       - 'Preview'
@@ -29,3 +49,6 @@ style:
       - 'PreviewDynamicColors'
       - 'WearPreviewDevices'
       - 'WearPreviewFontScales'
+  # Imports are owned by ktfmt.
+  WildcardImport:
+    active: false
