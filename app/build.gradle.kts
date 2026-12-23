@@ -2,6 +2,7 @@
 
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.FailOnSeverity
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     alias(libs.plugins.agp)
@@ -202,12 +203,21 @@ kotlin {
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-            "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
-            "androidx.tv.material3.ExperimentalTvMaterial3Api",
-            "androidx.wear.compose.material3.ExperimentalWearMaterial3Api",
         )
     }
 }
+
+// Opt-in markers from platform-specific dependencies are unresolved in the other platform flavors.
+mapOf(
+        "Mobile" to "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
+        "Tv" to "androidx.tv.material3.ExperimentalTvMaterial3Api",
+    )
+    .forEach { (platform, marker) ->
+        tasks
+            .withType<KotlinJvmCompile>()
+            .named { platform in it }
+            .configureEach { compilerOptions.optIn.add(marker) }
+    }
 
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
