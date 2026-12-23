@@ -22,7 +22,7 @@ import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
 import com.parseus.codecinfo.data.settingsRepository
-import com.parseus.codecinfo.utils.isBatterySaverActive
+import com.parseus.codecinfo.utils.shouldLimitBackgroundWork
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
@@ -169,7 +169,9 @@ class ItemsViewModel : ViewModel() {
         preCacheJob =
             viewModelScope.launch(Dispatchers.IO) {
                 traceAsync("preCacheHotCodecs", traceCookieCounter.incrementAndGet()) {
-                    if (_isAmbientMode.value || appContext.isBatterySaverActive()) return@traceAsync
+                    if (_isAmbientMode.value || appContext.shouldLimitBackgroundWork()) {
+                        return@traceAsync
+                    }
 
                     val audio = _allAudioState.value ?: emptyObjectList()
                     val video = _allVideoState.value ?: emptyObjectList()
@@ -202,7 +204,7 @@ class ItemsViewModel : ViewModel() {
         visiblePrefetchJob =
             viewModelScope.launch(Dispatchers.IO) {
                 traceAsync("prefetchVisibleItems", traceCookieCounter.incrementAndGet()) {
-                    if (appContext.isBatterySaverActive()) return@traceAsync
+                    if (appContext.shouldLimitBackgroundWork()) return@traceAsync
 
                     for (item in items) {
                         if (!isActive || _isAmbientMode.value) break

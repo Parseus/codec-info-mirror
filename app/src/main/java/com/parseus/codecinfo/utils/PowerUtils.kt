@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -14,6 +15,14 @@ import androidx.core.content.ContextCompat
 
 fun Context.isBatterySaverActive(): Boolean {
     return getSystemService(PowerManager::class.java)?.isPowerSaveMode ?: false
+}
+
+/** Whether speculative work (e.g. prefetching) should be skipped to save power or reduce heat. */
+fun Context.shouldLimitBackgroundWork(): Boolean {
+    val powerManager = getSystemService(PowerManager::class.java) ?: return false
+    return powerManager.isPowerSaveMode ||
+        (Build.VERSION.SDK_INT >= 29 &&
+            powerManager.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE)
 }
 
 /**
