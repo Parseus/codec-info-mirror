@@ -10,6 +10,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 
 fun Context.isBatterySaverActive(): Boolean {
     return getSystemService(PowerManager::class.java)?.isPowerSaveMode ?: false
@@ -48,7 +49,12 @@ internal object BatterySaverMonitor {
                 state.value = context.isBatterySaverActive()
             }
         }.also {
-            appContext.registerReceiver(it, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            ContextCompat.registerReceiver(
+                appContext,
+                it,
+                IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
     }
 
