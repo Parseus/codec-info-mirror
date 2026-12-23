@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.app.RemoteInput
+import android.app.SearchManager
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -156,11 +157,19 @@ class WearMainActivity : BaseCodecInfoActivity() {
     }
 
     private fun handleIntent(intent: Intent, backstack: MutableList<WearNavKey>) {
+        if (intent.action == Intent.ACTION_APPLICATION_PREFERENCES) {
+            if (backstack.lastOrNull() != WearNavKey.Settings) {
+                backstack.add(WearNavKey.Settings)
+            }
+            intent.action = null
+            return
+        }
+
         val codecId = intent.getStringExtra("codecId")
         val codecName = intent.getStringExtra("codecName")
         val drmName = intent.getStringExtra("drmName")
         val drmUuid = IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
-        val query = intent.getStringExtra("query")
+        val query = intent.getStringExtra(SearchManager.QUERY)
 
         if ((codecId != null && codecName != null) || (drmName != null && drmUuid != null)) {
             val detailsKey = WearNavKey.Details(codecId, codecName, drmName, drmUuid)
@@ -174,11 +183,14 @@ class WearMainActivity : BaseCodecInfoActivity() {
             intent.removeExtra("drmName")
             intent.removeExtra("drmUuid")
         } else if (!query.isNullOrBlank()) {
+            // The key may already be on top with a different query picked from the history.
+            searchViewModel.setSearchQuery(query)
+            searchViewModel.addToHistory(this, query)
             val searchKey = WearNavKey.Search(query)
             if (backstack.lastOrNull() != searchKey) {
                 backstack.add(searchKey)
             }
-            intent.removeExtra("query")
+            intent.removeExtra(SearchManager.QUERY)
         }
     }
 
