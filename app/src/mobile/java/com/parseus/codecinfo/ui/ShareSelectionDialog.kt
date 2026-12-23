@@ -44,7 +44,7 @@ import com.parseus.codecinfo.utils.getScopeShortLabel
 private data class ShareScopeOption(
     val scope: ExportScope,
     @param:StringRes val textResId: Int,
-    @param:DrawableRes val iconResId: Int
+    @param:DrawableRes val iconResId: Int,
 )
 
 @Composable
@@ -57,94 +57,94 @@ fun ShareSelectionDialog(
     isPrintAvailable: Boolean,
     onFormatSelected: (ExportFormat) -> Unit,
     onActionSelected: (ExportRequest) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val options = remember(isDrmTab, selectedItem) {
-        buildList {
-            add(
-                ShareScopeOption(
-                    scope = ExportScope.CurrentList(isDrm = isDrmTab),
-                    textResId = if (isDrmTab) R.string.drm_list else R.string.codec_list,
-                    iconResId = R.drawable.ic_sort
-                )
-            )
-            add(
-                ShareScopeOption(
-                    scope = ExportScope.AllInfo,
-                    textResId = R.string.codec_drm_all_info,
-                    iconResId = R.drawable.ic_info
-                )
-            )
-            if (selectedItem != null) {
+    val options =
+        remember(isDrmTab, selectedItem) {
+            buildList {
                 add(
                     ShareScopeOption(
-                        scope = ExportScope.fromItem(selectedItem),
-                        textResId = if (selectedItem is DrmSimpleInfo) {
-                            R.string.drm_details_selected
-                        } else {
-                            R.string.codec_details_selected
-                        },
-                        iconResId = R.drawable.ic_hardware
+                        scope = ExportScope.CurrentList(isDrm = isDrmTab),
+                        textResId = if (isDrmTab) R.string.drm_list else R.string.codec_list,
+                        iconResId = R.drawable.ic_sort,
+                    )
+                )
+                add(
+                    ShareScopeOption(
+                        scope = ExportScope.AllInfo,
+                        textResId = R.string.codec_drm_all_info,
+                        iconResId = R.drawable.ic_info,
+                    )
+                )
+                if (selectedItem != null) {
+                    add(
+                        ShareScopeOption(
+                            scope = ExportScope.fromItem(selectedItem),
+                            textResId =
+                                if (selectedItem is DrmSimpleInfo) {
+                                    R.string.drm_details_selected
+                                } else {
+                                    R.string.codec_details_selected
+                                },
+                            iconResId = R.drawable.ic_hardware,
+                        )
+                    )
+                }
+                add(
+                    ShareScopeOption(
+                        scope = ExportScope.DeviceInfo,
+                        textResId = R.string.device_info,
+                        iconResId = R.drawable.ic_device_info,
                     )
                 )
             }
-            add(
-                ShareScopeOption(
-                    scope = ExportScope.DeviceInfo,
-                    textResId = R.string.device_info,
-                    iconResId = R.drawable.ic_device_info
-                )
+        }
+
+    var activeScope by
+        rememberSaveable(initialScope, isDrmTab, selectedItem) {
+            mutableStateOf(
+                initialScope
+                    ?: selectedItem?.let { ExportScope.fromItem(it) }
+                    ?: ExportScope.CurrentList(isDrm = isDrmTab)
             )
         }
-    }
-
-    var activeScope by rememberSaveable(initialScope, isDrmTab, selectedItem) {
-        mutableStateOf(
-            initialScope
-                ?: selectedItem?.let { ExportScope.fromItem(it) }
-                ?: ExportScope.CurrentList(isDrm = isDrmTab)
-        )
-    }
 
     Surface(
-        modifier = Modifier
-            .widthIn(max = 560.dp)
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
         shape = AlertDialogDefaults.shape,
-        color = AlertDialogDefaults.containerColor
+        color = AlertDialogDefaults.containerColor,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)
         ) {
             Text(
-                text = if (initialScope != null) {
-                    getScopeShortLabel(context, initialScope)
-                } else {
-                    stringResource(R.string.choose_share)
-                },
+                text =
+                    if (initialScope != null) {
+                        getScopeShortLabel(context, initialScope)
+                    } else {
+                        stringResource(R.string.choose_share)
+                    },
                 style = MaterialTheme.typography.headlineSmall,
                 color = AlertDialogDefaults.titleContentColor,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
 
             if (initialScope == null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     options.forEachIndexed { index, option ->
                         val optionLabel = stringResource(option.textResId)
                         val isSelected = activeScope == option.scope
                         SegmentedListItem(
                             onClick = { activeScope = option.scope },
-                            shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
+                            shapes =
+                                ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = options.size,
+                                ),
+                            modifier =
+                                Modifier.fillMaxWidth().semantics {
                                     role = Role.RadioButton
                                     selected = isSelected
                                     onClick(label = optionLabel, action = null)
@@ -153,25 +153,29 @@ fun ShareSelectionDialog(
                                 Icon(
                                     painter = painterResource(option.iconResId),
                                     contentDescription = null,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                    tint =
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                 )
                             },
-                            colors = ListItemDefaults.segmentedColors(
-                                containerColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainer
-                                },
-                                contentColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
+                            colors =
+                                ListItemDefaults.segmentedColors(
+                                    containerColor =
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainer
+                                        },
+                                    contentColor =
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                ),
                         ) {
                             Text(text = optionLabel)
                         }
@@ -183,7 +187,7 @@ fun ShareSelectionDialog(
             Text(
                 text = stringResource(R.string.export_format_label),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -191,11 +195,12 @@ fun ShareSelectionDialog(
                     SegmentedButton(
                         selected = selectedFormat == format,
                         onClick = { onFormatSelected(format) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = ExportFormat.entries.size
-                        ),
-                        label = { Text(text = stringResource(format.labelResId)) }
+                        shape =
+                            SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ExportFormat.entries.size,
+                            ),
+                        label = { Text(text = stringResource(format.labelResId)) },
                     )
                 }
             }
@@ -204,20 +209,22 @@ fun ShareSelectionDialog(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (isPrintAvailable) {
                     OutlinedButton(
                         onClick = {
-                            onActionSelected(ExportRequest(activeScope, selectedFormat, ExportAction.Print))
+                            onActionSelected(
+                                ExportRequest(activeScope, selectedFormat, ExportAction.Print)
+                            )
                             onDismiss()
                         },
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_print),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.size(6.dp))
                         Text(stringResource(R.string.action_print))
@@ -226,15 +233,17 @@ fun ShareSelectionDialog(
                 if (isSafAvailable) {
                     OutlinedButton(
                         onClick = {
-                            onActionSelected(ExportRequest(activeScope, selectedFormat, ExportAction.SaveToFile))
+                            onActionSelected(
+                                ExportRequest(activeScope, selectedFormat, ExportAction.SaveToFile)
+                            )
                             onDismiss()
                         },
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_save),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.size(6.dp))
                         Text(stringResource(R.string.action_save_to_file))
@@ -242,22 +251,24 @@ fun ShareSelectionDialog(
                 }
                 Button(
                     onClick = {
-                        onActionSelected(ExportRequest(activeScope, selectedFormat, ExportAction.Share))
+                        onActionSelected(
+                            ExportRequest(activeScope, selectedFormat, ExportAction.Share)
+                        )
                         onDismiss()
                     },
-                    shapes = ButtonDefaults.shapes()
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_share),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(stringResource(R.string.action_share))
                 }
                 TextButton(
                     onClick = onDismiss,
-                    shapes = ButtonDefaults.shapes()
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }

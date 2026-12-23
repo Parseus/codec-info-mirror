@@ -2,10 +2,10 @@ package com.parseus.codecinfo.utils
 
 import android.content.Context
 import com.parseus.codecinfo.data.ReceivedWearExport
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.File
 
 private const val WEAR_EXPORTS_DIR = "wear_exports"
 
@@ -24,29 +24,34 @@ object WearExportStore {
         val dir = File(context.cacheDir, WEAR_EXPORTS_DIR)
         if (!dir.exists()) return
 
-        val candidate = if (!preferredFileName.isNullOrBlank() &&
-            !preferredFileName.contains("..") &&
-            !preferredFileName.contains('/') &&
-            !preferredFileName.contains('\\')
-        ) {
-            File(dir, preferredFileName).takeIf { it.isFile && !it.name.endsWith(".tmp") }
-        } else {
-            null
-        } ?: dir.listFiles()
-            ?.filter { it.isFile && !it.name.endsWith(".tmp") }
-            ?.maxByOrNull { it.lastModified() }
+        val candidate =
+            if (
+                !preferredFileName.isNullOrBlank() &&
+                    !preferredFileName.contains("..") &&
+                    !preferredFileName.contains('/') &&
+                    !preferredFileName.contains('\\')
+            ) {
+                File(dir, preferredFileName).takeIf { it.isFile && !it.name.endsWith(".tmp") }
+            } else {
+                null
+            }
+                ?: dir.listFiles()
+                    ?.filter { it.isFile && !it.name.endsWith(".tmp") }
+                    ?.maxByOrNull { it.lastModified() }
 
         if (candidate != null) {
-            val mimeType = when (candidate.extension.lowercase()) {
-                "json" -> "application/json"
-                "md" -> "text/markdown"
-                else -> "text/plain"
-            }
-            _pendingExport.value = ReceivedWearExport(
-                filePath = candidate.absolutePath,
-                fileName = candidate.name,
-                mimeType = mimeType
-            )
+            val mimeType =
+                when (candidate.extension.lowercase()) {
+                    "json" -> "application/json"
+                    "md" -> "text/markdown"
+                    else -> "text/plain"
+                }
+            _pendingExport.value =
+                ReceivedWearExport(
+                    filePath = candidate.absolutePath,
+                    fileName = candidate.name,
+                    mimeType = mimeType,
+                )
         }
     }
 
@@ -56,8 +61,7 @@ object WearExportStore {
         if (current != null) {
             try {
                 File(current.filePath).delete()
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
         val dir = File(context.cacheDir, WEAR_EXPORTS_DIR)
         if (dir.exists()) {

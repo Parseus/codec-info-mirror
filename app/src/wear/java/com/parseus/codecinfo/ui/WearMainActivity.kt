@@ -38,34 +38,34 @@ import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class WearMainActivity : BaseCodecInfoActivity() {
 
     private val viewModel: ItemsViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
 
-    @Volatile
-    private var isSettingsLoaded = false
+    @Volatile private var isSettingsLoaded = false
 
     // Filled in onCreate, either from the saved state or with the home destination.
     private val backstack = mutableStateListOf<WearNavKey>()
 
-    private val remoteInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_OK) {
-            val results = RemoteInput.getResultsFromIntent(it.data)
-            val query = results?.getCharSequence(EXTRA_QUERY)?.toString()
-            if (!query.isNullOrBlank()) {
-                val searchKey = WearNavKey.Search(query)
-                if (backstack.lastOrNull() != searchKey) {
-                    backstack.add(searchKey)
+    private val remoteInputLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode == RESULT_OK) {
+                val results = RemoteInput.getResultsFromIntent(it.data)
+                val query = results?.getCharSequence(EXTRA_QUERY)?.toString()
+                if (!query.isNullOrBlank()) {
+                    val searchKey = WearNavKey.Search(query)
+                    if (backstack.lastOrNull() != searchKey) {
+                        backstack.add(searchKey)
+                    }
                 }
             }
         }
-    }
 
     // rememberAmbientModeManager() requires Wear SDK's AmbientManager (Wear OS 4+ / API 33.1+).
     private val isAmbientModeSupported: Boolean by lazy {
@@ -81,63 +81,66 @@ class WearMainActivity : BaseCodecInfoActivity() {
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?): Unit = trace("WearMainActivity.onCreate") {
-        val splashScreen = installSplashScreen()
-        WindowCompat.enableEdgeToEdge(window)
-        super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?): Unit =
+        trace("WearMainActivity.onCreate") {
+            val splashScreen = installSplashScreen()
+            WindowCompat.enableEdgeToEdge(window)
+            super.onCreate(savedInstanceState)
 
-        splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
+            splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
 
-        lifecycleScope.launch {
-            settingsRepository.isLoaded.first { it }
-            isSettingsLoaded = true
-        }
+            lifecycleScope.launch {
+                settingsRepository.isLoaded.first { it }
+                isSettingsLoaded = true
+            }
 
-        val savedBackstack = savedInstanceState?.let {
-            BundleCompat.getParcelableArrayList(it, KEY_BACKSTACK, WearNavKey::class.java)
-        }
-        if (savedBackstack.isNullOrEmpty()) {
-            backstack.add(WearNavKey.Home)
-        } else {
-            backstack.addAll(savedBackstack)
-        }
-
-        // On recreation the system redelivers the original intent, which has already been handled.
-        if (savedInstanceState == null) {
-            handleIntent(intent, backstack)
-        }
-
-        setContent {
-            val ambientModeManager = if (isAmbientModeSupported) {
-                val manager = rememberAmbientModeManager()
-                LaunchedEffect(manager) {
-                    snapshotFlow { manager.currentAmbientMode is AmbientMode.Ambient }
-                        .distinctUntilChanged()
-                        .collect { isAmbient ->
-                            viewModel.setAmbientMode(isAmbient)
-                            searchViewModel.setAmbientMode(isAmbient)
-                        }
-                }
-                manager
+            val savedBackstack = savedInstanceState?.let {
+                BundleCompat.getParcelableArrayList(it, KEY_BACKSTACK, WearNavKey::class.java)
+            }
+            if (savedBackstack.isNullOrEmpty()) {
+                backstack.add(WearNavKey.Home)
             } else {
-                null
+                backstack.addAll(savedBackstack)
             }
 
-            CompositionLocalProvider(LocalAmbientModeManager provides ambientModeManager) {
-                CodecInfoTheme {
-                    WearApp(
-                        backstack = backstack,
-                        onVoiceSearchClick = { launchVoiceSearch() },
-                        onSettingsClick = { backstack.add(WearNavKey.Settings) },
-                        onExportRequest = { request -> executeWearExport(request) },
-                        searchViewModel = searchViewModel
-                    )
+            // On recreation the system redelivers the original intent, which has already been
+            // handled.
+            if (savedInstanceState == null) {
+                handleIntent(intent, backstack)
+            }
+
+            setContent {
+                val ambientModeManager =
+                    if (isAmbientModeSupported) {
+                        val manager = rememberAmbientModeManager()
+                        LaunchedEffect(manager) {
+                            snapshotFlow { manager.currentAmbientMode is AmbientMode.Ambient }
+                                .distinctUntilChanged()
+                                .collect { isAmbient ->
+                                    viewModel.setAmbientMode(isAmbient)
+                                    searchViewModel.setAmbientMode(isAmbient)
+                                }
+                        }
+                        manager
+                    } else {
+                        null
+                    }
+
+                CompositionLocalProvider(LocalAmbientModeManager provides ambientModeManager) {
+                    CodecInfoTheme {
+                        WearApp(
+                            backstack = backstack,
+                            onVoiceSearchClick = { launchVoiceSearch() },
+                            onSettingsClick = { backstack.add(WearNavKey.Settings) },
+                            onExportRequest = { request -> executeWearExport(request) },
+                            searchViewModel = searchViewModel,
+                        )
+                    }
                 }
             }
-        }
 
-        viewModel.loadData(this)
-    }
+            viewModel.loadData(this)
+        }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -186,9 +189,8 @@ class WearMainActivity : BaseCodecInfoActivity() {
     }
 
     private fun launchVoiceSearch() {
-        val remoteInput = RemoteInput.Builder(EXTRA_QUERY)
-            .setLabel(getString(R.string.action_search))
-            .build()
+        val remoteInput =
+            RemoteInput.Builder(EXTRA_QUERY).setLabel(getString(R.string.action_search)).build()
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(remoteInput))
         remoteInputLauncher.launch(intent)
@@ -196,31 +198,50 @@ class WearMainActivity : BaseCodecInfoActivity() {
 
     private fun executeWearExport(request: ExportRequest) {
         lifecycleScope.launch {
-            val cachedProperties = when (val scope = request.scope) {
-                is ExportScope.CodecDetails -> DetailsViewModel.getCachedDetails(
+            val cachedProperties =
+                when (val scope = request.scope) {
+                    is ExportScope.CodecDetails ->
+                        DetailsViewModel.getCachedDetails(
+                                this@WearMainActivity,
+                                DetailsKey(scope.codecId, scope.codecName, null, null),
+                            )
+                            ?.first
+                    is ExportScope.DrmDetails ->
+                        DetailsViewModel.getCachedDetails(
+                                this@WearMainActivity,
+                                DetailsKey(null, null, scope.drmName, scope.drmUuid),
+                            )
+                            ?.first
+                    else -> null
+                }
+            val payload =
+                buildExportPayload(
                     this@WearMainActivity,
-                    DetailsKey(scope.codecId, scope.codecName, null, null)
-                )?.first
-                is ExportScope.DrmDetails -> DetailsViewModel.getCachedDetails(
-                    this@WearMainActivity,
-                    DetailsKey(null, null, scope.drmName, scope.drmUuid)
-                )?.first
-                else -> null
-            }
-            val payload = buildExportPayload(this@WearMainActivity, request.scope, request.format, cachedProperties)
+                    request.scope,
+                    request.format,
+                    cachedProperties,
+                )
             when (request.action) {
                 ExportAction.SendToPhone -> {
                     val sent = sendExportToPhone(payload)
-                    val messageRes = if (sent) R.string.wear_export_sent_to_phone else R.string.wear_export_send_failed
+                    val messageRes =
+                        if (sent) R.string.wear_export_sent_to_phone
+                        else R.string.wear_export_send_failed
                     Toast.makeText(this@WearMainActivity, messageRes, Toast.LENGTH_SHORT).show()
                 }
                 ExportAction.Share -> {
                     val shareIntent = buildShareIntent(this@WearMainActivity, payload)
                     if (!launchShareChooser(shareIntent)) {
-                        Toast.makeText(this@WearMainActivity, R.string.no_apps_for_action, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                                this@WearMainActivity,
+                                R.string.no_apps_for_action,
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
                     }
                 }
-                ExportAction.SaveToFile, ExportAction.Print -> Unit
+                ExportAction.SaveToFile,
+                ExportAction.Print -> Unit
             }
         }
     }
@@ -229,5 +250,4 @@ class WearMainActivity : BaseCodecInfoActivity() {
         const val EXTRA_QUERY = "extra_query"
         private const val KEY_BACKSTACK = "backstack"
     }
-
 }

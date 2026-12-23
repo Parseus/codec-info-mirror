@@ -40,38 +40,46 @@ fun RateDialog(onRateClick: () -> Unit) {
             Surface(
                 modifier = Modifier.widthIn(min = 320.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = SurfaceDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors =
+                    SurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(
-                        text = stringResource(
-                            if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title else R.string.rate_popup_title
-                        ),
+                        text =
+                            stringResource(
+                                if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title
+                                else R.string.rate_popup_title
+                            ),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = stringResource(
-                            if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message else R.string.rate_popup_message
-                        ),
+                        text =
+                            stringResource(
+                                if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message
+                                else R.string.rate_popup_message
+                            ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                     ) {
                         OutlinedButton(onClick = { viewModel.onNegativeAction() }) {
                             Text(
-                                text = stringResource(
-                                    if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no
-                                )
+                                text =
+                                    stringResource(
+                                        if (currentStep == RateAppStep.Ask)
+                                            R.string.rate_popup_ask_no
+                                        else R.string.rate_popup_no
+                                    )
                             )
                         }
                         if (currentStep == RateAppStep.Rate) {
@@ -90,9 +98,12 @@ fun RateDialog(onRateClick: () -> Unit) {
                             }
                         ) {
                             Text(
-                                text = stringResource(
-                                    if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok
-                                )
+                                text =
+                                    stringResource(
+                                        if (currentStep == RateAppStep.Ask)
+                                            R.string.rate_popup_ask_ok
+                                        else R.string.rate_popup_ok
+                                    )
                             )
                         }
                     }

@@ -47,11 +47,11 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.util.UUID
 
 @Composable
 fun WearItemScreen(
@@ -59,29 +59,34 @@ fun WearItemScreen(
     viewModel: ItemsViewModel,
     onItemClick: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier,
-    isActivePage: Boolean = true
+    isActivePage: Boolean = true,
 ) {
     val context = LocalContext.current
 
-    val codecList by when (infoType) {
-        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
-        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
-        else -> remember { mutableStateOf(null) }
-    }
-    val drmList by if (infoType == InfoType.DRM) {
-        viewModel.allDrmsState.collectAsStateWithLifecycle()
-    } else {
-        remember { mutableStateOf(null) }
-    }
+    val codecList by
+        when (infoType) {
+            InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+            InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+            else -> remember { mutableStateOf(null) }
+        }
+    val drmList by
+        if (infoType == InfoType.DRM) {
+            viewModel.allDrmsState.collectAsStateWithLifecycle()
+        } else {
+            remember { mutableStateOf(null) }
+        }
 
     val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
-    val showHwIcon by remember(context) {
-        context.settingsRepository.settingsStateFlow
-            .map { it.showHwIcon }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(
-        initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
-    )
+    val showHwIcon by
+        remember(context) {
+                context.settingsRepository.settingsStateFlow
+                    .map { it.showHwIcon }
+                    .distinctUntilChanged()
+            }
+            .collectAsStateWithLifecycle(
+                initialValue =
+                    remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+            )
 
     LaunchedEffect(infoType) {
         when (infoType) {
@@ -91,12 +96,16 @@ fun WearItemScreen(
         }
     }
 
-    val onScrollStateChanged = remember(viewModel, infoType) {
-        { isScrolling: Boolean -> viewModel.setScrolling("WearItemList_${infoType.name}", isScrolling) }
-    }
-    val onVisibleItemsChanged = remember(viewModel, context) {
-        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
-    }
+    val onScrollStateChanged =
+        remember(viewModel, infoType) {
+            { isScrolling: Boolean ->
+                viewModel.setScrolling("WearItemList_${infoType.name}", isScrolling)
+            }
+        }
+    val onVisibleItemsChanged =
+        remember(viewModel, context) {
+            { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+        }
 
     WearItemScreenContent(
         infoType = infoType,
@@ -108,7 +117,7 @@ fun WearItemScreen(
         modifier = modifier,
         isActivePage = isActivePage,
         onScrollStateChanged = onScrollStateChanged,
-        onVisibleItemsChanged = onVisibleItemsChanged
+        onVisibleItemsChanged = onVisibleItemsChanged,
     )
 }
 
@@ -123,7 +132,7 @@ fun WearItemScreenContent(
     showHwIcon: Boolean = true,
     isActivePage: Boolean = true,
     onScrollStateChanged: (Boolean) -> Unit = {},
-    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {}
+    onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
 ) {
     val columnState = rememberTransformingLazyColumnState()
     TrackScrollState(columnState, "WearItemList")
@@ -138,9 +147,11 @@ fun WearItemScreenContent(
             currentOnScrollStateChanged(false)
         }
     }
-    val activeList: ObjectList<out SimpleInfo>? = if (infoType == InfoType.DRM) drmList else codecList
+    val activeList: ObjectList<out SimpleInfo>? =
+        if (infoType == InfoType.DRM) drmList else codecList
     LaunchedEffect(columnState, isActivePage, isAmbientMode, activeList) {
-        if (!isActivePage || isAmbientMode || activeList == null || activeList.isEmpty()) return@LaunchedEffect
+        if (!isActivePage || isAmbientMode || activeList == null || activeList.isEmpty())
+            return@LaunchedEffect
         snapshotFlow {
             if (columnState.isScrollInProgress) {
                 null
@@ -154,8 +165,10 @@ fun WearItemScreenContent(
                 if (range == null) return@collectLatest
                 delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
                 val startIndex = range.first.coerceAtLeast(0)
-                val endIndex = (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
-                    .coerceAtMost(activeList.size - 1)
+                val endIndex =
+                    (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD).coerceAtMost(
+                        activeList.size - 1
+                    )
                 if (startIndex <= endIndex) {
                     val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
                     for (i in startIndex..endIndex) {
@@ -172,7 +185,7 @@ fun WearItemScreenContent(
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         if (isLoading) {
             if (!isAmbientMode) {
@@ -181,75 +194,82 @@ fun WearItemScreenContent(
                     state = columnState,
                     contentPadding = paddingValues,
                     userScrollEnabled = false,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     items(count = 4, key = { "placeholder_$it" }, contentType = { "placeholder" }) {
                         TitleCard(
                             title = {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.55f)
-                                        .height(14.dp)
-                                        .placeholder(placeholderState)
+                                    modifier =
+                                        Modifier.fillMaxWidth(0.55f)
+                                            .height(14.dp)
+                                            .placeholder(placeholderState)
                                 )
                             },
                             subtitle = {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.85f)
-                                        .height(12.dp)
-                                        .placeholder(placeholderState)
+                                    modifier =
+                                        Modifier.fillMaxWidth(0.85f)
+                                            .height(12.dp)
+                                            .placeholder(placeholderState)
                                 )
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-                                .placeholderShimmer(placeholderState),
-                            transformation = SurfaceTransformation(transformationSpec)
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        CardDefaults.minimumVerticalListContentPadding
+                                    )
+                                    .placeholderShimmer(placeholderState),
+                            transformation = SurfaceTransformation(transformationSpec),
                         )
                     }
                 }
             }
         } else {
-            val itemsCount = if (infoType == InfoType.DRM) drmList?.size ?: 0 else codecList?.size ?: 0
+            val itemsCount =
+                if (infoType == InfoType.DRM) drmList?.size ?: 0 else codecList?.size ?: 0
             if (itemsCount == 0) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(
-                            if (infoType == InfoType.DRM) R.string.no_drms_available else R.string.no_codecs_available
-                        ),
+                        text =
+                            stringResource(
+                                if (infoType == InfoType.DRM) R.string.no_drms_available
+                                else R.string.no_codecs_available
+                            ),
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             } else {
-                val warningPainter = if (infoType != InfoType.DRM && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
-                val hardwarePainter = if (infoType != InfoType.DRM && !isAmbientMode && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+                val warningPainter =
+                    if (infoType != InfoType.DRM && !isAmbientMode)
+                        painterResource(R.drawable.ic_warning)
+                    else null
+                val hardwarePainter =
+                    if (infoType != InfoType.DRM && !isAmbientMode && showHwIcon)
+                        painterResource(R.drawable.ic_hardware)
+                    else null
                 TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("WearItemList")
+                    modifier = Modifier.fillMaxSize().testTag("WearItemList"),
                 ) {
                     if (infoType == InfoType.DRM) {
                         drmList?.let { list ->
                             items(
                                 count = list.size,
                                 key = { index -> list[index].id },
-                                contentType = { "drm" }
+                                contentType = { "drm" },
                             ) { index ->
                                 val item = list[index]
                                 DrmItemRow(
                                     drm = item,
                                     onClick = { onItemClick(item) },
-                                    transformationSpec = transformationSpec
+                                    transformationSpec = transformationSpec,
                                 )
                             }
                         }
@@ -258,7 +278,7 @@ fun WearItemScreenContent(
                             items(
                                 count = list.size,
                                 key = { index -> list[index].id },
-                                contentType = { "codec" }
+                                contentType = { "codec" },
                             ) { index ->
                                 val item = list[index]
                                 CodecItemRow(
@@ -268,7 +288,7 @@ fun WearItemScreenContent(
                                     isAmbientMode = isAmbientMode,
                                     showHwIcon = showHwIcon,
                                     warningPainter = warningPainter,
-                                    hardwarePainter = hardwarePainter
+                                    hardwarePainter = hardwarePainter,
                                 )
                             }
                         }
@@ -285,19 +305,20 @@ private fun WearItemScreenCodecPreview() {
     CodecInfoTheme {
         WearItemScreenContent(
             infoType = InfoType.Audio,
-            codecList = mutableObjectListOf(
-                CodecSimpleInfo(
-                    id = 0L,
-                    codecId = "audio/mp4a-latm",
-                    codecName = "OMX.google.aac.decoder",
-                    isAudio = true,
-                    isEncoder = false,
-                    isHardwareAccelereated = false
-                )
-            ),
+            codecList =
+                mutableObjectListOf(
+                    CodecSimpleInfo(
+                        id = 0L,
+                        codecId = "audio/mp4a-latm",
+                        codecName = "OMX.google.aac.decoder",
+                        isAudio = true,
+                        isEncoder = false,
+                        isHardwareAccelereated = false,
+                    )
+                ),
             drmList = null,
             isAmbientMode = false,
-            onItemClick = {}
+            onItemClick = {},
         )
     }
 }
@@ -311,7 +332,7 @@ private fun WearItemScreenEmptyPreview() {
             codecList = mutableObjectListOf(),
             drmList = null,
             isAmbientMode = false,
-            onItemClick = {}
+            onItemClick = {},
         )
     }
 }
@@ -323,15 +344,16 @@ private fun WearItemScreenDrmPreview() {
         WearItemScreenContent(
             infoType = InfoType.DRM,
             codecList = null,
-            drmList = mutableObjectListOf(
-                DrmSimpleInfo(
-                    id = 0L,
-                    drmName = "Widevine",
-                    drmUuid = UUID.randomUUID()
-                )
-            ),
+            drmList =
+                mutableObjectListOf(
+                    DrmSimpleInfo(
+                        id = 0L,
+                        drmName = "Widevine",
+                        drmUuid = UUID.randomUUID(),
+                    )
+                ),
             isAmbientMode = false,
-            onItemClick = {}
+            onItemClick = {},
         )
     }
 }

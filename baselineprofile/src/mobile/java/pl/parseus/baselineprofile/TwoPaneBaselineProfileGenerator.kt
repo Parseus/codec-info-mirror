@@ -12,12 +12,10 @@ import org.junit.runner.RunWith
 @LargeTest
 class TwoPaneBaselineProfileGenerator {
 
-    @get:Rule
-    val rule = BaselineProfileRule()
+    @get:Rule val rule = BaselineProfileRule()
 
     @Test
     fun generateTwoPaneProfile() = rule.collectJourney {
         testTwoPane()
     }
-
 }

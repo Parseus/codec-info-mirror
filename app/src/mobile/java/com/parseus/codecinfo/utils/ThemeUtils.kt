@@ -93,7 +93,8 @@ fun shouldUseDarkTheme(): Boolean {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
 
-    val batterySaverActive = settings.darkTheme == AppTheme.BatterySaver.value && rememberBatterySaverActive()
+    val batterySaverActive =
+        settings.darkTheme == AppTheme.BatterySaver.value && rememberBatterySaverActive()
 
     return when (settings.darkTheme) {
         AppTheme.Light.value -> false

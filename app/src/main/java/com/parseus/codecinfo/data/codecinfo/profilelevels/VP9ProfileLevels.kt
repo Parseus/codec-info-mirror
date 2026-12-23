@@ -19,7 +19,6 @@ enum class VP9Profiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
 enum class VP9Levels(val value: Int) {
@@ -41,6 +40,7 @@ enum class VP9Levels(val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

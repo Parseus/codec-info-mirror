@@ -9,7 +9,12 @@ private val ALLOWED_EXTENSIONS = setOf("txt", "json", "md")
 private val UNSAFE_WEAR_CHARS = Regex("[^a-zA-Z0-9._-]+")
 
 fun sanitizeWearExportFileName(rawName: String): String? {
-    if (rawName.isBlank() || rawName.contains("..") || rawName.contains('/') || rawName.contains('\\')) {
+    if (
+        rawName.isBlank() ||
+            rawName.contains("..") ||
+            rawName.contains('/') ||
+            rawName.contains('\\')
+    ) {
         return null
     }
     val cleaned = rawName.trim().replace(UNSAFE_WEAR_CHARS, "_").trim('_', '.')
@@ -19,8 +24,9 @@ fun sanitizeWearExportFileName(rawName: String): String? {
     return cleaned
 }
 
-fun mimeTypeForExportFileName(fileName: String): String = when (fileName.substringAfterLast('.', "").lowercase()) {
-    "json" -> "application/json"
-    "md" -> "text/markdown"
-    else -> "text/plain"
-}
+fun mimeTypeForExportFileName(fileName: String): String =
+    when (fileName.substringAfterLast('.', "").lowercase()) {
+        "json" -> "application/json"
+        "md" -> "text/markdown"
+        else -> "text/plain"
+    }

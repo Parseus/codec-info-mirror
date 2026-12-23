@@ -10,16 +10,14 @@ enum class AV1Profiles(val value: Int) {
     AV1ProfileMain10(0x02),
     AV1ProfileMain10HDR10(0x1000),
     AV1ProfileMain10HDR10Plus(0x2000),
-
     AV1ProfileMax(0x7FFFFFFF);
 
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
-enum class AV1Levels (val value: Int) {
+enum class AV1Levels(val value: Int) {
 
     AV1Level2(0x01),
     AV1Level21(0x02),
@@ -49,6 +47,7 @@ enum class AV1Levels (val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

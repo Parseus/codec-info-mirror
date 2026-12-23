@@ -34,35 +34,35 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun WearChangelogScreen(
     changelogEntries: ObjectList<ChangelogEntry>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("ChangelogList")
+            modifier = Modifier.fillMaxSize().testTag("ChangelogList"),
         ) {
             for (i in 0 until changelogEntries.size) {
                 val entry = changelogEntries[i]
                 item(key = entry.version, contentType = "header") {
                     ListHeader(
-                        modifier = Modifier
-                            .transformedHeight(this, transformationSpec)
-                            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                        transformation = SurfaceTransformation(transformationSpec)
+                        modifier =
+                            Modifier.transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(
+                                    ListHeaderDefaults.minimumTopListContentPadding
+                                ),
+                        transformation = SurfaceTransformation(transformationSpec),
                     ) {
                         Text(
                             text = stringResource(R.string.app_version, entry.version),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() }
+                            modifier = Modifier.semantics { heading() },
                         )
                     }
                 }
@@ -70,11 +70,11 @@ fun WearChangelogScreen(
                 items(
                     count = entry.changes.size,
                     key = { index -> "${entry.version}_$index" },
-                    contentType = { "change" }
+                    contentType = { "change" },
                 ) { index ->
                     ChangelogChangeItem(
                         change = entry.changes[index],
-                        transformationSpec = transformationSpec
+                        transformationSpec = transformationSpec,
                     )
                 }
             }
@@ -85,23 +85,23 @@ fun WearChangelogScreen(
 @Composable
 private fun TransformingLazyColumnItemScope.ChangelogChangeItem(
     change: String,
-    transformationSpec: TransformationSpec
+    transformationSpec: TransformationSpec,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .padding(horizontal = 16.dp, vertical = 2.dp)
-            .semantics(mergeDescendants = true) {}
+        modifier =
+            Modifier.fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+                .semantics(mergeDescendants = true) {}
     ) {
         Text(
             text = "• ",
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
         Text(
             text = change,
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
@@ -109,28 +109,29 @@ private fun TransformingLazyColumnItemScope.ChangelogChangeItem(
 @WearPreviewDevices
 @Composable
 private fun WearChangelogScreenPreview() {
-    val sampleEntries = mutableObjectListOf(
-        ChangelogEntry(
-            version = "3.0.0",
-            changes = mutableObjectListOf(
-                "Complete UI rewrite with Jetpack Compose",
-                "Added support for new codec properties",
-                "Improved Wear OS navigation experience"
-            )
-        ),
-        ChangelogEntry(
-            version = "2.9.0",
-            changes = mutableObjectListOf(
-                "Added listing AV1 profile levels",
-                "Bug fixes and performance improvements"
-            )
+    val sampleEntries =
+        mutableObjectListOf(
+            ChangelogEntry(
+                version = "3.0.0",
+                changes =
+                    mutableObjectListOf(
+                        "Complete UI rewrite with Jetpack Compose",
+                        "Added support for new codec properties",
+                        "Improved Wear OS navigation experience",
+                    ),
+            ),
+            ChangelogEntry(
+                version = "2.9.0",
+                changes =
+                    mutableObjectListOf(
+                        "Added listing AV1 profile levels",
+                        "Bug fixes and performance improvements",
+                    ),
+            ),
         )
-    )
 
     CodecInfoTheme {
-        WearChangelogScreen(
-            changelogEntries = sampleEntries
-        )
+        WearChangelogScreen(changelogEntries = sampleEntries)
     }
 }
 
@@ -142,7 +143,7 @@ private fun ChangelogChangeItemPreview() {
             item {
                 ChangelogChangeItem(
                     change = "This is a sample change description for preview purposes.",
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
                 )
             }
         }

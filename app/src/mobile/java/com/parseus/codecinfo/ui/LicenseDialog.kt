@@ -31,13 +31,17 @@ import com.parseus.codecinfo.utils.toAnnotatedString
 fun LicenseDialog(
     libraries: ObjectList<Library>,
     onDismiss: () -> Unit,
-    onLinkClicked: (String) -> Unit
+    onLinkClicked: (String) -> Unit,
 ) {
-    val groupedLibraries = remember(libraries) {
-        libraries.asList().groupBy { it.license }.map { (license, libs) ->
-            LicenseGroup(license, libs)
+    val groupedLibraries =
+        remember(libraries) {
+            libraries
+                .asList()
+                .groupBy { it.license }
+                .map { (license, libs) ->
+                    LicenseGroup(license, libs)
+                }
         }
-    }
 
     val listState = rememberLazyListState()
 
@@ -46,26 +50,24 @@ fun LicenseDialog(
         title = {
             Text(
                 text = stringResource(R.string.about_licenses),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalInteractiveScrollbar(listState),
+                modifier = Modifier.fillMaxWidth().verticalInteractiveScrollbar(listState),
                 contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(
                     items = groupedLibraries,
                     key = { it.licenseType.name },
-                    contentType = { "license_group" }
+                    contentType = { "license_group" },
                 ) { group ->
                     LicenseGroupItem(
                         group = group,
-                        onLinkClicked = onLinkClicked
+                        onLinkClicked = onLinkClicked,
                     )
                 }
             }
@@ -73,18 +75,17 @@ fun LicenseDialog(
         confirmButton = {
             TextButton(
                 onClick = onDismiss,
-                shapes = ButtonDefaults.shapes()
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(android.R.string.ok))
             }
         },
-        modifier = Modifier
-            .widthIn(max = 560.dp)
-            .padding(horizontal = 24.dp),
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     )
 }
 
@@ -93,59 +94,63 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.about_license_notice_title),
-            style = MaterialTheme.typography.titleMediumEmphasized
+            style = MaterialTheme.typography.titleMediumEmphasized,
         )
 
         val colorPrimary = MaterialTheme.colorScheme.primary
-        val linkStyles = remember(colorPrimary) {
-            TextLinkStyles(
-                style = SpanStyle(
-                    color = colorPrimary,
-                    textDecoration = TextDecoration.Underline
+        val linkStyles =
+            remember(colorPrimary) {
+                TextLinkStyles(
+                    style =
+                        SpanStyle(
+                            color = colorPrimary,
+                            textDecoration = TextDecoration.Underline,
+                        )
                 )
-            )
-        }
+            }
 
         Column(modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
             group.libraries.forEach { library ->
-                val libraryName = remember(library, linkStyles) {
-                    buildAnnotatedString {
-                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append("\u2022 ")
-                        }
-                        withLink(LinkAnnotation.Url(url = library.url, styles = linkStyles)) {
-                            append(library.name)
+                val libraryName =
+                    remember(library, linkStyles) {
+                        buildAnnotatedString {
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append("\u2022 ")
+                            }
+                            withLink(LinkAnnotation.Url(url = library.url, styles = linkStyles)) {
+                                append(library.name)
+                            }
                         }
                     }
-                }
                 Text(
                     text = libraryName,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
         }
 
-        val licenseText = remember(group.licenseType) {
-            group.licenseType.getSpannable().toAnnotatedString(linkStyles, onLinkClicked)
-        }
+        val licenseText =
+            remember(group.licenseType) {
+                group.licenseType.getSpannable().toAnnotatedString(linkStyles, onLinkClicked)
+            }
         val licenseBlockShape = MaterialTheme.shapes.medium
         Text(
             text = licenseText,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = licenseBlockShape
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = licenseBlockShape
-                )
-                .padding(12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = licenseBlockShape,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = licenseBlockShape,
+                    )
+                    .padding(12.dp),
             style = MaterialTheme.typography.bodySmall.withCodecInfoMono(),
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -158,12 +163,17 @@ private data class LicenseGroup(val licenseType: LicenseType, val libraries: Lis
 private fun LicenseDialogPreview() {
     CodecInfoTheme {
         LicenseDialog(
-            libraries = objectListOf(
-                Library("Android Jetpack", "https://developer.android.com/jetpack", LicenseType.APACHE2),
-                Library("Kotlin", "https://github.com/JetBrains/kotlin", LicenseType.APACHE2),
-            ),
+            libraries =
+                objectListOf(
+                    Library(
+                        "Android Jetpack",
+                        "https://developer.android.com/jetpack",
+                        LicenseType.APACHE2,
+                    ),
+                    Library("Kotlin", "https://github.com/JetBrains/kotlin", LicenseType.APACHE2),
+                ),
             onDismiss = {},
-            onLinkClicked = {}
+            onLinkClicked = {},
         )
     }
 }
@@ -174,13 +184,19 @@ private fun LicenseGroupItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             LicenseGroupItem(
-                group = LicenseGroup(
-                    licenseType = LicenseType.APACHE2,
-                    libraries = listOf(
-                        Library("Android Jetpack", "https://developer.android.com/jetpack", LicenseType.APACHE2)
-                    )
-                ),
-                onLinkClicked = {}
+                group =
+                    LicenseGroup(
+                        licenseType = LicenseType.APACHE2,
+                        libraries =
+                            listOf(
+                                Library(
+                                    "Android Jetpack",
+                                    "https://developer.android.com/jetpack",
+                                    LicenseType.APACHE2,
+                                )
+                            ),
+                    ),
+                onLinkClicked = {},
             )
         }
     }

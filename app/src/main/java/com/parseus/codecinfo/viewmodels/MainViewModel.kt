@@ -31,12 +31,14 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     var currentDetailItem by mutableStateOf<SimpleInfo?>(savedStateHandle["current_detail"])
         private set
 
-    val backstack = mutableStateListOf<AppNavKey>().apply {
-        val saved: List<AppNavKey>? = savedStateHandle["backstack"]
-        if (saved != null) addAll(saved) else add(AppNavKey.List)
-    }
+    val backstack =
+        mutableStateListOf<AppNavKey>().apply {
+            val saved: List<AppNavKey>? = savedStateHandle["backstack"]
+            if (saved != null) addAll(saved) else add(AppNavKey.List)
+        }
 
-    var hasPerformedUpdateAndRatingChecks by mutableStateOf(savedStateHandle.get<Boolean>("checks_performed") ?: false)
+    var hasPerformedUpdateAndRatingChecks by
+        mutableStateOf(savedStateHandle.get<Boolean>("checks_performed") ?: false)
         private set
 
     var isSettingsLoaded by mutableStateOf(false)
@@ -57,13 +59,15 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     fun pushBackstack(
         destination: AppNavKey,
         isWideScreen: Boolean = false,
-        isThreePane: Boolean = false
+        isThreePane: Boolean = false,
     ) {
         if (backstack.lastOrNull() == destination) return
 
         val lastEntry = backstack.lastOrNull()
         when {
-            isThreePane && destination.isExtraPaneDestination() && lastEntry?.isExtraPaneDestination() == true -> {
+            isThreePane &&
+                destination.isExtraPaneDestination() &&
+                lastEntry?.isExtraPaneDestination() == true -> {
                 backstack[backstack.lastIndex] = destination
             }
 

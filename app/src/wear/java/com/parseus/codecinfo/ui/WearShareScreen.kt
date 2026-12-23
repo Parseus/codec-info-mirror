@@ -40,35 +40,37 @@ fun WearShareScreen(
     onCycleFormat: () -> Unit,
     onScopeSelected: (ExportScope) -> Unit,
     onActionSelected: (ExportScope, ExportAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
     val isDrmTab = InfoType.currentInfoType == InfoType.DRM
 
-    ScreenScaffold(
-        scrollState = columnState
-    ) { paddingValues ->
+    ScreenScaffold(scrollState = columnState) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = modifier
-                .fillMaxSize()
-                .testTag("ShareList")
+            modifier = modifier.fillMaxSize().testTag("ShareList"),
         ) {
             item(key = "header", contentType = "header") {
                 ListHeader(
-                    modifier = Modifier
-                        .transformedHeight(this, transformationSpec)
-                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                    transformation = SurfaceTransformation(transformationSpec)
+                    modifier =
+                        Modifier.transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
                     Text(
-                        text = stringResource(
-                            if (scope == null) R.string.action_share else R.string.wear_export_choose_action
-                        ),
+                        text =
+                            stringResource(
+                                if (scope == null) R.string.action_share
+                                else R.string.wear_export_choose_action
+                            ),
                         modifier = Modifier.semantics { heading() },
-                        color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+                        color =
+                            if (isAmbientMode) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -80,13 +82,11 @@ fun WearShareScreen(
                     enabled = !isAmbientMode,
                     colors = ButtonDefaults.outlinedButtonColors(),
                     border = ButtonDefaults.outlinedButtonBorder(enabled = !isAmbientMode),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
                     label = {
                         Text(stringResource(R.string.wear_export_format_button, formatLabel))
-                    }
+                    },
                 )
             }
 
@@ -94,26 +94,28 @@ fun WearShareScreen(
                 item(key = "scope_current_list", contentType = "action") {
                     val listScope = ExportScope.CurrentList(isDrm = isDrmTab)
                     MoreActionButton(
-                        action = MoreAction(
-                            ID_SHARE_ITEM_LIST,
-                            if (isDrmTab) R.string.drm_list else R.string.codec_list,
-                            R.drawable.ic_share
-                        ),
+                        action =
+                            MoreAction(
+                                ID_SHARE_ITEM_LIST,
+                                if (isDrmTab) R.string.drm_list else R.string.codec_list,
+                                R.drawable.ic_share,
+                            ),
                         onClick = { onScopeSelected(listScope) },
                         transformationSpec = transformationSpec,
-                        isAmbientMode = isAmbientMode
+                        isAmbientMode = isAmbientMode,
                     )
                 }
                 item(key = "scope_all_info", contentType = "action") {
                     MoreActionButton(
-                        action = MoreAction(
-                            ID_SHARE_ALL_INFO,
-                            R.string.codec_drm_all_info,
-                            R.drawable.ic_share
-                        ),
+                        action =
+                            MoreAction(
+                                ID_SHARE_ALL_INFO,
+                                R.string.codec_drm_all_info,
+                                R.drawable.ic_share,
+                            ),
                         onClick = { onScopeSelected(ExportScope.AllInfo) },
                         transformationSpec = transformationSpec,
-                        isAmbientMode = isAmbientMode
+                        isAmbientMode = isAmbientMode,
                     )
                 }
             } else {
@@ -122,33 +124,33 @@ fun WearShareScreen(
                         Button(
                             onClick = { onActionSelected(scope, ExportAction.SendToPhone) },
                             enabled = !isAmbientMode,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec),
+                            modifier =
+                                Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                             transformation = SurfaceTransformation(transformationSpec),
                             icon = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_send_to_phone),
-                                    contentDescription = null
+                                    contentDescription = null,
                                 )
                             },
                             label = {
                                 Text(stringResource(R.string.action_send_to_phone))
-                            }
+                            },
                         )
                     }
                 }
                 if (isShareAvailable || !isPhoneExportAvailable) {
                     item(key = "action_share_local", contentType = "action") {
                         MoreActionButton(
-                            action = MoreAction(
-                                ID_SHARE_LOCAL,
-                                R.string.action_share,
-                                R.drawable.ic_share
-                            ),
+                            action =
+                                MoreAction(
+                                    ID_SHARE_LOCAL,
+                                    R.string.action_share,
+                                    R.drawable.ic_share,
+                                ),
                             onClick = { onActionSelected(scope, ExportAction.Share) },
                             transformationSpec = transformationSpec,
-                            isAmbientMode = isAmbientMode
+                            isAmbientMode = isAmbientMode,
                         )
                     }
                 }
@@ -173,7 +175,7 @@ private fun WearShareScreenPreview() {
             isAmbientMode = false,
             onCycleFormat = {},
             onScopeSelected = {},
-            onActionSelected = { _, _ -> }
+            onActionSelected = { _, _ -> },
         )
     }
 }
@@ -190,7 +192,7 @@ private fun WearShareScreenAmbientPreview() {
             isAmbientMode = true,
             onCycleFormat = {},
             onScopeSelected = {},
-            onActionSelected = { _, _ -> }
+            onActionSelected = { _, _ -> },
         )
     }
 }

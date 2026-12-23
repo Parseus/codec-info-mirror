@@ -50,9 +50,9 @@ import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 @Composable
 fun MainScreen(
@@ -71,19 +71,21 @@ fun MainScreen(
     onDeviceInfoClick: () -> Unit,
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
-    onShareDialogClick: () -> Unit
+    onShareDialogClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
     TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
-    val searchScrollBehavior = if (!isWideScreen) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
-    val onFilterChanged = remember(viewModel, searchViewModel, context) {
-        {
-            viewModel.refreshCodecs(context)
-            searchViewModel.refreshIfInitialized(context)
+    val searchScrollBehavior =
+        if (!isWideScreen) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
+    val onFilterChanged =
+        remember(viewModel, searchViewModel, context) {
+            {
+                viewModel.refreshCodecs(context)
+                searchViewModel.refreshIfInitialized(context)
+            }
         }
-    }
 
     MainScreenContent(
         pagerState = pagerState,
@@ -105,7 +107,7 @@ fun MainScreen(
                     onDeviceInfoClick = onDeviceInfoClick,
                     onDeviceIssuesClick = onDeviceIssuesClick,
                     onVoiceSearchClick = onVoiceSearchClick,
-                    onShareDialogClick = onShareDialogClick
+                    onShareDialogClick = onShareDialogClick,
                 )
                 UpdateDownloadProgress(updateStatus)
             }
@@ -120,9 +122,9 @@ fun MainScreen(
                 onItemClick = onItemClick,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
-                onShare = onShare
+                onShare = onShare,
             )
-        }
+        },
     )
 
     LaunchedEffect(pagerState, viewModel) {
@@ -151,20 +153,26 @@ private fun MainScreenContent(
     pagerState: PagerState,
     scrollBehavior: SearchBarScrollBehavior? = null,
     topContent: @Composable () -> Unit = {},
-    pagerContent: @Composable (Int) -> Unit
+    pagerContent: @Composable (Int) -> Unit,
 ) {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val showNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val isCompactHeight = !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val shouldExpandRail = !isCompactHeight &&
-        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
+    val showNavigationRail =
+        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isCompactHeight =
+        !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val shouldExpandRail =
+        !isCompactHeight &&
+            windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
 
     val coroutineScope = rememberCoroutineScope()
 
     if (showNavigationRail) {
-        val railState = rememberWideNavigationRailState(
-            initialValue = if (shouldExpandRail) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
-        )
+        val railState =
+            rememberWideNavigationRailState(
+                initialValue =
+                    if (shouldExpandRail) WideNavigationRailValue.Expanded
+                    else WideNavigationRailValue.Collapsed
+            )
         LaunchedEffect(shouldExpandRail) {
             if (shouldExpandRail) {
                 railState.expand()
@@ -178,24 +186,32 @@ private fun MainScreenContent(
             WideNavigationRail(
                 state = railState,
                 contentPadding = PaddingValues(top = 8.dp),
-                header = if (!isCompactHeight) {
-                    {
-                        TooltipIconButton(
-                            painter = painterResource(if (railExpanded) R.drawable.ic_menu_open else R.drawable.ic_menu),
-                            contentDescription = stringResource(
-                                if (railExpanded) R.string.action_collapse_nav_rail else R.string.action_expand_nav_rail
-                            ),
-                            modifier = Modifier.padding(start = 24.dp),
-                            onClick = {
-                                coroutineScope.launch {
-                                    if (railExpanded) railState.collapse() else railState.expand()
-                                }
-                            }
-                        )
-                    }
-                } else {
-                    null
-                }
+                header =
+                    if (!isCompactHeight) {
+                        {
+                            TooltipIconButton(
+                                painter =
+                                    painterResource(
+                                        if (railExpanded) R.drawable.ic_menu_open
+                                        else R.drawable.ic_menu
+                                    ),
+                                contentDescription =
+                                    stringResource(
+                                        if (railExpanded) R.string.action_collapse_nav_rail
+                                        else R.string.action_expand_nav_rail
+                                    ),
+                                modifier = Modifier.padding(start = 24.dp),
+                                onClick = {
+                                    coroutineScope.launch {
+                                        if (railExpanded) railState.collapse()
+                                        else railState.expand()
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        null
+                    },
             ) {
                 InfoType.entries.forEach { infoType ->
                     val isSelected = pagerState.currentPage == infoType.tabPosition
@@ -206,15 +222,17 @@ private fun MainScreenContent(
                         },
                         icon = {
                             Icon(
-                                painter = painterResource(
-                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
-                                ),
-                                contentDescription = null
+                                painter =
+                                    painterResource(
+                                        if (isSelected) infoType.tabIconResId
+                                        else infoType.unselectedTabIconResId
+                                    ),
+                                contentDescription = null,
                             )
                         },
                         label = { Text(stringResource(infoType.tabTextResId)) },
                         railExpanded = railExpanded,
-                        modifier = Modifier.testTag("Tab_${infoType.name}")
+                        modifier = Modifier.testTag("Tab_${infoType.name}"),
                     )
                 }
             }
@@ -222,30 +240,28 @@ private fun MainScreenContent(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.weight(1f),
-                userScrollEnabled = false
+                userScrollEnabled = false,
             ) { page ->
                 pagerContent(page)
             }
         }
     } else {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (scrollBehavior != null) {
-                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                    } else {
-                        Modifier
-                    }
-                )
+            modifier =
+                Modifier.fillMaxSize()
+                    .then(
+                        if (scrollBehavior != null) {
+                            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                        } else {
+                            Modifier
+                        }
+                    )
         ) {
             topContent()
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("MainPager"),
-                userScrollEnabled = true
+                modifier = Modifier.weight(1f).testTag("MainPager"),
+                userScrollEnabled = true,
             ) { page ->
                 pagerContent(page)
             }
@@ -255,18 +271,22 @@ private fun MainScreenContent(
                     ShortNavigationBarItem(
                         selected = isSelected,
                         onClick = {
-                            coroutineScope.launch { pagerState.animateScrollToPage(infoType.tabPosition) }
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(infoType.tabPosition)
+                            }
                         },
                         icon = {
                             Icon(
-                                painter = painterResource(
-                                    if (isSelected) infoType.tabIconResId else infoType.unselectedTabIconResId
-                                ),
-                                contentDescription = null
+                                painter =
+                                    painterResource(
+                                        if (isSelected) infoType.tabIconResId
+                                        else infoType.unselectedTabIconResId
+                                    ),
+                                contentDescription = null,
                             )
                         },
                         label = { Text(stringResource(infoType.tabTextResId)) },
-                        modifier = Modifier.testTag("Tab_${infoType.name}")
+                        modifier = Modifier.testTag("Tab_${infoType.name}"),
                     )
                 }
             }
@@ -284,7 +304,7 @@ private fun MainPagerContent(
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
-    onShare: (SimpleInfo) -> Unit
+    onShare: (SimpleInfo) -> Unit,
 ) {
     val infoType = remember(page) { InfoType.fromInt(page) }
     val context = LocalContext.current
@@ -297,36 +317,44 @@ private fun MainPagerContent(
         }
     }
 
-    val codecList by when (infoType) {
-        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
-        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
-        else -> remember { mutableStateOf(null) }
-    }
-    val drmList by if (infoType == InfoType.DRM) {
-        viewModel.allDrmsState.collectAsStateWithLifecycle()
-    } else {
-        remember { mutableStateOf(null) }
-    }
+    val codecList by
+        when (infoType) {
+            InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+            InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+            else -> remember { mutableStateOf(null) }
+        }
+    val drmList by
+        if (infoType == InfoType.DRM) {
+            viewModel.allDrmsState.collectAsStateWithLifecycle()
+        } else {
+            remember { mutableStateOf(null) }
+        }
 
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
     ReportDrawnWhen { !isLoading }
 
-    val onScrollStateChanged = remember(viewModel, infoType) {
-        { isScrolling: Boolean -> viewModel.setScrolling("ItemList_${infoType.name}", isScrolling) }
-    }
-    val onVisibleItemsChanged = remember(viewModel, context) {
-        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
-    }
+    val onScrollStateChanged =
+        remember(viewModel, infoType) {
+            { isScrolling: Boolean ->
+                viewModel.setScrolling("ItemList_${infoType.name}", isScrolling)
+            }
+        }
+    val onVisibleItemsChanged =
+        remember(viewModel, context) {
+            { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+        }
 
     ItemScreen(
         infoType = infoType,
         codecList = codecList,
         drmList = drmList,
         selectedItem = selectedItem,
-        isLoading = when (infoType) {
-            InfoType.Audio, InfoType.Video -> codecList == null
-            InfoType.DRM -> drmList == null
-        },
+        isLoading =
+            when (infoType) {
+                InfoType.Audio,
+                InfoType.Video -> codecList == null
+                InfoType.DRM -> drmList == null
+            },
         isActivePage = isActivePage,
         onScrollStateChanged = onScrollStateChanged,
         onVisibleItemsChanged = onVisibleItemsChanged,
@@ -334,16 +362,17 @@ private fun MainPagerContent(
         onItemClick = onItemClick,
         onCopyName = onCopyName,
         onCopyDetails = onCopyDetails,
-        onShare = onShare
+        onShare = onShare,
     )
 }
 
 private val InfoType.unselectedTabIconResId: Int
-    get() = when (this) {
-        InfoType.Audio -> R.drawable.ic_audio_outlined
-        InfoType.Video -> R.drawable.ic_video_outlined
-        InfoType.DRM -> R.drawable.ic_lock_outlined
-    }
+    get() =
+        when (this) {
+            InfoType.Audio -> R.drawable.ic_audio_outlined
+            InfoType.Video -> R.drawable.ic_video_outlined
+            InfoType.DRM -> R.drawable.ic_lock_outlined
+        }
 
 @Preview(showBackground = true)
 @Composable
@@ -352,20 +381,24 @@ private fun MainScreenPhonePreview() {
         Surface {
             MainScreenContent(
                 pagerState = rememberPagerState { 3 },
-                pagerContent = { page -> MainPagerContentPreviewItem(page) }
+                pagerContent = { page -> MainPagerContentPreviewItem(page) },
             )
         }
     }
 }
 
-@Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240", name = "Wide Tablet")
+@Preview(
+    showBackground = true,
+    device = "spec:width=1280dp,height=800dp,dpi=240",
+    name = "Wide Tablet",
+)
 @Composable
 private fun MainScreenWideTabletPreview() {
     CodecInfoTheme {
         Surface {
             MainScreenContent(
                 pagerState = rememberPagerState { 3 },
-                pagerContent = { page -> MainPagerContentPreviewItem(page) }
+                pagerContent = { page -> MainPagerContentPreviewItem(page) },
             )
         }
     }
@@ -376,27 +409,33 @@ private fun MainPagerContentPreviewItem(page: Int) {
     val infoType = InfoType.fromInt(page)
     ItemScreen(
         infoType = infoType,
-        codecList = if (infoType != InfoType.DRM) mutableObjectListOf(
-            CodecSimpleInfo(
-                0L,
-                "video/avc",
-                "c2.android.avc.decoder",
-                isAudio = false,
-                isEncoder = false,
-                isHardwareAccelereated = true
-            )
-        ) else null,
-        drmList = if (infoType == InfoType.DRM) mutableObjectListOf(
-            DrmSimpleInfo(
-                id = 0L,
-                drmName = "Widevine",
-                drmUuid = UUID.randomUUID()
-            )
-        ) else null,
+        codecList =
+            if (infoType != InfoType.DRM)
+                mutableObjectListOf(
+                    CodecSimpleInfo(
+                        0L,
+                        "video/avc",
+                        "c2.android.avc.decoder",
+                        isAudio = false,
+                        isEncoder = false,
+                        isHardwareAccelereated = true,
+                    )
+                )
+            else null,
+        drmList =
+            if (infoType == InfoType.DRM)
+                mutableObjectListOf(
+                    DrmSimpleInfo(
+                        id = 0L,
+                        drmName = "Widevine",
+                        drmUuid = UUID.randomUUID(),
+                    )
+                )
+            else null,
         isLoading = false,
         onItemClick = {},
         onCopyName = {},
         onCopyDetails = {},
-        onShare = {}
+        onShare = {},
     )
 }

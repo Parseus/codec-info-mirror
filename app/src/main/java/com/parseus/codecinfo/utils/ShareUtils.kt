@@ -22,79 +22,96 @@ import java.util.UUID
 suspend fun getItemListString(context: Context): String =
     getItemListString(context, isDrm = InfoType.currentInfoType == InfoType.DRM)
 
-suspend fun getItemListString(context: Context, isDrm: Boolean): String = trace("getItemListString") {
-    buildString {
-        val titleRes = if (isDrm) R.string.drm_list else R.string.codec_list
-        append(context.labelString(titleRes), "\n\n")
+suspend fun getItemListString(context: Context, isDrm: Boolean): String =
+    trace("getItemListString") {
+        buildString {
+            val titleRes = if (isDrm) R.string.drm_list else R.string.codec_list
+            append(context.labelString(titleRes), "\n\n")
 
-        if (isDrm) {
-            getSimpleDrmInfoList(context).asList().joinTo(this, separator = "\n", postfix = "\n")
-        } else {
-            // Use + to create a new list instead of addAll to avoid mutating the cache
-            val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
-            allCodecs.joinTo(this, separator = "\n", postfix = "\n")
+            if (isDrm) {
+                getSimpleDrmInfoList(context)
+                    .asList()
+                    .joinTo(this, separator = "\n", postfix = "\n")
+            } else {
+                // Use + to create a new list instead of addAll to avoid mutating the cache
+                val allCodecs =
+                    getSimpleCodecInfoList(context, true).asList() +
+                        getSimpleCodecInfoList(context, false).asList()
+                allCodecs.joinTo(this, separator = "\n", postfix = "\n")
+            }
         }
     }
-}
 
 suspend fun getCodecAndDrmItemListString(context: Context): String = buildString {
     append(context.labelString(R.string.codec_list)).append("\n\n")
 
     // Use + to create a new list instead of addAll to avoid mutating the cache
-    val allCodecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
+    val allCodecs =
+        getSimpleCodecInfoList(context, true).asList() +
+            getSimpleCodecInfoList(context, false).asList()
     allCodecs.joinTo(this, separator = "\n", postfix = "\n")
 
     append("\n\n").append(context.labelString(R.string.drm_list)).append("\n\n")
     getSimpleDrmInfoList(context).asList().joinTo(this, separator = "\n", postfix = "\n")
 }
 
-suspend fun getAllInfoString(context: Context): String = trace("getAllInfoString") {
-    buildString {
-        appendLine(context.labelString(R.string.codec_list))
+suspend fun getAllInfoString(context: Context): String =
+    trace("getAllInfoString") {
+        buildString {
+            appendLine(context.labelString(R.string.codec_list))
 
-        // Use + to create a new list instead of addAll to avoid mutating the internal cache
-        val codecSimpleInfoList = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
+            // Use + to create a new list instead of addAll to avoid mutating the internal cache
+            val codecSimpleInfoList =
+                getSimpleCodecInfoList(context, true).asList() +
+                    getSimpleCodecInfoList(context, false).asList()
 
-        for (info in codecSimpleInfoList) {
-            appendLine("\n$info")
-            getDetailedCodecInfo(context, info.codecId, info.codecName, logToLogcat = false).forEach { appendLine(it) }
-        }
+            for (info in codecSimpleInfoList) {
+                appendLine("\n$info")
+                getDetailedCodecInfo(context, info.codecId, info.codecName, logToLogcat = false)
+                    .forEach { appendLine(it) }
+            }
 
-        appendLine("\n\n${context.labelString(R.string.drm_list)}")
-        getSimpleDrmInfoList(context).forEach { infoItem ->
-            appendLine("\n$infoItem")
-            val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
-            getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor, logToLogcat = false).forEach { appendLine(it) }
+            appendLine("\n\n${context.labelString(R.string.drm_list)}")
+            getSimpleDrmInfoList(context).forEach { infoItem ->
+                appendLine("\n$infoItem")
+                val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
+                getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor, logToLogcat = false)
+                    .forEach { appendLine(it) }
+            }
         }
     }
-}
 
 suspend fun getSelectedItemInfoString(
     context: Context,
     item: SimpleInfo,
-    propertyList: ObjectList<DetailsProperty>? = null
-): String = when (item) {
-    is CodecSimpleInfo -> getSelectedCodecInfoString(context, item.codecId, item.codecName, propertyList)
-    is DrmSimpleInfo -> getSelectedDrmInfoString(context, item.drmName, item.drmUuid, propertyList)
-}
+    propertyList: ObjectList<DetailsProperty>? = null,
+): String =
+    when (item) {
+        is CodecSimpleInfo ->
+            getSelectedCodecInfoString(context, item.codecId, item.codecName, propertyList)
+        is DrmSimpleInfo ->
+            getSelectedDrmInfoString(context, item.drmName, item.drmUuid, propertyList)
+    }
 
-fun getSelectedItemTitle(context: Context, item: SimpleInfo): String = when (item) {
-    is CodecSimpleInfo -> context.titleWithName(R.string.codec_details, item.codecName)
-    is DrmSimpleInfo -> context.titleWithName(R.string.drm_details, item.drmName)
-}
+fun getSelectedItemTitle(context: Context, item: SimpleInfo): String =
+    when (item) {
+        is CodecSimpleInfo -> context.titleWithName(R.string.codec_details, item.codecName)
+        is DrmSimpleInfo -> context.titleWithName(R.string.drm_details, item.drmName)
+    }
 
 suspend fun getSelectedCodecInfoString(
     context: Context,
     codecId: String,
     codecName: String,
-    propertyList: ObjectList<DetailsProperty>? = null
+    propertyList: ObjectList<DetailsProperty>? = null,
 ): String = buildString {
     appendLine("${context.titleWithName(R.string.codec_details, codecName)}\n")
-    val properties = if (propertyList != null && isDetailedCodecInfoComplete(codecId, codecName)) {
-        propertyList
-    } else {
-        getDetailedCodecInfo(context, codecId, codecName, logToLogcat = false)
-    }
+    val properties =
+        if (propertyList != null && isDetailedCodecInfoComplete(codecId, codecName)) {
+            propertyList
+        } else {
+            getDetailedCodecInfo(context, codecId, codecName, logToLogcat = false)
+        }
     properties.forEach { appendLine(it) }
 }
 
@@ -102,10 +119,17 @@ suspend fun getSelectedDrmInfoString(
     context: Context,
     drmName: String,
     drmUuid: UUID,
-    propertyList: ObjectList<DetailsProperty>? = null
+    propertyList: ObjectList<DetailsProperty>? = null,
 ): String = buildString {
     appendLine("${context.titleWithName(R.string.drm_details, drmName)}\n")
-    val properties = propertyList ?: getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid), logToLogcat = false)
+    val properties =
+        propertyList
+            ?: getDetailedDrmInfo(
+                context,
+                drmUuid,
+                DrmVendor.getFromUuid(drmUuid),
+                logToLogcat = false,
+            )
     properties.forEach { appendLine(it) }
 }
 
@@ -122,10 +146,11 @@ private fun Context.titleWithName(@StringRes titleRes: Int, name: String): Strin
 
 fun Context.sharePlainText(textToShare: String, title: String, chooserTitle: CharSequence? = null) {
     if (textToShare.isEmpty()) return
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, textToShare)
-        putExtra(Intent.EXTRA_TITLE, title)
-    }
+    val shareIntent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, textToShare)
+            putExtra(Intent.EXTRA_TITLE, title)
+        }
     startActivity(Intent.createChooser(shareIntent, chooserTitle))
 }

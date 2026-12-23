@@ -28,11 +28,11 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.*
+import java.util.*
+import java.util.Locale
+import kotlin.math.min
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.Locale
-import java.util.*
-import kotlin.math.min
 
 // Source:
 // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android10-release/media/java/android/media/MediaCodecInfo.java#1052
@@ -61,15 +61,17 @@ private const val MEDIATEK_RAW_DECODER = "OMX.MTK.AUDIO.DECODER.RAW"
 // https://android.googlesource.com/platform/frameworks/base/+/master/media/java/android/media/MediaCodecInfo.java#1883
 private const val SECURITY_MODEL_TRUSTED_CONTENT_ONLY = 2
 
-private val incorrectMpeg4ResolutionModelList = objectListOf(
-    "Nokia 1",
-    "moto c",
-    "infinix x650",
-    "LG-X230",
-    "twist 2 pro"
-)
+private val incorrectMpeg4ResolutionModelList =
+    objectListOf(
+        "Nokia 1",
+        "moto c",
+        "infinix x650",
+        "LG-X230",
+        "twist 2 pro",
+    )
 
-private val platformSupportedTypes = arrayOf(
+private val platformSupportedTypes =
+    arrayOf(
         "audio/3gpp",
         "audio/amr-mb",
         "audio/amr-wb",
@@ -81,61 +83,73 @@ private val platformSupportedTypes = arrayOf(
         "audio/mpeg",
         "audio/opus",
         "audio/raw",
-        "audio/vorbis")
+        "audio/vorbis",
+    )
 
-private val framerateResolutions = arrayOf(
-        intArrayOf(176, 144), intArrayOf(256, 144),
-        intArrayOf(320, 240), intArrayOf(426, 240),
-        intArrayOf(480, 360), intArrayOf(640, 360),
-        intArrayOf(640, 480), intArrayOf(854, 480),
+private val framerateResolutions =
+    arrayOf(
+        intArrayOf(176, 144),
+        intArrayOf(256, 144),
+        intArrayOf(320, 240),
+        intArrayOf(426, 240),
+        intArrayOf(480, 360),
+        intArrayOf(640, 360),
+        intArrayOf(640, 480),
+        intArrayOf(854, 480),
         intArrayOf(720, 576),
         intArrayOf(1280, 720),
         intArrayOf(1920, 1080),
         intArrayOf(2560, 1440),
         intArrayOf(3840, 2160),
-        intArrayOf(7680, 4320)
-)
+        intArrayOf(7680, 4320),
+    )
 // Resolution class paired with an optional format string resource (0 = none) for its variant.
-private val framerateClasses = arrayOf(
-        "144p" to 0, "144p" to R.string.resolution_youtube,
-        "240p" to 0, "240p" to R.string.resolution_widescreen,
-        "360p" to 0, "360p" to R.string.resolution_widescreen,
-        "480p" to 0, "480p" to R.string.resolution_widescreen,
+private val framerateClasses =
+    arrayOf(
+        "144p" to 0,
+        "144p" to R.string.resolution_youtube,
+        "240p" to 0,
+        "240p" to R.string.resolution_widescreen,
+        "360p" to 0,
+        "360p" to R.string.resolution_widescreen,
+        "480p" to 0,
+        "480p" to R.string.resolution_widescreen,
         "576p" to 0,
         "720p" to 0,
         "1080p" to 0,
         "1440p" to 0,
         "4K" to 0,
-        "8K" to 0
-)
+        "8K" to 0,
+    )
 
-private val knownVendorLowLatencyOptions = objectListOf(
-    // Qualcomm
-    // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/vdec/src/omx_vdec_extensions.hpp
-    "vendor.qti-ext-dec-picture-order.enable",
-    "vendor.qti-ext-dec-low-latency.enable",
-    // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/venc/src/omx_video_extensions.hpp
-    "vendor.gti-ext-enc-low-latency.enable",
+private val knownVendorLowLatencyOptions =
+    objectListOf(
+        // Qualcomm
+        // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/vdec/src/omx_vdec_extensions.hpp
+        "vendor.qti-ext-dec-picture-order.enable",
+        "vendor.qti-ext-dec-low-latency.enable",
+        // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/venc/src/omx_video_extensions.hpp
+        "vendor.gti-ext-enc-low-latency.enable",
 
-    // Samsung (Exynos only)
-    // https://github.com/LineageOS/android_hardware_samsung_slsi-linaro_codec2/blob/lineage-22.2/include/api/ExynosC2Constants.h
-    "vendor.rtc-ext-dec-low-latency.enable",
-    "vendor.rtc-ext-enc-low-latency.enable",
+        // Samsung (Exynos only)
+        // https://github.com/LineageOS/android_hardware_samsung_slsi-linaro_codec2/blob/lineage-22.2/include/api/ExynosC2Constants.h
+        "vendor.rtc-ext-dec-low-latency.enable",
+        "vendor.rtc-ext-enc-low-latency.enable",
 
-    // Mediatek
-    // https://github.com/yuan1617/Framwork/blob/master/frameworks/av/media/libstagefright/ACodec.cpp
-    "vdec-lowlatency",
-    "vendor.mtk-codec2.low-latency-mode",
-    "vendor.mtk.ext.venc.wfd.low-latency-enabled",
+        // Mediatek
+        // https://github.com/yuan1617/Framwork/blob/master/frameworks/av/media/libstagefright/ACodec.cpp
+        "vdec-lowlatency",
+        "vendor.mtk-codec2.low-latency-mode",
+        "vendor.mtk.ext.venc.wfd.low-latency-enabled",
 
-    // HiSilicon
-    // https://developer.huawei.com/consumer/cn/forum/topic/0202325564295980115
-    "vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-req",
+        // HiSilicon
+        // https://developer.huawei.com/consumer/cn/forum/topic/0202325564295980115
+        "vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-req",
 
-    // Amlogic
-    // https://github.com/codewalkerster/android_vendor_amlogic_common_prebuilt_libstagefrighthw/commit/41fefc4e035c476d58491324a5fe7666bfc2989e
-    "vendor.low-latency.enable"
-)
+        // Amlogic
+        // https://github.com/codewalkerster/android_vendor_amlogic_common_prebuilt_libstagefrighthw/commit/41fefc4e035c476d58491324a5fe7666bfc2989e
+        "vendor.low-latency.enable",
+    )
 
 private val codecListLock = Any()
 @Volatile private var mediaCodecInfos: Array<MediaCodecInfo> = emptyArray()
@@ -152,7 +166,7 @@ private class CachedCodecDetails(
     val properties: ObjectList<DetailsProperty>,
     val hasVendorDetails: Boolean,
     val lowLatencyInsertIndex: Int = -1,
-    val vendorParamsInsertIndex: Int = -1
+    val vendorParamsInsertIndex: Int = -1,
 )
 
 private val detailedCodecInfos = mutableScatterMapOf<String, CachedCodecDetails>()
@@ -174,7 +188,10 @@ fun clearCodecCaches() {
     }
 }
 
-suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectList<CodecSimpleInfo> {
+suspend fun getSimpleCodecInfoList(
+    context: Context,
+    isAudio: Boolean,
+): ObjectList<CodecSimpleInfo> {
     synchronized(codecListLock) {
         val list = if (isAudio) audioCodecList else videoCodecList
         if (list != null) {
@@ -193,19 +210,24 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         if (mediaCodecInfos.isEmpty()) {
             synchronized(codecListLock) {
                 if (mediaCodecInfos.isEmpty()) {
-                    mediaCodecInfos = try {
-                        MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
-                    } catch (_: Exception) {
-                        // Some devices (like Xiaomi Redmi Note 4) seem to
-                        // throw an exception when trying to list codecs.
-                        // Return an empty list to inform the user abput it.
-                        return emptyObjectList()
-                    }
+                    mediaCodecInfos =
+                        try {
+                            MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+                        } catch (_: Exception) {
+                            // Some devices (like Xiaomi Redmi Note 4) seem to
+                            // throw an exception when trying to list codecs.
+                            // Return an empty list to inform the user abput it.
+                            return emptyObjectList()
+                        }
 
-                    if (SDK_INT <= 25 && Build.DEVICE == "R9"
-                        && mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null
-                        && mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null) {
-                        // Oppo R9 does not list a generic raw audio decoder, yet it can be instantiated by name.
+                    if (
+                        SDK_INT <= 25 &&
+                            Build.DEVICE == "R9" &&
+                            mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null &&
+                            mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null
+                    ) {
+                        // Oppo R9 does not list a generic raw audio decoder, yet it can be
+                        // instantiated by name.
                         try {
                             val rawMediaCodec = MediaCodec.createByCodecName(GOOGLE_RAW_DECODER)
                             try {
@@ -217,9 +239,10 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         } catch (_: Exception) {}
                     }
 
-                    mediaCodecInfoMap = mutableScatterMapOf<String, MediaCodecInfo>().apply {
-                        mediaCodecInfos.forEach { put(it.name, it) }
-                    }
+                    mediaCodecInfoMap =
+                        mutableScatterMapOf<String, MediaCodecInfo>().apply {
+                            mediaCodecInfos.forEach { put(it.name, it) }
+                        }
                 }
             }
         }
@@ -236,12 +259,12 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         if (knownProblemsMap == null && KNOWN_PROBLEMS_DB.isNotEmpty()) {
             synchronized(codecListLock) {
                 if (knownProblemsMap == null) {
-                    knownProblemsMap = mutableScatterMapOf<String, ObjectList<KnownProblem>>().apply {
-                        KNOWN_PROBLEMS_DB
-                            .fastFilter { it.codecName != null }
-                            .fastGroupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
-                            .forEach { [name, list] -> put(name, list) }
-                    }
+                    knownProblemsMap =
+                        mutableScatterMapOf<String, ObjectList<KnownProblem>>().apply {
+                            KNOWN_PROBLEMS_DB.fastFilter { it.codecName != null }
+                                .fastGroupBy { it.codecName!!.lowercase(Locale.ENGLISH) }
+                                .forEach { [name, list] -> put(name, list) }
+                        }
                 }
             }
         }
@@ -252,7 +275,8 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         trace("iterateAndQueryCodecs") {
             for ([codecIndex, mediaCodecInfo] in mediaCodecInfos.withIndex()) {
                 val types = mediaCodecInfo.supportedTypes
-                // Code for extension function is copied here to reduce the number of array allocations.
+                // Code for extension function is copied here to reduce the number of array
+                // allocations.
                 val isAudioCodec = types.any { it.contains("audio", true) }
                 val isHardwareAccelerated = isHardwareAccelerated(mediaCodecInfo, isAudioCodec)
 
@@ -260,7 +284,10 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                     continue
                 }
 
-                if ((filteringOption == 0 && mediaCodecInfo.isEncoder) || (filteringOption == 1 && !mediaCodecInfo.isEncoder)) {
+                if (
+                    (filteringOption == 0 && mediaCodecInfo.isEncoder) ||
+                        (filteringOption == 1 && !mediaCodecInfo.isEncoder)
+                ) {
                     continue
                 }
 
@@ -270,7 +297,7 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                     }
                 }
 
-                types.forEachIndexed { index,  codecId ->
+                types.forEachIndexed { index, codecId ->
                     val codecName = mediaCodecInfo.name
                     val seenSet = if (isAudioCodec) seenAudioCodecs else seenVideoCodecs
                     val seenKey = "$codecId:$codecName"
@@ -279,32 +306,45 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
                         return@forEachIndexed
                     }
 
-                    val capabilities = try {
-                        mediaCodecInfo.getCapabilitiesForType(codecId)
-                    } catch (_: Exception) {
-                        // Some devices (e.g. Kindle Fire HD) can report a codec in the supported list
-                        // but don't really implement it (or it's buggy). In this case just skip this.
-                        return@forEachIndexed
-                    }
+                    val capabilities =
+                        try {
+                            mediaCodecInfo.getCapabilitiesForType(codecId)
+                        } catch (_: Exception) {
+                            // Some devices (e.g. Kindle Fire HD) can report a codec in the
+                            // supported list
+                            // but don't really implement it (or it's buggy). In this case just skip
+                            // this.
+                            return@forEachIndexed
+                        }
 
                     if (codecId.startsWith("wfd")) {
                         // This type of video codecs can't be properly queried.
                         return@forEachIndexed
                     }
 
-                    val overrideM4pvEsdp = codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
+                    val overrideM4pvEsdp =
+                        codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
                     if (!overrideM4pvEsdp) {
                         synchronized(cachedCapabilities) {
                             cachedCapabilities["$codecId/$codecName"] = capabilities
                         }
                     }
 
-                    val hasKnownProblem = knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
-                        it.isAffected(context, codecName)
-                    } ?: false
+                    val hasKnownProblem =
+                        knownProblemsMap?.get(codecName.lowercase(Locale.ENGLISH))?.any {
+                            it.isAffected(context, codecName)
+                        } ?: false
 
-                    val codecSimpleInfo = CodecSimpleInfo((codecIndex * 100 + index).toLong(), codecId, codecName,
-                        isAudioCodec, mediaCodecInfo.isEncoder, isHardwareAccelerated, hasKnownProblem)
+                    val codecSimpleInfo =
+                        CodecSimpleInfo(
+                            (codecIndex * 100 + index).toLong(),
+                            codecId,
+                            codecName,
+                            isAudioCodec,
+                            mediaCodecInfo.isEncoder,
+                            isHardwareAccelerated,
+                            hasKnownProblem,
+                        )
 
                     val targetList = if (isAudioCodec) audioList else videoList
                     targetList.add(codecSimpleInfo)
@@ -314,12 +354,13 @@ suspend fun getSimpleCodecInfoList(context: Context, isAudio: Boolean): ObjectLi
         }
 
         val sortType = settings.sortType.toInt()
-        val comparator: Comparator<CodecSimpleInfo> = when (sortType) {
-            0 -> compareBy({ it.codecId }, { it.codecName })
-            1 -> compareByDescending<CodecSimpleInfo> { it.codecId }.thenBy { it.codecName }
-            2 -> compareBy({ it.codecName }, { it.codecId })
-            else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
-        }
+        val comparator: Comparator<CodecSimpleInfo> =
+            when (sortType) {
+                0 -> compareBy({ it.codecId }, { it.codecName })
+                1 -> compareByDescending<CodecSimpleInfo> { it.codecId }.thenBy { it.codecName }
+                2 -> compareBy({ it.codecName }, { it.codecId })
+                else -> compareByDescending<CodecSimpleInfo> { it.codecName }.thenBy { it.codecId }
+            }
 
         if (!audioList.isEmpty()) audioList.asMutableList().sortWith(comparator)
         if (!videoList.isEmpty()) videoList.asMutableList().sortWith(comparator)
@@ -358,247 +399,389 @@ suspend fun getDetailedCodecInfo(
     codecId: String,
     codecName: String,
     includeVendorParams: Boolean = true,
-    logToLogcat: Boolean = true
-): ObjectList<DetailsProperty> = trace("getDetailedCodecInfo") {
-    val combinedCodecName = "$codecId/$codecName"
-    val existing = synchronized(detailedCodecInfos) {
-        detailedCodecInfos[combinedCodecName]
-    }
-    if (existing != null) {
-        if (!includeVendorParams || existing.hasVendorDetails || SDK_INT < 31) {
-            return@trace existing.properties.also {
+    logToLogcat: Boolean = true,
+): ObjectList<DetailsProperty> =
+    trace("getDetailedCodecInfo") {
+        val combinedCodecName = "$codecId/$codecName"
+        val existing =
+            synchronized(detailedCodecInfos) {
+                detailedCodecInfos[combinedCodecName]
+            }
+        if (existing != null) {
+            if (!includeVendorParams || existing.hasVendorDetails || SDK_INT < 31) {
+                return@trace existing.properties.also {
+                    if (logToLogcat) {
+                        saveToLogcat(context, codecId, codecName, it)
+                    }
+                }
+            }
+
+            val enriched = enrichCodecDetailsWithVendorParams(context, codecName, existing)
+            synchronized(detailedCodecInfos) {
+                val current = detailedCodecInfos[combinedCodecName]
+                if (current == null || !current.hasVendorDetails) {
+                    detailedCodecInfos[combinedCodecName] = enriched
+                }
+            }
+            return@trace enriched.properties.also {
                 if (logToLogcat) {
                     saveToLogcat(context, codecId, codecName, it)
                 }
             }
         }
 
-        val enriched = enrichCodecDetailsWithVendorParams(context, codecName, existing)
+        loadDatabases(context)
+
+        val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return@trace emptyObjectList()
+
+        // Google uses the same decoder for both DP and non-DP content for MPEG-4,
+        // but in the first case codec capabilities can't be queried properly,
+        // so copying capabilities for video/mp4v-es seems like the best possible thing to do.
+        val overrideM4pvEsdp =
+            codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
+        val capabilities =
+            if (!overrideM4pvEsdp) {
+                synchronized(cachedCapabilities) {
+                    cachedCapabilities.remove(combinedCodecName)
+                } ?: mediaCodecInfo.getCapabilitiesForType(codecId)
+            } else {
+                mediaCodecInfo.getCapabilitiesForType("video/mp4v-es")
+            }
+
+        val isAudio = mediaCodecInfo.isAudioCodec()
+        val isEncoder = mediaCodecInfo.isEncoder
+        val needsVendorQuery = SDK_INT >= 31 && isVendor(mediaCodecInfo)
+
+        val propertyList = mutableObjectListOf<DetailsProperty>()
+
+        if (SDK_INT >= 29 && mediaCodecInfo.isAlias) {
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.alias_for),
+                    mediaCodecInfo.canonicalName,
+                )
+            )
+        }
+
+        val isSoftwareOnly = isSoftwareOnly(mediaCodecInfo, isAudio)
+        if (SDK_INT >= 29) {
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.hardware_acceleration),
+                    isHardwareAccelerated(mediaCodecInfo, isAudio).toString(),
+                )
+            )
+        } else {
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.hardware_acceleration),
+                    (!isSoftwareOnly).toString(),
+                )
+            )
+        }
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.software_only),
+                isSoftwareOnly.toString(),
+            )
+        )
+
+        var lowLatencyInsertIndex = -1
+        var vendorParamsInsertIndex = -1
+
+        try {
+            if (SDK_INT >= 30) {
+                if (!isEncoder && capabilities.isFeatureSupported(FEATURE_LowLatency)) {
+                    propertyList.addFeature(
+                        context,
+                        capabilities,
+                        FEATURE_LowLatency,
+                        R.string.low_latency_decoder,
+                    )
+                } else if (needsVendorQuery) {
+                    lowLatencyInsertIndex = propertyList.size
+                }
+            }
+
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.codec_provider),
+                    context.getString(
+                        if (isVendor(mediaCodecInfo)) R.string.codec_provider_oem
+                        else R.string.codec_provider_android
+                    ),
+                )
+            )
+
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.max_instances),
+                    capabilities.maxSupportedInstances.toString(),
+                )
+            )
+
+            if (SDK_INT >= 37) {
+                // getSecurityModel() returns a hardcoded value on API 36,
+                // so there is no point in checking it on Android 16.
+                addSecurityModel(context, mediaCodecInfo, propertyList)
+            }
+
+            if (isAudio) {
+                getAudioCapabilities(context, codecId, codecName, capabilities, propertyList)
+            } else {
+                getVideoCapabilities(context, codecId, codecName, capabilities, propertyList)
+
+                if (!isEncoder) {
+                    propertyList.addFeature(
+                        context,
+                        capabilities,
+                        FEATURE_AdaptivePlayback,
+                        R.string.adaptive_playback,
+                    )
+
+                    if (SDK_INT >= 26) {
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_PartialFrame,
+                            R.string.partial_frames,
+                        )
+                    }
+
+                    propertyList.addFeature(
+                        context,
+                        capabilities,
+                        FEATURE_SecurePlayback,
+                        R.string.secure_playback,
+                    )
+
+                    if (SDK_INT >= 35) {
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_DetachedSurface,
+                            R.string.detached_surface,
+                        )
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_DynamicColorAspects,
+                            R.string.dynamic_color_aspects,
+                        )
+                    }
+                } else {
+                    propertyList.addFeature(
+                        context,
+                        capabilities,
+                        FEATURE_IntraRefresh,
+                        R.string.intra_refresh,
+                    )
+
+                    if (SDK_INT >= 31) {
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_QpBounds,
+                            R.string.qp_bounds,
+                        )
+                    }
+                    if (SDK_INT >= 33) {
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_EncodingStatistics,
+                            R.string.encoding_statistics,
+                        )
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_HdrEditing,
+                            R.string.hdr_editing,
+                        )
+                    }
+                    if (SDK_INT >= 35) {
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_HlgEditing,
+                            R.string.hlg_editing,
+                        )
+                        propertyList.addFeature(
+                            context,
+                            capabilities,
+                            FEATURE_Roi,
+                            R.string.roi_encoding,
+                        )
+                    }
+                    if (SDK_INT >= 37) {
+                        val schemas = capabilities.encoderCapabilities!!.supportedLayeringSchemas
+                        val schemasString =
+                            if (schemas.isNotEmpty()) {
+                                schemas.joinToString("\n")
+                            } else {
+                                context.getString(R.string.unknown_or_not_supported)
+                            }
+                        propertyList.add(
+                            DetailsProperty(
+                                propertyList.size.toLong(),
+                                context.getString(R.string.supported_layering_schemas),
+                                schemasString,
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (SDK_INT >= 29) {
+                propertyList.addFeature(
+                    context,
+                    capabilities,
+                    FEATURE_DynamicTimestamp,
+                    R.string.dynamic_timestamp,
+                )
+                propertyList.addFeature(
+                    context,
+                    capabilities,
+                    FEATURE_MultipleFrames,
+                    R.string.multiple_access_units,
+                )
+            }
+
+            if (!isEncoder) {
+                propertyList.addFeature(
+                    context,
+                    capabilities,
+                    FEATURE_TunneledPlayback,
+                    R.string.tunneled_playback,
+                )
+
+                if (SDK_INT >= 29) {
+                    propertyList.addFeature(
+                        context,
+                        capabilities,
+                        FEATURE_FrameParsing,
+                        R.string.partial_access_units,
+                    )
+                }
+            }
+
+            val defaultMediaFormat = capabilities.defaultFormat
+
+            if (isEncoder) {
+                val encoderCapabilities = capabilities.encoderCapabilities!!
+                var bitrateModesString =
+                    "${context.getString(R.string.cbr)}: " +
+                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}" +
+                        "\n${context.getString(R.string.cq)}: " +
+                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}" +
+                        "\n${context.getString(R.string.vbr)}: " +
+                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)}"
+                if (SDK_INT >= 31) {
+                    bitrateModesString +=
+                        "\n${context.getString(R.string.cbr_fd)}: " +
+                            "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)}"
+                }
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        context.getString(R.string.bitrate_modes),
+                        bitrateModesString,
+                    )
+                )
+
+                handleComplexityRange(
+                    encoderCapabilities,
+                    defaultMediaFormat,
+                    context,
+                    propertyList,
+                )
+                handleQualityRange(encoderCapabilities, defaultMediaFormat, propertyList, context)
+            }
+
+            addDefaultFormatMetadata(context, defaultMediaFormat, propertyList)
+
+            if (needsVendorQuery) {
+                vendorParamsInsertIndex = propertyList.size
+            }
+
+            val profileString =
+                if (
+                    codecId.contains("mp4a-latm") ||
+                        codecId.contains("wma") ||
+                        codecId.contains("iamf")
+                ) {
+                    context.getString(R.string.profiles)
+                } else {
+                    context.getString(R.string.profile_levels)
+                }
+
+            trace("getProfileLevels") {
+                    getProfileLevels(context, codecId, codecName, capabilities)
+                }
+                ?.let {
+                    propertyList.add(DetailsProperty(propertyList.size.toLong(), profileString, it))
+                }
+        } catch (_: Exception) {}
+
+        val baseCached =
+            CachedCodecDetails(
+                properties = propertyList,
+                hasVendorDetails = !needsVendorQuery,
+                lowLatencyInsertIndex = lowLatencyInsertIndex,
+                vendorParamsInsertIndex = vendorParamsInsertIndex,
+            )
+        val result =
+            if (includeVendorParams && needsVendorQuery) {
+                enrichCodecDetailsWithVendorParams(context, codecName, baseCached)
+            } else {
+                baseCached
+            }
+
         synchronized(detailedCodecInfos) {
             val current = detailedCodecInfos[combinedCodecName]
-            if (current == null || !current.hasVendorDetails) {
-                detailedCodecInfos[combinedCodecName] = enriched
+            if (current == null || (!current.hasVendorDetails && result.hasVendorDetails)) {
+                detailedCodecInfos[combinedCodecName] = result
             }
         }
-        return@trace enriched.properties.also {
+
+        result.properties.also {
             if (logToLogcat) {
                 saveToLogcat(context, codecId, codecName, it)
             }
         }
     }
 
-    loadDatabases(context)
-
-    val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return@trace emptyObjectList()
-
-    // Google uses the same decoder for both DP and non-DP content for MPEG-4,
-    // but in the first case codec capabilities can't be queried properly,
-    // so copying capabilities for video/mp4v-es seems like the best possible thing to do.
-    val overrideM4pvEsdp = codecId == "video/mp4v-esdp" && codecName == "OMX.google.mpeg4.decoder"
-    val capabilities = if (!overrideM4pvEsdp) {
-        synchronized(cachedCapabilities) {
-            cachedCapabilities.remove(combinedCodecName)
-        } ?: mediaCodecInfo.getCapabilitiesForType(codecId)
-    } else {
-        mediaCodecInfo.getCapabilitiesForType("video/mp4v-es")
-    }
-
-    val isAudio = mediaCodecInfo.isAudioCodec()
-    val isEncoder = mediaCodecInfo.isEncoder
-    val needsVendorQuery = SDK_INT >= 31 && isVendor(mediaCodecInfo)
-
-    val propertyList = mutableObjectListOf<DetailsProperty>()
-
-    if (SDK_INT >= 29 && mediaCodecInfo.isAlias) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.alias_for),
-                mediaCodecInfo.canonicalName))
-    }
-
-    val isSoftwareOnly = isSoftwareOnly(mediaCodecInfo, isAudio)
-    if (SDK_INT >= 29) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.hardware_acceleration),
-            isHardwareAccelerated(mediaCodecInfo, isAudio).toString()))
-    } else {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.hardware_acceleration),
-            (!isSoftwareOnly).toString()))
-    }
-    propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.software_only),
-        isSoftwareOnly.toString()))
-
-    var lowLatencyInsertIndex = -1
-    var vendorParamsInsertIndex = -1
-
-    try {
-        if (SDK_INT >= 30) {
-            if (!isEncoder && capabilities.isFeatureSupported(FEATURE_LowLatency)) {
-                propertyList.addFeature(context, capabilities, FEATURE_LowLatency, R.string.low_latency_decoder)
-            } else if (needsVendorQuery) {
-                lowLatencyInsertIndex = propertyList.size
-            }
-        }
-
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.codec_provider),
-                context.getString(if (isVendor(mediaCodecInfo))
-                    R.string.codec_provider_oem else R.string.codec_provider_android)))
-
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_instances),
-            capabilities.maxSupportedInstances.toString()))
-
-        if (SDK_INT >= 37) {
-            // getSecurityModel() returns a hardcoded value on API 36,
-            // so there is no point in checking it on Android 16.
-            addSecurityModel(context, mediaCodecInfo, propertyList)
-        }
-
-        if (isAudio) {
-            getAudioCapabilities(context, codecId, codecName, capabilities, propertyList)
-        } else {
-            getVideoCapabilities(context, codecId, codecName, capabilities, propertyList)
-
-            if (!isEncoder) {
-                propertyList.addFeature(context, capabilities, FEATURE_AdaptivePlayback, R.string.adaptive_playback)
-
-                if (SDK_INT >= 26) {
-                    propertyList.addFeature(context, capabilities, FEATURE_PartialFrame, R.string.partial_frames)
-                }
-
-                propertyList.addFeature(context, capabilities, FEATURE_SecurePlayback, R.string.secure_playback)
-
-                if (SDK_INT >= 35) {
-                    propertyList.addFeature(context, capabilities, FEATURE_DetachedSurface, R.string.detached_surface)
-                    propertyList.addFeature(context, capabilities, FEATURE_DynamicColorAspects, R.string.dynamic_color_aspects)
-                }
-            } else {
-                propertyList.addFeature(context, capabilities, FEATURE_IntraRefresh, R.string.intra_refresh)
-
-                if (SDK_INT >= 31) {
-                    propertyList.addFeature(context, capabilities, FEATURE_QpBounds, R.string.qp_bounds)
-                }
-                if (SDK_INT >= 33) {
-                    propertyList.addFeature(context, capabilities, FEATURE_EncodingStatistics, R.string.encoding_statistics)
-                    propertyList.addFeature(context, capabilities, FEATURE_HdrEditing, R.string.hdr_editing)
-                }
-                if (SDK_INT >= 35) {
-                    propertyList.addFeature(context, capabilities, FEATURE_HlgEditing, R.string.hlg_editing)
-                    propertyList.addFeature(context, capabilities, FEATURE_Roi, R.string.roi_encoding)
-                }
-                if (SDK_INT >= 37) {
-                    val schemas = capabilities.encoderCapabilities!!.supportedLayeringSchemas
-                    val schemasString = if (schemas.isNotEmpty()) {
-                        schemas.joinToString("\n")
-                    } else {
-                        context.getString(R.string.unknown_or_not_supported)
-                    }
-                    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                        context.getString(R.string.supported_layering_schemas), schemasString))                }
-            }
-        }
-
-        if (SDK_INT >= 29) {
-            propertyList.addFeature(context, capabilities, FEATURE_DynamicTimestamp, R.string.dynamic_timestamp)
-            propertyList.addFeature(context, capabilities, FEATURE_MultipleFrames, R.string.multiple_access_units)
-        }
-
-        if (!isEncoder) {
-            propertyList.addFeature(context, capabilities, FEATURE_TunneledPlayback, R.string.tunneled_playback)
-
-            if (SDK_INT >= 29) {
-                propertyList.addFeature(context, capabilities, FEATURE_FrameParsing, R.string.partial_access_units)
-            }
-        }
-
-        val defaultMediaFormat = capabilities.defaultFormat
-
-        if (isEncoder) {
-            val encoderCapabilities = capabilities.encoderCapabilities!!
-            var bitrateModesString =
-                    "${context.getString(R.string.cbr)}: " +
-                            "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}" +
-                            "\n${context.getString(R.string.cq)}: " +
-                            "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}" +
-                            "\n${context.getString(R.string.vbr)}: " +
-                            "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)}"
-            if (SDK_INT >= 31) {
-                bitrateModesString += "\n${context.getString(R.string.cbr_fd)}: " +
-                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)}"
-            }
-            propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                context.getString(R.string.bitrate_modes), bitrateModesString))
-
-            handleComplexityRange(encoderCapabilities, defaultMediaFormat, context, propertyList)
-            handleQualityRange(encoderCapabilities, defaultMediaFormat, propertyList, context)
-        }
-
-        addDefaultFormatMetadata(context, defaultMediaFormat, propertyList)
-
-        if (needsVendorQuery) {
-            vendorParamsInsertIndex = propertyList.size
-        }
-
-        val profileString = if (codecId.contains("mp4a-latm") || codecId.contains("wma")
-            || codecId.contains("iamf")) {
-            context.getString(R.string.profiles)
-        } else {
-            context.getString(R.string.profile_levels)
-        }
-
-        trace("getProfileLevels") {
-            getProfileLevels(context, codecId, codecName, capabilities)
-        }?.let {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(), profileString, it))
-        }
-
-    } catch (_: Exception) {}
-
-    val baseCached = CachedCodecDetails(
-        properties = propertyList,
-        hasVendorDetails = !needsVendorQuery,
-        lowLatencyInsertIndex = lowLatencyInsertIndex,
-        vendorParamsInsertIndex = vendorParamsInsertIndex
-    )
-    val result = if (includeVendorParams && needsVendorQuery) {
-        enrichCodecDetailsWithVendorParams(context, codecName, baseCached)
-    } else {
-        baseCached
-    }
-
-    synchronized(detailedCodecInfos) {
-        val current = detailedCodecInfos[combinedCodecName]
-        if (current == null || (!current.hasVendorDetails && result.hasVendorDetails)) {
-            detailedCodecInfos[combinedCodecName] = result
-        }
-    }
-
-    result.properties.also {
-        if (logToLogcat) {
-            saveToLogcat(context, codecId, codecName, it)
-        }
-    }
-}
-
 @RequiresApi(31)
 private fun enrichCodecDetailsWithVendorParams(
     context: Context,
     codecName: String,
-    cached: CachedCodecDetails
+    cached: CachedCodecDetails,
 ): CachedCodecDetails {
     val mediaCodecInfo = mediaCodecInfoMap[codecName] ?: return cached
     val isEncoder = mediaCodecInfo.isEncoder
-    val vendorParams = try {
-        val codec = trace("MediaCodec.createByCodecName") {
-            MediaCodec.createByCodecName(codecName)
-        }
+    val vendorParams =
         try {
-            // Descriptors must be queried before the codec is released.
-            codec.supportedVendorParameters.map { name ->
-                name to runCatching { codec.getParameterDescriptor(name) }.getOrNull()?.type
+            val codec =
+                trace("MediaCodec.createByCodecName") {
+                    MediaCodec.createByCodecName(codecName)
+                }
+            try {
+                // Descriptors must be queried before the codec is released.
+                codec.supportedVendorParameters.map { name ->
+                    name to runCatching { codec.getParameterDescriptor(name) }.getOrNull()?.type
+                }
+            } finally {
+                codec.release()
             }
-        } finally {
-            codec.release()
+        } catch (_: Exception) {
+            null
         }
-    } catch (_: Exception) {
-        null
-    }
 
     val baseProperties = cached.properties
     if (vendorParams == null) {
@@ -616,23 +799,26 @@ private fun enrichCodecDetailsWithVendorParams(
 
     var indexOffset = 0
     if (hasLowLatencyToInsert) {
-        val vendorLowLatencyKey = vendorParams.find { it.first in knownVendorLowLatencyOptions }?.first
-        val featureString = if (vendorLowLatencyKey != null) {
-            val supportStringResId = if (isEncoder)
-                R.string.feature_low_latency_vendor_supported_encoder
-            else
-                R.string.feature_low_latency_vendor_supported_decoder
-            context.getString(supportStringResId, vendorLowLatencyKey)
-        } else {
-            false.toString()
-        }
-        val lowLatencyResId = if (isEncoder)
-            R.string.low_latency_encoder
-        else
-            R.string.low_latency_decoder
+        val vendorLowLatencyKey =
+            vendorParams.find { it.first in knownVendorLowLatencyOptions }?.first
+        val featureString =
+            if (vendorLowLatencyKey != null) {
+                val supportStringResId =
+                    if (isEncoder) R.string.feature_low_latency_vendor_supported_encoder
+                    else R.string.feature_low_latency_vendor_supported_decoder
+                context.getString(supportStringResId, vendorLowLatencyKey)
+            } else {
+                false.toString()
+            }
+        val lowLatencyResId =
+            if (isEncoder) R.string.low_latency_encoder else R.string.low_latency_decoder
         updatedProperties.add(
             cached.lowLatencyInsertIndex,
-            DetailsProperty(VENDOR_LOW_LATENCY_PROPERTY_ID, context.getString(lowLatencyResId), featureString)
+            DetailsProperty(
+                VENDOR_LOW_LATENCY_PROPERTY_ID,
+                context.getString(lowLatencyResId),
+                featureString,
+            ),
         )
         indexOffset++
     }
@@ -647,8 +833,8 @@ private fun enrichCodecDetailsWithVendorParams(
                     getVendorParameterTypeString(context, param.second)?.let {
                         context.getString(R.string.vendor_parameter_with_type, param.first, it)
                     } ?: param.first
-                }
-            )
+                },
+            ),
         )
     }
 
@@ -656,37 +842,52 @@ private fun enrichCodecDetailsWithVendorParams(
 }
 
 private fun getVendorParameterTypeString(context: Context, type: Int?): String? {
-    val typeResId = when (type) {
-        MediaFormat.TYPE_INTEGER -> R.string.vendor_parameter_type_integer
-        MediaFormat.TYPE_LONG -> R.string.vendor_parameter_type_long
-        MediaFormat.TYPE_FLOAT -> R.string.vendor_parameter_type_float
-        MediaFormat.TYPE_STRING -> R.string.vendor_parameter_type_string
-        MediaFormat.TYPE_BYTE_BUFFER -> R.string.vendor_parameter_type_byte_buffer
-        else -> return null
-    }
+    val typeResId =
+        when (type) {
+            MediaFormat.TYPE_INTEGER -> R.string.vendor_parameter_type_integer
+            MediaFormat.TYPE_LONG -> R.string.vendor_parameter_type_long
+            MediaFormat.TYPE_FLOAT -> R.string.vendor_parameter_type_float
+            MediaFormat.TYPE_STRING -> R.string.vendor_parameter_type_string
+            MediaFormat.TYPE_BYTE_BUFFER -> R.string.vendor_parameter_type_byte_buffer
+            else -> return null
+        }
     return context.getString(typeResId)
 }
 
-private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
-                                     propertyList: MutableObjectList<DetailsProperty>) {
+private fun addDefaultFormatMetadata(
+    context: Context,
+    format: MediaFormat,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
     if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-        val encodingString = when (val encoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING)) {
-            ENCODING_PCM_8BIT -> context.getString(R.string.pcm_encoding_8bit)
-            ENCODING_PCM_16BIT -> context.getString(R.string.pcm_encoding_16bit)
-            ENCODING_PCM_FLOAT -> context.getString(R.string.pcm_encoding_float)
-            ENCODING_PCM_24BIT_PACKED -> context.getString(R.string.pcm_encoding_24bit)
-            ENCODING_PCM_32BIT -> context.getString(R.string.pcm_encoding_32bit)
-            else -> encoding.toString()
-        }
-        propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.pcm_encoding), encodingString))
+        val encodingString =
+            when (val encoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING)) {
+                ENCODING_PCM_8BIT -> context.getString(R.string.pcm_encoding_8bit)
+                ENCODING_PCM_16BIT -> context.getString(R.string.pcm_encoding_16bit)
+                ENCODING_PCM_FLOAT -> context.getString(R.string.pcm_encoding_float)
+                ENCODING_PCM_24BIT_PACKED -> context.getString(R.string.pcm_encoding_24bit)
+                ENCODING_PCM_32BIT -> context.getString(R.string.pcm_encoding_32bit)
+                else -> encoding.toString()
+            }
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.pcm_encoding),
+                encodingString,
+            )
+        )
     }
 
     if (SDK_INT >= 26 && format.containsKey(MediaFormat.KEY_LATENCY)) {
         val latency = format.getInteger(MediaFormat.KEY_LATENCY)
         if (latency > 0) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                context.getString(R.string.latency), latency.toString()))
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.latency),
+                    latency.toString(),
+                )
+            )
         }
     }
 
@@ -694,9 +895,19 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
         val maxWidth = format.getInteger(MediaFormat.KEY_MAX_WIDTH)
         if (maxWidth > 0) {
             val maxResolutionLabel = context.getString(R.string.max_resolution)
-            val maxResolutionProperty = propertyList.asMutableList().find { it.name == maxResolutionLabel }
-            if (maxResolutionProperty == null || !maxResolutionProperty.value.startsWith("${maxWidth}x")) {
-                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_width), maxWidth.toString()))
+            val maxResolutionProperty =
+                propertyList.asMutableList().find { it.name == maxResolutionLabel }
+            if (
+                maxResolutionProperty == null ||
+                    !maxResolutionProperty.value.startsWith("${maxWidth}x")
+            ) {
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        context.getString(R.string.max_width),
+                        maxWidth.toString(),
+                    )
+                )
             }
         }
     }
@@ -705,9 +916,19 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
         val maxHeight = format.getInteger(MediaFormat.KEY_MAX_HEIGHT)
         if (maxHeight > 0) {
             val maxResolutionLabel = context.getString(R.string.max_resolution)
-            val maxResolutionProperty = propertyList.asMutableList().find { it.name == maxResolutionLabel }
-            if (maxResolutionProperty == null || !maxResolutionProperty.value.endsWith("x$maxHeight")) {
-                propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_height), maxHeight.toString()))
+            val maxResolutionProperty =
+                propertyList.asMutableList().find { it.name == maxResolutionLabel }
+            if (
+                maxResolutionProperty == null ||
+                    !maxResolutionProperty.value.endsWith("x$maxHeight")
+            ) {
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        context.getString(R.string.max_height),
+                        maxHeight.toString(),
+                    )
+                )
             }
         }
     }
@@ -715,31 +936,62 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
     if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
         val maxInputSize = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
         if (maxInputSize > 0) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.max_input_size), maxInputSize.toString()))
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.max_input_size),
+                    maxInputSize.toString(),
+                )
+            )
         }
     }
 
     if (format.containsKey(MediaFormat.KEY_STRIDE)) {
         val stride = format.getInteger(MediaFormat.KEY_STRIDE)
         if (stride > 0) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.stride), stride.toString()))
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.stride),
+                    stride.toString(),
+                )
+            )
         }
     }
 
     if (format.containsKey(MediaFormat.KEY_SLICE_HEIGHT)) {
         val sliceHeight = format.getInteger(MediaFormat.KEY_SLICE_HEIGHT)
         if (sliceHeight > 0) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.slice_height), sliceHeight.toString()))
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.slice_height),
+                    sliceHeight.toString(),
+                )
+            )
         }
     }
 
     if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-        val frameRate = try { format.getInteger(MediaFormat.KEY_FRAME_RATE) } catch (_: Exception) { format.getFloat(MediaFormat.KEY_FRAME_RATE).toInt() }
+        val frameRate =
+            try {
+                format.getInteger(MediaFormat.KEY_FRAME_RATE)
+            } catch (_: Exception) {
+                format.getFloat(MediaFormat.KEY_FRAME_RATE).toInt()
+            }
         if (frameRate > 0) {
             val frameRateLabel = context.getString(R.string.frame_rate)
             val frameRateProperty = propertyList.asMutableList().find { it.name == frameRateLabel }
-            if (frameRateProperty == null || !frameRateProperty.value.contains(frameRate.toString())) {
-                propertyList.add(DetailsProperty(propertyList.size.toLong(), frameRateLabel, frameRate.toString()))
+            if (
+                frameRateProperty == null || !frameRateProperty.value.contains(frameRate.toString())
+            ) {
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        frameRateLabel,
+                        frameRate.toString(),
+                    )
+                )
             }
         }
     }
@@ -747,42 +999,63 @@ private fun addDefaultFormatMetadata(context: Context, format: MediaFormat,
     if (format.containsKey(MediaFormat.KEY_COLOR_FORMAT)) {
         val colorFormat = format.getInteger(MediaFormat.KEY_COLOR_FORMAT)
         if (colorFormat > 0) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.color_format), colorFormat.toString()))
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.color_format),
+                    colorFormat.toString(),
+                )
+            )
         }
     }
 }
 
 @SuppressLint("SwitchIntDef")
 @RequiresApi(37)
-private fun addSecurityModel(context: Context, codecInfo: MediaCodecInfo,
-                             propertyList: MutableObjectList<DetailsProperty>) {
-    val securityModelString = when (val securityModel = codecInfo.securityModel) {
-        MediaCodecInfo.SECURITY_MODEL_SANDBOXED -> context.getString(R.string.security_model_sandboxed)
-        MediaCodecInfo.SECURITY_MODEL_MEMORY_SAFE -> context.getString(R.string.security_model_memory_safe)
-        SECURITY_MODEL_TRUSTED_CONTENT_ONLY -> context.getString(R.string.security_model_trusted_content_only)
-        else -> "${context.getString(R.string.unknown)} ($securityModel)"
-    }
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-        context.getString(R.string.security_model), securityModelString))
+private fun addSecurityModel(
+    context: Context,
+    codecInfo: MediaCodecInfo,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
+    val securityModelString =
+        when (val securityModel = codecInfo.securityModel) {
+            MediaCodecInfo.SECURITY_MODEL_SANDBOXED ->
+                context.getString(R.string.security_model_sandboxed)
+            MediaCodecInfo.SECURITY_MODEL_MEMORY_SAFE ->
+                context.getString(R.string.security_model_memory_safe)
+            SECURITY_MODEL_TRUSTED_CONTENT_ONLY ->
+                context.getString(R.string.security_model_trusted_content_only)
+            else -> "${context.getString(R.string.unknown)} ($securityModel)"
+        }
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
+            context.getString(R.string.security_model),
+            securityModelString,
+        )
+    )
 }
 
-private fun handleQualityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
-                               defaultMediaFormat: MediaFormat,
-                               propertyList: MutableObjectList<DetailsProperty>,
-                               context: Context) {
+private fun handleQualityRange(
+    encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
+    defaultMediaFormat: MediaFormat,
+    propertyList: MutableObjectList<DetailsProperty>,
+    context: Context,
+) {
     @Suppress("UNCHECKED_CAST")
-    val qualityRange = if (SDK_INT >= 28) {
-        encoderCapabilities.qualityRange
-    } else {
-        // Before P quality range was actually available, but hidden as a private API.
-        try {
-            val qualityRangeMethod = encoderCapabilities::class.java
-                    .getDeclaredMethod("getQualityRange")
-            qualityRangeMethod.invoke(encoderCapabilities) as Range<Int>
-        } catch (_: Exception) {
-            null
+    val qualityRange =
+        if (SDK_INT >= 28) {
+            encoderCapabilities.qualityRange
+        } else {
+            // Before P quality range was actually available, but hidden as a private API.
+            try {
+                val qualityRangeMethod =
+                    encoderCapabilities::class.java.getDeclaredMethod("getQualityRange")
+                qualityRangeMethod.invoke(encoderCapabilities) as Range<Int>
+            } catch (_: Exception) {
+                null
+            }
         }
-    }
 
     qualityRange?.let {
         val qualityRangeLower = qualityRange.lower
@@ -795,18 +1068,24 @@ private fun handleQualityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabi
         }
 
         if (qualityRangeLower != qualityRangeUpper) {
-            propertyList.add(DetailsProperty(propertyList.size.toLong(),
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
                     context.getString(R.string.quality_range),
                     "${context.rangeString(qualityRangeLower, qualityRangeUpper)} " +
-                        "(${context.getString(R.string.range_default)}: $defaultQuality)"))
+                        "(${context.getString(R.string.range_default)}: $defaultQuality)",
+                )
+            )
         }
     }
 }
 
-private fun handleComplexityRange(encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
-                                  defaultMediaFormat: MediaFormat,
-                                  context: Context,
-                                  propertyList: MutableObjectList<DetailsProperty>) {
+private fun handleComplexityRange(
+    encoderCapabilities: MediaCodecInfo.EncoderCapabilities,
+    defaultMediaFormat: MediaFormat,
+    context: Context,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
     val complexityLower = encoderCapabilities.complexityRange.lower
     val complexityUpper = encoderCapabilities.complexityRange.upper
 
@@ -817,129 +1096,188 @@ private fun handleComplexityRange(encoderCapabilities: MediaCodecInfo.EncoderCap
             defaultComplexity = defaultMediaFormat.getInteger(MediaFormat.KEY_COMPLEXITY)
         }
 
-        val complexityRangeString = "${context.rangeString(complexityLower, complexityUpper)} " +
+        val complexityRangeString =
+            "${context.rangeString(complexityLower, complexityUpper)} " +
                 "(${context.getString(R.string.range_default)}: $defaultComplexity)"
 
-        propertyList.add(DetailsProperty(propertyList.size.toLong(), context.getString(R.string.complexity_range), complexityRangeString))
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.complexity_range),
+                complexityRangeString,
+            )
+        )
     }
 }
 
-private fun getAudioCapabilities(context: Context, codecId: String, codecName: String,
-                                 capabilities: MediaCodecInfo.CodecCapabilities,
-                                 propertyList: MutableObjectList<DetailsProperty>) {
+private fun getAudioCapabilities(
+    context: Context,
+    codecId: String,
+    codecName: String,
+    capabilities: MediaCodecInfo.CodecCapabilities,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
     val audioCapabilities = capabilities.audioCapabilities ?: return
 
     var minChannelCount = 1
-    val maxChannelCount = adjustMaxInputChannelCount(codecId, codecName,
-        audioCapabilities.maxInputChannelCount, capabilities)
+    val maxChannelCount =
+        adjustMaxInputChannelCount(
+            codecId,
+            codecName,
+            audioCapabilities.maxInputChannelCount,
+            capabilities,
+        )
 
-    val channelsString = if (SDK_INT >= 31 && audioCapabilities.inputChannelCountRanges.isNotEmpty()) {
-        audioCapabilities.inputChannelCountRanges.joinToString(", ") { range ->
-            if (range.lower == range.upper) {
-                range.lower.toString()
-            } else {
-                context.rangeString(range.lower, range.upper)
+    val channelsString =
+        if (SDK_INT >= 31 && audioCapabilities.inputChannelCountRanges.isNotEmpty()) {
+            audioCapabilities.inputChannelCountRanges.joinToString(", ") { range ->
+                if (range.lower == range.upper) {
+                    range.lower.toString()
+                } else {
+                    context.rangeString(range.lower, range.upper)
+                }
             }
-        }
-    } else {
-        if (SDK_INT >= 31) {
-            minChannelCount = audioCapabilities.minInputChannelCount
-        }
-
-        if (minChannelCount != maxChannelCount) {
-            context.rangeString(minChannelCount, maxChannelCount)
         } else {
-            maxChannelCount.toString()
-        }
-    }
+            if (SDK_INT >= 31) {
+                minChannelCount = audioCapabilities.minInputChannelCount
+            }
 
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-        context.getString(R.string.input_channels), channelsString))
-
-    val bitrateRangeString = when {
-        codecId == "audio/amr-wb-plus" -> // Source: http://www.voiceage.com/AMR-WBplus.html
-            context.getString(R.string.bitrate_range_mono_stereo,
-                context.bitrateRangeString(6_000, 36_000), context.bitrateRangeString(7_000, 48_000))
-
-        // Source: https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
-        codecId.contains("wma") -> when {
-            codecId.endsWith("wma-voice")
-                    || codecName.contains("wmsVoice", true) -> context.bitrateRangeString(4_000, 20_000)
-            codecName.endsWith("wma10Pro", true)
-                    || codecName.contains("WMAPRODecoder", true)
-                    || codecId.endsWith("wma-pro")
-                    || codecId.endsWith("wmapro") -> context.bitrateRangeString(24_000, 768_000)
-            codecName.endsWith("wmaLossLess", true)
-                    || codecId.endsWith("wma-lossless") -> context.bitrateRangeString(470_000, 940_000)
-            else -> context.bitrateRangeString(64_000, 192_000)
-        }
-
-        else -> {
-            val bitrateRange = audioCapabilities.bitrateRange
-            if (bitrateRange.lower == bitrateRange.upper || bitrateRange.lower == 1) {
-                bitrateRange.upper.toBytesPerSecond(context)
+            if (minChannelCount != maxChannelCount) {
+                context.rangeString(minChannelCount, maxChannelCount)
             } else {
-                context.bitrateRangeString(bitrateRange.lower, bitrateRange.upper)
+                maxChannelCount.toString()
             }
         }
-    }
 
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-        context.getString(R.string.bitrate_range), bitrateRangeString))
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
+            context.getString(R.string.input_channels),
+            channelsString,
+        )
+    )
+
+    val bitrateRangeString =
+        when {
+            codecId == "audio/amr-wb-plus" -> // Source: http://www.voiceage.com/AMR-WBplus.html
+            context.getString(
+                    R.string.bitrate_range_mono_stereo,
+                    context.bitrateRangeString(6_000, 36_000),
+                    context.bitrateRangeString(7_000, 48_000),
+                )
+
+            // Source:
+            // https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
+            codecId.contains("wma") ->
+                when {
+                    codecId.endsWith("wma-voice") || codecName.contains("wmsVoice", true) ->
+                        context.bitrateRangeString(4_000, 20_000)
+                    codecName.endsWith("wma10Pro", true) ||
+                        codecName.contains("WMAPRODecoder", true) ||
+                        codecId.endsWith("wma-pro") ||
+                        codecId.endsWith("wmapro") -> context.bitrateRangeString(24_000, 768_000)
+                    codecName.endsWith("wmaLossLess", true) || codecId.endsWith("wma-lossless") ->
+                        context.bitrateRangeString(470_000, 940_000)
+                    else -> context.bitrateRangeString(64_000, 192_000)
+                }
+
+            else -> {
+                val bitrateRange = audioCapabilities.bitrateRange
+                if (bitrateRange.lower == bitrateRange.upper || bitrateRange.lower == 1) {
+                    bitrateRange.upper.toBytesPerSecond(context)
+                } else {
+                    context.bitrateRangeString(bitrateRange.lower, bitrateRange.upper)
+                }
+            }
+        }
+
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
+            context.getString(R.string.bitrate_range),
+            bitrateRangeString,
+        )
+    )
 
     val sampleRates = audioCapabilities.supportedSampleRateRanges
-    val sampleRatesString = when {
-        // Source: https://github.com/macosforge/alac/blob/master/ReadMe.txt
-        codecId.contains("alac") -> context.rangeString(context.getString(R.string.unit_khz, "1"), context.getString(R.string.unit_khz, "384"))
+    val sampleRatesString =
+        when {
+            // Source: https://github.com/macosforge/alac/blob/master/ReadMe.txt
+            codecId.contains("alac") ->
+                context.rangeString(
+                    context.getString(R.string.unit_khz, "1"),
+                    context.getString(R.string.unit_khz, "384"),
+                )
 
-        // Source: http://www.3gpp.org/ftp/Specs/html-info/26290.htm
-        codecId == "audio/amr-wb-plus" -> {
-            context.getString(R.string.unit_khz, "16.0, 24.0, 32.0, 48.0")
-        }
-
-        // Source: https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
-        codecId.contains("wma") -> when {
-            codecId.endsWith("wma-voice")
-                    || codecName.contains("wmsVoice", true) -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05")
-            codecName.endsWith("wma10Pro", true)
-                    || codecName.contains("WMAPRODecoder", true)
-                    || codecId.endsWith("wma-pro")
-                    || codecId.endsWith("wmapro") -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0")
-            codecName.endsWith("wmaLossLess", true)
-                    || codecId.endsWith("wma-lossless") -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0")
-            else -> context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0")
-        }
-
-        sampleRates.size > 1 -> {
-            val rates = StringBuilder(sampleRates[0].upper.toKiloHertz().toString())
-
-            for (rate in 1 until sampleRates.size) {
-                rates.append(", ").append(sampleRates[rate].upper.toKiloHertz())
+            // Source: http://www.3gpp.org/ftp/Specs/html-info/26290.htm
+            codecId == "audio/amr-wb-plus" -> {
+                context.getString(R.string.unit_khz, "16.0, 24.0, 32.0, 48.0")
             }
 
-            context.getString(R.string.unit_khz, rates.toString())
+            // Source:
+            // https://web.archive.org/web/20070901193343/http://www.microsoft.com/windows/windowsmedia/forpros/codecs/audio.aspx
+            codecId.contains("wma") ->
+                when {
+                    codecId.endsWith("wma-voice") || codecName.contains("wmsVoice", true) ->
+                        context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05")
+                    codecName.endsWith("wma10Pro", true) ||
+                        codecName.contains("WMAPRODecoder", true) ||
+                        codecId.endsWith("wma-pro") ||
+                        codecId.endsWith("wmapro") ->
+                        context.getString(
+                            R.string.unit_khz,
+                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0",
+                        )
+                    codecName.endsWith("wmaLossLess", true) || codecId.endsWith("wma-lossless") ->
+                        context.getString(
+                            R.string.unit_khz,
+                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0",
+                        )
+                    else ->
+                        context.getString(
+                            R.string.unit_khz,
+                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0",
+                        )
+                }
+
+            sampleRates.size > 1 -> {
+                val rates = StringBuilder(sampleRates[0].upper.toKiloHertz().toString())
+
+                for (rate in 1 until sampleRates.size) {
+                    rates.append(", ").append(sampleRates[rate].upper.toKiloHertz())
+                }
+
+                context.getString(R.string.unit_khz, rates.toString())
+            }
+
+            else -> {
+                var lower = sampleRates[0].lower
+                var upper = sampleRates[0].upper
+
+                // Some AC3 codecs, especially on older devices, provide maximum sample rate
+                // bigger than it's actually allowed by the spec.
+                if (codecId.endsWith("ac3")) {
+                    lower = min(lower, AC3_MAX_SAMPLE_RATE)
+                    upper = min(upper, AC3_MAX_SAMPLE_RATE)
+                }
+                if (lower == upper) {
+                    context.getString(R.string.unit_khz, upper.toKiloHertz().toString())
+                } else {
+                    context.rangeString(
+                        context.getString(R.string.unit_khz, lower.toKiloHertz().toString()),
+                        context.getString(R.string.unit_khz, upper.toKiloHertz().toString()),
+                    )
+                }
+            }
         }
 
-        else -> {
-            var lower = sampleRates[0].lower
-            var upper = sampleRates[0].upper
-
-            // Some AC3 codecs, especially on older devices, provide maximum sample rate
-            // bigger than it's actually allowed by the spec.
-            if (codecId.endsWith("ac3")) {
-                lower = min(lower, AC3_MAX_SAMPLE_RATE)
-                upper = min(upper, AC3_MAX_SAMPLE_RATE)
-            }
-            if (lower == upper) {
-                context.getString(R.string.unit_khz, upper.toKiloHertz().toString())
-            } else {
-                context.rangeString(context.getString(R.string.unit_khz, lower.toKiloHertz().toString()), context.getString(R.string.unit_khz, upper.toKiloHertz().toString()))
-            }
-        }
-    }
-
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.sample_rates), sampleRatesString))
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
+            context.getString(R.string.sample_rates),
+            sampleRatesString,
+        )
+    )
 }
 
 /**
@@ -948,8 +1286,12 @@ private fun getAudioCapabilities(context: Context, codecId: String, codecName: S
  * AudioCapabilities incorrectly assumes that non-platform codecs support only one input channel.
  * This function provides a somewhat better, assumed guess.
  */
-private fun adjustMaxInputChannelCount(codecId: String, codecName: String, maxChannelCount: Int,
-                                       capabilities: MediaCodecInfo.CodecCapabilities): Int {
+private fun adjustMaxInputChannelCount(
+    codecId: String,
+    codecName: String,
+    maxChannelCount: Int,
+    capabilities: MediaCodecInfo.CodecCapabilities,
+): Int {
     if (maxChannelCount != DEFAULT_MAX_INPUT_CHANNEL_LIMIT) {
         if (maxChannelCount > 1) {
             // The maximum channel count looks like it's been set correctly.
@@ -964,11 +1306,11 @@ private fun adjustMaxInputChannelCount(codecId: String, codecName: String, maxCh
 
     if (CAN_USE_REFLECTION_FOR_MCAPABILITIESINFO) {
         /*
-            mCapabilitiesInfo, a private MediaFormat instance hidden in MediaCodecInfo,
-            can actually provide max input channel count (as well as other useful info).
-            Android 9.0 put it on a dark greylist, though, so it can't be easily accessed anymore
-            (although it is bypassed on a non-store mobile flavor). Newer versions are SOL here.
-         */
+           mCapabilitiesInfo, a private MediaFormat instance hidden in MediaCodecInfo,
+           can actually provide max input channel count (as well as other useful info).
+           Android 9.0 put it on a dark greylist, though, so it can't be easily accessed anymore
+           (although it is bypassed on a non-store mobile flavor). Newer versions are SOL here.
+        */
         try {
             val capabilitiesInfo = capabilities::class.java.getDeclaredField("mCapabilitiesInfo")
             capabilitiesInfo.isAccessible = true
@@ -999,8 +1341,10 @@ private fun adjustMaxInputChannelCount(codecId: String, codecName: String, maxCh
     if (codecId.contains("wma")) {
         return when {
             codecId.endsWith("wma-voice") || codecName.contains("wmsVoice", true) -> 1
-            codecName.endsWith("wma10Pro", true) || codecName.contains("WMAPRODecoder", true)
-                    || codecId.endsWith("wma-pro") || codecId.endsWith("wmapro") -> 8
+            codecName.endsWith("wma10Pro", true) ||
+                codecName.contains("WMAPRODecoder", true) ||
+                codecId.endsWith("wma-pro") ||
+                codecId.endsWith("wmapro") -> 8
             codecName.endsWith("wmaLossLess", true) || codecId.endsWith("wma-lossless") -> 6
             else -> 2
         }
@@ -1014,60 +1358,103 @@ private fun adjustMaxInputChannelCount(codecId: String, codecName: String, maxCh
         "audio/amr-wb-plus" -> 2
         "audio/dts" -> 8
         "audio/eac3" -> 16
-        // source: https://web.archive.org/web/20240616183622/https://mpeg.chiariglione.org/standards/mpeg-1/audio
-        "audio/mpeg", "audio/mpeg-l1", "audio/mpeg-l2" -> 2
+        // source:
+        // https://web.archive.org/web/20240616183622/https://mpeg.chiariglione.org/standards/mpeg-1/audio
+        "audio/mpeg",
+        "audio/mpeg-l1",
+        "audio/mpeg-l2" -> 2
         // Default to the platform limit, which is 30.
         else -> DEFAULT_MAX_INPUT_CHANNEL_LIMIT
     }
 }
 
-private fun getVideoCapabilities(context: Context, codecId: String, codecName: String,
-                                 capabilities: MediaCodecInfo.CodecCapabilities,
-                                 propertyList: MutableObjectList<DetailsProperty>) {
+private fun getVideoCapabilities(
+    context: Context,
+    codecId: String,
+    codecName: String,
+    capabilities: MediaCodecInfo.CodecCapabilities,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
     val videoCapabilities = capabilities.videoCapabilities ?: return
 
     val maxResolution = getMaxResolution(codecId, videoCapabilities)
     if (maxResolution.isNotEmpty()) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.max_resolution), "${maxResolution[0]}x${maxResolution[1]}"))
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.max_resolution),
+                "${maxResolution[0]}x${maxResolution[1]}",
+            )
+        )
     }
 
     val widthAlignment = videoCapabilities.widthAlignment
     val heightAlignment = videoCapabilities.heightAlignment
     if (widthAlignment > 1) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.width_alignment), widthAlignment.toString()))
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.width_alignment),
+                widthAlignment.toString(),
+            )
+        )
     }
     if (heightAlignment > 1) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.height_alignment), heightAlignment.toString()))
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.height_alignment),
+                heightAlignment.toString(),
+            )
+        )
     }
 
     val bitrateRange = videoCapabilities.bitrateRange
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
             context.getString(R.string.max_bitrate),
-            bitrateRange.upper.toBytesPerSecond(context)))
+            bitrateRange.upper.toBytesPerSecond(context),
+        )
+    )
 
     val framerates = getSupportedFrameRates(codecId, videoCapabilities)
-    val framerateString = if (framerates.lower == framerates.upper) {
-        "${framerates.upper} ${context.getString(R.string.frames_per_second)}"
-    } else {
-        "${context.rangeString(framerates.lower, framerates.upper)} ${context.getString(R.string.frames_per_second)}"
-    }
-    propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.frame_rate), framerateString))
+    val framerateString =
+        if (framerates.lower == framerates.upper) {
+            "${framerates.upper} ${context.getString(R.string.frames_per_second)}"
+        } else {
+            "${context.rangeString(framerates.lower, framerates.upper)} ${context.getString(R.string.frames_per_second)}"
+        }
+    propertyList.add(
+        DetailsProperty(
+            propertyList.size.toLong(),
+            context.getString(R.string.frame_rate),
+            framerateString,
+        )
+    )
 
-    val frameRatePerResolutions = getFrameRatePerResolutions(context, codecId, videoCapabilities, maxResolution)
+    val frameRatePerResolutions =
+        getFrameRatePerResolutions(context, codecId, videoCapabilities, maxResolution)
     if (frameRatePerResolutions.isNotEmpty()) {
-        propertyList.add(DetailsProperty(propertyList.size.toLong(),
-            context.getString(R.string.max_frame_rate_per_resolution), frameRatePerResolutions))
+        propertyList.add(
+            DetailsProperty(
+                propertyList.size.toLong(),
+                context.getString(R.string.max_frame_rate_per_resolution),
+                frameRatePerResolutions,
+            )
+        )
     }
 
     if (SDK_INT >= 29) {
         videoCapabilities.supportedPerformancePoints?.let {
             if (it.isNotEmpty()) {
-                propertyList.add(DetailsProperty(propertyList.size.toLong(),
-                    context.getString(R.string.performance_points), it.joinToString("\n")))
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        context.getString(R.string.performance_points),
+                        it.joinToString("\n"),
+                    )
+                )
             }
         }
     }
@@ -1075,46 +1462,61 @@ private fun getVideoCapabilities(context: Context, codecId: String, codecName: S
     addColorFormats(capabilities, codecName, context, propertyList)
 }
 
-private fun addColorFormats(capabilities: MediaCodecInfo.CodecCapabilities, codecName: String,
-                            context: Context, propertyList: MutableObjectList<DetailsProperty>) {
+private fun addColorFormats(
+    capabilities: MediaCodecInfo.CodecCapabilities,
+    codecName: String,
+    context: Context,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
     val settings = context.settingsRepository.getSettingsSync()
     val colorFormats = capabilities.colorFormats
     val unknownString = context.getString(R.string.unknown)
 
-    val vendorLookup: (Int) -> String? = when {
-        codecName.contains("brcm", true) -> BroadcomColorFormat::from
-        codecName.containsAny("qcom", "qti", "ittiam") -> QualcommColorFormat::from
-        codecName.containsAny("OMX.SEC", "Exynos") -> SamsungColorFormat::from
-        codecName.contains("OMX.MTK", true) -> MediaTekColorFormat::from
-        codecName.contains("OMX.IMG", true) -> IMGColorFormat::from
-        codecName.contains("Marvell", true) -> MarvellColorFormat::from
-        codecName.contains("Nvidia", true) -> NvidiaColorFormat::from
-        codecName.contains("OMX.ST", true) -> SonyColorFormat::from
-        codecName.contains("Renesas", true) -> RenesasColorFormat::from
-        codecName.containsAny("OMX.PSC", "OMX.SNI") -> PanasonicSNIColorFormat::from
-        codecName.contains("OMX.sf", true) -> StarFiveColorFormat::from
-        codecName.containsAny("OMX.TI", "INTEL", "OMX.rk", "OMX.sprd") -> OtherColorFormat::from
-        else -> { _ -> null }
-    }
+    val vendorLookup: (Int) -> String? =
+        when {
+            codecName.contains("brcm", true) -> BroadcomColorFormat::from
+            codecName.containsAny("qcom", "qti", "ittiam") -> QualcommColorFormat::from
+            codecName.containsAny("OMX.SEC", "Exynos") -> SamsungColorFormat::from
+            codecName.contains("OMX.MTK", true) -> MediaTekColorFormat::from
+            codecName.contains("OMX.IMG", true) -> IMGColorFormat::from
+            codecName.contains("Marvell", true) -> MarvellColorFormat::from
+            codecName.contains("Nvidia", true) -> NvidiaColorFormat::from
+            codecName.contains("OMX.ST", true) -> SonyColorFormat::from
+            codecName.contains("Renesas", true) -> RenesasColorFormat::from
+            codecName.containsAny("OMX.PSC", "OMX.SNI") -> PanasonicSNIColorFormat::from
+            codecName.contains("OMX.sf", true) -> StarFiveColorFormat::from
+            codecName.containsAny("OMX.TI", "INTEL", "OMX.rk", "OMX.sprd") -> OtherColorFormat::from
+            else -> { _ ->
+                null
+            }
+        }
 
-    val colorFormatStrings = colorFormats.map { format ->
-        // When in doubt, use a standard color formats from the SDK / OpenMAX IL
-        // (at least MSVDX/Topaz codecs tend to use some of those from the second one)
-        val colorFormatName = vendorLookup(format)
-            ?: StandardColorFormat.from(format)
-            ?: unknownString
+    val colorFormatStrings =
+        colorFormats
+            .map { format ->
+                // When in doubt, use a standard color formats from the SDK / OpenMAX IL
+                // (at least MSVDX/Topaz codecs tend to use some of those from the second one)
+                val colorFormatName =
+                    vendorLookup(format) ?: StandardColorFormat.from(format) ?: unknownString
 
-        getFormattedColorProfileString(settings, colorFormatName, format)
-    }.toSortedSet()
+                getFormattedColorProfileString(settings, colorFormatName, format)
+            }
+            .toSortedSet()
 
-    propertyList.add(DetailsProperty(
-        id = propertyList.size.toLong(),
-        name = context.getString(R.string.color_profiles),
-        value = colorFormatStrings.joinToString("\n")
-    ))
+    propertyList.add(
+        DetailsProperty(
+            id = propertyList.size.toLong(),
+            name = context.getString(R.string.color_profiles),
+            value = colorFormatStrings.joinToString("\n"),
+        )
+    )
 }
 
-private fun getFormattedColorProfileString(settings: Settings, colorFormat: String, colorFormatInt: Int): String {
+private fun getFormattedColorProfileString(
+    settings: Settings,
+    colorFormat: String,
+    colorFormatInt: Int,
+): String {
     return when (settings.knownValuesColorProfiles.toInt()) {
         0 -> colorFormat
         1 -> "$colorFormat (${colorFormatInt.toHexHstring()})"
@@ -1122,7 +1524,10 @@ private fun getFormattedColorProfileString(settings: Settings, colorFormat: Stri
     }
 }
 
-private fun getMaxResolution(codecId: String, videoCapabilities: MediaCodecInfo.VideoCapabilities): IntArray {
+private fun getMaxResolution(
+    codecId: String,
+    videoCapabilities: MediaCodecInfo.VideoCapabilities,
+): IntArray {
     val maxWidth = videoCapabilities.supportedWidths?.upper ?: return intArrayOf()
     val maxHeight = videoCapabilities.supportedHeights?.upper ?: return intArrayOf()
     val defaultResolution = intArrayOf(maxWidth, maxHeight)
@@ -1136,7 +1541,10 @@ private fun getMaxResolution(codecId: String, videoCapabilities: MediaCodecInfo.
     if (maxHeight == 1072 && CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_1080P)) {
         defaultResolution[0] = 1920
         defaultResolution[1] = 1080
-    } else if ((maxHeight == 2144 || (maxHeight == 2112 && Build.MODEL == "mha-l29")) && CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_2160P)) {
+    } else if (
+        (maxHeight == 2144 || (maxHeight == 2112 && Build.MODEL == "mha-l29")) &&
+            CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_2160P)
+    ) {
         defaultResolution[0] = 3840
         defaultResolution[1] = 2160
     } else if (needsMaxResolutionFixForMPEG4(codecId)) {
@@ -1146,47 +1554,65 @@ private fun getMaxResolution(codecId: String, videoCapabilities: MediaCodecInfo.
 
     return if (!areCapabilitiesUnknown(videoCapabilities)) {
         defaultResolution
-    } else when {
-        codecId.endsWith("divx311") || codecId.endsWith("divx4") -> DIVX4_MAX_RESOLUTION
-        codecId.endsWith("divx") -> DIVX6_MAX_RESOLUTION
-        else -> {
-            defaultResolution
+    } else
+        when {
+            codecId.endsWith("divx311") || codecId.endsWith("divx4") -> DIVX4_MAX_RESOLUTION
+            codecId.endsWith("divx") -> DIVX6_MAX_RESOLUTION
+            else -> {
+                defaultResolution
+            }
         }
-    }
 }
 
-private fun getSupportedFrameRates(codecId: String, videoCapabilities: MediaCodecInfo.VideoCapabilities): Range<Int> {
+private fun getSupportedFrameRates(
+    codecId: String,
+    videoCapabilities: MediaCodecInfo.VideoCapabilities,
+): Range<Int> {
     val defaultFrameRates = videoCapabilities.supportedFrameRates
 
     return if (!areCapabilitiesUnknown(videoCapabilities)) {
         defaultFrameRates
-    } else when {
-        codecId.endsWith("divx311") || codecId.endsWith("divx4") -> Range(0, DIVX4_480P_MAX_FRAME_RATE)
-        codecId.endsWith("divx") -> Range(0, DIVX6_720P_MAX_FRAME_RATE)
-        else -> videoCapabilities.supportedFrameRates
-    }
+    } else
+        when {
+            codecId.endsWith("divx311") || codecId.endsWith("divx4") ->
+                Range(0, DIVX4_480P_MAX_FRAME_RATE)
+            codecId.endsWith("divx") -> Range(0, DIVX6_720P_MAX_FRAME_RATE)
+            else -> videoCapabilities.supportedFrameRates
+        }
 }
 
-private fun getSupportedFrameRatesFor(codecId: String, videoCapabilities: MediaCodecInfo.VideoCapabilities,
-                                      width: Int, height: Int): Range<Double> {
+private fun getSupportedFrameRatesFor(
+    codecId: String,
+    videoCapabilities: MediaCodecInfo.VideoCapabilities,
+    width: Int,
+    height: Int,
+): Range<Double> {
     return if (!areCapabilitiesUnknown(videoCapabilities)) {
         videoCapabilities.getSupportedFrameRatesFor(width, height)
-    } else when {
-        codecId.endsWith("divx311") || codecId.endsWith("divx4") -> {
-            val upper = (if (height < 576) DIVX4_480P_MAX_FRAME_RATE else DIVX4_576P_MAX_FRAME_RATE).toDouble()
-            Range(0.0, upper)
+    } else
+        when {
+            codecId.endsWith("divx311") || codecId.endsWith("divx4") -> {
+                val upper =
+                    (if (height < 576) DIVX4_480P_MAX_FRAME_RATE else DIVX4_576P_MAX_FRAME_RATE)
+                        .toDouble()
+                Range(0.0, upper)
+            }
+            codecId.endsWith("divx") -> {
+                val upper =
+                    (if (height < 1080) DIVX6_720P_MAX_FRAME_RATE else DIVX6_1080P_MAX_FRAME_RATE)
+                        .toDouble()
+                Range(0.0, upper)
+            }
+            else -> Range(0.0, getSupportedFrameRates(codecId, videoCapabilities).upper.toDouble())
         }
-        codecId.endsWith("divx") -> {
-            val upper = (if (height < 1080) DIVX6_720P_MAX_FRAME_RATE else DIVX6_1080P_MAX_FRAME_RATE).toDouble()
-            Range(0.0, upper)
-        }
-        else -> Range(0.0, getSupportedFrameRates(codecId, videoCapabilities).upper.toDouble())
-    }
 }
 
-private fun getFrameRatePerResolutions(context: Context, codecId: String,
-                                       videoCapabilities: MediaCodecInfo.VideoCapabilities,
-                                       maxResolution: IntArray): String {
+private fun getFrameRatePerResolutions(
+    context: Context,
+    codecId: String,
+    videoCapabilities: MediaCodecInfo.VideoCapabilities,
+    maxResolution: IntArray,
+): String {
     val capabilities = StringBuilder()
     var maxFrameRate: Double
     val fpsString = context.getString(R.string.frames_per_second)
@@ -1201,32 +1627,45 @@ private fun getFrameRatePerResolutions(context: Context, codecId: String,
 
         try {
             if (isSizeSupported(videoCapabilities, resolution[0], resolution[1])) {
-                maxFrameRate = getSupportedFrameRatesFor(codecId, videoCapabilities, resolution[0], resolution[1]).upper
+                maxFrameRate =
+                    getSupportedFrameRatesFor(
+                            codecId,
+                            videoCapabilities,
+                            resolution[0],
+                            resolution[1],
+                        )
+                        .upper
 
                 var achievableString = ""
                 try {
-                    val achievableRates = videoCapabilities.getAchievableFrameRatesFor(resolution[0], resolution[1])
+                    val achievableRates =
+                        videoCapabilities.getAchievableFrameRatesFor(resolution[0], resolution[1])
                     achievableRates?.let {
                         val achievableMax = it.upper
-                        achievableString = " " + context.getString(
-                            R.string.achievable_frame_rate_format,
-                            "${"%.1f".format(achievableMax)} $fpsString"
-                        )
+                        achievableString =
+                            " " +
+                                context.getString(
+                                    R.string.achievable_frame_rate_format,
+                                    "${"%.1f".format(achievableMax)} $fpsString",
+                                )
                     }
                 } catch (_: Throwable) {}
 
-                val resolutionPrefix = if (option == 0) {
-                    val [resolutionClass, variantFormatRes] = framerateClasses[index]
-                    if (variantFormatRes != 0) {
-                        context.getString(variantFormatRes, resolutionClass)
+                val resolutionPrefix =
+                    if (option == 0) {
+                        val [resolutionClass, variantFormatRes] = framerateClasses[index]
+                        if (variantFormatRes != 0) {
+                            context.getString(variantFormatRes, resolutionClass)
+                        } else {
+                            resolutionClass
+                        }
                     } else {
-                        resolutionClass
+                        "${resolution[0]}x${resolution[1]}"
                     }
-                } else {
-                    "${resolution[0]}x${resolution[1]}"
-                }
 
-                capabilities.append("$resolutionPrefix: ${"%.1f".format(maxFrameRate)} $fpsString$achievableString\n")
+                capabilities.append(
+                    "$resolutionPrefix: ${"%.1f".format(maxFrameRate)} $fpsString$achievableString\n"
+                )
             }
         } catch (_: Throwable) {}
     }
@@ -1241,7 +1680,11 @@ private fun Context.rangeString(lower: Any, upper: Any) =
 private fun Context.bitrateRangeString(lower: Int, upper: Int) =
     rangeString(lower.toBytesPerSecond(this), upper.toBytesPerSecond(this))
 
-private fun isSizeSupported(videoCapabilities: MediaCodecInfo.VideoCapabilities, width: Int, height: Int): Boolean {
+private fun isSizeSupported(
+    videoCapabilities: MediaCodecInfo.VideoCapabilities,
+    width: Int,
+    height: Int,
+): Boolean {
     if (videoCapabilities.isSizeSupported(width, height)) return true
 
     if (width == 1920 && height == 1080) {
@@ -1255,8 +1698,12 @@ private fun isSizeSupported(videoCapabilities: MediaCodecInfo.VideoCapabilities,
 }
 
 @SuppressLint("NewApi")
-private fun getProfileLevels(context: Context, codecId: String, codecName: String,
-                             capabilities: MediaCodecInfo.CodecCapabilities): String? {
+private fun getProfileLevels(
+    context: Context,
+    codecId: String,
+    codecName: String,
+    capabilities: MediaCodecInfo.CodecCapabilities,
+): String? {
     val profileLevels = capabilities.profileLevels
     if (profileLevels.isEmpty()) {
         return null
@@ -1274,7 +1721,7 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
     for (i in sortedProfiles.lastIndex downTo 0) {
         val it = sortedProfiles[i]
         if (!uniqueProfiles.add(it.profile)) continue
-        
+
         var profile: String?
         var level: String? = ""
 
@@ -1299,7 +1746,9 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
                 if (profile == null) {
                     if (codecName.contains("qcom", true) || codecName.contains("qti", true)) {
                         profile = AVCQualcommProfiles.from(it.profile)
-                    } else if (codecName.contains("OMX.SEC", true) || codecName.contains("Exynos", true)) {
+                    } else if (
+                        codecName.contains("OMX.SEC", true) || codecName.contains("Exynos", true)
+                    ) {
                         profile = AVCSamsungProfiles.from(it.profile)
                     }
                 }
@@ -1319,8 +1768,9 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
             codecId.contains("vnd.dts.uhd") -> {
                 profile = DTSUHDProfiles.from(it.profile)
             }
-            (codecId.contains("3gpp") && !codecName.contains("mpeg4", true))
-                    || codecId.contains("sorenson") || codecId.contains("flv") -> {
+            (codecId.contains("3gpp") && !codecName.contains("mpeg4", true)) ||
+                codecId.contains("sorenson") ||
+                codecId.contains("flv") -> {
                 profile = H263Profiles.from(it.profile)
                 level = H263Levels.from(it.level)
             }
@@ -1344,14 +1794,18 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
                 profile = MPEG2Profiles.from(it.profile, extension)
                 level = MPEG2Levels.from(it.level, extension)
             }
-            codecId.contains("mp4v-es") || codecId.contains("divx")
-                    || codecId.contains("xvid") || codecId.endsWith("mp4")
-                    || (codecId.contains("3gpp") && codecName.contains("mpeg4", true)) -> {
+            codecId.contains("mp4v-es") ||
+                codecId.contains("divx") ||
+                codecId.contains("xvid") ||
+                codecId.endsWith("mp4") ||
+                (codecId.contains("3gpp") && codecName.contains("mpeg4", true)) -> {
                 var extension = " "
 
                 if (codecName.contains("qcom", true) || codecName.contains("qti", true)) {
                     extension = "QOMX"
-                } else if (codecName.contains("OMX.SEC", true) || codecName.contains("Exynos", true)) {
+                } else if (
+                    codecName.contains("OMX.SEC", true) || codecName.contains("Exynos", true)
+                ) {
                     extension = "OMX_SEC"
                 } else if (codecName.contains("Renesas", true)) {
                     extension = "OMF_MC"
@@ -1365,11 +1819,12 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
                 level = MVCLevels.from(it.level)
             }
             codecId.contains("vc1") || codecId.contains("asf") || codecId.endsWith("wmv9") -> {
-                val extension: String? = if (codecName.contains("Renesas", true)) {
-                    "OMF_MC"
-                } else {
-                    null
-                }
+                val extension: String? =
+                    if (codecName.contains("Renesas", true)) {
+                        "OMF_MC"
+                    } else {
+                        null
+                    }
                 profile = VC1Profiles.from(it.profile, extension)
                 level = VC1Levels.from(it.level, extension)
             }
@@ -1402,8 +1857,16 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
             }
         }
 
-        profileList.add(getFormattedProfileLevelString(option, unknownString,
-                profile, it.profile, level, it.level))
+        profileList.add(
+            getFormattedProfileLevelString(
+                option,
+                unknownString,
+                profile,
+                it.profile,
+                level,
+                it.level,
+            )
+        )
     }
 
     return if (!profileList.isEmpty()) {
@@ -1415,23 +1878,30 @@ private fun getProfileLevels(context: Context, codecId: String, codecName: Strin
     }
 }
 
-private fun getFormattedProfileLevelString(option: Int, unknownString: String,
-                                           profile: String?, profileInt: Int,
-                                           level: String?, levelInt: Int): String {
-    val profileString = when (option) {
-        0 -> profile ?: unknownString
-        1 -> "${profile ?: unknownString} (${profileInt.toHexHstring()})"
-        else -> "${profile ?: unknownString} ($profileInt)"
-    }
+private fun getFormattedProfileLevelString(
+    option: Int,
+    unknownString: String,
+    profile: String?,
+    profileInt: Int,
+    level: String?,
+    levelInt: Int,
+): String {
+    val profileString =
+        when (option) {
+            0 -> profile ?: unknownString
+            1 -> "${profile ?: unknownString} (${profileInt.toHexHstring()})"
+            else -> "${profile ?: unknownString} ($profileInt)"
+        }
 
     val levelNameString = level?.ifEmpty { "" } ?: unknownString
 
     return if (levelNameString.isNotEmpty()) {
-        val levelString = when (option) {
-            0 -> levelNameString
-            1 -> "$levelNameString (${levelInt.toHexHstring()})"
-            else -> "$levelNameString ($levelInt)"
-        }
+        val levelString =
+            when (option) {
+                0 -> levelNameString
+                1 -> "$levelNameString (${levelInt.toHexHstring()})"
+                else -> "$levelNameString ($levelInt)"
+            }
 
         "$profileString: $levelString"
     } else {
@@ -1439,28 +1909,33 @@ private fun getFormattedProfileLevelString(option: Int, unknownString: String,
     }
 }
 
-private fun MutableObjectList<DetailsProperty>.addFeature(context: Context,
-                                                      capabilities: MediaCodecInfo.CodecCapabilities,
-                                                      capability: String,
-                                                      @StringRes featureResId: Int) {
+private fun MutableObjectList<DetailsProperty>.addFeature(
+    context: Context,
+    capabilities: MediaCodecInfo.CodecCapabilities,
+    capability: String,
+    @StringRes featureResId: Int,
+) {
     val featureSupported = capabilities.isFeatureSupported(capability)
-    val featureValue = if (featureSupported) {
-        context.getString(R.string.feature_support_format,
+    val featureValue =
+        if (featureSupported) {
+            context.getString(
+                R.string.feature_support_format,
                 true.toString(),
-                capabilities.isFeatureRequired(capability).toString())
-    } else {
-        false.toString()
-    }
+                capabilities.isFeatureRequired(capability).toString(),
+            )
+        } else {
+            false.toString()
+        }
     add(DetailsProperty(size.toLong(), context.getString(featureResId), featureValue))
 }
 
 private fun isVendor(codecInfo: MediaCodecInfo): Boolean {
     val codecName = codecInfo.name.lowercase(Locale.ENGLISH)
-    return (!codecName.startsWith("omx.google.")
-            && !codecName.startsWith("c2.android.")
-            && !codecName.startsWith("c2.google.")
-            && !codecName.startsWith("c2.vda.arc")
-            && !codecName.startsWith("arc."))
+    return (!codecName.startsWith("omx.google.") &&
+        !codecName.startsWith("c2.android.") &&
+        !codecName.startsWith("c2.google.") &&
+        !codecName.startsWith("c2.vda.arc") &&
+        !codecName.startsWith("arc."))
 }
 
 private fun isSoftwareOnly(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean {
@@ -1503,19 +1978,19 @@ private fun isSoftwareOnly(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean
         return false
     }
 
-    return codecName.startsWith("omx.google.")
-            || codecName.contains("ffmpeg") // either OMX.ffmpeg or OMX.k3.ffmpeg
-            || (codecName.startsWith("omx.sec.") && codecName.contains(".sw."))
-            || codecName == "omx.qcom.video.decoder.hevcswvdec"
-            || codecName.startsWith("c2.android.")
-            || codecName.startsWith("c2.google.")
-            || codecName.startsWith("omx.sprd.soft.")
-            || codecName.startsWith("omx.avcodec.")
-            || codecName.startsWith("omx.pv")
-            || codecName.endsWith("sw", true)
-            || codecName.endsWith("sw.dec", true)
-            || codecName.contains("sw_vd", true)
-            || (!codecName.startsWith("omx.") && !codecName.startsWith("c2."))
+    return codecName.startsWith("omx.google.") ||
+        codecName.contains("ffmpeg") // either OMX.ffmpeg or OMX.k3.ffmpeg
+        || (codecName.startsWith("omx.sec.") && codecName.contains(".sw.")) ||
+        codecName == "omx.qcom.video.decoder.hevcswvdec" ||
+        codecName.startsWith("c2.android.") ||
+        codecName.startsWith("c2.google.") ||
+        codecName.startsWith("omx.sprd.soft.") ||
+        codecName.startsWith("omx.avcodec.") ||
+        codecName.startsWith("omx.pv") ||
+        codecName.endsWith("sw", true) ||
+        codecName.endsWith("sw.dec", true) ||
+        codecName.contains("sw_vd", true) ||
+        (!codecName.startsWith("omx.") && !codecName.startsWith("c2."))
 }
 
 private fun isHardwareAccelerated(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean {
@@ -1527,20 +2002,27 @@ private fun isHardwareAccelerated(codecInfo: MediaCodecInfo, isAudio: Boolean): 
 }
 
 private fun areCapabilitiesUnknown(videoCapabilities: MediaCodecInfo.VideoCapabilities): Boolean {
-    return videoCapabilities.supportedFrameRates.upper == DEFAULT_MAX_FRAME_RATE
-            && videoCapabilities.supportedWidths.upper == DEFAULT_MAX_SIZE
-            && videoCapabilities.supportedHeights.upper == DEFAULT_MAX_SIZE
+    return videoCapabilities.supportedFrameRates.upper == DEFAULT_MAX_FRAME_RATE &&
+        videoCapabilities.supportedWidths.upper == DEFAULT_MAX_SIZE &&
+        videoCapabilities.supportedHeights.upper == DEFAULT_MAX_SIZE
 }
 
 private fun needsHevc10BitProfileExcluded(codecId: String, profile: Int): Boolean {
     // See https://github.com/google/ExoPlayer/issues/3537 for more info.
-    return "video/hevc" == codecId && HEVCProfiles.HEVCProfileMain10.value == profile
-            && ("sailfish" == Build.DEVICE || "marlin" == Build.DEVICE)
+    return "video/hevc" == codecId &&
+        HEVCProfiles.HEVCProfileMain10.value == profile &&
+        ("sailfish" == Build.DEVICE || "marlin" == Build.DEVICE)
 }
 
-private fun needsMaxResolutionFixForMPEG4(codecId: String) = "video/mp4v-es" == codecId && Build.MODEL in incorrectMpeg4ResolutionModelList
+private fun needsMaxResolutionFixForMPEG4(codecId: String) =
+    "video/mp4v-es" == codecId && Build.MODEL in incorrectMpeg4ResolutionModelList
 
-private fun saveToLogcat(context: Context, codecId: String, codecName: String, detailsList: ObjectList<DetailsProperty>) {
+private fun saveToLogcat(
+    context: Context,
+    codecId: String,
+    codecName: String,
+    detailsList: ObjectList<DetailsProperty>,
+) {
     val settings = context.settingsRepository.getSettingsSync()
     val saveDetailsToLogcat = settings.saveDetailsToLogcat
     if (saveDetailsToLogcat) {

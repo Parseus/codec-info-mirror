@@ -21,13 +21,20 @@ import java.net.URL
 @SuppressLint("SetJavaScriptEnabled")
 class FallbackHardenedWebView : HardenedWebView {
 
-    constructor(context: Context): super(context)
-    constructor(context: Context, attrs: AttributeSet?): super(context, attrs)
-    constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int): super(context, attrs, defStyleAttr)
+    constructor(context: Context) : super(context)
+
+    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
+
+    constructor(
+        context: Context,
+        attrs: AttributeSet?,
+        defStyleAttr: Int,
+    ) : super(context, attrs, defStyleAttr)
 
     var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")
 
-    // WebSettings should only be accessed on the UI thread, while requests are intercepted on a background one.
+    // WebSettings should only be accessed on the UI thread, while requests are intercepted on a
+    // background one.
     private val userAgent: String
 
     init {
@@ -66,10 +73,12 @@ class FallbackHardenedWebView : HardenedWebView {
 
     private fun openExternally(context: Context, uri: Uri) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, uri).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
         } catch (_: ActivityNotFoundException) {}
     }
 
@@ -82,15 +91,20 @@ class FallbackHardenedWebView : HardenedWebView {
             }
 
             Log.w(TAG, "Blocked navigation: ${request.url}")
-            // Only hand off user-initiated navigations, so scripts and redirects can't launch other apps.
+            // Only hand off user-initiated navigations, so scripts and redirects can't launch other
+            // apps.
             if (request.hasGesture() && !request.isRedirect) {
                 openExternally(view.context, request.url)
             }
             return true
         }
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            // Subresources are loaded normally; only the documents shown to the user are restricted.
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? {
+            // Subresources are loaded normally; only the documents shown to the user are
+            // restricted.
             if (!request.isForMainFrame) {
                 return null
             }
@@ -108,26 +122,35 @@ class FallbackHardenedWebView : HardenedWebView {
         }
     }
 
-    private fun blockedResponse() = WebResourceResponse("text/plain", "utf-8", 403, "Forbidden",
-        emptyMap(), ByteArrayInputStream(ByteArray(0)))
+    private fun blockedResponse() =
+        WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            403,
+            "Forbidden",
+            emptyMap(),
+            ByteArrayInputStream(ByteArray(0)),
+        )
 
     /**
      * Fetches an HTML document of an allowed host and adds restrictive headers to the response.
-     * Anything else (redirects, errors, non-HTML content) is left for WebView to load by returning null,
-     * so redirects still go through [HardenedUrlLoadingWebClient.shouldOverrideUrlLoading].
+     * Anything else (redirects, errors, non-HTML content) is left for WebView to load by returning
+     * null, so redirects still go through [HardenedUrlLoadingWebClient.shouldOverrideUrlLoading].
      */
     private fun fetchWithHardenedHeaders(request: WebResourceRequest): WebResourceResponse? {
-        val connection = try {
-            URL(request.url.toString()).openConnection() as HttpURLConnection
-        } catch (_: Exception) {
-            return null
-        }
+        val connection =
+            try {
+                URL(request.url.toString()).openConnection() as HttpURLConnection
+            } catch (_: Exception) {
+                return null
+            }
 
         return try {
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             request.requestHeaders.forEach { (name, value) ->
-                // Let HttpURLConnection negotiate compression, so it can transparently decode the body.
+                // Let HttpURLConnection negotiate compression, so it can transparently decode the
+                // body.
                 if (!name.equals("Accept-Encoding", true)) {
                     connection.setRequestProperty(name, value)
                 }
@@ -136,17 +159,22 @@ class FallbackHardenedWebView : HardenedWebView {
 
             val statusCode = connection.responseCode
             val contentType = connection.contentType
-            if (statusCode !in 200..299 || contentType == null || !contentType.startsWith("text/html", true)) {
+            if (
+                statusCode !in 200..299 ||
+                    contentType == null ||
+                    !contentType.startsWith("text/html", true)
+            ) {
                 connection.disconnect()
                 return null
             }
 
-            val charset = contentType.split(';')
-                .map { it.trim() }
-                .firstOrNull { it.startsWith("charset=", true) }
-                ?.substringAfter('=')
-                ?.trim('"')
-                ?: "utf-8"
+            val charset =
+                contentType
+                    .split(';')
+                    .map { it.trim() }
+                    .firstOrNull { it.startsWith("charset=", true) }
+                    ?.substringAfter('=')
+                    ?.trim('"') ?: "utf-8"
 
             val responseHeaders = buildMap {
                 connection.headerFields.forEach { (name, values) ->
@@ -164,7 +192,7 @@ class FallbackHardenedWebView : HardenedWebView {
                 statusCode,
                 connection.responseMessage?.takeIf { it.isNotBlank() } ?: "OK",
                 responseHeaders,
-                connection.inputStream
+                connection.inputStream,
             )
         } catch (_: Exception) {
             connection.disconnect()
@@ -188,15 +216,16 @@ class FallbackHardenedWebView : HardenedWebView {
 
         companion object {
             @JvmField
-            val CREATOR = object : Parcelable.Creator<SavedState> {
-                override fun createFromParcel(source: Parcel): SavedState {
-                    return SavedState(source)
-                }
+            val CREATOR =
+                object : Parcelable.Creator<SavedState> {
+                    override fun createFromParcel(source: Parcel): SavedState {
+                        return SavedState(source)
+                    }
 
-                override fun newArray(size: Int): Array<SavedState?> {
-                    return arrayOfNulls(size)
+                    override fun newArray(size: Int): Array<SavedState?> {
+                        return arrayOfNulls(size)
+                    }
                 }
-            }
         }
     }
 
@@ -204,9 +233,14 @@ class FallbackHardenedWebView : HardenedWebView {
         const val TAG = "HardenedWebView"
 
         // Body-related headers no longer match the decoded stream, and cookies are disabled anyway.
-        val EXCLUDED_RESPONSE_HEADERS = setOf(
-            "content-type", "content-length", "content-encoding", "transfer-encoding", "connection", "set-cookie"
-        )
+        val EXCLUDED_RESPONSE_HEADERS =
+            setOf(
+                "content-type",
+                "content-length",
+                "content-encoding",
+                "transfer-encoding",
+                "connection",
+                "set-cookie",
+            )
     }
-
 }

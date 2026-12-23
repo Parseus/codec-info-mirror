@@ -22,7 +22,9 @@ fun Context.copyToClipboard(label: String, text: String, showToast: Boolean = tr
 private var isFireTvResult: Boolean? = null
 
 fun Context.isFireTv(): Boolean {
-    isFireTvResult?.let { return it }
+    isFireTvResult?.let {
+        return it
+    }
 
     val isFireTv = packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV)
     isFireTvResult = isFireTv
@@ -50,7 +52,8 @@ fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {
 fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 28.dp)
 
 @Composable
-fun Modifier.shimmerEffect(): Modifier = shimmerEffect(
-    baseColor = MaterialTheme.colorScheme.surfaceVariant,
-    highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-)
+fun Modifier.shimmerEffect(): Modifier =
+    shimmerEffect(
+        baseColor = MaterialTheme.colorScheme.surfaceVariant,
+        highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
+    )

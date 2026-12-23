@@ -69,67 +69,81 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TvShareScreen(
     initialScope: ExportScope? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
 
-    val formatPref by remember(context) {
-        context.settingsRepository.settingsStateFlow
-            .map { it.exportFormat }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(
-        initialValue = remember(context) { context.settingsRepository.getSettingsSync().exportFormat }
-    )
+    val formatPref by
+        remember(context) {
+                context.settingsRepository.settingsStateFlow
+                    .map { it.exportFormat }
+                    .distinctUntilChanged()
+            }
+            .collectAsStateWithLifecycle(
+                initialValue =
+                    remember(context) { context.settingsRepository.getSettingsSync().exportFormat }
+            )
     val selectedFormat = ExportFormat.fromPrefValue(formatPref)
 
-    val isSafAvailable by produceState(initialValue = false, context) {
-        value = withContext(Dispatchers.IO) { context.isSafCreateDocumentAvailable() }
-    }
-    val isShareAvailable by produceState(initialValue = false, context, selectedFormat) {
-        value = withContext(Dispatchers.IO) { context.isShareIntentAvailable(selectedFormat.mimeType) }
-    }
+    val isSafAvailable by
+        produceState(initialValue = false, context) {
+            value = withContext(Dispatchers.IO) { context.isSafCreateDocumentAvailable() }
+        }
+    val isShareAvailable by
+        produceState(initialValue = false, context, selectedFormat) {
+            value =
+                withContext(Dispatchers.IO) {
+                    context.isShareIntentAvailable(selectedFormat.mimeType)
+                }
+        }
 
-    var activeScope by rememberSaveable(initialScope) {
-        mutableStateOf(initialScope ?: ExportScope.CodecAndDrmList)
-    }
+    var activeScope by
+        rememberSaveable(initialScope) {
+            mutableStateOf(initialScope ?: ExportScope.CodecAndDrmList)
+        }
     var pendingSafScope by rememberSaveable { mutableStateOf<ExportScope?>(null) }
     var pendingSafFormatPref by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val createDocumentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val scope = pendingSafScope
-        val format = ExportFormat.fromPrefValue(pendingSafFormatPref)
-        pendingSafScope = null
-        pendingSafFormatPref = null
+    val createDocumentLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            val scope = pendingSafScope
+            val format = ExportFormat.fromPrefValue(pendingSafFormatPref)
+            pendingSafScope = null
+            pendingSafFormatPref = null
 
-        val uri = if (result.resultCode == Activity.RESULT_OK) result.data?.data else null
-        if (uri == null || scope == null) return@rememberLauncherForActivityResult
+            val uri = if (result.resultCode == Activity.RESULT_OK) result.data?.data else null
+            if (uri == null || scope == null) return@rememberLauncherForActivityResult
 
-        coroutineScope.launch {
-            val payload = buildExportPayload(context, scope, format)
-            val saved = writeContentToUri(context, uri, payload.content)
-            val messageRes = if (saved) R.string.export_saved_success else R.string.export_saved_error
-            ToastCompat.makeText(context, messageRes, Toast.LENGTH_LONG).show()
-            if (saved) onDismiss()
+            coroutineScope.launch {
+                val payload = buildExportPayload(context, scope, format)
+                val saved = writeContentToUri(context, uri, payload.content)
+                val messageRes =
+                    if (saved) R.string.export_saved_success else R.string.export_saved_error
+                ToastCompat.makeText(context, messageRes, Toast.LENGTH_LONG).show()
+                if (saved) onDismiss()
+            }
         }
-    }
 
     val startSaveToFile: () -> Unit = save@{
         pendingSafScope = activeScope
         pendingSafFormatPref = selectedFormat.prefValue
         val fileName = buildExportFileName(activeScope, selectedFormat)
         try {
-            createDocumentLauncher.launch(createSafDocumentIntent(fileName, selectedFormat.mimeType))
+            createDocumentLauncher.launch(
+                createSafDocumentIntent(fileName, selectedFormat.mimeType)
+            )
         } catch (_: ActivityNotFoundException) {
             if (selectedFormat == ExportFormat.MARKDOWN) {
                 try {
-                    createDocumentLauncher.launch(createSafDocumentIntent(fileName, ExportFormat.TXT.mimeType))
+                    createDocumentLauncher.launch(
+                        createSafDocumentIntent(fileName, ExportFormat.TXT.mimeType)
+                    )
                     return@save
-                } catch (_: ActivityNotFoundException) {
-                }
+                } catch (_: ActivityNotFoundException) {}
             }
             pendingSafScope = null
             pendingSafFormatPref = null
@@ -141,7 +155,8 @@ fun TvShareScreen(
         coroutineScope.launch {
             val payload = buildExportPayload(context, activeScope, selectedFormat)
             val shareIntent = buildShareIntent(context, payload)
-            val launched = context.launchShareChooser(shareIntent, resources.getString(R.string.action_share))
+            val launched =
+                context.launchShareChooser(shareIntent, resources.getString(R.string.action_share))
             if (!launched) {
                 ToastCompat.makeText(context, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
             } else {
@@ -173,7 +188,7 @@ fun TvShareScreen(
         onSaveToFile = startSaveToFile,
         onShare = startShare,
         onCopyToClipboard = startCopyToClipboard,
-        onCancel = onDismiss
+        onCancel = onDismiss,
     )
 }
 
@@ -190,55 +205,50 @@ fun TvShareScreenContent(
     onSaveToFile: () -> Unit = {},
     onShare: () -> Unit = {},
     onCopyToClipboard: () -> Unit = {},
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
 ) {
     val context = LocalContext.current
-    val headerTitle = if (initialScope != null) {
-        getScopeShortLabel(context, initialScope)
-    } else {
-        stringResource(R.string.action_share)
-    }
+    val headerTitle =
+        if (initialScope != null) {
+            getScopeShortLabel(context, initialScope)
+        } else {
+            stringResource(R.string.action_share)
+        }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Row(
             modifier = Modifier.padding(bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_share),
                 contentDescription = null,
-                modifier = Modifier
-                    .size(32.dp)
-                    .padding(end = 16.dp),
-                tint = MaterialTheme.colorScheme.onSurface
+                modifier = Modifier.size(32.dp).padding(end = 16.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = headerTitle,
                 modifier = Modifier.semantics { heading() },
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineMedium
+                style = MaterialTheme.typography.headlineMedium,
             )
         }
 
         Row(
             modifier = Modifier.padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = stringResource(R.string.export_format_label),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ExportFormat.entries.forEach { format ->
                 FilterChip(
                     selected = selectedFormat == format,
-                    onClick = { onFormatSelected(format) }
+                    onClick = { onFormatSelected(format) },
                 ) {
                     Text(text = stringResource(format.labelResId))
                 }
@@ -246,20 +256,19 @@ fun TvShareScreenContent(
         }
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("ShareList"),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth().testTag("ShareList"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (initialScope == null) {
-                val scopeItems = listOf(
-                    ExportScope.CodecAndDrmList to R.string.codec_drm_list,
-                    ExportScope.AllInfo to R.string.codec_drm_all_info,
-                    ExportScope.DeviceInfo to R.string.device_info
-                )
+                val scopeItems =
+                    listOf(
+                        ExportScope.CodecAndDrmList to R.string.codec_drm_list,
+                        ExportScope.AllInfo to R.string.codec_drm_all_info,
+                        ExportScope.DeviceInfo to R.string.device_info,
+                    )
                 items(
                     count = scopeItems.size,
-                    key = { index -> "scope_$index" }
+                    key = { index -> "scope_$index" },
                 ) { index ->
                     val (scope, labelRes) = scopeItems[index]
                     ListItem(
@@ -268,10 +277,10 @@ fun TvShareScreenContent(
                         leadingContent = {
                             RadioButton(
                                 selected = activeScope == scope,
-                                onClick = null
+                                onClick = null,
                             )
                         },
-                        headlineContent = { Text(stringResource(labelRes)) }
+                        headlineContent = { Text(stringResource(labelRes)) },
                     )
                 }
 
@@ -288,10 +297,10 @@ fun TvShareScreenContent(
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_save),
-                                contentDescription = null
+                                contentDescription = null,
                             )
                         },
-                        headlineContent = { Text(stringResource(R.string.action_save_to_file)) }
+                        headlineContent = { Text(stringResource(R.string.action_save_to_file)) },
                     )
                 }
             }
@@ -304,10 +313,10 @@ fun TvShareScreenContent(
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = null
+                                contentDescription = null,
                             )
                         },
-                        headlineContent = { Text(stringResource(R.string.action_share)) }
+                        headlineContent = { Text(stringResource(R.string.action_share)) },
                     )
                 }
             }
@@ -318,7 +327,7 @@ fun TvShareScreenContent(
                         text = stringResource(R.string.export_no_options_available),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp)
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
                     )
                 }
                 if (activeScope !is ExportScope.AllInfo) {
@@ -329,10 +338,12 @@ fun TvShareScreenContent(
                             leadingContent = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_copy),
-                                    contentDescription = null
+                                    contentDescription = null,
                                 )
                             },
-                            headlineContent = { Text(stringResource(R.string.context_menu_copy_property_value)) }
+                            headlineContent = {
+                                Text(stringResource(R.string.context_menu_copy_property_value))
+                            },
                         )
                     }
                 }
@@ -342,7 +353,7 @@ fun TvShareScreenContent(
                 ListItem(
                     selected = false,
                     onClick = onCancel,
-                    headlineContent = { Text(stringResource(android.R.string.cancel)) }
+                    headlineContent = { Text(stringResource(android.R.string.cancel)) },
                 )
             }
         }

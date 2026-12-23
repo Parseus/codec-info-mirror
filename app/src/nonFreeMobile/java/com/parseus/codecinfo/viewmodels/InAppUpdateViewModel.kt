@@ -8,9 +8,13 @@ import kotlinx.coroutines.flow.asStateFlow
 @Immutable
 sealed class AppUpdateStatus {
     data object Idle : AppUpdateStatus()
+
     data class Downloading(val progress: Int) : AppUpdateStatus()
+
     data object Downloaded : AppUpdateStatus()
+
     data object Failed : AppUpdateStatus()
+
     data object Canceled : AppUpdateStatus()
 }
 
@@ -22,5 +26,4 @@ class InAppUpdateViewModel : ViewModel() {
     fun updateAppUpdateStatus(status: AppUpdateStatus) {
         _inAppUpdateStatus.value = status
     }
-
 }

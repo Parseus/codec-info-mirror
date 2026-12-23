@@ -10,54 +10,56 @@ import com.materialkolor.ktx.rememberDynamicScheme
 
 @Composable
 fun CodecInfoTheme(content: @Composable () -> Unit) {
-    val scheme = rememberDynamicScheme(
-        seedColor = SeedColor,
-        isDark = true,
-        style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
-        contrastLevel = rememberContrastLevel()
-    )
+    val scheme =
+        rememberDynamicScheme(
+            seedColor = SeedColor,
+            isDark = true,
+            style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
+            contrastLevel = rememberContrastLevel(),
+        )
 
     // MaterialKolor doesn't have a direct support for MaterialTheme from tv-material3,
     // so its color scheme has to be applied manually.
-    val colorScheme = remember(scheme) {
-        val colors = MaterialKolors(scheme = scheme, isAmoled = false)
-        darkColorScheme(
-            primary = colors.primary(),
-            onPrimary = colors.onPrimary(),
-            primaryContainer = colors.primaryContainer(),
-            onPrimaryContainer = colors.onPrimaryContainer(),
-            inversePrimary = colors.inversePrimary(),
-            secondary = colors.secondary(),
-            onSecondary = colors.onSecondary(),
-            secondaryContainer = colors.secondaryContainer(),
-            onSecondaryContainer = colors.onSecondaryContainer(),
-            tertiary = colors.tertiary(),
-            onTertiary = colors.onTertiary(),
-            tertiaryContainer = colors.tertiaryContainer(),
-            onTertiaryContainer = colors.onTertiaryContainer(),
-            background = colors.background(),
-            onBackground = colors.onBackground(),
-            surface = colors.surface(),
-            onSurface = colors.onSurface(),
-            surfaceVariant = colors.surfaceVariant(),
-            onSurfaceVariant = colors.onSurfaceVariant(),
-            surfaceTint = colors.surfaceTint(),
-            inverseSurface = colors.inverseSurface(),
-            inverseOnSurface = colors.inverseOnSurface(),
-            error = colors.error(),
-            onError = colors.onError(),
-            errorContainer = colors.errorContainer(),
-            onErrorContainer = colors.onErrorContainer(),
-            border = colors.outline(),
-            borderVariant = colors.outlineVariant(),
-            scrim = colors.scrim()
-        )
-    }
+    val colorScheme =
+        remember(scheme) {
+            val colors = MaterialKolors(scheme = scheme, isAmoled = false)
+            darkColorScheme(
+                primary = colors.primary(),
+                onPrimary = colors.onPrimary(),
+                primaryContainer = colors.primaryContainer(),
+                onPrimaryContainer = colors.onPrimaryContainer(),
+                inversePrimary = colors.inversePrimary(),
+                secondary = colors.secondary(),
+                onSecondary = colors.onSecondary(),
+                secondaryContainer = colors.secondaryContainer(),
+                onSecondaryContainer = colors.onSecondaryContainer(),
+                tertiary = colors.tertiary(),
+                onTertiary = colors.onTertiary(),
+                tertiaryContainer = colors.tertiaryContainer(),
+                onTertiaryContainer = colors.onTertiaryContainer(),
+                background = colors.background(),
+                onBackground = colors.onBackground(),
+                surface = colors.surface(),
+                onSurface = colors.onSurface(),
+                surfaceVariant = colors.surfaceVariant(),
+                onSurfaceVariant = colors.onSurfaceVariant(),
+                surfaceTint = colors.surfaceTint(),
+                inverseSurface = colors.inverseSurface(),
+                inverseOnSurface = colors.inverseOnSurface(),
+                error = colors.error(),
+                onError = colors.onError(),
+                errorContainer = colors.errorContainer(),
+                onErrorContainer = colors.onErrorContainer(),
+                border = colors.outline(),
+                borderVariant = colors.outlineVariant(),
+                scrim = colors.scrim(),
+            )
+        }
 
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = codecInfoShapes,
         typography = codecInfoTypography,
-        content = content
+        content = content,
     )
 }

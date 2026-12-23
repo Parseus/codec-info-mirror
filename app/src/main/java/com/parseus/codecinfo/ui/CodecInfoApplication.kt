@@ -7,13 +7,13 @@ import com.parseus.codecinfo.data.settingsRepository
 
 class CodecInfoApplication : Application() {
 
-    override fun onCreate(): Unit = trace("CodecInfoApp.onCreate") {
-        ComposeMaterial3Flags.isPrecisionPointerComponentSizingEnabled = true
-        ComposeMaterial3Flags.isSnackbarStylingFixEnabled = true
-        super.onCreate()
+    override fun onCreate(): Unit =
+        trace("CodecInfoApp.onCreate") {
+            ComposeMaterial3Flags.isPrecisionPointerComponentSizingEnabled = true
+            ComposeMaterial3Flags.isSnackbarStylingFixEnabled = true
+            super.onCreate()
 
-        // Trigger DataStore initialization early
-        settingsRepository
-    }
-
+            // Trigger DataStore initialization early
+            settingsRepository
+        }
 }

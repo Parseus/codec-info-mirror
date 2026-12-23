@@ -67,12 +67,14 @@ fun TvCodecInfoApp() {
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
 
-    val hasDeviceIssues by produceState(initialValue = false, context) {
-        value = withContext(Dispatchers.IO) {
-            loadDatabases(context)
-            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+    val hasDeviceIssues by
+        produceState(initialValue = false, context) {
+            value =
+                withContext(Dispatchers.IO) {
+                    loadDatabases(context)
+                    DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+                }
         }
-    }
 
     val onBackClick = {
         val poppedScreen = mainViewModel.popBackstack()
@@ -86,14 +88,31 @@ fun TvCodecInfoApp() {
     val shortcutHandler: (KeyEvent) -> Boolean = { event ->
         if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
             when (event.key) {
-                Key.F -> { mainViewModel.pushBackstack(AppNavKey.Search); true }
-                Key.S -> { mainViewModel.pushBackstack(AppNavKey.Share(scope = null)); true }
-                Key.Comma -> { mainViewModel.pushBackstack(AppNavKey.Settings); true }
-                Key.I -> { mainViewModel.pushBackstack(AppNavKey.DeviceInfo); true }
-                Key.G -> { mainViewModel.pushBackstack(AppNavKey.About); true }
+                Key.F -> {
+                    mainViewModel.pushBackstack(AppNavKey.Search)
+                    true
+                }
+                Key.S -> {
+                    mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
+                    true
+                }
+                Key.Comma -> {
+                    mainViewModel.pushBackstack(AppNavKey.Settings)
+                    true
+                }
+                Key.I -> {
+                    mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
+                    true
+                }
+                Key.G -> {
+                    mainViewModel.pushBackstack(AppNavKey.About)
+                    true
+                }
                 Key.C -> {
-                    val textToCopy = (backstack.lastOrNull() as? AppNavKey.Details)?.item?.displayName
-                    if (textToCopy != null) context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
+                    val textToCopy =
+                        (backstack.lastOrNull() as? AppNavKey.Details)?.item?.displayName
+                    if (textToCopy != null)
+                        context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
                     true
                 }
                 Key.V -> {
@@ -103,9 +122,21 @@ fun TvCodecInfoApp() {
                     }
                     true
                 }
-                Key.One -> { itemsViewModel.selectTab(InfoType.Audio.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
-                Key.Two -> { itemsViewModel.selectTab(InfoType.Video.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
-                Key.Three -> { itemsViewModel.selectTab(InfoType.DRM.tabPosition); if (backstack.lastOrNull() != AppNavKey.List) onBackClick(); true }
+                Key.One -> {
+                    itemsViewModel.selectTab(InfoType.Audio.tabPosition)
+                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    true
+                }
+                Key.Two -> {
+                    itemsViewModel.selectTab(InfoType.Video.tabPosition)
+                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    true
+                }
+                Key.Three -> {
+                    itemsViewModel.selectTab(InfoType.DRM.tabPosition)
+                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    true
+                }
                 else -> false
             }
         } else false
@@ -113,16 +144,17 @@ fun TvCodecInfoApp() {
 
     val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
     val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<AppNavKey>()
-    val entryDecorators = remember(saveableStateDecorator, viewModelStoreDecorator) {
-        listOf(saveableStateDecorator, viewModelStoreDecorator)
-    }
+    val entryDecorators =
+        remember(saveableStateDecorator, viewModelStoreDecorator) {
+            listOf(saveableStateDecorator, viewModelStoreDecorator)
+        }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
-            .semantics { testTagsAsResourceId = true }
-            .onPreviewKeyEvent(shortcutHandler)
+        modifier =
+            Modifier.fillMaxSize()
+                // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+                .semantics { testTagsAsResourceId = true }
+                .onPreviewKeyEvent(shortcutHandler)
     ) {
         NavDisplay(
             backStack = backstack,
@@ -130,47 +162,60 @@ fun TvCodecInfoApp() {
             onBack = onBackClick,
             transitionSpec = {
                 (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
-                    scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 210, delayMillis = 90))) togetherWith
-                    fadeOut(animationSpec = tween(durationMillis = 90))
+                    scaleIn(
+                        initialScale = 0.96f,
+                        animationSpec = tween(durationMillis = 210, delayMillis = 90),
+                    )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
             },
             popTransitionSpec = {
                 (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
-                    scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 210, delayMillis = 90))) togetherWith
-                    fadeOut(animationSpec = tween(durationMillis = 90))
+                    scaleIn(
+                        initialScale = 0.96f,
+                        animationSpec = tween(durationMillis = 210, delayMillis = 90),
+                    )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
             },
-            entryProvider = entryProvider {
-                entry<AppNavKey.List> {
-                    ListRoute(mainViewModel, itemsViewModel, searchViewModel, hasDeviceIssues, coroutineScope)
-                }
-                entry<AppNavKey.Settings> {
-                    TvSettingsScreen(
-                        onSettingChanged = { needsRefresh = true },
-                        onKeyboardShortcutsClick = { mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts) },
-                        onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) }
-                    )
-                }
-                entry<AppNavKey.Search> {
-                    SearchRoute(mainViewModel, searchViewModel, coroutineScope)
-                }
-                entry<AppNavKey.About> {
-                    AboutRoute(onBackClick)
-                }
-                entry<AppNavKey.DeviceInfo> {
-                    DeviceInfoRoute(mainViewModel)
-                }
-                entry<AppNavKey.DeviceIssues> {
-                    DeviceIssuesRoute()
-                }
-                entry<AppNavKey.Share> { key ->
-                    TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
-                }
-                entry<AppNavKey.KeyboardShortcuts> {
-                    TvKeyboardShortcutsScreen(onDismiss = onBackClick)
-                }
-                entry<AppNavKey.Details> { key ->
-                    TvDetailsScreenWrapper(item = key.item, mainViewModel = mainViewModel)
-                }
-            }
+            entryProvider =
+                entryProvider {
+                    entry<AppNavKey.List> {
+                        ListRoute(
+                            mainViewModel,
+                            itemsViewModel,
+                            searchViewModel,
+                            hasDeviceIssues,
+                            coroutineScope,
+                        )
+                    }
+                    entry<AppNavKey.Settings> {
+                        TvSettingsScreen(
+                            onSettingChanged = { needsRefresh = true },
+                            onKeyboardShortcutsClick = {
+                                mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts)
+                            },
+                            onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
+                        )
+                    }
+                    entry<AppNavKey.Search> {
+                        SearchRoute(mainViewModel, searchViewModel, coroutineScope)
+                    }
+                    entry<AppNavKey.About> {
+                        AboutRoute(onBackClick)
+                    }
+                    entry<AppNavKey.DeviceInfo> {
+                        DeviceInfoRoute(mainViewModel)
+                    }
+                    entry<AppNavKey.DeviceIssues> {
+                        DeviceIssuesRoute()
+                    }
+                    entry<AppNavKey.Share> { key ->
+                        TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
+                    }
+                    entry<AppNavKey.KeyboardShortcuts> {
+                        TvKeyboardShortcutsScreen(onDismiss = onBackClick)
+                    }
+                    entry<AppNavKey.Details> { key ->
+                        TvDetailsScreenWrapper(item = key.item, mainViewModel = mainViewModel)
+                    }
+                },
         )
 
         RateDialog(onRateClick = { launchStoreIntent(context) })
@@ -183,7 +228,7 @@ private fun ListRoute(
     itemsViewModel: ItemsViewModel,
     searchViewModel: SearchViewModel,
     hasDeviceIssues: Boolean,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -193,7 +238,9 @@ private fun ListRoute(
         onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
         onCopyName = { item -> copyItemName(context, resources, item) },
         onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
-        onShare = { item -> mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
+        onShare = { item ->
+            mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item)))
+        },
         onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
         onDeviceInfoClick = { mainViewModel.pushBackstack(AppNavKey.DeviceInfo) },
         onDeviceIssuesClick = { mainViewModel.pushBackstack(AppNavKey.DeviceIssues) },
@@ -202,7 +249,7 @@ private fun ListRoute(
         onFilterChanged = {
             itemsViewModel.refreshCodecs(context)
             searchViewModel.refreshIfInitialized(context)
-        }
+        },
     )
 }
 
@@ -210,40 +257,50 @@ private fun ListRoute(
 private fun SearchRoute(
     mainViewModel: MainViewModel,
     searchViewModel: SearchViewModel,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
 
-    val voiceSearchLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val queries = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            if (!queries.isNullOrEmpty()) {
-                searchViewModel.setSearchQuery(queries[0])
+    val voiceSearchLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val queries = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                if (!queries.isNullOrEmpty()) {
+                    searchViewModel.setSearchQuery(queries[0])
+                }
             }
         }
-    }
 
     TvSearchScreen(
         viewModel = searchViewModel,
         onItemClick = { mainViewModel.pushBackstack(AppNavKey.Details(it)) },
         onCopyName = { item -> copyItemName(context, resources, item) },
         onCopyDetails = { item -> copyItemDetails(context, resources, scope, item) },
-        onShare = { item -> mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
+        onShare = { item ->
+            mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item)))
+        },
         onVoiceSearchClick = {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.search_hint))
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
+            val intent =
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH,
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_PROMPT,
+                        resources.getString(R.string.search_hint),
+                    )
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
             try {
                 voiceSearchLauncher.launch(intent)
             } catch (_: Exception) {
                 ToastCompat.makeText(context, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
             }
-        }
+        },
     )
 }
 
@@ -264,26 +321,40 @@ private fun AboutRoute(onBackClick: () -> Unit) {
                 previousSubScreen = currentSubScreen
                 currentSubScreen = AboutSubScreen.Main
             }
-        }
+        },
     )
 
     if (fallbackUrl != null) {
         TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
     } else {
         when (currentSubScreen) {
-            AboutSubScreen.Main -> TvAboutScreen(
-                returnedFrom = previousSubScreen,
-                onChangelogClick = { currentSubScreen = AboutSubScreen.Changelog },
-                onLicensesClick = { currentSubScreen = AboutSubScreen.Licenses },
-                onFeedbackClick = { context.sendFeedbackEmail() },
-                onRateClick = { launchStoreIntent(context) },
-                onBugReportClick = { context.openUrlWithFallback("https://codeberg.org/Parseus/codecinfo/issues".toUri()) { fallbackUrl = it } },
-                onCodebergClick = { context.openUrlWithFallback("https://codeberg.org/Parseus/codecinfo".toUri()) { fallbackUrl = it } },
-                onBackClick = onBackClick
-            )
-            AboutSubScreen.Licenses -> TvLicensesScreen { library ->
-                context.openUrlWithFallback(library.url.toUri()) { fallbackUrl = it }
-            }
+            AboutSubScreen.Main ->
+                TvAboutScreen(
+                    returnedFrom = previousSubScreen,
+                    onChangelogClick = { currentSubScreen = AboutSubScreen.Changelog },
+                    onLicensesClick = { currentSubScreen = AboutSubScreen.Licenses },
+                    onFeedbackClick = { context.sendFeedbackEmail() },
+                    onRateClick = { launchStoreIntent(context) },
+                    onBugReportClick = {
+                        context.openUrlWithFallback(
+                            "https://codeberg.org/Parseus/codecinfo/issues".toUri()
+                        ) {
+                            fallbackUrl = it
+                        }
+                    },
+                    onCodebergClick = {
+                        context.openUrlWithFallback(
+                            "https://codeberg.org/Parseus/codecinfo".toUri()
+                        ) {
+                            fallbackUrl = it
+                        }
+                    },
+                    onBackClick = onBackClick,
+                )
+            AboutSubScreen.Licenses ->
+                TvLicensesScreen { library ->
+                    context.openUrlWithFallback(library.url.toUri()) { fallbackUrl = it }
+                }
             AboutSubScreen.Changelog -> TvChangelogScreen()
         }
     }
@@ -293,18 +364,21 @@ private fun AboutRoute(onBackClick: () -> Unit) {
 private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val properties by produceState<ObjectList<DetailsProperty>>(
-        initialValue = emptyObjectList(),
-        context
-    ) {
-        value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
-    }
+    val properties by
+        produceState<ObjectList<DetailsProperty>>(
+            initialValue = emptyObjectList(),
+            context,
+        ) {
+            value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
+        }
 
     TvDeviceInfoScreen(
         properties = properties,
         onCopyValue = { context.copyToClipboard(resources.getString(R.string.app_name), it.value) },
-        onCopyFull = { context.copyToClipboard(resources.getString(R.string.app_name), it.toString()) },
-        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo)) }
+        onCopyFull = {
+            context.copyToClipboard(resources.getString(R.string.app_name), it.toString())
+        },
+        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo)) },
     )
 }
 
@@ -312,20 +386,22 @@ private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
 private fun DeviceIssuesRoute() {
     val context = LocalContext.current
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val deviceIssuesList by produceState<ObjectList<KnownProblem>>(
-        initialValue = emptyObjectList(),
-        context
-    ) {
-        value = withContext(Dispatchers.IO) {
-            loadDatabases(context)
-            DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+    val deviceIssuesList by
+        produceState<ObjectList<KnownProblem>>(
+            initialValue = emptyObjectList(),
+            context,
+        ) {
+            value =
+                withContext(Dispatchers.IO) {
+                    loadDatabases(context)
+                    DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
+                }
         }
-    }
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = fallbackUrl != null,
-        onBackCompleted = { fallbackUrl = null }
+        onBackCompleted = { fallbackUrl = null },
     )
 
     if (fallbackUrl != null) {
@@ -333,7 +409,7 @@ private fun DeviceIssuesRoute() {
     } else {
         TvDeviceIssuesScreen(
             deviceIssuesList = deviceIssuesList,
-            onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } }
+            onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } },
         )
     }
 }
@@ -349,8 +425,10 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo, mainViewModel: MainViewMode
     val cachedDetails = remember(key) { DetailsViewModel.getCachedDetails(context, key) }
 
     val isMatchingState = uiState.key == key
-    val propertyList = if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
-    val knownProblems = if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
+    val propertyList =
+        if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
+    val knownProblems =
+        if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
     val isLoading = if (isMatchingState) uiState.isLoading else cachedDetails == null
 
     LaunchedEffect(key) { viewModel.loadDetails(context, key) }
@@ -363,9 +441,13 @@ private fun TvDetailsScreenWrapper(item: SimpleInfo, mainViewModel: MainViewMode
         knownProblems = knownProblems,
         isLoading = isLoading,
         hasKnownProblems = hasKnownProblems,
-        onCopyValue = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.value) },
-        onCopyFull = { property -> context.copyToClipboard(resources.getString(R.string.app_name), property.toString()) },
-        onShare = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) }
+        onCopyValue = { property ->
+            context.copyToClipboard(resources.getString(R.string.app_name), property.value)
+        },
+        onCopyFull = { property ->
+            context.copyToClipboard(resources.getString(R.string.app_name), property.toString())
+        },
+        onShare = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
     )
 }
 
@@ -380,7 +462,12 @@ private fun copyItemName(context: Context, resources: Resources, item: SimpleInf
     context.copyToClipboard(resources.getString(R.string.app_name), item.displayName)
 }
 
-private fun copyItemDetails(context: Context, resources: Resources, scope: CoroutineScope, item: SimpleInfo) {
+private fun copyItemDetails(
+    context: Context,
+    resources: Resources,
+    scope: CoroutineScope,
+    item: SimpleInfo,
+) {
     scope.launch {
         val text = withContext(Dispatchers.IO) { getSelectedItemInfoString(context, item) }
         context.copyToClipboard(resources.getString(R.string.app_name), text)

@@ -22,7 +22,6 @@ enum class DolbyVisionProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
 enum class DolbyVisionLevels(val value: Int) {
@@ -44,7 +43,7 @@ enum class DolbyVisionLevels(val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
-
 }

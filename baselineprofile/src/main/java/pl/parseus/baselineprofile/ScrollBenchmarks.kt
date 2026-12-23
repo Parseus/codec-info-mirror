@@ -16,25 +16,26 @@ import org.junit.runner.RunWith
 @LargeTest
 class ScrollBenchmarks {
 
-    @get:Rule
-    val rule = MacrobenchmarkRule()
+    @get:Rule val rule = MacrobenchmarkRule()
 
     @Test
-    fun scrollCodecListCompilationNone() =
-        benchmark(CompilationMode.None()) { scrollMainList() }
+    fun scrollCodecListCompilationNone() = benchmark(CompilationMode.None()) { scrollMainList() }
 
     @Test
     fun scrollCodecListCompilationBaselineProfiles() =
         benchmark(CompilationMode.Partial(BaselineProfileMode.Require)) { scrollMainList() }
 
-    // Kills the process in setupBlock so caches are empty and scrolling is measured right after a cold start.
+    // Kills the process in setupBlock so caches are empty and scrolling is measured right after a
+    // cold start.
     @Test
     fun scrollCodecListColdCompilationNone() =
         benchmark(CompilationMode.None(), coldProcess = true) { scrollMainList() }
 
     @Test
     fun scrollCodecListColdCompilationBaselineProfiles() =
-        benchmark(CompilationMode.Partial(BaselineProfileMode.Require), coldProcess = true) { scrollMainList() }
+        benchmark(CompilationMode.Partial(BaselineProfileMode.Require), coldProcess = true) {
+            scrollMainList()
+        }
 
     // Includes opening the details, as they're loaded right before they're shown.
     @Test
@@ -48,14 +49,16 @@ class ScrollBenchmarks {
     private fun benchmark(
         compilationMode: CompilationMode,
         coldProcess: Boolean = false,
-        journey: MacrobenchmarkScope.() -> Unit
+        journey: MacrobenchmarkScope.() -> Unit,
     ) {
         rule.measureRepeated(
             packageName = APP_PACKAGE_NAME,
             metrics = listOf(FrameTimingMetric()),
             compilationMode = compilationMode,
-            // In WARM mode, the codec list stays cached in the process, so only the measured journey is rendered from scratch.
-            // In coldProcess mode, startupMode must be null because StartupMode.COLD kills the process *after* setupBlock.
+            // In WARM mode, the codec list stays cached in the process, so only the measured
+            // journey is rendered from scratch.
+            // In coldProcess mode, startupMode must be null because StartupMode.COLD kills the
+            // process *after* setupBlock.
             startupMode = if (coldProcess) null else StartupMode.WARM,
             iterations = 10,
             setupBlock = {
@@ -67,8 +70,7 @@ class ScrollBenchmarks {
                 waitForAsyncContent()
                 switchToTab("Video")
             },
-            measureBlock = journey
+            measureBlock = journey,
         )
     }
-
 }

@@ -34,7 +34,7 @@ import com.parseus.codecinfo.R
 @Composable
 fun TvFallbackWebBrowser(
     url: Uri,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -43,27 +43,23 @@ fun TvFallbackWebBrowser(
     // Intercept the TV remote 'Back' button to close the browser
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = onDismissRequest
+        onBackCompleted = onDismissRequest,
     )
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-    ) {
+    Surface(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 58.dp, vertical = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 58.dp, vertical = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 IconButton(
                     onClick = onDismissRequest,
-                    modifier = Modifier.focusRequester(focusRequester)
+                    modifier = Modifier.focusRequester(focusRequester),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_back),
-                        contentDescription = stringResource(R.string.action_back)
+                        contentDescription = stringResource(R.string.action_back),
                     )
                 }
 
@@ -72,39 +68,38 @@ fun TvFallbackWebBrowser(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             }
 
             if (isLoading) {
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 58.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 58.dp),
                 )
             }
 
             AndroidView(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 58.dp)
-                    .padding(bottom = 32.dp)
-                    .semantics {
-                        contentDescription = url.toString()
-                    },
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 58.dp)
+                        .padding(bottom = 32.dp)
+                        .semantics {
+                            contentDescription = url.toString()
+                        },
                 factory = { context ->
                     FallbackHardenedWebView(context).apply {
                         setBackgroundColor(Color.Transparent.toArgb())
                         settings.textZoom = 150 // Improved legibility for TV (10-foot UI)
 
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView, newProgress: Int) {
-                                progress = newProgress / 100f
-                                if (newProgress == 100) isLoading = false
+                        webChromeClient =
+                            object : WebChromeClient() {
+                                override fun onProgressChanged(view: WebView, newProgress: Int) {
+                                    progress = newProgress / 100f
+                                    if (newProgress == 100) isLoading = false
+                                }
                             }
-                        }
 
                         loadUrl(url.toString())
                     }
@@ -116,7 +111,7 @@ fun TvFallbackWebBrowser(
                 onRelease = { webView ->
                     webView.stopLoading()
                     webView.destroy()
-                }
+                },
             )
         }
     }

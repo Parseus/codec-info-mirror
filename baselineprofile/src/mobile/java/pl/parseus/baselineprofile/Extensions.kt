@@ -5,7 +5,8 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiAutomatorTestScope
 import androidx.test.uiautomator.onElements
 
-// The list stays next to the details on a two-pane layout, so back is pressed only on a single pane.
+// The list stays next to the details on a two-pane layout, so back is pressed only on a single
+// pane.
 // This matches the app's window size class even in split-screen or freeform windows.
 private fun UiAutomatorTestScope.closeDetails() {
     if (!hasElement { hasTag("ItemList") }) {
@@ -15,10 +16,12 @@ private fun UiAutomatorTestScope.closeDetails() {
     }
 }
 
-// Screens slide in and out with their own back buttons, so the UI has to settle to click the right one.
+// Screens slide in and out with their own back buttons, so the UI has to settle to click the right
+// one.
 private fun UiAutomatorTestScope.clickToolbarBack(screen: String) {
     waitForStableInActiveWindow()
-    requireElement("Back button of the $screen screen") { isInApp() && hasDescription("Back") }.click()
+    requireElement("Back button of the $screen screen") { isInApp() && hasDescription("Back") }
+        .click()
     device.waitForIdle()
 }
 
@@ -30,7 +33,8 @@ fun UiAutomatorTestScope.switchToTab(text: String) {
 
 fun UiAutomatorTestScope.clickThroughCodecList() {
     for (i in 0 until 2) {
-        // The list has to be found again, as it leaves the composition while details are shown on a single pane.
+        // The list has to be found again, as it leaves the composition while details are shown on a
+        // single pane.
         val item = requireObjectByTag("ItemList").onElements { isCodecRow() }.getOrNull(i)
         checkNotNull(item) { "Codec #$i not found in the list" }.click()
         device.waitForIdle()
@@ -72,7 +76,8 @@ fun UiAutomatorTestScope.testSearch() {
     requireDetailsList()
     closeDetails()
 
-    // Exit search only if it's still expanded (it's collapsed after returning from details on a single pane).
+    // Exit search only if it's still expanded (it's collapsed after returning from details on a
+    // single pane).
     // Pressing back on the main screen would leave the app instead.
     onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Back") }?.click()
     device.waitForIdle()
@@ -109,9 +114,10 @@ fun UiAutomatorTestScope.testSettingsRefresh() {
     device.waitForIdle()
 
     // Toggle "Show an indicator on hardware codecs"
-    val setting = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-        hasTextContaining("Show an indicator on hardware codecs")
-    }
+    val setting =
+        requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+            hasTextContaining("Show an indicator on hardware codecs")
+        }
     checkNotNull(setting) { "Hardware codec indicator setting not found" }.click()
     device.waitForIdle()
 
@@ -129,12 +135,15 @@ fun UiAutomatorTestScope.testOtherScreens() {
     pressBackKey()
     check(waitUntilGone(2000L) { hasText("Copy codec name") }) { "Item context menu wasn't closed" }
 
-    // 2. Device info dialog (directly in app bar on wide screens, or inside overflow menu on compact screens)
-    val directDeviceInfoButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Device info") }
+    // 2. Device info dialog (directly in app bar on wide screens, or inside overflow menu on
+    // compact screens)
+    val directDeviceInfoButton =
+        onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Device info") }
     if (directDeviceInfoButton != null) {
         directDeviceInfoButton.click()
     } else {
-        requireElement("More options button") { isInApp() && hasDescription("More options") }.click()
+        requireElement("More options button") { isInApp() && hasDescription("More options") }
+            .click()
         requireElement("Device info menu item", 2000L) { hasText("Device info") }.click()
     }
     requireElement("Device info dialog", 2000L) { hasText("Device info") }
@@ -142,22 +151,29 @@ fun UiAutomatorTestScope.testOtherScreens() {
     check(waitUntilGone(2000L) { hasText("Device info") }) { "Device info dialog wasn't closed" }
 
     // 3. Device issues dialog (the button is shown only on affected devices)
-    val directIssuesButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Show device warnings") }
+    val directIssuesButton =
+        onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Show device warnings") }
     if (directIssuesButton != null) {
         directIssuesButton.click()
         requireElement("Device issues dialog", 2000L) { hasText("Description:") }
         pressBackKey()
-        check(waitUntilGone(2000L) { hasText("Description:") }) { "Device issues dialog wasn't closed" }
+        check(waitUntilGone(2000L) { hasText("Description:") }) {
+            "Device issues dialog wasn't closed"
+        }
     } else {
-        val moreButton = onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("More options") }
+        val moreButton =
+            onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("More options") }
         if (moreButton != null) {
             moreButton.click()
-            val issuesMenuItem = onElementOrNull(timeoutMs = 1000L) { hasText("Show device warnings") }
+            val issuesMenuItem =
+                onElementOrNull(timeoutMs = 1000L) { hasText("Show device warnings") }
             if (issuesMenuItem != null) {
                 issuesMenuItem.click()
                 requireElement("Device issues dialog", 2000L) { hasText("Description:") }
                 pressBackKey()
-                check(waitUntilGone(2000L) { hasText("Description:") }) { "Device issues dialog wasn't closed" }
+                check(waitUntilGone(2000L) { hasText("Description:") }) {
+                    "Device issues dialog wasn't closed"
+                }
             } else {
                 pressBackKey()
                 logSkippedStep("Device issues dialog")
@@ -171,23 +187,28 @@ fun UiAutomatorTestScope.testOtherScreens() {
     requireObjectByTag("SettingsButton").click()
     device.waitForIdle()
 
-    val shortcutsItem = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-        hasTextContaining("Keyboard shortcuts")
-    }
+    val shortcutsItem =
+        requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+            hasTextContaining("Keyboard shortcuts")
+        }
     checkNotNull(shortcutsItem) { "Keyboard shortcuts item not found in settings" }.click()
     // Every shortcut row merges its key and description into a single node.
     requireElement("Keyboard shortcuts dialog", 2000L) { hasTextContaining("Switch to Audio tab") }
     pressBackKey()
-    check(waitUntilGone(2000L) { hasTextContaining("Switch to Audio tab") }) { "Keyboard shortcuts dialog wasn't closed" }
+    check(waitUntilGone(2000L) { hasTextContaining("Switch to Audio tab") }) {
+        "Keyboard shortcuts dialog wasn't closed"
+    }
 
     // 5. About screen
-    val aboutItem = requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-        hasTextContaining("About Codec Info")
-    }
+    val aboutItem =
+        requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
+            hasTextContaining("About Codec Info")
+        }
     checkNotNull(aboutItem) { "About item not found in settings" }.click()
     device.waitForIdle()
 
-    // 6. Changelog bottom sheet. The changelog starts with a "Version x.y.z" header, unlike the plain "Version" header
+    // 6. Changelog bottom sheet. The changelog starts with a "Version x.y.z" header, unlike the
+    // plain "Version" header
     // of the app version item, so a match means the changelog was loaded.
     requireElement("Changelog item") { isInApp() && hasTextContaining("What's new") }.click()
     requireElement("Changelog", 5000L) { hasTextContaining("Version ") }
@@ -198,14 +219,17 @@ fun UiAutomatorTestScope.testOtherScreens() {
     requireElement("Licenses item") { isInApp() && hasTextContaining("Licenses") }.click()
     requireElement("Licenses dialog", 2000L) { hasText("Notices for libraries:") }
     pressBackKey()
-    check(waitUntilGone(2000L) { hasText("Notices for libraries:") }) { "Licenses dialog wasn't closed" }
+    check(waitUntilGone(2000L) { hasText("Notices for libraries:") }) {
+        "Licenses dialog wasn't closed"
+    }
 
     clickToolbarBack("About")
     clickToolbarBack("Settings")
 }
 
 fun UiAutomatorTestScope.testTwoPane() {
-    // A phone in landscape reaches the medium width class, so the list and details are shown side by side.
+    // A phone in landscape reaches the medium width class, so the list and details are shown side
+    // by side.
     device.setOrientationLandscape()
     try {
         // The activity is recreated after rotating, so the old layout mustn't be used.
@@ -220,7 +244,8 @@ fun UiAutomatorTestScope.testTwoPane() {
             switchToTab("Video")
             clickThroughCodecList()
 
-            // A selected item would be shown as a single pane after rotating back, so it's deselected first.
+            // A selected item would be shown as a single pane after rotating back, so it's
+            // deselected first.
             pressBackKey()
             check(waitUntilGone(2000L) { hasTag("DetailsList") }) { "Details weren't closed" }
         } else {

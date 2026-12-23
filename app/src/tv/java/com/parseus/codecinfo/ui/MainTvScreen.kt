@@ -29,7 +29,7 @@ private data class DrawerItemData(
     val iconResId: Int,
     val labelResId: Int,
     val onClick: () -> Unit,
-    val selected: Boolean = false
+    val selected: Boolean = false,
 )
 
 @Composable
@@ -46,10 +46,13 @@ fun MainTvScreen(
     onDeviceIssuesClick: () -> Unit,
     onSearchClick: () -> Unit,
     onShareClick: () -> Unit,
-    onFilterChanged: () -> Unit = {}
+    onFilterChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val selectedInfoTypePosition by viewModel.selectTabFlow.collectAsStateWithLifecycle(initialValue = InfoType.Audio.tabPosition)
+    val selectedInfoTypePosition by
+        viewModel.selectTabFlow.collectAsStateWithLifecycle(
+            initialValue = InfoType.Audio.tabPosition
+        )
 
     val infoType = remember(selectedInfoTypePosition) { InfoType.fromInt(selectedInfoTypePosition) }
 
@@ -65,24 +68,30 @@ fun MainTvScreen(
         }
     }
 
-    val codecList by when (infoType) {
-        InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
-        InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
-        else -> remember { mutableStateOf(null) }
-    }
-    val drmList by if (infoType == InfoType.DRM) {
-        viewModel.allDrmsState.collectAsStateWithLifecycle()
-    } else {
-        remember { mutableStateOf(null) }
-    }
+    val codecList by
+        when (infoType) {
+            InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
+            InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
+            else -> remember { mutableStateOf(null) }
+        }
+    val drmList by
+        if (infoType == InfoType.DRM) {
+            viewModel.allDrmsState.collectAsStateWithLifecycle()
+        } else {
+            remember { mutableStateOf(null) }
+        }
 
     val onSelectTabStable = remember(viewModel) { { pos: Int -> viewModel.selectTab(pos) } }
-    val onScrollStateChanged = remember(viewModel, infoType) {
-        { isScrolling: Boolean -> viewModel.setScrolling("TvItemList_${infoType.name}", isScrolling) }
-    }
-    val onVisibleItemsChanged = remember(viewModel, context) {
-        { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
-    }
+    val onScrollStateChanged =
+        remember(viewModel, infoType) {
+            { isScrolling: Boolean ->
+                viewModel.setScrolling("TvItemList_${infoType.name}", isScrolling)
+            }
+        }
+    val onVisibleItemsChanged =
+        remember(viewModel, context) {
+            { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
+        }
 
     MainTvScreenContent(
         modifier = modifier,
@@ -102,7 +111,7 @@ fun MainTvScreen(
         onSelectTab = onSelectTabStable,
         onScrollStateChanged = onScrollStateChanged,
         onVisibleItemsChanged = onVisibleItemsChanged,
-        onFilterChanged = onFilterChanged
+        onFilterChanged = onFilterChanged,
     )
 }
 
@@ -125,7 +134,7 @@ private fun MainTvScreenContent(
     onSelectTab: (Int) -> Unit,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
-    onFilterChanged: () -> Unit = {}
+    onFilterChanged: () -> Unit = {},
 ) {
     NavigationDrawer(
         drawerContent = {
@@ -137,10 +146,10 @@ private fun MainTvScreenContent(
                 onDeviceIssuesClick = onDeviceIssuesClick,
                 onDeviceInfoClick = onDeviceInfoClick,
                 onShareClick = onShareClick,
-                onSettingsClick = onSettingsClick
+                onSettingsClick = onSettingsClick,
             )
         },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) {
         MainTvContent(
             modifier = Modifier,
@@ -153,7 +162,7 @@ private fun MainTvScreenContent(
             onShare = onShare,
             onScrollStateChanged = onScrollStateChanged,
             onVisibleItemsChanged = onVisibleItemsChanged,
-            onFilterChanged = onFilterChanged
+            onFilterChanged = onFilterChanged,
         )
     }
 }
@@ -167,28 +176,52 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onShareClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxHeight()
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxHeight().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val items = remember(hasDeviceIssues, infoType) {
-            buildList {
-                add(DrawerItemData(R.drawable.ic_search, R.string.action_search, onSearchClick))
-                InfoType.entries.forEach { type ->
-                    add(DrawerItemData(type.tabIconResId, type.tabTextResId, { onSelectTab(type.tabPosition) }, infoType == type))
+        val items =
+            remember(hasDeviceIssues, infoType) {
+                buildList {
+                    add(DrawerItemData(R.drawable.ic_search, R.string.action_search, onSearchClick))
+                    InfoType.entries.forEach { type ->
+                        add(
+                            DrawerItemData(
+                                type.tabIconResId,
+                                type.tabTextResId,
+                                { onSelectTab(type.tabPosition) },
+                                infoType == type,
+                            )
+                        )
+                    }
+                    if (hasDeviceIssues) {
+                        add(
+                            DrawerItemData(
+                                R.drawable.ic_warning,
+                                R.string.known_issue_warning,
+                                onDeviceIssuesClick,
+                            )
+                        )
+                    }
+                    add(
+                        DrawerItemData(
+                            R.drawable.ic_device_info,
+                            R.string.device_info,
+                            onDeviceInfoClick,
+                        )
+                    )
+                    add(DrawerItemData(R.drawable.ic_share, R.string.action_share, onShareClick))
+                    add(
+                        DrawerItemData(
+                            R.drawable.ic_settings,
+                            R.string.action_settings,
+                            onSettingsClick,
+                        )
+                    )
                 }
-                if (hasDeviceIssues) {
-                    add(DrawerItemData(R.drawable.ic_warning, R.string.known_issue_warning, onDeviceIssuesClick))
-                }
-                add(DrawerItemData(R.drawable.ic_device_info, R.string.device_info, onDeviceInfoClick))
-                add(DrawerItemData(R.drawable.ic_share, R.string.action_share, onShareClick))
-                add(DrawerItemData(R.drawable.ic_settings, R.string.action_settings, onSettingsClick))
             }
-        }
 
         val dividerIndex = 1 + InfoType.INFO_TYPE_COUNT
         items.forEachIndexed { index, item ->
@@ -202,7 +235,7 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
                 leadingContent = {
                     Icon(painterResource(item.iconResId), stringResource(item.labelResId))
                 },
-                modifier = Modifier.testTag("TvDrawerItem_${stringResource(item.labelResId)}")
+                modifier = Modifier.testTag("TvDrawerItem_${stringResource(item.labelResId)}"),
             ) {
                 Text(stringResource(item.labelResId))
             }
@@ -222,14 +255,12 @@ private fun MainTvContent(
     onShare: (SimpleInfo) -> Unit,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
-    onFilterChanged: () -> Unit = {}
+    onFilterChanged: () -> Unit = {},
 ) {
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
     ReportDrawnWhen { !isLoading }
 
-    Box(modifier = modifier
-        .fillMaxSize()
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         ItemScreen(
             infoType = infoType,
             codecList = codecList,
@@ -241,7 +272,7 @@ private fun MainTvContent(
             onShare = onShare,
             onScrollStateChanged = onScrollStateChanged,
             onVisibleItemsChanged = onVisibleItemsChanged,
-            onFilterChanged = onFilterChanged
+            onFilterChanged = onFilterChanged,
         )
     }
 }
@@ -253,16 +284,17 @@ private fun MainTvScreenPreview() {
         MainTvScreenContent(
             infoType = InfoType.Audio,
             hasDeviceIssues = true,
-            codecList = mutableObjectListOf(
-                CodecSimpleInfo(
-                    id = 0L,
-                    codecId = "video/avc",
-                    codecName = "c2.android.avc.decoder",
-                    isAudio = false,
-                    isEncoder = false,
-                    isHardwareAccelereated = true
-                )
-            ),
+            codecList =
+                mutableObjectListOf(
+                    CodecSimpleInfo(
+                        id = 0L,
+                        codecId = "video/avc",
+                        codecName = "c2.android.avc.decoder",
+                        isAudio = false,
+                        isEncoder = false,
+                        isHardwareAccelereated = true,
+                    )
+                ),
             drmList = null,
             onItemClick = {},
             onCopyName = {},
@@ -273,7 +305,7 @@ private fun MainTvScreenPreview() {
             onDeviceIssuesClick = {},
             onSearchClick = {},
             onShareClick = {},
-            onSelectTab = {}
+            onSelectTab = {},
         )
     }
 }
@@ -292,7 +324,7 @@ private fun MainTvDrawerPreview() {
                     onDeviceIssuesClick = {},
                     onDeviceInfoClick = {},
                     onShareClick = {},
-                    onSettingsClick = {}
+                    onSettingsClick = {},
                 )
             }
         ) {
@@ -309,17 +341,18 @@ private fun MainTvContentPreview() {
             modifier = Modifier,
             infoType = InfoType.DRM,
             codecList = null,
-            drmList = mutableObjectListOf(
-                DrmSimpleInfo(
-                    id = 0L,
-                    drmName = "Widevine",
-                    drmUuid = UUID.randomUUID()
-                )
-            ),
+            drmList =
+                mutableObjectListOf(
+                    DrmSimpleInfo(
+                        id = 0L,
+                        drmName = "Widevine",
+                        drmUuid = UUID.randomUUID(),
+                    )
+                ),
             onItemClick = {},
             onCopyName = {},
             onCopyDetails = {},
-            onShare = {}
+            onShare = {},
         )
     }
 }

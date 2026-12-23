@@ -75,21 +75,27 @@ fun CodecItem(
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
     val isRowSelected = isTwoPane && isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
-    val overlineColor = if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
-    val highlightColor = if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
+    val overlineColor =
+        if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
+    val highlightColor =
+        if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
     val hasSearchQuery = searchQuery.isNotBlank()
-    val highlightedId = remember(codec.codecId, searchQuery, highlightColor) {
-        if (hasSearchQuery) getHighlightedText(codec.codecId, searchQuery, highlightColor) else null
-    }
-    val highlightedName = remember(codec.codecName, searchQuery, highlightColor) {
-        if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor) else null
-    }
+    val highlightedId =
+        remember(codec.codecId, searchQuery, highlightColor) {
+            if (hasSearchQuery) getHighlightedText(codec.codecId, searchQuery, highlightColor)
+            else null
+        }
+    val highlightedName =
+        remember(codec.codecName, searchQuery, highlightColor) {
+            if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor)
+            else null
+        }
 
     val resources = LocalResources.current
     val showActionsLabel = stringResource(R.string.action_show_actions)
@@ -97,32 +103,45 @@ fun CodecItem(
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
     val shareLabel = stringResource(R.string.action_share)
 
-    val rowModifier = modifier
-        .fillMaxWidth()
-        .semantics(mergeDescendants = true) {
-            contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
-            if (!isTwoPane) {
-                role = Role.Button
+    val rowModifier =
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
+                if (!isTwoPane) {
+                    role = Role.Button
+                }
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(copyNameLabel) {
+                            onCopyName()
+                            true
+                        },
+                        CustomAccessibilityAction(copyDetailsLabel) {
+                            onCopyDetails()
+                            true
+                        },
+                        CustomAccessibilityAction(shareLabel) {
+                            onShare()
+                            true
+                        },
+                    )
             }
-            customActions = listOf(
-                CustomAccessibilityAction(copyNameLabel) { onCopyName(); true },
-                CustomAccessibilityAction(copyDetailsLabel) { onCopyDetails(); true },
-                CustomAccessibilityAction(shareLabel) { onShare(); true }
-            )
-        }
-        .onSecondaryClick { showMenu = true }
-        .pointerHoverIcon(PointerIcon.Hand)
+            .onSecondaryClick { showMenu = true }
+            .pointerHoverIcon(PointerIcon.Hand)
 
-    val trailingChevron: (@Composable () -> Unit)? = if (!isTwoPane) {
-        {
-            RowChevron(chevronPainter)
+    val trailingChevron: (@Composable () -> Unit)? =
+        if (!isTwoPane) {
+            {
+                RowChevron(chevronPainter)
+            }
+        } else {
+            null
         }
-    } else {
-        null
-    }
 
     Box {
-        // Custom two-row content is used inside SegmentedListItem so codecName keeps maximum horizontal width
+        // Custom two-row content is used inside SegmentedListItem so codecName keeps maximum
+        // horizontal width
         // instead of sharing width with the type badge or status icons.
         SelectableSegmentedRow(
             modifier = rowModifier,
@@ -133,41 +152,41 @@ fun CodecItem(
             onClick = onClick,
             onLongClick = { showMenu = true },
             onLongClickLabel = showActionsLabel,
-            trailingContent = trailingChevron
+            trailingContent = trailingChevron,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HighlightableAutoResizeText(
                         text = codec.codecId,
                         highlightedText = highlightedId,
                         color = overlineColor,
                         style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     CodecTypeBadge(
                         isEncoder = codec.isEncoder,
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HighlightableAutoResizeText(
                         text = codec.codecName,
                         highlightedText = highlightedName,
                         color = LocalContentColor.current,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
 
                     val showWarningIcon = codec.hasKnownProblem
@@ -176,26 +195,33 @@ fun CodecItem(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = 8.dp),
                         ) {
                             if (showWarningIcon) {
                                 StatusIconWithTooltip(
-                                    painter = warningPainter ?: painterResource(R.drawable.ic_warning),
+                                    painter =
+                                        warningPainter ?: painterResource(R.drawable.ic_warning),
                                     tint = MaterialTheme.colorScheme.error,
                                     tooltipTitle = stringResource(R.string.known_issue_detected),
-                                    tooltipDescription = stringResource(R.string.tooltip_known_issue_description)
+                                    tooltipDescription =
+                                        stringResource(R.string.tooltip_known_issue_description),
                                 )
                             }
                             if (showHardwareIcon) {
                                 StatusIconWithTooltip(
-                                    painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
-                                    tint = if (isRowSelected) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
+                                    painter =
+                                        hardwarePainter ?: painterResource(R.drawable.ic_hardware),
+                                    tint =
+                                        if (isRowSelected) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                     tooltipTitle = stringResource(R.string.hardware_acceleration),
-                                    tooltipDescription = stringResource(R.string.tooltip_hw_acceleration_description)
+                                    tooltipDescription =
+                                        stringResource(
+                                            R.string.tooltip_hw_acceleration_description
+                                        ),
                                 )
                             }
                         }
@@ -209,9 +235,18 @@ fun CodecItem(
                 expanded = true,
                 isDrm = false,
                 onDismissRequest = { showMenu = false },
-                onCopyName = { onCopyName(); showMenu = false },
-                onCopyDetails = { onCopyDetails(); showMenu = false },
-                onShare = { onShare(); showMenu = false }
+                onCopyName = {
+                    onCopyName()
+                    showMenu = false
+                },
+                onCopyDetails = {
+                    onCopyDetails()
+                    showMenu = false
+                },
+                onShare = {
+                    onShare()
+                    showMenu = false
+                },
             )
         }
     }
@@ -230,17 +265,22 @@ fun DrmItem(
     onClick: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
     val isRowSelected = isTwoPane && isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
-    val overlineColor = if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
-    val highlightColor = if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
-    val highlightedName = remember(drm.drmName, searchQuery, highlightColor) {
-        if (searchQuery.isNotBlank()) getHighlightedText(drm.drmName, searchQuery, highlightColor) else null
-    }
+    val overlineColor =
+        if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
+    val highlightColor =
+        if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
+    val highlightedName =
+        remember(drm.drmName, searchQuery, highlightColor) {
+            if (searchQuery.isNotBlank())
+                getHighlightedText(drm.drmName, searchQuery, highlightColor)
+            else null
+        }
 
     val resources = LocalResources.current
     val showActionsLabel = stringResource(R.string.action_show_actions)
@@ -248,29 +288,42 @@ fun DrmItem(
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
     val shareLabel = stringResource(R.string.action_share)
 
-    val rowModifier = modifier
-        .fillMaxWidth()
-        .semantics(mergeDescendants = true) {
-            contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
-            if (!isTwoPane) {
-                role = Role.Button
+    val rowModifier =
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription =
+                    resources.getString(R.string.drm_row_content_description, drm.drmName)
+                if (!isTwoPane) {
+                    role = Role.Button
+                }
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(copyNameLabel) {
+                            onCopyName()
+                            true
+                        },
+                        CustomAccessibilityAction(copyDetailsLabel) {
+                            onCopyDetails()
+                            true
+                        },
+                        CustomAccessibilityAction(shareLabel) {
+                            onShare()
+                            true
+                        },
+                    )
             }
-            customActions = listOf(
-                CustomAccessibilityAction(copyNameLabel) { onCopyName(); true },
-                CustomAccessibilityAction(copyDetailsLabel) { onCopyDetails(); true },
-                CustomAccessibilityAction(shareLabel) { onShare(); true }
-            )
-        }
-        .onSecondaryClick { showMenu = true }
-        .pointerHoverIcon(PointerIcon.Hand)
+            .onSecondaryClick { showMenu = true }
+            .pointerHoverIcon(PointerIcon.Hand)
 
-    val trailingChevron: (@Composable () -> Unit)? = if (!isTwoPane) {
-        {
-            RowChevron(chevronPainter)
+    val trailingChevron: (@Composable () -> Unit)? =
+        if (!isTwoPane) {
+            {
+                RowChevron(chevronPainter)
+            }
+        } else {
+            null
         }
-    } else {
-        null
-    }
 
     Box {
         SelectableSegmentedRow(
@@ -286,16 +339,16 @@ fun DrmItem(
                 Text(
                     text = stringResource(R.string.category_drm),
                     style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                    color = overlineColor
+                    color = overlineColor,
                 )
             },
-            trailingContent = trailingChevron
+            trailingContent = trailingChevron,
         ) {
             HighlightableAutoResizeText(
                 text = drm.drmName,
                 highlightedText = highlightedName,
                 color = LocalContentColor.current,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
             )
         }
 
@@ -304,9 +357,18 @@ fun DrmItem(
                 expanded = true,
                 isDrm = true,
                 onDismissRequest = { showMenu = false },
-                onCopyName = { onCopyName(); showMenu = false },
-                onCopyDetails = { onCopyDetails(); showMenu = false },
-                onShare = { onShare(); showMenu = false }
+                onCopyName = {
+                    onCopyName()
+                    showMenu = false
+                },
+                onCopyDetails = {
+                    onCopyDetails()
+                    showMenu = false
+                },
+                onShare = {
+                    onShare()
+                    showMenu = false
+                },
             )
         }
     }
@@ -324,7 +386,7 @@ private fun SelectableSegmentedRow(
     onLongClickLabel: String,
     overlineContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     if (isTwoPane) {
         SegmentedListItem(
@@ -338,7 +400,7 @@ private fun SelectableSegmentedRow(
             onLongClick = onLongClick,
             onLongClickLabel = onLongClickLabel,
             colors = colors,
-            content = content
+            content = content,
         )
     } else {
         SegmentedListItem(
@@ -351,16 +413,17 @@ private fun SelectableSegmentedRow(
             onLongClick = onLongClick,
             onLongClickLabel = onLongClickLabel,
             colors = colors,
-            content = content
+            content = content,
         )
     }
 }
 
 @Composable
-private fun itemRowColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
-)
+private fun itemRowColors(): ListItemColors =
+    ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    )
 
 @Composable
 private fun HighlightableAutoResizeText(
@@ -368,21 +431,21 @@ private fun HighlightableAutoResizeText(
     highlightedText: AnnotatedString?,
     color: Color,
     style: TextStyle,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     if (highlightedText != null) {
         AutoResizeText(
             text = highlightedText,
             color = color,
             style = style,
-            modifier = modifier
+            modifier = modifier,
         )
     } else {
         AutoResizeText(
             text = text,
             color = color,
             style = style,
-            modifier = modifier
+            modifier = modifier,
         )
     }
 }
@@ -390,35 +453,38 @@ private fun HighlightableAutoResizeText(
 @Composable
 private fun CodecTypeBadge(
     isEncoder: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val containerColor = if (isEncoder) {
-        MaterialTheme.colorScheme.tertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val contentColor = if (isEncoder) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val border = if (isEncoder) {
-        null
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    }
+    val containerColor =
+        if (isEncoder) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+    val contentColor =
+        if (isEncoder) {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val border =
+        if (isEncoder) {
+            null
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        }
 
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = containerColor,
-        border = border
+        border = border,
     ) {
         Text(
             text = stringResource(if (isEncoder) R.string.encoder else R.string.decoder),
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }
@@ -429,27 +495,26 @@ private fun StatusIconWithTooltip(
     tint: Color,
     tooltipTitle: String,
     tooltipDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-            TooltipAnchorPosition.Above
-        ),
+        positionProvider =
+            TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
             RichTooltip(
                 title = { Text(text = tooltipTitle) },
-                caretShape = TooltipDefaults.caretShape()
+                caretShape = TooltipDefaults.caretShape(),
             ) {
                 Text(text = tooltipDescription)
             }
         },
-        state = rememberTooltipState(isPersistent = false)
+        state = rememberTooltipState(isPersistent = false),
     ) {
         Icon(
             painter = painter,
             contentDescription = null,
             tint = tint,
-            modifier = modifier.size(20.dp)
+            modifier = modifier.size(20.dp),
         )
     }
 }
@@ -460,21 +525,22 @@ private fun RowChevron(chevronPainter: Painter?) {
         painter = chevronPainter ?: painterResource(R.drawable.ic_chevron_right),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(20.dp)
+        modifier = Modifier.size(20.dp),
     )
 }
 
-internal fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier = pointerInput(onClick) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent()
-            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                event.changes.forEach { it.consume() }
-                onClick()
+internal fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier =
+    pointerInput(onClick) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    event.changes.forEach { it.consume() }
+                    onClick()
+                }
             }
         }
     }
-}
 
 @PreviewLightDark
 @PreviewFontScale
@@ -484,18 +550,19 @@ private fun CodecItemListPreview() {
         Surface {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 CodecItem(
-                    codec = CodecSimpleInfo(
-                        id = 1L,
-                        codecId = "video/hevc",
-                        codecName = "c2.android.hevc.encoder",
-                        isAudio = false,
-                        isEncoder = true,
-                        isHardwareAccelereated = true,
-                        hasKnownProblem = true
-                    ),
+                    codec =
+                        CodecSimpleInfo(
+                            id = 1L,
+                            codecId = "video/hevc",
+                            codecName = "c2.android.hevc.encoder",
+                            isAudio = false,
+                            isEncoder = true,
+                            isHardwareAccelereated = true,
+                            hasKnownProblem = true,
+                        ),
                     showHwIcon = true,
                     isTwoPane = false,
                     index = 0,
@@ -503,18 +570,19 @@ private fun CodecItemListPreview() {
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
                 CodecItem(
-                    codec = CodecSimpleInfo(
-                        id = 2L,
-                        codecId = "video/av01",
-                        codecName = "c2.qti.av1.decoder.low_latency.secure",
-                        isAudio = false,
-                        isEncoder = false,
-                        isHardwareAccelereated = true,
-                        hasKnownProblem = false
-                    ),
+                    codec =
+                        CodecSimpleInfo(
+                            id = 2L,
+                            codecId = "video/av01",
+                            codecName = "c2.qti.av1.decoder.low_latency.secure",
+                            isAudio = false,
+                            isEncoder = false,
+                            isHardwareAccelereated = true,
+                            hasKnownProblem = false,
+                        ),
                     showHwIcon = true,
                     isTwoPane = false,
                     index = 1,
@@ -523,7 +591,7 @@ private fun CodecItemListPreview() {
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
             }
         }
@@ -537,18 +605,19 @@ private fun CodecItemTwoPaneSelectedPreview() {
         Surface {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 CodecItem(
-                    codec = CodecSimpleInfo(
-                        id = 1L,
-                        codecId = "video/hevc",
-                        codecName = "c2.android.hevc.encoder",
-                        isAudio = false,
-                        isEncoder = true,
-                        isHardwareAccelereated = true,
-                        hasKnownProblem = false
-                    ),
+                    codec =
+                        CodecSimpleInfo(
+                            id = 1L,
+                            codecId = "video/hevc",
+                            codecName = "c2.android.hevc.encoder",
+                            isAudio = false,
+                            isEncoder = true,
+                            isHardwareAccelereated = true,
+                            hasKnownProblem = false,
+                        ),
                     showHwIcon = true,
                     isTwoPane = true,
                     isSelected = true,
@@ -557,18 +626,19 @@ private fun CodecItemTwoPaneSelectedPreview() {
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
                 CodecItem(
-                    codec = CodecSimpleInfo(
-                        id = 2L,
-                        codecId = "audio/mp4a-latm",
-                        codecName = "c2.android.aac.decoder",
-                        isAudio = true,
-                        isEncoder = false,
-                        isHardwareAccelereated = false,
-                        hasKnownProblem = false
-                    ),
+                    codec =
+                        CodecSimpleInfo(
+                            id = 2L,
+                            codecId = "audio/mp4a-latm",
+                            codecName = "c2.android.aac.decoder",
+                            isAudio = true,
+                            isEncoder = false,
+                            isHardwareAccelereated = false,
+                            hasKnownProblem = false,
+                        ),
                     showHwIcon = true,
                     isTwoPane = true,
                     isSelected = false,
@@ -577,7 +647,7 @@ private fun CodecItemTwoPaneSelectedPreview() {
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
             }
         }
@@ -591,28 +661,30 @@ private fun DrmItemListPreview() {
         Surface {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 DrmItem(
-                    drm = DrmSimpleInfo(
-                        id = 0L,
-                        drmName = "Widevine",
-                        drmUuid = UUID.randomUUID()
-                    ),
+                    drm =
+                        DrmSimpleInfo(
+                            id = 0L,
+                            drmName = "Widevine",
+                            drmUuid = UUID.randomUUID(),
+                        ),
                     isTwoPane = false,
                     index = 0,
                     count = 2,
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
                 DrmItem(
-                    drm = DrmSimpleInfo(
-                        id = 1L,
-                        drmName = "ClearKey",
-                        drmUuid = UUID.randomUUID()
-                    ),
+                    drm =
+                        DrmSimpleInfo(
+                            id = 1L,
+                            drmName = "ClearKey",
+                            drmUuid = UUID.randomUUID(),
+                        ),
                     isTwoPane = true,
                     isSelected = true,
                     index = 1,
@@ -621,7 +693,7 @@ private fun DrmItemListPreview() {
                     onClick = {},
                     onCopyName = {},
                     onCopyDetails = {},
-                    onShare = {}
+                    onShare = {},
                 )
             }
         }

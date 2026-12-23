@@ -14,7 +14,6 @@ enum class AC4Profiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
 enum class AC4Levels(val value: Int) {
@@ -29,5 +28,4 @@ enum class AC4Levels(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }

@@ -22,5 +22,4 @@ enum class MediaTekColorFormat(val value: Int) {
     companion object {
         fun from(findValue: Int) = entries.find { it.value == findValue }?.name
     }
-
 }

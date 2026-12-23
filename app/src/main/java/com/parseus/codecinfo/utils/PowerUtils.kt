@@ -17,10 +17,11 @@ fun Context.isBatterySaverActive(): Boolean {
 }
 
 /**
- * Shares a single receiver between all observers, as every registration is a binder call to the system
- * (e.g. each shimmer of a skeleton screen would register its own one otherwise).
+ * Shares a single receiver between all observers, as every registration is a binder call to the
+ * system (e.g. each shimmer of a skeleton screen would register its own one otherwise).
  *
- * The value is updated only while it's observed, so [acquire] and [release] have to be called on the main thread.
+ * The value is updated only while it's observed, so [acquire] and [release] have to be called on
+ * the main thread.
  */
 internal object BatterySaverMonitor {
     private var state: MutableState<Boolean>? = null
@@ -44,18 +45,20 @@ internal object BatterySaverMonitor {
             isStale = false
         }
 
-        receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent?) {
-                state.value = context.isBatterySaverActive()
-            }
-        }.also {
-            ContextCompat.registerReceiver(
-                appContext,
-                it,
-                IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        }
+        receiver =
+            object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent?) {
+                        state.value = context.isBatterySaverActive()
+                    }
+                }
+                .also {
+                    ContextCompat.registerReceiver(
+                        appContext,
+                        it,
+                        IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                        ContextCompat.RECEIVER_NOT_EXPORTED,
+                    )
+                }
     }
 
     fun release(context: Context) {

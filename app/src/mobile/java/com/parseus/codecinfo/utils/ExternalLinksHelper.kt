@@ -54,12 +54,9 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     private var customTabsBindJob: Job? = null
     private var activeOwner: LifecycleOwner? = null
     private val pendingPrefetchUris = ArrayDeque<Uri>()
-    @Volatile
-    private var cachedPackageName: String? = null
-    @Volatile
-    private var hasResolvedPackageName = false
-    @Volatile
-    private var isEphemeralBrowsingSupported = false
+    @Volatile private var cachedPackageName: String? = null
+    @Volatile private var hasResolvedPackageName = false
+    @Volatile private var isEphemeralBrowsingSupported = false
 
     private val session: CustomTabsSession?
         get() {
@@ -76,17 +73,22 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     }
 
     private fun getPackageNameToUse(context: Context): String? {
-        CustomTabsClient.getPackageName(context, null)?.let { return it }
-
-        val activityIntent = Intent(Intent.ACTION_VIEW).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            data = Uri.fromParts("https", "", null)
+        CustomTabsClient.getPackageName(context, null)?.let {
+            return it
         }
 
-        val fallbackPackages = context.packageManager.queryIntentActivities(activityIntent)
-            .sortedByDescending { it.preferredOrder }
-            .map { it.activityInfo.packageName }
-            .distinct()
+        val activityIntent =
+            Intent(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                data = Uri.fromParts("https", "", null)
+            }
+
+        val fallbackPackages =
+            context.packageManager
+                .queryIntentActivities(activityIntent)
+                .sortedByDescending { it.preferredOrder }
+                .map { it.activityInfo.packageName }
+                .distinct()
 
         return CustomTabsClient.getPackageName(context, fallbackPackages, true)
     }
@@ -110,7 +112,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     }
 
     private fun isCustomTabsEnabled(): Boolean {
-        val openInMethod = appContext.settingsRepository.getSettingsSync().openExternalLinks.toIntOrNull()
+        val openInMethod =
+            appContext.settingsRepository.getSettingsSync().openExternalLinks.toIntOrNull()
         return openInMethod == null || openInMethod == OpenInMethod.CustomTabs.value
     }
 
@@ -118,47 +121,62 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         val owner = activeOwner ?: return
         if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (!isCustomTabsEnabled()) return
-        if (customTabsClient != null || customTabsConnection != null || customTabsBindJob?.isActive == true) return
+        if (
+            customTabsClient != null ||
+                customTabsConnection != null ||
+                customTabsBindJob?.isActive == true
+        )
+            return
 
-        customTabsBindJob = owner.lifecycleScope.launch {
-            val packageName = if (hasResolvedPackageName) {
-                cachedPackageName
-            } else {
-                withContext(Dispatchers.IO) {
-                    getPackageNameToUse(appContext)?.also { resolvedPackage ->
-                        isEphemeralBrowsingSupported =
-                            CustomTabsClient.isEphemeralBrowsingSupported(appContext, resolvedPackage)
+        customTabsBindJob =
+            owner.lifecycleScope.launch {
+                val packageName =
+                    if (hasResolvedPackageName) {
+                        cachedPackageName
+                    } else {
+                        withContext(Dispatchers.IO) {
+                                getPackageNameToUse(appContext)?.also { resolvedPackage ->
+                                    isEphemeralBrowsingSupported =
+                                        CustomTabsClient.isEphemeralBrowsingSupported(
+                                            appContext,
+                                            resolvedPackage,
+                                        )
+                                }
+                            }
+                            .also {
+                                cachedPackageName = it
+                                hasResolvedPackageName = true
+                            }
+                    } ?: return@launch
+
+                if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
+
+                val connection =
+                    object : CustomTabsServiceConnection() {
+                        override fun onCustomTabsServiceConnected(
+                            name: ComponentName,
+                            client: CustomTabsClient,
+                        ) {
+                            customTabsClient = client.also { it.warmup(0L) }
+                            pendingSession?.let { pending ->
+                                customTabsSession = client.attachSession(pending)
+                                pendingSession = null
+                            }
+                            while (pendingPrefetchUris.isNotEmpty()) {
+                                performPrefetch(pendingPrefetchUris.removeFirst())
+                            }
+                        }
+
+                        override fun onServiceDisconnected(name: ComponentName) {
+                            customTabsClient = null
+                            customTabsSession = null
+                        }
                     }
-                }.also {
-                    cachedPackageName = it
-                    hasResolvedPackageName = true
-                }
-            } ?: return@launch
-
-            if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
-
-            val connection = object : CustomTabsServiceConnection() {
-                override fun onCustomTabsServiceConnected(name: ComponentName, client: CustomTabsClient) {
-                    customTabsClient = client.also { it.warmup(0L) }
-                    pendingSession?.let { pending ->
-                        customTabsSession = client.attachSession(pending)
-                        pendingSession = null
-                    }
-                    while (pendingPrefetchUris.isNotEmpty()) {
-                        performPrefetch(pendingPrefetchUris.removeFirst())
-                    }
-                }
-
-                override fun onServiceDisconnected(name: ComponentName) {
-                    customTabsClient = null
-                    customTabsSession = null
+                customTabsConnection = connection
+                if (!CustomTabsClient.bindCustomTabsService(appContext, packageName, connection)) {
+                    customTabsConnection = null
                 }
             }
-            customTabsConnection = connection
-            if (!CustomTabsClient.bindCustomTabsService(appContext, packageName, connection)) {
-                customTabsConnection = null
-            }
-        }
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
@@ -185,9 +203,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     @OptIn(ExperimentalPrefetch::class)
     private fun performPrefetch(uri: Uri) {
         val currentSession = session ?: return
-        val options = PrefetchOptions.Builder()
-            .setRequiresAnonymousIpWhenCrossOrigin(true)
-            .build()
+        val options = PrefetchOptions.Builder().setRequiresAnonymousIpWhenCrossOrigin(true).build()
         currentSession.prefetch(uri, options)
         currentSession.mayLaunchUrl(uri, null, null)
     }
@@ -198,34 +214,46 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         snackbarHostState: SnackbarHostState,
         @ColorInt toolbarColorLight: Int,
         @ColorInt toolbarColorDark: Int,
-        onLaunchFallbackWebBrowserDialog: (Uri) -> Unit
+        onLaunchFallbackWebBrowserDialog: (Uri) -> Unit,
     ) {
-        val nativeAppLaunched = if (Build.VERSION.SDK_INT >= 30) {
-            launchNativeApi30(context, uri)
-        } else {
-            launchNative(context, uri)
-        }
+        val nativeAppLaunched =
+            if (Build.VERSION.SDK_INT >= 30) {
+                launchNativeApi30(context, uri)
+            } else {
+                launchNative(context, uri)
+            }
 
         if (!nativeAppLaunched) {
             val settings = appContext.settingsRepository.getSettingsSync()
             var openInMethod = OpenInMethod.from(settings.openExternalLinks.toInt())
-            if (openInMethod == OpenInMethod.WebView && uri.toString().contains("developer.android.com")) {
-                // Android documentation doesn't load in WebView for some reason, so load it externally.
+            if (
+                openInMethod == OpenInMethod.WebView &&
+                    uri.toString().contains("developer.android.com")
+            ) {
+                // Android documentation doesn't load in WebView for some reason, so load it
+                // externally.
                 openInMethod = OpenInMethod.ExternalBrowser
             }
             when (openInMethod) {
                 OpenInMethod.CustomTabs -> {
-                    val customTabOpened = launchInCustomTabs(context, uri,
-                        toolbarColorLight, toolbarColorDark)
+                    val customTabOpened =
+                        launchInCustomTabs(
+                            context,
+                            uri,
+                            toolbarColorLight,
+                            toolbarColorDark,
+                        )
                     if (!customTabOpened) {
                         showErrorSnackbar(context, snackbarHostState)
                     }
                 }
                 OpenInMethod.ExternalBrowser -> {
                     try {
-                        val intent = CustomTabsIntent.setAlwaysUseBrowserUI(Intent(Intent.ACTION_VIEW, uri)).apply {
-                            addFlags(externalAppIntentFlags)
-                        }
+                        val intent =
+                            CustomTabsIntent.setAlwaysUseBrowserUI(Intent(Intent.ACTION_VIEW, uri))
+                                .apply {
+                                    addFlags(externalAppIntentFlags)
+                                }
                         context.startActivity(intent)
                     } catch (_: ActivityNotFoundException) {
                         showErrorSnackbar(context, snackbarHostState)
@@ -255,57 +283,73 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         context: Context,
         uri: Uri,
         @ColorInt toolbarColorLight: Int,
-        @ColorInt toolbarColorDark: Int
+        @ColorInt toolbarColorDark: Int,
     ): Boolean {
-        val lightColorSchemeParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(toolbarColorLight)
-            .setNavigationBarColor(toolbarColorLight)
-            .build()
-        val darkColorSchemeParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(toolbarColorDark)
-            .setNavigationBarColor(toolbarColorDark)
-            .build()
+        val lightColorSchemeParams =
+            CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(toolbarColorLight)
+                .setNavigationBarColor(toolbarColorLight)
+                .build()
+        val darkColorSchemeParams =
+            CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(toolbarColorDark)
+                .setNavigationBarColor(toolbarColorDark)
+                .build()
 
-        val windowBounds = WindowMetricsCalculator.getOrCreate()
-            .computeCurrentWindowMetrics(context).bounds
+        val windowBounds =
+            WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(context).bounds
         val initialHeightPx = (windowBounds.height() * 0.7f).toInt().coerceAtLeast(1)
         val initialWidthPx = (windowBounds.width() * 0.4f).toInt().coerceAtLeast(1)
 
         val currentSession = session
-        val builder = if (currentSession != null) {
-            CustomTabsIntent.Builder(currentSession)
-        } else {
-            ensureBound()
-            val newPending = pendingSession ?: CustomTabsClient.newPendingSession(
-                appContext, null, CUSTOM_TABS_SESSION_ID
-            ).also { pendingSession = it }
-            CustomTabsIntent.Builder().setPendingSession(newPending)
-        }
-
-        val customTabsIntent = builder
-            .setShowTitle(true)
-            .setUrlBarHidingEnabled(true)
-            .setShareState(CustomTabsIntent.SHARE_STATE_ON)
-            .setOpenInBrowserButtonState(CustomTabsIntent.OPEN_IN_BROWSER_STATE_ON)
-            .setSendToExternalDefaultHandlerEnabled(true)
-            .setToolbarCornerRadiusDp(16)   // max value allowed by the API
-            .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
-            .setDefaultColorSchemeParams(lightColorSchemeParams)
-            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, darkColorSchemeParams)
-            .setInitialActivityHeightPx(initialHeightPx, CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE)
-            .setInitialActivityWidthPx(initialWidthPx)
-            .setActivitySideSheetBreakpointDp(600)
-            .setActivitySideSheetPosition(CustomTabsIntent.ACTIVITY_SIDE_SHEET_POSITION_END)
-            .setActivitySideSheetDecorationType(CustomTabsIntent.ACTIVITY_SIDE_SHEET_DECORATION_TYPE_DIVIDER)
-            .setActivitySideSheetRoundedCornersPosition(CustomTabsIntent.ACTIVITY_SIDE_SHEET_ROUNDED_CORNERS_POSITION_TOP)
-            .setActivitySideSheetMaximizationEnabled(true)
-            .setBackgroundInteractionEnabled(true)
-            .apply {
-                if (isEphemeralBrowsingSupported) {
-                    setEphemeralBrowsingEnabled(true)
-                }
+        val builder =
+            if (currentSession != null) {
+                CustomTabsIntent.Builder(currentSession)
+            } else {
+                ensureBound()
+                val newPending =
+                    pendingSession
+                        ?: CustomTabsClient.newPendingSession(
+                                appContext,
+                                null,
+                                CUSTOM_TABS_SESSION_ID,
+                            )
+                            .also { pendingSession = it }
+                CustomTabsIntent.Builder().setPendingSession(newPending)
             }
-            .build()
+
+        val customTabsIntent =
+            builder
+                .setShowTitle(true)
+                .setUrlBarHidingEnabled(true)
+                .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+                .setOpenInBrowserButtonState(CustomTabsIntent.OPEN_IN_BROWSER_STATE_ON)
+                .setSendToExternalDefaultHandlerEnabled(true)
+                .setToolbarCornerRadiusDp(16) // max value allowed by the API
+                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
+                .setDefaultColorSchemeParams(lightColorSchemeParams)
+                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, darkColorSchemeParams)
+                .setInitialActivityHeightPx(
+                    initialHeightPx,
+                    CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE,
+                )
+                .setInitialActivityWidthPx(initialWidthPx)
+                .setActivitySideSheetBreakpointDp(600)
+                .setActivitySideSheetPosition(CustomTabsIntent.ACTIVITY_SIDE_SHEET_POSITION_END)
+                .setActivitySideSheetDecorationType(
+                    CustomTabsIntent.ACTIVITY_SIDE_SHEET_DECORATION_TYPE_DIVIDER
+                )
+                .setActivitySideSheetRoundedCornersPosition(
+                    CustomTabsIntent.ACTIVITY_SIDE_SHEET_ROUNDED_CORNERS_POSITION_TOP
+                )
+                .setActivitySideSheetMaximizationEnabled(true)
+                .setBackgroundInteractionEnabled(true)
+                .apply {
+                    if (isEphemeralBrowsingSupported) {
+                        setEphemeralBrowsingEnabled(true)
+                    }
+                }
+                .build()
 
         if (currentSession == null) {
             cachedPackageName?.let { customTabsIntent.intent.setPackage(it) }
@@ -321,10 +365,11 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
 
     @RequiresApi(30)
     private fun launchNativeApi30(context: Context, uri: Uri): Boolean {
-        val nativeAppIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
-        }
+        val nativeAppIntent =
+            Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+            }
 
         return try {
             context.startActivity(nativeAppIntent)
@@ -338,18 +383,23 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         val pm = context.packageManager
 
         // Get all apps that resolve a generic URL.
-        val browserActivityIntent = Intent(Intent.ACTION_VIEW).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            data = Uri.fromParts("https", "", null)
-        }
-        val genericResolvedList = pm.queryIntentActivities(browserActivityIntent)
-            .map { it.activityInfo.packageName }.toSet()
+        val browserActivityIntent =
+            Intent(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                data = Uri.fromParts("https", "", null)
+            }
+        val genericResolvedList =
+            pm.queryIntentActivities(browserActivityIntent)
+                .map { it.activityInfo.packageName }
+                .toSet()
 
         // Get all apps that resolve the specific URL.
-        val specializedActivityIntent = Intent(Intent.ACTION_VIEW, uri)
-            .addCategory(Intent.CATEGORY_BROWSABLE)
-        val specializedResolvedList = pm.queryIntentActivities(specializedActivityIntent)
-            .map { it.activityInfo.packageName }.toMutableSet()
+        val specializedActivityIntent =
+            Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+        val specializedResolvedList =
+            pm.queryIntentActivities(specializedActivityIntent)
+                .map { it.activityInfo.packageName }
+                .toMutableSet()
 
         // Keep only the URLs that resolve the specific, but not the generic URLs.
         specializedResolvedList.removeAll(genericResolvedList)
@@ -367,7 +417,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     }
 
     @Suppress("DEPRECATION")
-    private fun PackageManager.queryIntentActivities(intent: Intent) : List<ResolveInfo> {
+    private fun PackageManager.queryIntentActivities(intent: Intent): List<ResolveInfo> {
         return if (Build.VERSION.SDK_INT >= 33) {
             queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
         } else {
@@ -379,5 +429,4 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         private const val CUSTOM_TABS_SESSION_ID = 1
         private const val MAX_PENDING_PREFETCH_URIS = 8
     }
-
 }

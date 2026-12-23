@@ -1,0 +1,31 @@
+# Shared Detekt 2.x profile, applied on top of the default config of the pinned version
+# (buildUponDefaultConfig = true). Formatting is owned by Spotless/ktfmt, not Detekt.
+config:
+  validation: true
+  warningsAsErrors: true
+
+complexity:
+  LongMethod:
+    allowedLines: 60
+  CyclomaticComplexMethod:
+    allowedComplexity: 15
+  LongParameterList:
+    allowedFunctionParameters: 7
+    allowedConstructorParameters: 8
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  UnusedPrivateFunction:
+    ignoreAnnotated:
+      - 'Preview'
+      - 'PreviewScreenSizes'
+      - 'PreviewFontScale'
+      - 'PreviewLightDark'
+      - 'PreviewDynamicColors'
+      - 'WearPreviewDevices'
+      - 'WearPreviewFontScales'

@@ -43,9 +43,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun WearSettingsScreen(
-    modifier: Modifier = Modifier
-) {
+fun WearSettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
@@ -60,7 +58,7 @@ fun WearSettingsScreen(
                 }
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -68,153 +66,155 @@ fun WearSettingsScreen(
 fun WearSettingsScreenContent(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("SettingsList")
+            modifier = Modifier.fillMaxSize().testTag("SettingsList"),
         ) {
             item {
                 ListHeader(
-                    modifier = Modifier
-                        .transformedHeight(this, transformationSpec)
-                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                    transformation = SurfaceTransformation(transformationSpec)
+                    modifier =
+                        Modifier.transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
-                            Text(
-                                text = stringResource(R.string.settings_category_display),
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.settings_category_display),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+            }
 
-                    if (Build.VERSION.SDK_INT >= 35) {
-                        item {
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_dynamic_theme),
-                                checked = settings.dynamicTheme,
-                                onCheckedChange = { onSettingUpdate("dynamic_theme", it) },
-                                transformationSpec = transformationSpec
-                            )
-                        }
-                    }
+            if (Build.VERSION.SDK_INT >= 35) {
+                item {
+                    SwitchPreference(
+                        title = stringResource(R.string.settings_dynamic_theme),
+                        checked = settings.dynamicTheme,
+                        onCheckedChange = { onSettingUpdate("dynamic_theme", it) },
+                        transformationSpec = transformationSpec,
+                    )
+                }
+            }
 
-                    item {
-                        ListPreference(
-                            title = stringResource(R.string.settings_known_values_color_profiles),
-                            value = settings.knownValuesColorProfiles,
-                            optionsResId = R.array.settings_show_for_known_titles,
-                            valuesResId = R.array.settings_show_for_known_values,
-                            onValueChange = { onSettingUpdate("known_values_color_profiles", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                ListPreference(
+                    title = stringResource(R.string.settings_known_values_color_profiles),
+                    value = settings.knownValuesColorProfiles,
+                    optionsResId = R.array.settings_show_for_known_titles,
+                    valuesResId = R.array.settings_show_for_known_values,
+                    onValueChange = { onSettingUpdate("known_values_color_profiles", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        ListPreference(
-                            title = stringResource(R.string.settings_known_values_profile_levels),
-                            value = settings.knownValuesProfileLevels,
-                            optionsResId = R.array.settings_show_for_known_titles,
-                            valuesResId = R.array.settings_show_for_known_values,
-                            onValueChange = { onSettingUpdate("known_values_profile_levels", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                ListPreference(
+                    title = stringResource(R.string.settings_known_values_profile_levels),
+                    value = settings.knownValuesProfileLevels,
+                    optionsResId = R.array.settings_show_for_known_titles,
+                    valuesResId = R.array.settings_show_for_known_values,
+                    onValueChange = { onSettingUpdate("known_values_profile_levels", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        ListPreference(
-                            title = stringResource(R.string.settings_known_resolutions),
-                            value = settings.knownResolutions,
-                            optionsResId = R.array.settings_show_resolutions_titles,
-                            valuesResId = R.array.settings_show_resolutions_values,
-                            onValueChange = { onSettingUpdate("known_resolutions", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                ListPreference(
+                    title = stringResource(R.string.settings_known_resolutions),
+                    value = settings.knownResolutions,
+                    optionsResId = R.array.settings_show_resolutions_titles,
+                    valuesResId = R.array.settings_show_resolutions_values,
+                    onValueChange = { onSettingUpdate("known_resolutions", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_show_hw_icon),
-                            checked = settings.showHwIcon,
-                            onCheckedChange = { onSettingUpdate("show_hw_icon", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_show_hw_icon),
+                    checked = settings.showHwIcon,
+                    onCheckedChange = { onSettingUpdate("show_hw_icon", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_save_details_to_logcat),
-                            checked = settings.saveDetailsToLogcat,
-                            onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_save_details_to_logcat),
+                    checked = settings.saveDetailsToLogcat,
+                    onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        ListHeader(
-                            modifier = Modifier
-                                .transformedHeight(this, transformationSpec)
-                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                            transformation = SurfaceTransformation(transformationSpec)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_category_sorting_filtering),
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-                    }
+            item {
+                ListHeader(
+                    modifier =
+                        Modifier.transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_category_sorting_filtering),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+            }
 
-                    item {
-                        ListPreference(
-                            title = stringResource(R.string.settings_filter_codec),
-                            value = settings.filterType,
-                            optionsResId = R.array.settings_filter_type_titles,
-                            valuesResId = R.array.settings_filter_type_values,
-                            onValueChange = { onSettingUpdate("filter_type", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                ListPreference(
+                    title = stringResource(R.string.settings_filter_codec),
+                    value = settings.filterType,
+                    optionsResId = R.array.settings_filter_type_titles,
+                    valuesResId = R.array.settings_filter_type_values,
+                    onValueChange = { onSettingUpdate("filter_type", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    item {
-                        ListPreference(
-                            title = stringResource(R.string.settings_sort_codecs),
-                            value = settings.sortType,
-                            optionsResId = R.array.settings_sort_codecs_titles,
-                            valuesResId = R.array.settings_sort_codecs_values,
-                            onValueChange = { onSettingUpdate("sort_type", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                ListPreference(
+                    title = stringResource(R.string.settings_sort_codecs),
+                    value = settings.sortType,
+                    optionsResId = R.array.settings_sort_codecs_titles,
+                    valuesResId = R.array.settings_sort_codecs_values,
+                    onValueChange = { onSettingUpdate("sort_type", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
 
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        item {
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_show_aliases),
-                                checked = settings.showAliases,
-                                onCheckedChange = { onSettingUpdate("show_aliases", it) },
-                                transformationSpec = transformationSpec
-                            )
-                        }
-                    }
+            if (Build.VERSION.SDK_INT >= 29) {
+                item {
+                    SwitchPreference(
+                        title = stringResource(R.string.settings_show_aliases),
+                        checked = settings.showAliases,
+                        onCheckedChange = { onSettingUpdate("show_aliases", it) },
+                        transformationSpec = transformationSpec,
+                    )
+                }
+            }
 
-                    item {
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_show_hw_codecs_only),
-                            checked = settings.showHwCodecsOnly,
-                            onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) },
-                            transformationSpec = transformationSpec
-                        )
-                    }
+            item {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_show_hw_codecs_only),
+                    checked = settings.showHwCodecsOnly,
+                    onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
         }
     }
 }
@@ -225,17 +225,18 @@ fun TransformingLazyColumnItemScope.SwitchPreference(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     SwitchButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
         label = { Text(title) },
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -247,28 +248,30 @@ fun TransformingLazyColumnItemScope.ListPreference(
     @ArrayRes valuesResId: Int,
     onValueChange: (String) -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val options = rememberZippedOptions(optionsResId, valuesResId)
-    val currentLabel = remember(value, options) {
-        options.find { it.second == value }?.first ?: value
-    }
+    val currentLabel =
+        remember(value, options) {
+            options.find { it.second == value }?.first ?: value
+        }
 
     Button(
         label = { Text(title) },
         secondaryLabel = { Text(currentLabel) },
         onClick = { showDialog = true },
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     )
 
     Dialog(
         visible = showDialog,
-        onDismissRequest = { showDialog = false }
+        onDismissRequest = { showDialog = false },
     ) {
         val columnState = rememberTransformingLazyColumnState()
         val dialogTransformationSpec = rememberTransformationSpec()
@@ -276,14 +279,16 @@ fun TransformingLazyColumnItemScope.ListPreference(
             TransformingLazyColumn(
                 state = columnState,
                 contentPadding = paddingValues,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             ) {
                 item {
                     ListHeader(
-                        modifier = Modifier
-                            .transformedHeight(this, dialogTransformationSpec)
-                            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                        transformation = SurfaceTransformation(dialogTransformationSpec)
+                        modifier =
+                            Modifier.transformedHeight(this, dialogTransformationSpec)
+                                .minimumVerticalContentPadding(
+                                    ListHeaderDefaults.minimumTopListContentPadding
+                                ),
+                        transformation = SurfaceTransformation(dialogTransformationSpec),
                     ) {
                         Text(title, modifier = Modifier.semantics { heading() })
                     }
@@ -298,12 +303,14 @@ fun TransformingLazyColumnItemScope.ListPreference(
                             showDialog = false
                         },
                         label = { Text(label) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, dialogTransformationSpec)
-                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
-                            .semantics { role = Role.RadioButton },
-                        transformation = SurfaceTransformation(dialogTransformationSpec)
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .transformedHeight(this, dialogTransformationSpec)
+                                .minimumVerticalContentPadding(
+                                    ButtonDefaults.minimumVerticalListContentPadding
+                                )
+                                .semantics { role = Role.RadioButton },
+                        transformation = SurfaceTransformation(dialogTransformationSpec),
                     )
                 }
             }
@@ -316,19 +323,20 @@ fun TransformingLazyColumnItemScope.ListPreference(
 private fun WearSettingsScreenPreview() {
     CodecInfoTheme {
         WearSettingsScreenContent(
-            settings = Settings(
-                dynamicTheme = false,
-                knownValuesColorProfiles = "1",
-                knownValuesProfileLevels = "1",
-                knownResolutions = "0",
-                showHwIcon = true,
-                saveDetailsToLogcat = false,
-                filterType = "2",
-                sortType = "0",
-                showAliases = false,
-                showHwCodecsOnly = false
-            ),
-            onSettingUpdate = { _, _ -> }
+            settings =
+                Settings(
+                    dynamicTheme = false,
+                    knownValuesColorProfiles = "1",
+                    knownValuesProfileLevels = "1",
+                    knownResolutions = "0",
+                    showHwIcon = true,
+                    saveDetailsToLogcat = false,
+                    filterType = "2",
+                    sortType = "0",
+                    showAliases = false,
+                    showHwCodecsOnly = false,
+                ),
+            onSettingUpdate = { _, _ -> },
         )
     }
 }
@@ -345,7 +353,7 @@ private fun SwitchPreferencePreview() {
                     title = "Switch Preference",
                     checked = true,
                     onCheckedChange = {},
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
                 )
             }
         }
@@ -366,7 +374,7 @@ private fun ListPreferencePreview() {
                     optionsResId = R.array.settings_filter_type_titles,
                     valuesResId = R.array.settings_filter_type_values,
                     onValueChange = {},
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
                 )
             }
         }

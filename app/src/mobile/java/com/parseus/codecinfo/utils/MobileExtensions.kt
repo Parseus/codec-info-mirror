@@ -9,21 +9,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.parseus.codecinfo.R
 
-suspend fun Context.copyToClipboard(label: String, text: String, snackbarHostState: SnackbarHostState) {
+suspend fun Context.copyToClipboard(
+    label: String,
+    text: String,
+    snackbarHostState: SnackbarHostState,
+) {
     copyPlainTextToClipboard(label, text)
 
     if (Build.VERSION.SDK_INT < 33) {
-        snackbarHostState.showSnackbar(
-            message = getString(R.string.copied_to_clipboard)
-        )
+        snackbarHostState.showSnackbar(message = getString(R.string.copied_to_clipboard))
     }
 }
 
 @Composable
-fun Modifier.shimmerEffect(): Modifier = shimmerEffect(
-    baseColor = MaterialTheme.colorScheme.surfaceVariant,
-    highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-)
+fun Modifier.shimmerEffect(): Modifier =
+    shimmerEffect(
+        baseColor = MaterialTheme.colorScheme.surfaceVariant,
+        highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
+    )
 
 suspend fun Context.sendFeedbackEmail(snackbarHostState: SnackbarHostState) {
     if (!tryStartFeedbackEmail()) {
@@ -33,12 +36,12 @@ suspend fun Context.sendFeedbackEmail(snackbarHostState: SnackbarHostState) {
 
             snackbarHostState.showSnackbar(
                 message = getString(R.string.no_email_apps_clipboard),
-                duration = SnackbarDuration.Long
+                duration = SnackbarDuration.Long,
             )
         } catch (_: Exception) {
             snackbarHostState.showSnackbar(
                 message = getString(R.string.no_email_apps),
-                duration = SnackbarDuration.Long
+                duration = SnackbarDuration.Long,
             )
         }
     }

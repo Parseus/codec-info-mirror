@@ -27,38 +27,40 @@ data class MenuAction(
     @StringRes val label: Int = -1,
     val labelString: String? = null,
     @DrawableRes val icon: Int,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
 )
 
 @Composable
 fun ItemActionMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    actions: List<MenuAction>
+    actions: List<MenuAction>,
 ) {
     if (expanded) {
         Dialog(onDismissRequest = onDismissRequest) {
             Surface(
                 modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = SurfaceDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors =
+                    SurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     actions.forEach { action ->
                         val interactionSource = remember { MutableInteractionSource() }
                         val isFocused by interactionSource.collectIsFocusedAsState()
 
-                        val contentColor = if (isFocused) {
-                            MaterialTheme.colorScheme.inverseOnSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        val contentColor =
+                            if (isFocused) {
+                                MaterialTheme.colorScheme.inverseOnSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
 
                         ListItem(
                             selected = false,
@@ -67,24 +69,25 @@ fun ItemActionMenu(
                                 onDismissRequest()
                             },
                             headlineContent = {
-                                val text = when {
-                                    action.label != -1 -> stringResource(action.label)
-                                    action.labelString != null -> action.labelString
-                                    else -> ""
-                                }
+                                val text =
+                                    when {
+                                        action.label != -1 -> stringResource(action.label)
+                                        action.labelString != null -> action.labelString
+                                        else -> ""
+                                    }
                                 Text(
                                     text = text,
-                                    color = contentColor
+                                    color = contentColor,
                                 )
                             },
                             leadingContent = {
                                 Icon(
                                     painter = painterResource(action.icon),
                                     contentDescription = null,
-                                    tint = contentColor
+                                    tint = contentColor,
                                 )
                             },
-                            interactionSource = interactionSource
+                            interactionSource = interactionSource,
                         )
                     }
                 }

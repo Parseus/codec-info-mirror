@@ -57,31 +57,34 @@ import kotlinx.coroutines.launch
 fun TvSettingsScreen(
     onSettingChanged: (String) -> Unit,
     onKeyboardShortcutsClick: () -> Unit = {},
-    onAboutClick: () -> Unit = {}
+    onAboutClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
-    val onSettingUpdate: (String, Any) -> Unit = remember(
-        context, onSettingChanged, coroutineScope
-    ) {
-        { key, value ->
-            coroutineScope.launch {
-                when (value) {
-                    is String -> context.settingsRepository.putString(key, value)
-                    is Boolean -> context.settingsRepository.putBoolean(key, value)
+    val onSettingUpdate: (String, Any) -> Unit =
+        remember(
+            context,
+            onSettingChanged,
+            coroutineScope,
+        ) {
+            { key, value ->
+                coroutineScope.launch {
+                    when (value) {
+                        is String -> context.settingsRepository.putString(key, value)
+                        is Boolean -> context.settingsRepository.putBoolean(key, value)
+                    }
+                    onSettingChanged(key)
                 }
-                onSettingChanged(key)
             }
         }
-    }
 
     TvSettingsScreenContent(
         settings = settings,
         onSettingUpdate = onSettingUpdate,
         onKeyboardShortcutsClick = onKeyboardShortcutsClick,
-        onAboutClick = onAboutClick
+        onAboutClick = onAboutClick,
     )
 }
 
@@ -91,29 +94,20 @@ private fun TvSettingsScreenContent(
     onSettingUpdate: (String, Any) -> Unit,
     onKeyboardShortcutsClick: () -> Unit = {},
     onAboutClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(
             text = stringResource(R.string.action_settings),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier
-                .padding(bottom = 16.dp)
-                .semantics { heading() }
+            modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
         )
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRestorer()
-                .testTag("SettingsList"),
+            modifier = Modifier.fillMaxSize().focusRestorer().testTag("SettingsList"),
             contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             displayPreferences(settings, onSettingUpdate)
             sortingFilteringPreferences(settings, onSettingUpdate)
@@ -124,48 +118,51 @@ private fun TvSettingsScreenContent(
 
 private fun LazyListScope.displayPreferences(
     settings: Settings,
-    onSettingUpdate: (String, Any) -> Unit
+    onSettingUpdate: (String, Any) -> Unit,
 ) {
     stickyHeader(key = "category_display", contentType = "category") {
         PreferenceCategory(stringResource(R.string.settings_category_display))
     }
 
     item(key = "known_values_color_profiles", contentType = "list_preference") {
-        val colorProfilesOptions = rememberZippedOptions(
-            R.array.settings_show_for_known_titles,
-            R.array.settings_show_for_known_values
-        )
+        val colorProfilesOptions =
+            rememberZippedOptions(
+                R.array.settings_show_for_known_titles,
+                R.array.settings_show_for_known_values,
+            )
         ListPreference(
             title = stringResource(R.string.settings_known_values_color_profiles),
             value = settings.knownValuesColorProfiles,
             options = colorProfilesOptions,
-            onValueChange = { onSettingUpdate("known_values_color_profiles", it) }
+            onValueChange = { onSettingUpdate("known_values_color_profiles", it) },
         )
     }
 
     item(key = "known_values_profile_levels", contentType = "list_preference") {
-        val profileLevelsOptions = rememberZippedOptions(
-            R.array.settings_show_for_known_titles,
-            R.array.settings_show_for_known_values
-        )
+        val profileLevelsOptions =
+            rememberZippedOptions(
+                R.array.settings_show_for_known_titles,
+                R.array.settings_show_for_known_values,
+            )
         ListPreference(
             title = stringResource(R.string.settings_known_values_profile_levels),
             value = settings.knownValuesProfileLevels,
             options = profileLevelsOptions,
-            onValueChange = { onSettingUpdate("known_values_profile_levels", it) }
+            onValueChange = { onSettingUpdate("known_values_profile_levels", it) },
         )
     }
 
     item(key = "known_resolutions", contentType = "list_preference") {
-        val resolutionsOptions = rememberZippedOptions(
-            R.array.settings_show_resolutions_titles,
-            R.array.settings_show_resolutions_values
-        )
+        val resolutionsOptions =
+            rememberZippedOptions(
+                R.array.settings_show_resolutions_titles,
+                R.array.settings_show_resolutions_values,
+            )
         ListPreference(
             title = stringResource(R.string.settings_known_resolutions),
             value = settings.knownResolutions,
             options = resolutionsOptions,
-            onValueChange = { onSettingUpdate("known_resolutions", it) }
+            onValueChange = { onSettingUpdate("known_resolutions", it) },
         )
     }
 
@@ -173,7 +170,7 @@ private fun LazyListScope.displayPreferences(
         SwitchPreference(
             title = stringResource(R.string.settings_show_hw_icon),
             checked = settings.showHwIcon,
-            onCheckedChange = { onSettingUpdate("show_hw_icon", it) }
+            onCheckedChange = { onSettingUpdate("show_hw_icon", it) },
         )
     }
 
@@ -181,42 +178,44 @@ private fun LazyListScope.displayPreferences(
         SwitchPreference(
             title = stringResource(R.string.settings_save_details_to_logcat),
             checked = settings.saveDetailsToLogcat,
-            onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) }
+            onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
         )
     }
 }
 
 private fun LazyListScope.sortingFilteringPreferences(
     settings: Settings,
-    onSettingUpdate: (String, Any) -> Unit
+    onSettingUpdate: (String, Any) -> Unit,
 ) {
     stickyHeader(key = "category_sorting_filtering", contentType = "category") {
         PreferenceCategory(stringResource(R.string.settings_category_sorting_filtering))
     }
 
     item(key = "filter_type", contentType = "list_preference") {
-        val filterOptions = rememberZippedOptions(
-            R.array.settings_filter_type_titles,
-            R.array.settings_filter_type_values
-        )
+        val filterOptions =
+            rememberZippedOptions(
+                R.array.settings_filter_type_titles,
+                R.array.settings_filter_type_values,
+            )
         ListPreference(
             title = stringResource(R.string.settings_filter_codec),
             value = settings.filterType,
             options = filterOptions,
-            onValueChange = { onSettingUpdate("filter_type", it) }
+            onValueChange = { onSettingUpdate("filter_type", it) },
         )
     }
 
     item(key = "sort_type", contentType = "list_preference") {
-        val sortOptions = rememberZippedOptions(
-            R.array.settings_sort_codecs_titles,
-            R.array.settings_sort_codecs_values
-        )
+        val sortOptions =
+            rememberZippedOptions(
+                R.array.settings_sort_codecs_titles,
+                R.array.settings_sort_codecs_values,
+            )
         ListPreference(
             title = stringResource(R.string.settings_sort_codecs),
             value = settings.sortType,
             options = sortOptions,
-            onValueChange = { onSettingUpdate("sort_type", it) }
+            onValueChange = { onSettingUpdate("sort_type", it) },
         )
     }
 
@@ -225,7 +224,7 @@ private fun LazyListScope.sortingFilteringPreferences(
             SwitchPreference(
                 title = stringResource(R.string.settings_show_aliases),
                 checked = settings.showAliases,
-                onCheckedChange = { onSettingUpdate("show_aliases", it) }
+                onCheckedChange = { onSettingUpdate("show_aliases", it) },
             )
         }
     }
@@ -234,14 +233,14 @@ private fun LazyListScope.sortingFilteringPreferences(
         SwitchPreference(
             title = stringResource(R.string.settings_show_hw_codecs_only),
             checked = settings.showHwCodecsOnly,
-            onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) }
+            onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) },
         )
     }
 }
 
 private fun LazyListScope.helpAndFeedbackPreferences(
     onKeyboardShortcutsClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
 ) {
     stickyHeader(key = "category_help_feedback", contentType = "category") {
         PreferenceCategory(stringResource(R.string.settings_category_help_feedback))
@@ -256,9 +255,9 @@ private fun LazyListScope.helpAndFeedbackPreferences(
             leadingContent = {
                 Icon(
                     painter = painterResource(R.drawable.ic_keyboard),
-                    contentDescription = null
+                    contentDescription = null,
                 )
-            }
+            },
         )
     }
 
@@ -271,9 +270,9 @@ private fun LazyListScope.helpAndFeedbackPreferences(
             leadingContent = {
                 Icon(
                     painter = painterResource(R.drawable.ic_info),
-                    contentDescription = null
+                    contentDescription = null,
                 )
-            }
+            },
         )
     }
 }
@@ -281,18 +280,15 @@ private fun LazyListScope.helpAndFeedbackPreferences(
 @Composable
 private fun PreferenceCategory(title: String) {
     Surface(
-        colors = SurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        modifier = Modifier.fillMaxWidth()
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
-                .semantics { heading() }
+            modifier =
+                Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
         )
     }
 }
@@ -301,20 +297,21 @@ private fun PreferenceCategory(title: String) {
 private fun SwitchPreference(
     title: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
         selected = false,
         onClick = { onCheckedChange(!checked) },
         scale = ListItemScale.None,
-        modifier = Modifier.semantics {
-            role = Role.Switch
-            toggleableState = ToggleableState(checked)
-        },
+        modifier =
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
         headlineContent = { Text(title) },
         trailingContent = {
             Switch(checked = checked, onCheckedChange = null)
-        }
+        },
     )
 }
 
@@ -323,19 +320,20 @@ private fun ListPreference(
     title: String,
     value: String,
     options: List<Pair<String, String>>,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
-    val currentLabel = remember(value, options) {
-        options.find { it.second == value }?.first ?: value
-    }
+    val currentLabel =
+        remember(value, options) {
+            options.find { it.second == value }?.first ?: value
+        }
 
     ListItem(
         selected = false,
         onClick = { showDialog = true },
         scale = ListItemScale.None,
         headlineContent = { Text(title) },
-        supportingContent = { Text(currentLabel) }
+        supportingContent = { Text(currentLabel) },
     )
 
     if (showDialog) {
@@ -343,22 +341,23 @@ private fun ListPreference(
             Surface(
                 modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = SurfaceDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors =
+                    SurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Column(
                         modifier = Modifier.selectableGroup(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         options.forEach { (label, optionValue) ->
                             val isSelected = optionValue == value
@@ -372,7 +371,7 @@ private fun ListPreference(
                                 headlineContent = { Text(label) },
                                 leadingContent = {
                                     RadioButton(selected = isSelected, onClick = null)
-                                }
+                                },
                             )
                         }
                     }
@@ -385,22 +384,23 @@ private fun ListPreference(
 @Preview(device = "id:tv_1080p")
 @Composable
 private fun TvSettingsScreenPreview() {
-    val mockSettings = Settings(
-        knownValuesColorProfiles = "1",
-        knownValuesProfileLevels = "1",
-        knownResolutions = "0",
-        showHwIcon = true,
-        saveDetailsToLogcat = false,
-        filterType = "2",
-        sortType = "0",
-        showAliases = false,
-        showHwCodecsOnly = false
-    )
+    val mockSettings =
+        Settings(
+            knownValuesColorProfiles = "1",
+            knownValuesProfileLevels = "1",
+            knownResolutions = "0",
+            showHwIcon = true,
+            saveDetailsToLogcat = false,
+            filterType = "2",
+            sortType = "0",
+            showAliases = false,
+            showHwCodecsOnly = false,
+        )
     CodecInfoTheme {
         Surface {
             TvSettingsScreenContent(
                 settings = mockSettings,
-                onSettingUpdate = { _, _ -> }
+                onSettingUpdate = { _, _ -> },
             )
         }
     }
@@ -424,7 +424,7 @@ private fun SwitchPreferencePreview() {
             SwitchPreference(
                 title = "Switch Preference",
                 checked = true,
-                onCheckedChange = {}
+                onCheckedChange = {},
             )
         }
     }
@@ -439,7 +439,7 @@ private fun ListPreferencePreview() {
                 title = "List Preference",
                 value = "1",
                 options = listOf("Option 1" to "1", "Option 2" to "2"),
-                onValueChange = {}
+                onValueChange = {},
             )
         }
     }

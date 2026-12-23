@@ -34,32 +34,32 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearLicensesScreen(
     libraries: ObjectList<Library>,
     onLibraryClick: (Library) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("LicensesList")
+            modifier = Modifier.fillMaxSize().testTag("LicensesList"),
         ) {
             item(key = "header", contentType = "header") {
                 ListHeader(
-                    modifier = Modifier
-                        .transformedHeight(this, transformationSpec)
-                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                    transformation = SurfaceTransformation(transformationSpec)
+                    modifier =
+                        Modifier.transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
                     Text(
                         text = stringResource(R.string.about_licenses),
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
             }
@@ -67,13 +67,13 @@ fun WearLicensesScreen(
             items(
                 count = libraries.size,
                 key = { libraries[it].name },
-                contentType = { "license" }
+                contentType = { "license" },
             ) { index ->
                 val library = libraries[index]
                 LicenseItem(
                     library = library,
                     onClick = { onLibraryClick(library) },
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
                 )
             }
         }
@@ -85,7 +85,7 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
     library: Library,
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Button(
         label = { Text(library.name) },
@@ -93,15 +93,16 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
             Text(
                 text = library.url,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         },
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -110,11 +111,12 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
 private fun WearLicensesScreenPreview() {
     CodecInfoTheme {
         WearLicensesScreen(
-            libraries = objectListOf(
-                Library("Library 1", "https://url1.com", LicenseType.APACHE2),
-                Library("Library 2", "https://url2.com", LicenseType.MIT)
-            ),
-            onLibraryClick = {}
+            libraries =
+                objectListOf(
+                    Library("Library 1", "https://url1.com", LicenseType.APACHE2),
+                    Library("Library 2", "https://url2.com", LicenseType.MIT),
+                ),
+            onLibraryClick = {},
         )
     }
 }
@@ -126,9 +128,14 @@ private fun LicenseItemPreview() {
         TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
             item {
                 LicenseItem(
-                    library = Library("Example Library", "https://example.com/library", LicenseType.APACHE2),
+                    library =
+                        Library(
+                            "Example Library",
+                            "https://example.com/library",
+                            LicenseType.APACHE2,
+                        ),
                     onClick = {},
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
                 )
             }
         }

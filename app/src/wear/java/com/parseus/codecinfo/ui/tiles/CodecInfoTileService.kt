@@ -33,12 +33,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 private val defaultTileColorScheme: ColorScheme by lazy {
-    val scheme = DynamicScheme(
-        seedColor = SeedColor,
-        isDark = true,
-        style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
-        platform = DynamicScheme.Platform.WATCH
-    )
+    val scheme =
+        DynamicScheme(
+            seedColor = SeedColor,
+            isDark = true,
+            style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
+            platform = DynamicScheme.Platform.WATCH,
+        )
     val colors = MaterialKolors(scheme = scheme, isAmoled = true)
     ColorScheme(
         primary = colors.primary().toArgb().argb,
@@ -69,45 +70,50 @@ private val defaultTileColorScheme: ColorScheme by lazy {
         errorDim = (scheme.errorDim ?: colors.error().toArgb()).argb,
         errorContainer = colors.errorContainer().toArgb().argb,
         onError = colors.onError().toArgb().argb,
-        onErrorContainer = colors.onErrorContainer().toArgb().argb
+        onErrorContainer = colors.onErrorContainer().toArgb().argb,
     )
 }
 
 class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTileColorScheme) {
 
-    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile = trace("tileResponse") {
-        val (codecCount, drmCount) = withContext(Dispatchers.IO) {
-            context.settingsRepository.isLoaded.first { it }
-            coroutineScope {
-                val audioCodecs = async { getSimpleCodecInfoList(context, true) }
-                val videoCodecs = async { getSimpleCodecInfoList(context, false) }
-                val drmInfo = async { getSimpleDrmInfoList(context) }
-                (audioCodecs.await().size + videoCodecs.await().size) to drmInfo.await().size
-            }
-        }
+    override suspend fun MaterialScope.tileResponse(
+        requestParams: RequestBuilders.TileRequest
+    ): TileBuilders.Tile =
+        trace("tileResponse") {
+            val (codecCount, drmCount) =
+                withContext(Dispatchers.IO) {
+                    context.settingsRepository.isLoaded.first { it }
+                    coroutineScope {
+                        val audioCodecs = async { getSimpleCodecInfoList(context, true) }
+                        val videoCodecs = async { getSimpleCodecInfoList(context, false) }
+                        val drmInfo = async { getSimpleDrmInfoList(context) }
+                        (audioCodecs.await().size + videoCodecs.await().size) to
+                            drmInfo.await().size
+                    }
+                }
 
-        TileBuilders.Tile.Builder()
-            .setResourcesVersion(RESOURCES_VERSION)
-            .setTileTimeline(
-                TimelineBuilders.Timeline.Builder()
-                    .addTimelineEntry(
-                        TimelineBuilders.TimelineEntry.Builder()
-                            .setLayout(
-                                LayoutElementBuilders.Layout.Builder()
-                                    .setRoot(layout(context, codecCount, drmCount))
-                                    .build()
-                            )
-                            .build()
-                    )
-                    .build()
-            )
-            .build()
-    }
+            TileBuilders.Tile.Builder()
+                .setResourcesVersion(RESOURCES_VERSION)
+                .setTileTimeline(
+                    TimelineBuilders.Timeline.Builder()
+                        .addTimelineEntry(
+                            TimelineBuilders.TimelineEntry.Builder()
+                                .setLayout(
+                                    LayoutElementBuilders.Layout.Builder()
+                                        .setRoot(layout(context, codecCount, drmCount))
+                                        .build()
+                                )
+                                .build()
+                        )
+                        .build()
+                )
+                .build()
+        }
 
     private fun MaterialScope.layout(
         context: Context,
         codecCount: Int,
-        drmCount: Int
+        drmCount: Int,
     ): LayoutElementBuilders.LayoutElement {
         return primaryLayout(
             mainSlot = {
@@ -123,7 +129,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
                             },
                             content = {
                                 text(context.getString(R.string.tile_codecs_label).layoutString)
-                            }
+                            },
                         )
                     }
                     buttonGroupItem {
@@ -137,7 +143,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
                             },
                             content = {
                                 text(context.getString(R.string.tile_drms_label).layoutString)
-                            }
+                            },
                         )
                     }
                 }
@@ -150,9 +156,9 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
                     onClick = launchAppAction(),
                     labelContent = {
                         text(context.getString(R.string.tile_launch_app).layoutString)
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 

@@ -25,6 +25,7 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.fastFilter
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,20 +35,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import java.util.UUID
 
 @Immutable
 data class DetailsKey(
     val codecId: String? = null,
     val codecName: String? = null,
     val drmName: String? = null,
-    val drmUuid: UUID? = null
+    val drmUuid: UUID? = null,
 ) {
     companion object {
-        fun from(item: SimpleInfo): DetailsKey = when (item) {
-            is CodecSimpleInfo -> DetailsKey(codecId = item.codecId, codecName = item.codecName)
-            is DrmSimpleInfo -> DetailsKey(drmName = item.drmName, drmUuid = item.drmUuid)
-        }
+        fun from(item: SimpleInfo): DetailsKey =
+            when (item) {
+                is CodecSimpleInfo -> DetailsKey(codecId = item.codecId, codecName = item.codecName)
+                is DrmSimpleInfo -> DetailsKey(drmName = item.drmName, drmUuid = item.drmUuid)
+            }
     }
 }
 
@@ -56,7 +57,7 @@ data class DetailsUiState(
     val key: DetailsKey? = null,
     val propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
     val knownProblems: ObjectList<KnownProblem> = emptyObjectList(),
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
 )
 
 class DetailsViewModel : ViewModel() {
@@ -85,7 +86,7 @@ class DetailsViewModel : ViewModel() {
     fun loadDetails(
         context: Context,
         item: SimpleInfo,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
     ) = loadDetails(context, DetailsKey.from(item), forceRefresh)
 
     fun loadDetails(
@@ -94,121 +95,150 @@ class DetailsViewModel : ViewModel() {
         codecName: String?,
         drmName: String?,
         drmUuid: UUID?,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
     ) = loadDetails(context, DetailsKey(codecId, codecName, drmName, drmUuid), forceRefresh)
 
     fun loadDetails(
         context: Context,
         key: DetailsKey,
-        forceRefresh: Boolean = false
-    ) = trace("loadDetails") {
-        val currentState = _uiState.value
-        if (!forceRefresh && currentState.key == key && (currentState.propertyList.isNotEmpty() || currentState.isLoading)) {
-            return@trace
-        }
+        forceRefresh: Boolean = false,
+    ) =
+        trace("loadDetails") {
+            val currentState = _uiState.value
+            if (
+                !forceRefresh &&
+                    currentState.key == key &&
+                    (currentState.propertyList.isNotEmpty() || currentState.isLoading)
+            ) {
+                return@trace
+            }
 
-        loadJob?.cancel()
-        val appContext = context.applicationContext
+            loadJob?.cancel()
+            val appContext = context.applicationContext
 
-        if (!forceRefresh) {
-            val cached = getCachedDetails(appContext, key)
-            if (cached != null) {
-                updateState(key, cached.first, cached.second, isLoading = false)
+            if (!forceRefresh) {
+                val cached = getCachedDetails(appContext, key)
+                if (cached != null) {
+                    updateState(key, cached.first, cached.second, isLoading = false)
 
-                val needsVendorEnrichment = key.codecId != null && key.codecName != null &&
-                    !isDetailedCodecInfoComplete(key.codecId, key.codecName)
-                if (needsVendorEnrichment) {
-                    loadJob = viewModelScope.launch {
-                        val enriched = withContext(Dispatchers.IO) {
-                            getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                    val needsVendorEnrichment =
+                        key.codecId != null &&
+                            key.codecName != null &&
+                            !isDetailedCodecInfoComplete(key.codecId, key.codecName)
+                    if (needsVendorEnrichment) {
+                        loadJob = viewModelScope.launch {
+                            val enriched =
+                                withContext(Dispatchers.IO) {
+                                    getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                                }
+                            updateState(key, enriched, cached.second, isLoading = false)
                         }
-                        updateState(key, enriched, cached.second, isLoading = false)
+                    } else if (
+                        appContext.settingsRepository.getSettingsSync().saveDetailsToLogcat
+                    ) {
+                        loadJob =
+                            viewModelScope.launch(Dispatchers.IO) {
+                                when {
+                                    key.codecId != null && key.codecName != null ->
+                                        getDetailedCodecInfo(appContext, key.codecId, key.codecName)
+                                    key.drmName != null && key.drmUuid != null ->
+                                        getDetailedDrmInfo(
+                                            appContext,
+                                            key.drmUuid,
+                                            DrmVendor.getFromUuid(key.drmUuid),
+                                        )
+                                }
+                            }
                     }
-                } else if (appContext.settingsRepository.getSettingsSync().saveDetailsToLogcat) {
-                    loadJob = viewModelScope.launch(Dispatchers.IO) {
+                    return@trace
+                }
+            }
+
+            val isCached = !forceRefresh && isDetailsCached(key)
+            if (!isCached) {
+                updateState(key, emptyObjectList(), emptyObjectList(), isLoading = true)
+            }
+
+            loadJob = viewModelScope.launch {
+                var problems: ObjectList<KnownProblem> = emptyObjectList()
+                if (key.codecName != null) {
+                    loadDatabases(appContext)
+                    problems = findKnownProblems(appContext, key.codecName)
+                    // Show known problems while still loading properties
+                    if (!isCached && problems.isNotEmpty()) {
+                        updateState(key, emptyObjectList(), problems, isLoading = true)
+                        yield()
+                    }
+                }
+
+                val properties =
+                    withContext(Dispatchers.IO) {
                         when {
                             key.codecId != null && key.codecName != null ->
                                 getDetailedCodecInfo(appContext, key.codecId, key.codecName)
                             key.drmName != null && key.drmUuid != null ->
-                                getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
+                                getDetailedDrmInfo(
+                                    appContext,
+                                    key.drmUuid,
+                                    DrmVendor.getFromUuid(key.drmUuid),
+                                )
+                            else -> emptyObjectList()
                         }
                     }
-                }
-                return@trace
+
+                updateState(key, properties, problems, isLoading = false)
             }
         }
-
-        val isCached = !forceRefresh && isDetailsCached(key)
-        if (!isCached) {
-            updateState(key, emptyObjectList(), emptyObjectList(), isLoading = true)
-        }
-
-        loadJob = viewModelScope.launch {
-            var problems: ObjectList<KnownProblem> = emptyObjectList()
-            if (key.codecName != null) {
-                loadDatabases(appContext)
-                problems = findKnownProblems(appContext, key.codecName)
-                // Show known problems while still loading properties
-                if (!isCached && problems.isNotEmpty()) {
-                    updateState(key, emptyObjectList(), problems, isLoading = true)
-                    yield()
-                }
-            }
-
-            val properties = withContext(Dispatchers.IO) {
-                when {
-                    key.codecId != null && key.codecName != null ->
-                        getDetailedCodecInfo(appContext, key.codecId, key.codecName)
-                    key.drmName != null && key.drmUuid != null ->
-                        getDetailedDrmInfo(appContext, key.drmUuid, DrmVendor.getFromUuid(key.drmUuid))
-                    else -> emptyObjectList()
-                }
-            }
-
-            updateState(key, properties, problems, isLoading = false)
-        }
-    }
 
     private fun updateState(
         key: DetailsKey,
         properties: ObjectList<DetailsProperty>,
         problems: ObjectList<KnownProblem>,
-        isLoading: Boolean
+        isLoading: Boolean,
     ) {
         _propertyList.value = properties
         _knownProblems.value = problems
         _isLoading.value = isLoading
-        _uiState.value = DetailsUiState(
-            key = key,
-            propertyList = properties,
-            knownProblems = problems,
-            isLoading = isLoading
-        )
+        _uiState.value =
+            DetailsUiState(
+                key = key,
+                propertyList = properties,
+                knownProblems = problems,
+                isLoading = isLoading,
+            )
     }
 
     companion object {
         fun getCachedDetails(
             context: Context,
-            key: DetailsKey
-        ): Pair<ObjectList<DetailsProperty>, ObjectList<KnownProblem>>? = when {
-            key.codecId != null && key.codecName != null -> if (DATABASES_INITIALIZED) {
-                getCachedDetailedCodecInfo(key.codecId, key.codecName)?.let {
-                    it to findKnownProblems(context, key.codecName)
-                }
-            } else {
-                null
+            key: DetailsKey,
+        ): Pair<ObjectList<DetailsProperty>, ObjectList<KnownProblem>>? =
+            when {
+                key.codecId != null && key.codecName != null ->
+                    if (DATABASES_INITIALIZED) {
+                        getCachedDetailedCodecInfo(key.codecId, key.codecName)?.let {
+                            it to findKnownProblems(context, key.codecName)
+                        }
+                    } else {
+                        null
+                    }
+                key.drmUuid != null ->
+                    getCachedDetailedDrmInfo(key.drmUuid)?.let { it to emptyObjectList() }
+                else -> null
             }
-            key.drmUuid != null -> getCachedDetailedDrmInfo(key.drmUuid)?.let { it to emptyObjectList() }
-            else -> null
-        }
 
-        private fun isDetailsCached(key: DetailsKey): Boolean = when {
-            key.codecId != null && key.codecName != null -> isDetailedCodecInfoCached(key.codecId, key.codecName)
-            key.drmName != null && key.drmUuid != null -> isDetailedDrmInfoCached(key.drmUuid)
-            else -> false
-        }
+        private fun isDetailsCached(key: DetailsKey): Boolean =
+            when {
+                key.codecId != null && key.codecName != null ->
+                    isDetailedCodecInfoCached(key.codecId, key.codecName)
+                key.drmName != null && key.drmUuid != null -> isDetailedDrmInfoCached(key.drmUuid)
+                else -> false
+            }
 
-        private fun findKnownProblems(context: Context, codecName: String): ObjectList<KnownProblem> =
+        private fun findKnownProblems(
+            context: Context,
+            codecName: String,
+        ): ObjectList<KnownProblem> =
             if (KNOWN_PROBLEMS_DB.isNotEmpty()) {
                 KNOWN_PROBLEMS_DB.fastFilter { it.isAffected(context, codecName) }
             } else {

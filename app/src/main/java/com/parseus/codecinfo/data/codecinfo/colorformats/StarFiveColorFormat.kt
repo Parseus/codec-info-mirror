@@ -61,7 +61,7 @@ enum class StarFiveColorFormat(val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
-
 }

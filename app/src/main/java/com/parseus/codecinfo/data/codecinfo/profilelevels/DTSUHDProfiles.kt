@@ -12,5 +12,4 @@ enum class DTSUHDProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }

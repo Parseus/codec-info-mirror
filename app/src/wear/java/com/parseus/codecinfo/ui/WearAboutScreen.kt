@@ -37,37 +37,37 @@ fun WearAboutScreen(
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false
+    isAmbientMode: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("AboutList")
+            modifier = Modifier.fillMaxSize().testTag("AboutList"),
         ) {
             item(key = "header") {
                 ListHeader(
-                    modifier = Modifier
-                        .transformedHeight(this, transformationSpec)
-                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                    transformation = SurfaceTransformation(transformationSpec)
+                    modifier =
+                        Modifier.transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
-                            Text(
-                                text = stringResource(R.string.app_version, appVersion ?: ""),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.app_version, appVersion ?: ""),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+            }
 
             item(key = "changelog", contentType = "button") {
                 AboutButton(
@@ -75,7 +75,7 @@ fun WearAboutScreen(
                     iconResId = R.drawable.ic_changelog,
                     onClick = onChangelogClick,
                     transformationSpec = transformationSpec,
-                    isAmbientMode = isAmbientMode
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -85,7 +85,7 @@ fun WearAboutScreen(
                     iconResId = R.drawable.ic_licenses,
                     onClick = onLicensesClick,
                     transformationSpec = transformationSpec,
-                    isAmbientMode = isAmbientMode
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -95,7 +95,7 @@ fun WearAboutScreen(
                     iconResId = R.drawable.ic_report_bugs,
                     onClick = onBugReportClick,
                     transformationSpec = transformationSpec,
-                    isAmbientMode = isAmbientMode
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -105,7 +105,7 @@ fun WearAboutScreen(
                     iconResId = R.drawable.ic_codeberg,
                     onClick = onCodebergClick,
                     transformationSpec = transformationSpec,
-                    isAmbientMode = isAmbientMode
+                    isAmbientMode = isAmbientMode,
                 )
             }
         }
@@ -119,7 +119,7 @@ private fun TransformingLazyColumnItemScope.AboutButton(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false
+    isAmbientMode: Boolean = false,
 ) {
     Button(
         label = { Text(label) },
@@ -127,16 +127,17 @@ private fun TransformingLazyColumnItemScope.AboutButton(
             if (!isAmbientMode) {
                 Icon(
                     painter = painterResource(iconResId),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
         },
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -149,7 +150,7 @@ private fun WearAboutScreenPreview() {
             onChangelogClick = {},
             onLicensesClick = {},
             onBugReportClick = {},
-            onCodebergClick = {}
+            onCodebergClick = {},
         )
     }
 }
@@ -164,7 +165,7 @@ private fun AboutButtonPreview() {
                     label = "Changelog",
                     iconResId = R.drawable.ic_changelog,
                     onClick = {},
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
                 )
             }
         }

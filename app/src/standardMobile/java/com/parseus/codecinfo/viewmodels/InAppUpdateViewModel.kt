@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @Immutable
 sealed class AppUpdateStatus {
     data object Idle : AppUpdateStatus()
+
     data class Downloading(val progress: Int) : AppUpdateStatus()
 }
 

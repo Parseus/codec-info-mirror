@@ -12,5 +12,4 @@ enum class IMGColorFormat(val value: Int) {
     companion object {
         fun from(findValue: Int) = entries.find { it.value == findValue }?.name
     }
-
 }

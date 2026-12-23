@@ -17,8 +17,8 @@ fun rememberContrastLevel(): Double {
     if (LocalInspectionMode.current || Build.VERSION.SDK_INT < 34) return 0.0
 
     val context = LocalContext.current
-    val uiModeManager = remember(context) { context.getSystemService(UiModeManager::class.java) }
-        ?: return 0.0
+    val uiModeManager =
+        remember(context) { context.getSystemService(UiModeManager::class.java) } ?: return 0.0
 
     var contrast by remember(uiModeManager) { mutableFloatStateOf(uiModeManager.contrast) }
     DisposableEffect(uiModeManager) {

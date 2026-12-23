@@ -54,7 +54,7 @@ fun RateBottomSheet(onRateClick: () -> Unit) {
                 }
             },
             onNegativeAction = viewModel::onNegativeAction,
-            onLaterAction = viewModel::onLaterAction
+            onLaterAction = viewModel::onLaterAction,
         )
     }
 }
@@ -65,58 +65,75 @@ private fun RateBottomSheetContent(
     onDismiss: () -> Unit,
     onPositiveAction: () -> Unit,
     onNegativeAction: () -> Unit,
-    onLaterAction: () -> Unit
+    onLaterAction: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Expanded,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Expanded,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets.navigationBars }
+        contentWindowInsets = { WindowInsets.navigationBars },
     ) {
-        Column(modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 24.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)
         ) {
             Text(
-                text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title else R.string.rate_popup_title),
+                text =
+                    stringResource(
+                        if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_title
+                        else R.string.rate_popup_title
+                    ),
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmallEmphasized
+                style = MaterialTheme.typography.headlineSmallEmphasized,
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message else R.string.rate_popup_message),
-                style = MaterialTheme.typography.bodyMedium
+                text =
+                    stringResource(
+                        if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_message
+                        else R.string.rate_popup_message
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(modifier = Modifier.height(24.dp))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TextButton(
                     onClick = onNegativeAction,
-                    shapes = ButtonDefaults.shapes()
+                    shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no else R.string.rate_popup_no))
+                    Text(
+                        stringResource(
+                            if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_no
+                            else R.string.rate_popup_no
+                        )
+                    )
                 }
                 if (currentStep == RateAppStep.Rate) {
                     TextButton(
                         onClick = onLaterAction,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(R.string.rate_popup_later))
                     }
                 }
                 Button(
                     onClick = onPositiveAction,
-                    shapes = ButtonDefaults.shapes()
+                    shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(stringResource(if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok else R.string.rate_popup_ok))
+                    Text(
+                        stringResource(
+                            if (currentStep == RateAppStep.Ask) R.string.rate_popup_ask_ok
+                            else R.string.rate_popup_ok
+                        )
+                    )
                 }
             }
         }
@@ -133,7 +150,7 @@ private fun RateBottomSheetAskPreview() {
                 onDismiss = {},
                 onPositiveAction = {},
                 onNegativeAction = {},
-                onLaterAction = {}
+                onLaterAction = {},
             )
         }
     }
@@ -150,7 +167,7 @@ private fun RateBottomSheetRatePreview() {
                 onDismiss = {},
                 onPositiveAction = {},
                 onNegativeAction = {},
-                onLaterAction = {}
+                onLaterAction = {},
             )
         }
     }

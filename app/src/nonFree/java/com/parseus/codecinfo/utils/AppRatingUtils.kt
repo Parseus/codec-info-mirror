@@ -12,7 +12,7 @@ const val SHOW_RATE_APP = true
 fun initializeAppRating(
     activity: ComponentActivity,
     viewModel: AppRatingViewModel,
-    launchPlayStoreReview: suspend (ComponentActivity) -> Unit
+    launchPlayStoreReview: suspend (ComponentActivity) -> Unit,
 ) {
     activity.lifecycleScope.launch {
         viewModel.monitor()

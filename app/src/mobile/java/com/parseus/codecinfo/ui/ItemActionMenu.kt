@@ -23,49 +23,62 @@ fun ItemActionMenu(
     onDismissRequest: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
-    val hasPhysicalKeyboard = (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
-        (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
+    val hasPhysicalKeyboard =
+        (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
+            (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
 
     DropdownMenuPopup(
         expanded = expanded,
-        onDismissRequest = onDismissRequest
+        onDismissRequest = onDismissRequest,
     ) {
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(index = 0, count = 2)
-        ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
             DropdownMenuItem(
                 onClick = onCopyName,
-                text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (isDrm) R.string.context_menu_copy_drm_name
+                            else R.string.context_menu_copy_codec_name
+                        )
+                    )
+                },
                 shape = MenuDefaults.leadingItemShape,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
-                trailingContent = if (hasPhysicalKeyboard) {
-                    { Text(stringResource(R.string.keyboard_key_ctrl_c)) }
-                } else null
+                trailingContent =
+                    if (hasPhysicalKeyboard) {
+                        { Text(stringResource(R.string.keyboard_key_ctrl_c)) }
+                    } else null,
             )
             DropdownMenuItem(
                 onClick = onCopyDetails,
-                text = { Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (isDrm) R.string.context_menu_copy_drm_details
+                            else R.string.context_menu_copy_codec_details
+                        )
+                    )
+                },
                 shape = MenuDefaults.trailingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) }
+                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) },
             )
         }
 
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(index = 1, count = 2)
-        ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2)) {
             DropdownMenuItem(
                 onClick = onShare,
                 text = { Text(stringResource(R.string.action_share)) },
                 shape = MenuDefaults.standaloneItemShape,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
-                trailingContent = if (hasPhysicalKeyboard) {
-                    { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
-                } else null
+                trailingContent =
+                    if (hasPhysicalKeyboard) {
+                        { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
+                    } else null,
             )
         }
     }
@@ -76,26 +89,24 @@ fun PropertyActionMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     onCopyValue: () -> Unit,
-    onCopyFull: () -> Unit
+    onCopyFull: () -> Unit,
 ) {
     DropdownMenuPopup(
         expanded = expanded,
-        onDismissRequest = onDismissRequest
+        onDismissRequest = onDismissRequest,
     ) {
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(index = 0, count = 1)
-        ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
             DropdownMenuItem(
                 onClick = onCopyValue,
                 text = { Text(stringResource(R.string.context_menu_copy_property_value)) },
                 shape = MenuDefaults.leadingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) }
+                leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
             )
             DropdownMenuItem(
                 onClick = onCopyFull,
                 text = { Text(stringResource(R.string.context_menu_copy_property_full)) },
                 shape = MenuDefaults.trailingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) }
+                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) },
             )
         }
     }

@@ -9,8 +9,8 @@ import androidx.compose.material3.interactiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @Composable
 fun Modifier.verticalInteractiveScrollbar(state: LazyListState): Modifier {
@@ -28,7 +28,7 @@ fun Modifier.verticalInteractiveScrollbar(state: LazyListState): Modifier {
         state = scrollIndicatorState,
         orientation = Orientation.Vertical,
         onThumbDrag = scrollToFraction,
-        onTrackPress = scrollToFraction
+        onTrackPress = scrollToFraction,
     )
 }
 
@@ -48,7 +48,7 @@ fun Modifier.verticalInteractiveScrollbar(state: LazyStaggeredGridState): Modifi
         state = scrollIndicatorState,
         orientation = Orientation.Vertical,
         onThumbDrag = scrollToFraction,
-        onTrackPress = scrollToFraction
+        onTrackPress = scrollToFraction,
     )
 }
 
@@ -67,6 +67,6 @@ fun Modifier.verticalInteractiveScrollbar(state: ScrollState): Modifier {
         state = scrollIndicatorState,
         orientation = Orientation.Vertical,
         onThumbDrag = scrollToFraction,
-        onTrackPress = scrollToFraction
+        onTrackPress = scrollToFraction,
     )
 }

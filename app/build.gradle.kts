@@ -1,19 +1,25 @@
 @file:Suppress("AvoidDuplicateDependencies")
 
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.FailOnSeverity
+
 plugins {
     alias(libs.plugins.agp)
     alias(libs.plugins.parcelize)
     alias(libs.plugins.serialization)
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.dependency.analysis)
 }
 
 android {
     namespace = "com.parseus.codecinfo"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
     defaultConfig {
         applicationId = "com.parseus.codecinfo"
@@ -108,10 +114,42 @@ android {
             excludes += listOf("kotlin/**")
         }
         resources {
-            excludes += listOf("kotlin/**", "**/*.kotlin_metadata", "META-INF/*.kotlin_module",
-                         "META-INF/*.version")
+            excludes +=
+                listOf(
+                    "kotlin/**",
+                    "**/*.kotlin_metadata",
+                    "META-INF/*.kotlin_module",
+                    "META-INF/*.version",
+                )
         }
     }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        checkDependencies = true
+        checkTestSources = true
+        ignoreWarnings = false
+        warningsAsErrors = false
+        lintConfig = rootProject.file("config/lint/lint.xml")
+        // Temporary: existing Slack Compose Lints errors only, to be burned down.
+        baseline = file("lint-baseline.xml")
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    ignoreFailures = false
+    failOnSeverity = FailOnSeverity.Error
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = file("detekt-baseline.xml")
+}
+
+// Baseline IDs are signature-based, not variant-specific, so all variants share a single
+// baseline: a union of the detekt-baseline-<variant>.xml files created by detektBaseline* tasks.
+tasks.withType<Detekt>().configureEach {
+    baseline = layout.projectDirectory.file("detekt-baseline.xml")
 }
 
 composeCompiler {
@@ -119,30 +157,34 @@ composeCompiler {
         reportsDestination = layout.buildDirectory.dir("compose_compiler")
         metricsDestination = layout.buildDirectory.dir("compose_compiler")
     }
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("stability_config.conf")
+    )
 }
 
 baselineProfile {
     dexLayoutOptimization = true
     saveInSrc = true
-    
+
     warnings {
         disabledVariants = false
     }
 }
 
 androidComponents {
-    // The Baseline Profile plugin creates nonMinified build types with initWith(), which also copies
-    // `optimization.enable`, but it disables only `isMinifyEnabled`. R8 would then obfuscate the app used
-    // for generating profiles, so the rules wouldn't match the release build. This runs after the plugin's callback.
+    // The Baseline Profile plugin creates nonMinified build types with initWith(), which also
+    // copies
+    // `optimization.enable`, but it disables only `isMinifyEnabled`. R8 would then obfuscate the
+    // app used
+    // for generating profiles, so the rules wouldn't match the release build. This runs after the
+    // plugin's callback.
     finalizeDsl { extension ->
         extension.buildTypes
             .matching { it.name.startsWith("nonMinified") }
             .configureEach { optimization.enable = false }
     }
 
-    onVariants(selector()
-        .withFlavor("platform" to "mobile").withBuildType("debug")) { variant ->
+    onVariants(selector().withFlavor("platform" to "mobile").withBuildType("debug")) { variant ->
         val resDir = "src/mobileDebug/res"
         variant.sources.res?.addStaticSourceDirectory(resDir)
     }
@@ -155,14 +197,14 @@ kotlin {
         freeCompilerArgs.addAll(
             "-Xjsr305=strict",
             "-Xemit-jvm-type-annotations",
-            "-jvm-default=enable"
+            "-jvm-default=enable",
         )
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
             "androidx.tv.material3.ExperimentalTvMaterial3Api",
-            "androidx.wear.compose.material3.ExperimentalWearMaterial3Api"
+            "androidx.wear.compose.material3.ExperimentalWearMaterial3Api",
         )
     }
 }
@@ -244,9 +286,13 @@ dependencies {
 
     "baselineProfile"(project(":baselineprofile"))
 
+    lintChecks(libs.slack.compose.lints)
+
     constraints {
         "nonFreeImplementation"(libs.androidx.fragment) {
-            because("play-services-basement transitively requests fragment 1.1.0, which fails ActivityResult lint checks")
+            because(
+                "play-services-basement transitively requests fragment 1.1.0, which fails ActivityResult lint checks"
+            )
         }
     }
 }

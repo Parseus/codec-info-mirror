@@ -25,19 +25,21 @@ private val isLgUx: Boolean
 private val isEmUi: Boolean
     get() = !getSystemProperty("ro.build.version.emui").isNullOrEmpty()
 
-private fun isChromebook(context: Context) = context.packageManager.hasSystemFeature("org.chromium.arc")
+private fun isChromebook(context: Context) =
+    context.packageManager.hasSystemFeature("org.chromium.arc")
 
 fun isBatterySaverDisallowed(context: Context): Boolean {
-    return Build.VERSION.SDK_INT > 28
-            || isLgUx
-            || isMiUi
-            || isEmUi
-            || isChromebook(context)
-            || context.isTv()
+    return Build.VERSION.SDK_INT > 28 ||
+        isLgUx ||
+        isMiUi ||
+        isEmUi ||
+        isChromebook(context) ||
+        context.isTv()
 }
 
-fun getDefaultThemeOption(context: Context) = when {
-    Build.VERSION.SDK_INT >= 28 -> AppTheme.SystemDefault.value
-    !isBatterySaverDisallowed(context) -> AppTheme.BatterySaver.value
-    else -> AppTheme.Light.value
-}
+fun getDefaultThemeOption(context: Context) =
+    when {
+        Build.VERSION.SDK_INT >= 28 -> AppTheme.SystemDefault.value
+        !isBatterySaverDisallowed(context) -> AppTheme.BatterySaver.value
+        else -> AppTheme.Light.value
+    }

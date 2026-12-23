@@ -38,13 +38,14 @@ fun TrackScrollState(scrollableState: ScrollableState, key: String) {
 
     val metricsStateHolder = rememberMetricsStateHolder()
     LaunchedEffect(metricsStateHolder, scrollableState, key) {
-        snapshotFlow { scrollableState.isScrollInProgress }.collect { isScrolling ->
-            if (isScrolling) {
-                metricsStateHolder.state?.putState("Scrolling", key)
-            } else {
-                metricsStateHolder.state?.removeState("Scrolling")
+        snapshotFlow { scrollableState.isScrollInProgress }
+            .collect { isScrolling ->
+                if (isScrolling) {
+                    metricsStateHolder.state?.putState("Scrolling", key)
+                } else {
+                    metricsStateHolder.state?.removeState("Scrolling")
+                }
             }
-        }
     }
 }
 

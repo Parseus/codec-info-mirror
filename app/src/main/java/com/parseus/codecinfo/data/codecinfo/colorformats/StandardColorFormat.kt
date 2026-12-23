@@ -4,9 +4,7 @@ package com.parseus.codecinfo.data.codecinfo.colorformats
 
 import com.parseus.codecinfo.utils.buildIntEnumNameMap
 
-/**
- * Combines color formats from MediaCodec, Stagefright and OpenMAX IL 1.2.0.
- */
+/** Combines color formats from MediaCodec, Stagefright and OpenMAX IL 1.2.0. */
 enum class StandardColorFormat(val value: Int) {
 
     COLOR_FormatUnused(0x00),
@@ -72,9 +70,9 @@ enum class StandardColorFormat(val value: Int) {
     COLOR_FormatYUVP210(0x3C),
     COLOR_Format24BitBGRA6666(0x3D),
     COLOR_Format24BitRGBA6666(0x3E),
-    COLOR_FormatSurface (0x7F000789),
+    COLOR_FormatSurface(0x7F000789),
     COLOR_Format32bitABGR8888(0x7F00A000),
-    COLOR_FormatRGBAFlexible (0x7F36A888),
+    COLOR_FormatRGBAFlexible(0x7F36A888),
     COLOR_FormatRGBFlexible(0x7F36B888),
     COLOR_FormatYUV420Planar16(0x7F42016B),
     COLOR_FormatYUV420Flexible(0x7F420888),
@@ -85,7 +83,7 @@ enum class StandardColorFormat(val value: Int) {
     COLOR_Format64bitABGRFloat(0x7F000F16),
 
     // https://android.googlesource.com/platform/frameworks/native/+/refs/heads/master/headers/media_plugin/media/openmax/OMX_IVCommon.h
-    COLOR_QCOM_FormatYUV420SemiPlanar (0x7FA30C00),
+    COLOR_QCOM_FormatYUV420SemiPlanar(0x7FA30C00),
     COLOR_QCOM_FormatYUV420PackedSemiPlanar64x32Tile2m8ka(0x7FA30C03),
     COLOR_QCOM_FormatYUV420PackedSemiPlanar32m(0x7FA30C04),
     COLOR_SEC_FormatNV12Tiled(0x7FC00002),
@@ -96,7 +94,7 @@ enum class StandardColorFormat(val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
-
 }

@@ -19,20 +19,29 @@ import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 
 /**
- * Shrinks the text proportionally to the overflow of its single-line width, so it takes a single layout when the text
- * fits and two when it doesn't, unlike [TextAutoSize.StepBased] performing a binary search.
+ * Shrinks the text proportionally to the overflow of its single-line width, so it takes a single
+ * layout when the text fits and two when it doesn't, unlike [TextAutoSize.StepBased] performing a
+ * binary search.
  */
 private data class ProportionalTextAutoSize(
     private val maxFontSize: TextUnit,
-    private val minFontSize: TextUnit
+    private val minFontSize: TextUnit,
 ) : TextAutoSize {
 
-    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
-        // The layout is reused as the final one if the maximum size is returned. It mustn't be skipped, as the last
+    override fun TextAutoSizeLayoutScope.getFontSize(
+        constraints: Constraints,
+        text: AnnotatedString,
+    ): TextUnit {
+        // The layout is reused as the final one if the maximum size is returned. It mustn't be
+        // skipped, as the last
         // layout would be reused even if it was performed with different constraints.
         val layout = performLayout(constraints, text, maxFontSize)
         val intrinsicWidth = layout.multiParagraph.maxIntrinsicWidth
-        if (!constraints.hasBoundedWidth || constraints.maxWidth == 0 || intrinsicWidth <= constraints.maxWidth) {
+        if (
+            !constraints.hasBoundedWidth ||
+                constraints.maxWidth == 0 ||
+                intrinsicWidth <= constraints.maxWidth
+        ) {
             return maxFontSize
         }
 
@@ -40,7 +49,6 @@ private data class ProportionalTextAutoSize(
         // Slightly more aggressive reduction
         return maxOf(maxFontSize.value * ratio * 0.95f, minFontSize.value).sp
     }
-
 }
 
 @Composable
@@ -53,7 +61,7 @@ fun AutoResizeText(
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     maxLines: Int = 1,
     minFontSize: TextUnit = defaultMinFontSize(style),
-    overflow: TextOverflow = TextOverflow.Ellipsis
+    overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
     Text(
         text = text,
@@ -64,7 +72,7 @@ fun AutoResizeText(
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
-        style = style
+        style = style,
     )
 }
 
@@ -78,7 +86,7 @@ fun AutoResizeText(
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     maxLines: Int = 1,
     minFontSize: TextUnit = defaultMinFontSize(style),
-    overflow: TextOverflow = TextOverflow.Ellipsis
+    overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
     Text(
         text = text,
@@ -89,17 +97,19 @@ fun AutoResizeText(
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
-        style = style
+        style = style,
     )
 }
 
-private fun defaultMinFontSize(style: TextStyle): TextUnit = if (style.fontSize.isUnspecified) {
-    10.sp
-} else {
-    maxOf(style.fontSize.value / 2, 10f).sp
-}
+private fun defaultMinFontSize(style: TextStyle): TextUnit =
+    if (style.fontSize.isUnspecified) {
+        10.sp
+    } else {
+        maxOf(style.fontSize.value / 2, 10f).sp
+    }
 
-private fun proportionalAutoSize(style: TextStyle, minFontSize: TextUnit): TextAutoSize = ProportionalTextAutoSize(
-    maxFontSize = if (style.fontSize.isUnspecified) 16.sp else style.fontSize,
-    minFontSize = minFontSize
-)
+private fun proportionalAutoSize(style: TextStyle, minFontSize: TextUnit): TextAutoSize =
+    ProportionalTextAutoSize(
+        maxFontSize = if (style.fontSize.isUnspecified) 16.sp else style.fontSize,
+        minFontSize = minFontSize,
+    )

@@ -18,18 +18,22 @@ fun WearDetailsWrapper(
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
     itemsViewModel: ItemsViewModel,
-    detailsViewModel: DetailsViewModel = viewModel()
+    detailsViewModel: DetailsViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val detailsKey = remember(key) {
-        DetailsKey(key.codecId, key.codecName, key.drmName, key.drmUuid)
-    }
+    val detailsKey =
+        remember(key) {
+            DetailsKey(key.codecId, key.codecName, key.drmName, key.drmUuid)
+        }
     val uiState by detailsViewModel.uiState.collectAsStateWithLifecycle()
-    val cachedDetails = remember(detailsKey) { DetailsViewModel.getCachedDetails(context, detailsKey) }
+    val cachedDetails =
+        remember(detailsKey) { DetailsViewModel.getCachedDetails(context, detailsKey) }
 
     val isMatchingState = uiState.key == detailsKey
-    val propertyList = if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
-    val knownProblems = if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
+    val propertyList =
+        if (isMatchingState) uiState.propertyList else cachedDetails?.first ?: emptyObjectList()
+    val knownProblems =
+        if (isMatchingState) uiState.knownProblems else cachedDetails?.second ?: emptyObjectList()
     val isLoading = if (isMatchingState) uiState.isLoading else cachedDetails == null
 
     LaunchedEffect(detailsKey) {
@@ -46,6 +50,6 @@ fun WearDetailsWrapper(
         knownProblems = knownProblems,
         isLoading = isLoading,
         isAmbientMode = isAmbientMode,
-        onShareClick = onShareClick
+        onShareClick = onShareClick,
     )
 }

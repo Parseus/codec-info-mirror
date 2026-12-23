@@ -15,12 +15,9 @@ import org.junit.runner.RunWith
 @LargeTest
 class StartupBenchmarks {
 
-    @get:Rule
-    val rule = MacrobenchmarkRule()
+    @get:Rule val rule = MacrobenchmarkRule()
 
-    @Test
-    fun startupCompilationNone() =
-        benchmark(CompilationMode.None())
+    @Test fun startupCompilationNone() = benchmark(CompilationMode.None())
 
     @Test
     fun startupCompilationBaselineProfiles() =
@@ -39,8 +36,7 @@ class StartupBenchmarks {
             measureBlock = {
                 startActivityAndWait()
                 waitForAsyncContent()
-            }
+            },
         )
     }
-
 }

@@ -43,50 +43,48 @@ fun DeviceIssuesScreen(
     modifier: Modifier = Modifier,
     isSidePane: Boolean = false,
     onCloseClick: () -> Unit = {},
-    onLinkClicked: ((String) -> Unit)? = null
+    onLinkClicked: ((String) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
 
     Surface(
-        modifier = if (isSidePane) {
-            Modifier.fillMaxSize()
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-        },
-        color = if (isSidePane) {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        } else {
-            AlertDialogDefaults.containerColor
-        },
-        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape
+        modifier =
+            if (isSidePane) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxWidth().wrapContentHeight()
+            },
+        color =
+            if (isSidePane) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                AlertDialogDefaults.containerColor
+            },
+        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 24.dp,
-                        end = if (isSidePane) 12.dp else 24.dp,
-                        top = 16.dp,
-                        bottom = if (isSidePane) 12.dp else 16.dp
-                    ),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = 24.dp,
+                            end = if (isSidePane) 12.dp else 24.dp,
+                            top = 16.dp,
+                            bottom = if (isSidePane) 12.dp else 16.dp,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.known_issue_warning),
                     style = MaterialTheme.typography.headlineSmall,
                     color = AlertDialogDefaults.titleContentColor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 if (isSidePane) {
                     TooltipIconButton(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.action_close),
-                        onClick = onCloseClick
+                        onClick = onCloseClick,
                     )
                 }
             }
@@ -95,20 +93,21 @@ fun DeviceIssuesScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = isSidePane)
-                    .verticalInteractiveScrollbar(listState),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = isSidePane)
+                        .verticalInteractiveScrollbar(listState),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 items(
                     count = deviceIssuesList.size,
                     key = { index -> deviceIssuesList[index].id },
-                    contentType = { "device_issue" }
+                    contentType = { "device_issue" },
                 ) { index ->
                     DeviceIssueItem(
                         knownProblem = deviceIssuesList[index],
-                        onLinkClicked = onLinkClicked
+                        onLinkClicked = onLinkClicked,
                     )
                 }
             }
@@ -117,14 +116,13 @@ fun DeviceIssuesScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.CenterEnd
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.CenterEnd,
                 ) {
                     TextButton(
                         onClick = onCloseClick,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(android.R.string.ok))
                     }
@@ -138,31 +136,28 @@ fun DeviceIssuesScreen(
 private fun DeviceIssueItem(
     knownProblem: KnownProblem,
     modifier: Modifier = Modifier,
-    onLinkClicked: ((String) -> Unit)? = null
+    onLinkClicked: ((String) -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-    ) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
             text = stringResource(R.string.known_issue_desc_header),
-            style = MaterialTheme.typography.titleMediumEmphasized
+            style = MaterialTheme.typography.titleMediumEmphasized,
         )
 
-        val annotatedDescription = remember(knownProblem.description) {
-            AnnotatedString.fromHtml(knownProblem.description)
-        }
+        val annotatedDescription =
+            remember(knownProblem.description) {
+                AnnotatedString.fromHtml(knownProblem.description)
+            }
         Text(
             text = annotatedDescription,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 4.dp),
         )
 
         Text(
             text = stringResource(R.string.known_issue_sources_header),
             style = MaterialTheme.typography.titleMediumEmphasized,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 8.dp),
         )
 
         val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
@@ -170,7 +165,7 @@ private fun DeviceIssueItem(
         Text(
             text = bulletedUrls,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -183,18 +178,24 @@ private fun DeviceIssuesScreenPreview() {
     CodecInfoTheme {
         Surface {
             DeviceIssuesScreen(
-                deviceIssuesList = objectListOf(
-                    KnownProblem(
-                        id = 1,
-                        description = "This is a <b>known issue</b> with this codec on certain devices.",
-                        urls = objectListOf("https://issue-tracker.com/1", "https://github.com/project/issues/2")
-                    ),
-                    KnownProblem(
-                        id = 2,
-                        description = "Another issue involving <i>color space</i> conversion.",
-                        urls = objectListOf("https://issue-tracker.com/3")
+                deviceIssuesList =
+                    objectListOf(
+                        KnownProblem(
+                            id = 1,
+                            description =
+                                "This is a <b>known issue</b> with this codec on certain devices.",
+                            urls =
+                                objectListOf(
+                                    "https://issue-tracker.com/1",
+                                    "https://github.com/project/issues/2",
+                                ),
+                        ),
+                        KnownProblem(
+                            id = 2,
+                            description = "Another issue involving <i>color space</i> conversion.",
+                            urls = objectListOf("https://issue-tracker.com/3"),
+                        ),
                     )
-                )
             )
         }
     }
@@ -206,11 +207,13 @@ private fun DeviceIssueItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             DeviceIssueItem(
-                knownProblem = KnownProblem(
-                    id = 1,
-                    description = "This is a <u>sample</u> description with <b>HTML</b> support and a <a href=\"https://google.com\">link</a>.",
-                    urls = objectListOf("https://example.com/1", "https://example.com/2")
-                )
+                knownProblem =
+                    KnownProblem(
+                        id = 1,
+                        description =
+                            "This is a <u>sample</u> description with <b>HTML</b> support and a <a href=\"https://google.com\">link</a>.",
+                        urls = objectListOf("https://example.com/1", "https://example.com/2"),
+                    )
             )
         }
     }

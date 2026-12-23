@@ -51,38 +51,29 @@ import com.parseus.codecinfo.utils.overscanSafePadding
 fun TvDeviceIssuesScreen(
     modifier: Modifier = Modifier,
     deviceIssuesList: ObjectList<KnownProblem>,
-    onOpenUrl: (Uri) -> Unit
+    onOpenUrl: (Uri) -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(
             text = stringResource(R.string.known_issue_warning),
-            modifier = Modifier
-                .padding(bottom = 16.dp)
-                .semantics { heading() },
+            modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
         )
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRestorer()
-                .testTag("DeviceIssuesList"),
+            modifier = Modifier.fillMaxSize().focusRestorer().testTag("DeviceIssuesList"),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             items(
                 count = deviceIssuesList.size,
                 key = { index -> deviceIssuesList[index].id },
-                contentType = { "device_issue" }
+                contentType = { "device_issue" },
             ) { index ->
                 TvDeviceIssueItem(
                     knownProblem = deviceIssuesList[index],
-                    onOpenUrl = onOpenUrl
+                    onOpenUrl = onOpenUrl,
                 )
             }
         }
@@ -93,80 +84,96 @@ fun TvDeviceIssuesScreen(
 private fun TvDeviceIssueItem(
     knownProblem: KnownProblem,
     modifier: Modifier = Modifier,
-    onOpenUrl: (Uri) -> Unit
+    onOpenUrl: (Uri) -> Unit,
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
 
-    val annotatedDescription = remember(knownProblem.description) {
-        AnnotatedString.fromHtml(knownProblem.description)
-    }
+    val annotatedDescription =
+        remember(knownProblem.description) {
+            AnnotatedString.fromHtml(knownProblem.description)
+        }
 
-    val contentDesc = "${stringResource(R.string.known_issue_desc_header)}: ${annotatedDescription.text}"
+    val contentDesc =
+        "${stringResource(R.string.known_issue_desc_header)}: ${annotatedDescription.text}"
 
     if (knownProblem.urls.isEmpty()) {
         Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {
+            modifier =
+                modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                     contentDescription = contentDesc
                 },
             shape = MaterialTheme.shapes.medium,
-            colors = SurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            colors =
+                SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
         ) {
             DeviceIssueCardContent(knownProblem, annotatedDescription)
         }
     } else {
-        val focusBorder = Border(
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-            shape = MaterialTheme.shapes.medium
-        )
-        Box(modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = contentDesc
-            role = Role.Button
-        }) {
+        val focusBorder =
+            Border(
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                shape = MaterialTheme.shapes.medium,
+            )
+        Box(
+            modifier =
+                Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = contentDesc
+                    role = Role.Button
+                }
+        ) {
             Surface(
                 modifier = modifier.fillMaxWidth(),
                 scale = ClickableSurfaceScale.None,
                 shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-                colors = ClickableSurfaceDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                border = ClickableSurfaceDefaults.border(
-                    focusedBorder = focusBorder,
-                    pressedBorder = focusBorder
-                ),
-                glow = ClickableSurfaceDefaults.glow(
-                    focusedGlow = Glow(
-                        elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                        elevation = 8.dp
-                    )
-                ),
+                colors =
+                    ClickableSurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ),
+                border =
+                    ClickableSurfaceDefaults.border(
+                        focusedBorder = focusBorder,
+                        pressedBorder = focusBorder,
+                    ),
+                glow =
+                    ClickableSurfaceDefaults.glow(
+                        focusedGlow =
+                            Glow(
+                                elevationColor =
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                elevation = 8.dp,
+                            )
+                    ),
                 onClick = {
                     if (knownProblem.urls.size == 1) {
                         onOpenUrl(knownProblem.urls[0].toUri())
                     } else {
                         showMenu = true
                     }
-                }
+                },
             ) {
                 DeviceIssueCardContent(knownProblem, annotatedDescription)
             }
 
             if (showMenu && knownProblem.urls.size > 1) {
-                val actions = remember(knownProblem.urls, onOpenUrl) {
-                    knownProblem.urls.fastMap { url ->
-                        MenuAction(labelString = url, icon = R.drawable.ic_external_link) { onOpenUrl(url.toUri()) }
-                    }.asList()
-                }
+                val actions =
+                    remember(knownProblem.urls, onOpenUrl) {
+                        knownProblem.urls
+                            .fastMap { url ->
+                                MenuAction(labelString = url, icon = R.drawable.ic_external_link) {
+                                    onOpenUrl(url.toUri())
+                                }
+                            }
+                            .asList()
+                    }
                 ItemActionMenu(
                     expanded = true,
                     onDismissRequest = { showMenu = false },
-                    actions = actions
+                    actions = actions,
                 )
             }
         }
@@ -176,21 +183,21 @@ private fun TvDeviceIssueItem(
 @Composable
 private fun DeviceIssueCardContent(
     knownProblem: KnownProblem,
-    annotatedDescription: AnnotatedString
+    annotatedDescription: AnnotatedString,
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
             text = stringResource(R.string.known_issue_desc_header),
             color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
         )
 
         Text(
             text = annotatedDescription,
             modifier = Modifier.padding(top = 4.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
         )
 
         if (knownProblem.urls.isNotEmpty()) {
@@ -199,7 +206,7 @@ private fun DeviceIssueCardContent(
                 modifier = Modifier.padding(top = 8.dp),
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
             )
 
             val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
@@ -220,14 +227,15 @@ private fun TvDeviceIssuesScreenPreview() {
     CodecInfoTheme {
         Surface {
             TvDeviceIssuesScreen(
-                deviceIssuesList = objectListOf(
-                    KnownProblem(
-                        id = 1,
-                        description = "Sample issue with <b>HTML</b> support.",
-                        urls = objectListOf("https://example.com")
-                    )
-                ),
-                onOpenUrl = {}
+                deviceIssuesList =
+                    objectListOf(
+                        KnownProblem(
+                            id = 1,
+                            description = "Sample issue with <b>HTML</b> support.",
+                            urls = objectListOf("https://example.com"),
+                        )
+                    ),
+                onOpenUrl = {},
             )
         }
     }

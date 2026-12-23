@@ -23,11 +23,11 @@ enum class AVCProfiles(val value: Int) {
     AVCProfileScalableHighIntra(0x8000),
     AVCProfileConstrainedBaseline(0x10000),
     AVCProfileConstrainedHigh(0x80000),
-
     AVCProfileMax(0x7FFFFFFF);
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }
@@ -51,7 +51,7 @@ enum class AVCSamsungProfiles(val value: Int) {
     }
 }
 
-enum class AVCLevels (val value: Int) {
+enum class AVCLevels(val value: Int) {
 
     AVCLevel1(0x01),
     AVCLevel1b(0x02),
@@ -77,6 +77,7 @@ enum class AVCLevels (val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

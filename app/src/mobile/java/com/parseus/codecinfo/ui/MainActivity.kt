@@ -55,11 +55,11 @@ import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 // Must match the path exposed in res/xml/file_paths.xml.
 private const val SHARE_DIR = "share"
@@ -79,209 +79,250 @@ class MainActivity : BaseCodecInfoActivity() {
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
 
-    private val voiceSearchContract = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val queries = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            if (!queries.isNullOrEmpty()) {
-                val query = queries[0]
-                searchViewModel.setSearchQuery(query)
+    private val voiceSearchContract =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val queries = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                if (!queries.isNullOrEmpty()) {
+                    val query = queries[0]
+                    searchViewModel.setSearchQuery(query)
+                }
             }
         }
-    }
 
-    private val createDocumentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val pendingWearPath = mainViewModel.pendingSafWearFilePath
-        val pendingRequest = mainViewModel.pendingSafRequest
-        mainViewModel.pendingSafWearFilePath = null
-        mainViewModel.pendingSafRequest = null
+    private val createDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val pendingWearPath = mainViewModel.pendingSafWearFilePath
+            val pendingRequest = mainViewModel.pendingSafRequest
+            mainViewModel.pendingSafWearFilePath = null
+            mainViewModel.pendingSafRequest = null
 
-        val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
-        if (uri == null) return@registerForActivityResult
+            val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+            if (uri == null) return@registerForActivityResult
 
-        lifecycleScope.launch {
-            val saved = when {
-                pendingWearPath != null -> {
-                    copyFileToUri(this@MainActivity, File(pendingWearPath), uri).also { ok ->
-                        if (ok) {
-                            WearExportStore.clearPendingExport(this@MainActivity)
-                            cancelWearExportNotification(this@MainActivity)
+            lifecycleScope.launch {
+                val saved =
+                    when {
+                        pendingWearPath != null -> {
+                            copyFileToUri(this@MainActivity, File(pendingWearPath), uri).also { ok
+                                ->
+                                if (ok) {
+                                    WearExportStore.clearPendingExport(this@MainActivity)
+                                    cancelWearExportNotification(this@MainActivity)
+                                }
+                            }
                         }
-                    }
-                }
-                pendingRequest != null -> {
-                    val payload = buildExportPayload(this@MainActivity, pendingRequest.scope, pendingRequest.format)
-                    writeContentToUri(this@MainActivity, uri, payload.content)
-                }
-                else -> return@launch
-            }
-            mainViewModel.snackbarHostState.showSnackbar(
-                getString(if (saved) R.string.export_saved_success else R.string.export_saved_error)
-            )
-        }
-    }
-
-    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationPermissionTick++
-        handleWearNotificationPermissionResult(this, granted)
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) = trace("MainActivity.onCreate") {
-        val splashScreen = installSplashScreen()
-
-        WindowCompat.enableEdgeToEdge(window)
-
-        super.onCreate(savedInstanceState)
-
-        createInAppUpdateResultLauncher(this, mainViewModel.snackbarHostState)
-
-        splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
-
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                launch(Dispatchers.IO) {
-                    applicationContext.isVoiceSearchAvailable()
-                }
-                settingsRepository.isLoaded.first { it }
-                mainViewModel.isSettingsLoaded = true
-
-                updateImmersiveMode()
-            }
-        }
-
-        externalLinksHelper = ExternalLinksHelper(this, lifecycle)
-
-        setContent {
-            CodecInfoTheme {
-                val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
-                val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
-
-                val currentColorPrimary by rememberUpdatedState(colorPrimary)
-                val currentColorSurface by rememberUpdatedState(colorSurface)
-
-                LaunchedEffect(Unit) {
-                    launch {
-                        mainViewModel.exportEvents.collect { request ->
-                            launchExport(request, currentColorPrimary)
+                        pendingRequest != null -> {
+                            val payload =
+                                buildExportPayload(
+                                    this@MainActivity,
+                                    pendingRequest.scope,
+                                    pendingRequest.format,
+                                )
+                            writeContentToUri(this@MainActivity, uri, payload.content)
                         }
+                        else -> return@launch
                     }
-                    launch {
-                        externalLinksViewModel.launchExternalLink.collect { uri ->
-                            externalLinksHelper.launchInBrowser(
-                                this@MainActivity, uri, mainViewModel.snackbarHostState,
-                                currentColorPrimary, currentColorSurface
-                            ) { fallbackUri ->
-                                externalLinksViewModel.setUrlOpened(fallbackUri)
+                mainViewModel.snackbarHostState.showSnackbar(
+                    getString(
+                        if (saved) R.string.export_saved_success else R.string.export_saved_error
+                    )
+                )
+            }
+        }
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationPermissionTick++
+            handleWearNotificationPermissionResult(this, granted)
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) =
+        trace("MainActivity.onCreate") {
+            val splashScreen = installSplashScreen()
+
+            WindowCompat.enableEdgeToEdge(window)
+
+            super.onCreate(savedInstanceState)
+
+            createInAppUpdateResultLauncher(this, mainViewModel.snackbarHostState)
+
+            splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
+
+            lifecycleScope.launch {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                    launch(Dispatchers.IO) {
+                        applicationContext.isVoiceSearchAvailable()
+                    }
+                    settingsRepository.isLoaded.first { it }
+                    mainViewModel.isSettingsLoaded = true
+
+                    updateImmersiveMode()
+                }
+            }
+
+            externalLinksHelper = ExternalLinksHelper(this, lifecycle)
+
+            setContent {
+                CodecInfoTheme {
+                    val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
+                    val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
+
+                    val currentColorPrimary by rememberUpdatedState(colorPrimary)
+                    val currentColorSurface by rememberUpdatedState(colorSurface)
+
+                    LaunchedEffect(Unit) {
+                        launch {
+                            mainViewModel.exportEvents.collect { request ->
+                                launchExport(request, currentColorPrimary)
+                            }
+                        }
+                        launch {
+                            externalLinksViewModel.launchExternalLink.collect { uri ->
+                                externalLinksHelper.launchInBrowser(
+                                    this@MainActivity,
+                                    uri,
+                                    mainViewModel.snackbarHostState,
+                                    currentColorPrimary,
+                                    currentColorSurface,
+                                ) { fallbackUri ->
+                                    externalLinksViewModel.setUrlOpened(fallbackUri)
+                                }
+                            }
+                        }
+                        launch {
+                            externalLinksViewModel.prefetchExternalLink.collect { uri ->
+                                externalLinksHelper.prefetchUrl(uri)
                             }
                         }
                     }
-                    launch {
-                        externalLinksViewModel.prefetchExternalLink.collect { uri ->
-                            externalLinksHelper.prefetchUrl(uri)
+
+                    val openedUrl by externalLinksViewModel.urlOpened.collectAsStateWithLifecycle()
+                    openedUrl?.let {
+                        FallbackWebBrowserDialog(it) {
+                            externalLinksViewModel.setUrlOpened(null)
                         }
                     }
-                }
 
-                val openedUrl by externalLinksViewModel.urlOpened.collectAsStateWithLifecycle()
-                openedUrl?.let {
-                    FallbackWebBrowserDialog(it) {
-                        externalLinksViewModel.setUrlOpened(null)
-                    }
-                }
-
-                val pendingWearExport by WearExportStore.pendingExport.collectAsStateWithLifecycle()
-                val isSafAvailable by produceState(initialValue = false) {
-                    value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
-                }
-                pendingWearExport?.let { export ->
-                    val showEnableNotifications = notificationPermissionTick >= 0 && shouldOfferWearNotificationPermission()
-                    IncomingWearExportDialog(
-                        export = export,
-                        isSafAvailable = isSafAvailable,
-                        showEnableNotifications = showEnableNotifications,
-                        onShare = {
-                            val shareIntent = buildFileShareIntent(
-                                this@MainActivity,
-                                File(export.filePath),
-                                export.mimeType,
-                                export.fileName
-                            )
-                            val launched = launchShareChooser(shareIntent)
-                            if (!launched) {
-                                lifecycleScope.launch {
-                                    mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+                    val pendingWearExport by
+                        WearExportStore.pendingExport.collectAsStateWithLifecycle()
+                    val isSafAvailable by
+                        produceState(initialValue = false) {
+                            value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
+                        }
+                    pendingWearExport?.let { export ->
+                        val showEnableNotifications =
+                            notificationPermissionTick >= 0 &&
+                                shouldOfferWearNotificationPermission()
+                        IncomingWearExportDialog(
+                            export = export,
+                            isSafAvailable = isSafAvailable,
+                            showEnableNotifications = showEnableNotifications,
+                            onShare = {
+                                val shareIntent =
+                                    buildFileShareIntent(
+                                        this@MainActivity,
+                                        File(export.filePath),
+                                        export.mimeType,
+                                        export.fileName,
+                                    )
+                                val launched = launchShareChooser(shareIntent)
+                                if (!launched) {
+                                    lifecycleScope.launch {
+                                        mainViewModel.snackbarHostState.showSnackbar(
+                                            getString(R.string.no_apps_for_action)
+                                        )
+                                    }
+                                } else {
+                                    WearExportStore.clearPendingExport(this@MainActivity)
+                                    cancelWearExportNotification(this@MainActivity)
                                 }
-                            } else {
+                            },
+                            onSaveToFile = {
+                                mainViewModel.pendingSafRequest = null
+                                mainViewModel.pendingSafWearFilePath = export.filePath
+                                launchSafPicker(export.fileName, export.mimeType)
+                            },
+                            onEnableNotifications = {
+                                requestWearNotificationPermission(
+                                    this@MainActivity,
+                                    notificationPermissionLauncher,
+                                )
+                            },
+                            onDismiss = {
                                 WearExportStore.clearPendingExport(this@MainActivity)
                                 cancelWearExportNotification(this@MainActivity)
-                            }
-                        },
-                        onSaveToFile = {
-                            mainViewModel.pendingSafRequest = null
-                            mainViewModel.pendingSafWearFilePath = export.filePath
-                            launchSafPicker(export.fileName, export.mimeType)
-                        },
-                        onEnableNotifications = {
-                            requestWearNotificationPermission(this@MainActivity, notificationPermissionLauncher)
-                        },
-                        onDismiss = {
-                            WearExportStore.clearPendingExport(this@MainActivity)
-                            cancelWearExportNotification(this@MainActivity)
-                        }
-                    )
-                }
-
-                CodecInfoApp(
-                    onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
-                    onVoiceSearchClick = { launchVoiceSearch() },
-                    onExportRequest = { request -> launchExport(request, colorPrimary) },
-                    onDetailItemChanged = { item -> mainViewModel.updateCurrentDetailItem(item) },
-                    onCopyCurrentItem = {
-                        mainViewModel.currentDetailItem?.let { item ->
-                            val name = item.displayName
-                            lifecycleScope.launch {
-                                copyToClipboard(getString(R.string.app_name), name, mainViewModel.snackbarHostState)
-                            }
-                        }
-                    },
-                    onPasteIntoSearch = {
-                        val clipboard = getSystemService(ClipboardManager::class.java)
-                        val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-                        if (!text.isNullOrEmpty()) {
-                            searchViewModel.setSearchQuery(text)
-                        }
+                            },
+                        )
                     }
-                )
 
-                RateBottomSheet(onRateClick = { launchStoreIntent(this) })
+                    CodecInfoApp(
+                        onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
+                        onVoiceSearchClick = { launchVoiceSearch() },
+                        onExportRequest = { request -> launchExport(request, colorPrimary) },
+                        onDetailItemChanged = { item ->
+                            mainViewModel.updateCurrentDetailItem(item)
+                        },
+                        onCopyCurrentItem = {
+                            mainViewModel.currentDetailItem?.let { item ->
+                                val name = item.displayName
+                                lifecycleScope.launch {
+                                    copyToClipboard(
+                                        getString(R.string.app_name),
+                                        name,
+                                        mainViewModel.snackbarHostState,
+                                    )
+                                }
+                            }
+                        },
+                        onPasteIntoSearch = {
+                            val clipboard = getSystemService(ClipboardManager::class.java)
+                            val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+                            if (!text.isNullOrEmpty()) {
+                                searchViewModel.setSearchQuery(text)
+                            }
+                        },
+                    )
+
+                    RateBottomSheet(onRateClick = { launchStoreIntent(this) })
+                }
+            }
+
+            itemsViewModel.loadData(this)
+
+            handleIntent(intent)
+
+            @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
+            if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
+                initializeAppRating(this, appRatingViewModel)
+                checkForUpdate(
+                    this,
+                    inAppUpdateViewModel,
+                    mainViewModel.snackbarHostState,
+                    lifecycleScope,
+                )
+                mainViewModel.setPerformedUpdateAndRatingChecks()
             }
         }
-
-        itemsViewModel.loadData(this)
-
-        handleIntent(intent)
-
-        @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
-        if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
-            initializeAppRating(this, appRatingViewModel)
-            checkForUpdate(this, inAppUpdateViewModel, mainViewModel.snackbarHostState, lifecycleScope)
-            mainViewModel.setPerformedUpdateAndRatingChecks()
-        }
-    }
 
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
         menu: Menu?,
-        deviceId: Int
+        deviceId: Int,
     ) {
         data.add(createKeyboardShortcutGroup(includeEscape = true))
     }
 
     private fun launchVoiceSearch() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
+        val intent =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH,
+                )
+                putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
         try {
             voiceSearchContract.launch(intent)
         } catch (_: ActivityNotFoundException) {
@@ -298,18 +339,23 @@ class MainActivity : BaseCodecInfoActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
-        val actionFormat = ExportFormat.fromPrefValue(
-            intent.getStringExtra(EXTRA_EXPORT_FORMAT) ?: settingsRepository.getSettingsSync().exportFormat
-        )
+        val actionFormat =
+            ExportFormat.fromPrefValue(
+                intent.getStringExtra(EXTRA_EXPORT_FORMAT)
+                    ?: settingsRepository.getSettingsSync().exportFormat
+            )
         when (intent.action) {
             Intent.ACTION_SEARCH -> {
-                intent.getStringExtra(SearchManager.QUERY)?.takeIf { it.isNotBlank() }?.also { query ->
-                    // The search bar isn't visible on every screen, so start from the list.
-                    mainViewModel.popToRoot()
-                    searchViewModel.setSearchQuery(query)
-                    searchViewModel.addToHistory(this, query)
-                    searchViewModel.requestExpand()
-                }
+                intent
+                    .getStringExtra(SearchManager.QUERY)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.also { query ->
+                        // The search bar isn't visible on every screen, so start from the list.
+                        mainViewModel.popToRoot()
+                        searchViewModel.setSearchQuery(query)
+                        searchViewModel.addToHistory(this, query)
+                        searchViewModel.requestExpand()
+                    }
                 intent.action = null
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
@@ -379,7 +425,8 @@ class MainActivity : BaseCodecInfoActivity() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         if (useImmersiveMode) {
             insetsController.hide(systemBars())
-            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
             insetsController.show(systemBars())
             insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
@@ -392,10 +439,11 @@ class MainActivity : BaseCodecInfoActivity() {
         } catch (_: ActivityNotFoundException) {
             if (mimeType == ExportFormat.MARKDOWN.mimeType) {
                 try {
-                    createDocumentLauncher.launch(createSafDocumentIntent(fileName, ExportFormat.TXT.mimeType))
+                    createDocumentLauncher.launch(
+                        createSafDocumentIntent(fileName, ExportFormat.TXT.mimeType)
+                    )
                     return
-                } catch (_: ActivityNotFoundException) {
-                }
+                } catch (_: ActivityNotFoundException) {}
             }
             mainViewModel.pendingSafRequest = null
             mainViewModel.pendingSafWearFilePath = null
@@ -417,7 +465,9 @@ class MainActivity : BaseCodecInfoActivity() {
                 lifecycleScope.launch {
                     val report = buildPrintableReport(this@MainActivity, request.scope)
                     if (!launchPrintReport(report)) {
-                        mainViewModel.snackbarHostState.showSnackbar(getString(R.string.print_error))
+                        mainViewModel.snackbarHostState.showSnackbar(
+                            getString(R.string.print_error)
+                        )
                     }
                 }
             }
@@ -425,72 +475,86 @@ class MainActivity : BaseCodecInfoActivity() {
                 val isCodecTab = InfoType.currentInfoType != InfoType.DRM
                 val detailItem = mainViewModel.currentDetailItem
                 lifecycleScope.launch {
-                    val payload = buildExportPayload(this@MainActivity, request.scope, request.format)
-                    val iconClipData = if (Build.VERSION.SDK_INT >= 29 && request.format == ExportFormat.TXT) {
-                        storeInfoIconForShare(shareIconColor)
-                    } else {
-                        null
-                    }
+                    val payload =
+                        buildExportPayload(this@MainActivity, request.scope, request.format)
+                    val iconClipData =
+                        if (Build.VERSION.SDK_INT >= 29 && request.format == ExportFormat.TXT) {
+                            storeInfoIconForShare(shareIconColor)
+                        } else {
+                            null
+                        }
                     val shareIntent = buildShareIntent(this@MainActivity, payload, iconClipData)
-                    val launched = launchShareChooser(shareIntent) { chooserIntent ->
-                        if (Build.VERSION.SDK_INT >= 34) {
-                            val customActions = mutableListOf<ChooserAction>()
-                            if (request.scope !is ExportScope.CurrentList) {
-                                val listLabel = getString(if (isCodecTab) R.string.codec_list else R.string.drm_list)
-                                customActions.add(
-                                    createShareAction(
-                                        this@MainActivity,
-                                        listLabel,
-                                        R.drawable.ic_sort,
-                                        ACTION_SHARE_LIST,
-                                        0,
-                                        request.format
+                    val launched =
+                        launchShareChooser(shareIntent) { chooserIntent ->
+                            if (Build.VERSION.SDK_INT >= 34) {
+                                val customActions = mutableListOf<ChooserAction>()
+                                if (request.scope !is ExportScope.CurrentList) {
+                                    val listLabel =
+                                        getString(
+                                            if (isCodecTab) R.string.codec_list
+                                            else R.string.drm_list
+                                        )
+                                    customActions.add(
+                                        createShareAction(
+                                            this@MainActivity,
+                                            listLabel,
+                                            R.drawable.ic_sort,
+                                            ACTION_SHARE_LIST,
+                                            0,
+                                            request.format,
+                                        )
                                     )
-                                )
-                            }
-                            if (request.scope !is ExportScope.AllInfo) {
-                                customActions.add(
-                                    createShareAction(
-                                        this@MainActivity,
-                                        getString(R.string.codec_drm_all_info),
-                                        R.drawable.ic_info,
-                                        ACTION_SHARE_ALL,
-                                        1,
-                                        request.format
+                                }
+                                if (request.scope !is ExportScope.AllInfo) {
+                                    customActions.add(
+                                        createShareAction(
+                                            this@MainActivity,
+                                            getString(R.string.codec_drm_all_info),
+                                            R.drawable.ic_info,
+                                            ACTION_SHARE_ALL,
+                                            1,
+                                            request.format,
+                                        )
                                     )
-                                )
-                            }
-                            val isDetailScope = request.scope is ExportScope.CodecDetails ||
-                                request.scope is ExportScope.DrmDetails
-                            if (!isDetailScope && detailItem != null) {
-                                val detailLabel = getString(
-                                    if (detailItem is com.parseus.codecinfo.data.CodecSimpleInfo) {
-                                        R.string.codec_details_selected
-                                    } else {
-                                        R.string.drm_details_selected
-                                    }
-                                )
-                                customActions.add(
-                                    createShareAction(
-                                        this@MainActivity,
-                                        detailLabel,
-                                        R.drawable.ic_hardware,
-                                        ACTION_SHARE_DETAILS,
-                                        2,
-                                        request.format
+                                }
+                                val isDetailScope =
+                                    request.scope is ExportScope.CodecDetails ||
+                                        request.scope is ExportScope.DrmDetails
+                                if (!isDetailScope && detailItem != null) {
+                                    val detailLabel =
+                                        getString(
+                                            if (
+                                                detailItem
+                                                    is com.parseus.codecinfo.data.CodecSimpleInfo
+                                            ) {
+                                                R.string.codec_details_selected
+                                            } else {
+                                                R.string.drm_details_selected
+                                            }
+                                        )
+                                    customActions.add(
+                                        createShareAction(
+                                            this@MainActivity,
+                                            detailLabel,
+                                            R.drawable.ic_hardware,
+                                            ACTION_SHARE_DETAILS,
+                                            2,
+                                            request.format,
+                                        )
                                     )
-                                )
-                            }
-                            if (customActions.isNotEmpty()) {
-                                chooserIntent.putExtra(
-                                    Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS,
-                                    customActions.toTypedArray()
-                                )
+                                }
+                                if (customActions.isNotEmpty()) {
+                                    chooserIntent.putExtra(
+                                        Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS,
+                                        customActions.toTypedArray(),
+                                    )
+                                }
                             }
                         }
-                    }
                     if (!launched) {
-                        mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+                        mainViewModel.snackbarHostState.showSnackbar(
+                            getString(R.string.no_apps_for_action)
+                        )
                     }
                 }
             }
@@ -499,25 +563,44 @@ class MainActivity : BaseCodecInfoActivity() {
     }
 
     @RequiresApi(29)
-    private suspend fun storeInfoIconForShare(@ColorInt shareIconColor: Int): ClipData? = withContext(Dispatchers.IO) {
-        try {
-            val fileName = "info_icon_${Integer.toHexString(shareIconColor)}.png"
-            val shareDir = File(filesDir, SHARE_DIR).apply { mkdirs() }
-            val iconFile = File(shareDir, fileName)
-            if (!iconFile.exists()) {
-                val drawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate() ?: return@withContext null
-                val bitmap = drawable.toBitmap(width = drawable.intrinsicWidth, height = drawable.intrinsicHeight, config = Bitmap.Config.ARGB_8888).apply {
-                    val canvas = Canvas(this)
-                    drawable.mutate().apply {
-                        setBounds(0, 0, canvas.width, canvas.height)
-                        setTint(shareIconColor)
-                        draw(canvas)
+    private suspend fun storeInfoIconForShare(@ColorInt shareIconColor: Int): ClipData? =
+        withContext(Dispatchers.IO) {
+            try {
+                val fileName = "info_icon_${Integer.toHexString(shareIconColor)}.png"
+                val shareDir = File(filesDir, SHARE_DIR).apply { mkdirs() }
+                val iconFile = File(shareDir, fileName)
+                if (!iconFile.exists()) {
+                    val drawable =
+                        ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_info)?.mutate()
+                            ?: return@withContext null
+                    val bitmap =
+                        drawable
+                            .toBitmap(
+                                width = drawable.intrinsicWidth,
+                                height = drawable.intrinsicHeight,
+                                config = Bitmap.Config.ARGB_8888,
+                            )
+                            .apply {
+                                val canvas = Canvas(this)
+                                drawable.mutate().apply {
+                                    setBounds(0, 0, canvas.width, canvas.height)
+                                    setTint(shareIconColor)
+                                    draw(canvas)
+                                }
+                            }
+                    iconFile.outputStream().use {
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                     }
                 }
-                iconFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                val imageUri =
+                    FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        iconFile,
+                    )
+                ClipData.newUri(contentResolver, null, imageUri)
+            } catch (_: Exception) {
+                null
             }
-            val imageUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", iconFile)
-            ClipData.newUri(contentResolver, null, imageUri)
-        } catch (_: Exception) { null }
-    }
+        }
 }

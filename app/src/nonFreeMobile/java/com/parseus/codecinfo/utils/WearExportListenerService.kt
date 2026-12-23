@@ -12,7 +12,7 @@ class WearExportListenerService : WearableListenerService() {
 
     private data class PendingTransfer(
         val tempFile: File,
-        val fileName: String
+        val fileName: String,
     )
 
     private val pendingTransfers = ConcurrentHashMap<ChannelClient.Channel, PendingTransfer>()
@@ -35,18 +35,17 @@ class WearExportListenerService : WearableListenerService() {
         val tempFile = File(exportDir, "$safeName.${System.nanoTime()}.tmp")
         pendingTransfers[channel] = PendingTransfer(tempFile = tempFile, fileName = safeName)
 
-        channelClient.receiveFile(channel, Uri.fromFile(tempFile), false)
-            .addOnFailureListener {
-                pendingTransfers.remove(channel)
-                tempFile.delete()
-                channelClient.close(channel)
-            }
+        channelClient.receiveFile(channel, Uri.fromFile(tempFile), false).addOnFailureListener {
+            pendingTransfers.remove(channel)
+            tempFile.delete()
+            channelClient.close(channel)
+        }
     }
 
     override fun onInputClosed(
         channel: ChannelClient.Channel,
         closeReason: Int,
-        appSpecificErrorCode: Int
+        appSpecificErrorCode: Int,
     ) {
         val transfer = pendingTransfers.remove(channel)
         val channelClient = Wearable.getChannelClient(this)
@@ -58,9 +57,10 @@ class WearExportListenerService : WearableListenerService() {
         try {
             val tempFile = transfer.tempFile
             val length = if (tempFile.exists()) tempFile.length() else 0L
-            if (closeReason != ChannelClient.ChannelCallback.CLOSE_REASON_NORMAL ||
-                length <= 0L ||
-                length > MAX_WEAR_EXPORT_BYTES
+            if (
+                closeReason != ChannelClient.ChannelCallback.CLOSE_REASON_NORMAL ||
+                    length <= 0L ||
+                    length > MAX_WEAR_EXPORT_BYTES
             ) {
                 tempFile.delete()
                 return
@@ -77,23 +77,26 @@ class WearExportListenerService : WearableListenerService() {
             if (finalFile.exists()) {
                 finalFile.delete()
             }
-            val moved = tempFile.renameTo(finalFile) || run {
-                try {
-                    tempFile.copyTo(finalFile, overwrite = true)
-                    tempFile.delete()
-                    true
-                } catch (_: Exception) {
-                    tempFile.delete()
-                    false
-                }
-            }
+            val moved =
+                tempFile.renameTo(finalFile) ||
+                    run {
+                        try {
+                            tempFile.copyTo(finalFile, overwrite = true)
+                            tempFile.delete()
+                            true
+                        } catch (_: Exception) {
+                            tempFile.delete()
+                            false
+                        }
+                    }
             if (!moved) return
 
-            val export = ReceivedWearExport(
-                filePath = finalFile.absolutePath,
-                fileName = finalFile.name,
-                mimeType = mimeTypeForExportFileName(finalFile.name)
-            )
+            val export =
+                ReceivedWearExport(
+                    filePath = finalFile.absolutePath,
+                    fileName = finalFile.name,
+                    mimeType = mimeTypeForExportFileName(finalFile.name),
+                )
             WearExportStore.publishReceivedExport(export)
             showWearExportNotification(this, export)
         } finally {

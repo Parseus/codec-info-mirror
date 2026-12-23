@@ -12,7 +12,6 @@ enum class WMVProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
 enum class WMVLevels(val value: Int) {
@@ -31,5 +30,4 @@ enum class WMVLevels(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }

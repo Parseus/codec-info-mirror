@@ -13,11 +13,14 @@ import com.parseus.codecinfo.data.settingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-enum class RateAppStep { Ask, Rate }
+enum class RateAppStep {
+    Ask,
+    Rate,
+}
 
 class AppRatingViewModel(
     private val settingsRepository: SettingsRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     val showBottomSheet = savedStateHandle.getStateFlow("show_sheet", false)
@@ -45,7 +48,9 @@ class AppRatingViewModel(
         val installDate = settingsRepository.installDays.first()
         val isOverInstallDays = now - installDate >= INSTALL_DAYS_THRESHOLD * 24 * 60 * 60 * 1000
         val isOverLaunchTimes = settingsRepository.cptLaunchTimes.first() >= LAUNCH_TIMES_THRESHOLD
-        val isOverRemindInterval = now - settingsRepository.remindInterval.first() >= REMIND_INTERVAL_THRESHOLD * 24 * 60 * 60 * 1000
+        val isOverRemindInterval =
+            now - settingsRepository.remindInterval.first() >=
+                REMIND_INTERVAL_THRESHOLD * 24 * 60 * 60 * 1000
 
         return isOverInstallDays && isOverLaunchTimes && isOverRemindInterval
     }
@@ -96,5 +101,4 @@ class AppRatingViewModel(
             }
         }
     }
-
 }

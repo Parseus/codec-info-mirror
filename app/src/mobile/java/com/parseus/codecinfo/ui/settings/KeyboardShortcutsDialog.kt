@@ -37,66 +37,66 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
         icon = {
             Icon(
                 painter = painterResource(R.drawable.ic_keyboard),
-                contentDescription = null
+                contentDescription = null,
             )
         },
         title = {
             Text(
                 text = stringResource(R.string.keyboard_shortcuts),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Column(
-                modifier = Modifier
-                    .verticalInteractiveScrollbar(scrollState)
-                    .verticalScroll(scrollState)
+                modifier =
+                    Modifier.verticalInteractiveScrollbar(scrollState).verticalScroll(scrollState)
             ) {
                 COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
                     KeyboardShortcutRow(shortcut.keyLabelResId, shortcut.descriptionResId)
                 }
-                KeyboardShortcutRow(ESCAPE_KEYBOARD_SHORTCUT.keyLabelResId, ESCAPE_KEYBOARD_SHORTCUT.descriptionResId)
+                KeyboardShortcutRow(
+                    ESCAPE_KEYBOARD_SHORTCUT.keyLabelResId,
+                    ESCAPE_KEYBOARD_SHORTCUT.descriptionResId,
+                )
             }
         },
         confirmButton = {},
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                shapes = ButtonDefaults.shapes()
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(android.R.string.ok))
             }
         },
-        modifier = Modifier
-            .widthIn(max = 560.dp)
-            .padding(horizontal = 24.dp),
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     )
 }
 
 @Composable
 private fun KeyboardShortcutRow(
     @StringRes shortcutResId: Int,
-    @StringRes descriptionResId: Int
+    @StringRes descriptionResId: Int,
 ) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .padding(bottom = 16.dp)
-        .semantics(mergeDescendants = true) {}
+    Row(
+        modifier =
+            Modifier.fillMaxWidth().padding(bottom = 16.dp).semantics(mergeDescendants = true) {}
     ) {
         Text(
             text = stringResource(shortcutResId),
             color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
         )
         Text(
             text = stringResource(descriptionResId),
             modifier = Modifier.weight(1f).padding(start = 16.dp),
             color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -107,8 +107,7 @@ private fun KeyboardShortcutRowPreview() {
     CodecInfoTheme {
         KeyboardShortcutRow(
             shortcutResId = R.string.keyboard_key_ctrl_f,
-            descriptionResId = R.string.keyboard_shortcut_search
+            descriptionResId = R.string.keyboard_shortcut_search,
         )
     }
 }
-

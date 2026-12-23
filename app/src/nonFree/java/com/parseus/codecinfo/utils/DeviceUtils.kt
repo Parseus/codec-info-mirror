@@ -8,21 +8,27 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 
 private val devicePerformanceLock = Any()
-@Volatile
-private var cachedDevicePerformance: DevicePerformance? = null
+@Volatile private var cachedDevicePerformance: DevicePerformance? = null
 
 fun getDevicePerformance(context: Context): DevicePerformance {
-    cachedDevicePerformance?.let { return it }
+    cachedDevicePerformance?.let {
+        return it
+    }
     return synchronized(devicePerformanceLock) {
-        cachedDevicePerformance ?: run {
-            val appContext = context.applicationContext
-            val installSource = appContext.getInstallSourceFromPackageManager()
-            if (installSource == InstallSource.PlayStore && isGooglePlayServicesAvailable(appContext)) {
-                PlayServicesDevicePerformance(appContext)
-            } else {
-                DefaultDevicePerformance()
+        cachedDevicePerformance
+            ?: run {
+                val appContext = context.applicationContext
+                val installSource = appContext.getInstallSourceFromPackageManager()
+                if (
+                    installSource == InstallSource.PlayStore &&
+                        isGooglePlayServicesAvailable(appContext)
+                ) {
+                    PlayServicesDevicePerformance(appContext)
+                } else {
+                    DefaultDevicePerformance()
+                }
             }
-        }.also { cachedDevicePerformance = it }
+                .also { cachedDevicePerformance = it }
     }
 }
 

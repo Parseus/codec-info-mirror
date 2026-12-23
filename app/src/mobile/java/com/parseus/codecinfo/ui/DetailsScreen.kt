@@ -35,6 +35,8 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,8 +45,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
@@ -74,18 +74,21 @@ fun DetailsScreen(
     onCopyDetails: (() -> Unit)? = null,
     onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
-    onLinkClicked: ((String) -> Unit)? = null
+    onLinkClicked: ((String) -> Unit)? = null,
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
 
-    val scrollBehavior = if (isTwoPane) {
-        TopAppBarDefaults.pinnedScrollBehavior()
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    }
+    val scrollBehavior =
+        if (isTwoPane) {
+            TopAppBarDefaults.pinnedScrollBehavior()
+        } else {
+            TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        }
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
-    val onExpandableHeaderClick = remember { { isKnownProblemsExpanded = !isKnownProblemsExpanded } }
+    val onExpandableHeaderClick = remember {
+        { isKnownProblemsExpanded = !isKnownProblemsExpanded }
+    }
     val animateProperties = knownProblems.isNotEmpty()
 
     val listState = rememberLazyListState()
@@ -94,36 +97,45 @@ fun DetailsScreen(
     LaunchedEffect(isExpandedWidth) {
         if (prevExpanded != isExpandedWidth) {
             if (isExpandedWidth) {
-                gridState.scrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                gridState.scrollToItem(
+                    listState.firstVisibleItemIndex,
+                    listState.firstVisibleItemScrollOffset,
+                )
             } else {
-                listState.scrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+                listState.scrollToItem(
+                    gridState.firstVisibleItemIndex,
+                    gridState.firstVisibleItemScrollOffset,
+                )
             }
             prevExpanded = isExpandedWidth
         }
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
         if (isTwoPane) {
-            val isScrolled by remember(scrollBehavior) {
-                derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
-            }
-            val dividerAlpha by animateFloatAsState(
-                targetValue = if (isScrolled) 1f else 0f,
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "twoPaneDividerAlpha"
-            )
+            val isScrolled by
+                remember(scrollBehavior) {
+                    derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+                }
+            val dividerAlpha by
+                animateFloatAsState(
+                    targetValue = if (isScrolled) 1f else 0f,
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "twoPaneDividerAlpha",
+                )
             CenterAlignedTopAppBar(
                 title = {
                     AutoResizeText(
                         text = itemName,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLargeEmphasized
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                 },
                 actions = {
@@ -132,20 +144,21 @@ fun DetailsScreen(
                             isDrm = isDrm,
                             onShareClick = it,
                             onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails
+                            onCopyDetails = onCopyDetails,
                         )
                     }
                 },
                 windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
-                ),
-                scrollBehavior = scrollBehavior
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                scrollBehavior = scrollBehavior,
             )
             HorizontalDivider(
                 modifier = Modifier.graphicsLayer { alpha = dividerAlpha },
-                color = MaterialTheme.colorScheme.outlineVariant
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
         } else {
             MediumFlexibleTopAppBar(
@@ -153,7 +166,7 @@ fun DetailsScreen(
                     AutoResizeText(
                         text = itemName,
                         modifier = Modifier.fillMaxWidth(),
-                        style = LocalTextStyle.current
+                        style = LocalTextStyle.current,
                     )
                 },
                 navigationIcon = {
@@ -161,7 +174,7 @@ fun DetailsScreen(
                         TooltipIconButton(
                             painter = painterResource(R.drawable.ic_back),
                             contentDescription = stringResource(R.string.action_back),
-                            onClick = it
+                            onClick = it,
                         )
                     }
                 },
@@ -171,46 +184,47 @@ fun DetailsScreen(
                             isDrm = isDrm,
                             onShareClick = it,
                             onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails
+                            onCopyDetails = onCopyDetails,
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
         }
 
         if (isLoading) {
             DetailsScreenSkeleton(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 propertyList = propertyList,
                 knownProblemsList = knownProblems,
-                hasKnownProblems = hasKnownProblems
+                hasKnownProblems = hasKnownProblems,
             )
         } else if (isExpandedWidth) {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
                 state = gridState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalInteractiveScrollbar(gridState)
-                    .focusRestorer()
-                    .testTag("DetailsList"),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp,
-                    top = 0.dp, bottom = 16.dp
-                ),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalInteractiveScrollbar(gridState)
+                        .focusRestorer()
+                        .testTag("DetailsList"),
+                contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 0.dp,
+                        bottom = 16.dp,
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalItemSpacing = 12.dp
+                verticalItemSpacing = 12.dp,
             ) {
                 if (knownProblems.isNotEmpty()) {
                     item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
-                            onClick = onExpandableHeaderClick
+                            onClick = onExpandableHeaderClick,
                         )
                     }
                     if (isKnownProblemsExpanded) {
@@ -218,12 +232,12 @@ fun DetailsScreen(
                             count = knownProblems.size,
                             key = { index -> "problem_${knownProblems[index].id}" },
                             contentType = { "problem" },
-                            span = { StaggeredGridItemSpan.FullLine }
+                            span = { StaggeredGridItemSpan.FullLine },
                         ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
                                 problem = knownProblems[index],
-                                onLinkClicked = onLinkClicked
+                                onLinkClicked = onLinkClicked,
                             )
                         }
                     }
@@ -231,14 +245,14 @@ fun DetailsScreen(
                 items(
                     count = propertyList.size,
                     key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" }
+                    contentType = { "property" },
                 ) { index ->
                     val property = propertyList[index]
                     DetailsPropertyItem(
                         modifier = if (animateProperties) Modifier.animateItem() else Modifier,
                         property = property,
                         onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
                     )
                 }
             }
@@ -246,37 +260,40 @@ fun DetailsScreen(
             val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalInteractiveScrollbar(listState)
-                    .focusRestorer()
-                    .testTag("DetailsList"),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp,
-                    top = 0.dp, bottom = 16.dp
-                ),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalInteractiveScrollbar(listState)
+                        .focusRestorer()
+                        .testTag("DetailsList"),
+                contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 0.dp,
+                        bottom = 16.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                cacheWindow = cacheWindow
+                cacheWindow = cacheWindow,
             ) {
                 if (knownProblems.isNotEmpty()) {
                     item(contentType = "header") {
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
-                            onClick = onExpandableHeaderClick
+                            onClick = onExpandableHeaderClick,
                         )
                     }
                     if (isKnownProblemsExpanded) {
                         items(
                             count = knownProblems.size,
                             key = { index -> "problem_${knownProblems[index].id}" },
-                            contentType = { "problem" }
+                            contentType = { "problem" },
                         ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
                                 problem = knownProblems[index],
-                                onLinkClicked = onLinkClicked
+                                onLinkClicked = onLinkClicked,
                             )
                         }
                     }
@@ -284,14 +301,14 @@ fun DetailsScreen(
                 items(
                     count = propertyList.size,
                     key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" }
+                    contentType = { "property" },
                 ) { index ->
                     val property = propertyList[index]
                     DetailsPropertyItem(
                         modifier = if (animateProperties) Modifier.animateItem() else Modifier,
                         property = property,
                         onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
                     )
                 }
             }
@@ -303,46 +320,44 @@ fun DetailsScreen(
 private fun ExpandableHeader(
     text: String,
     isExpanded: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    val rotation by animateFloatAsState(
-        targetValue = if (isExpanded) 0f else 180f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "rotation"
-    )
-    val expandedStateDescription = stringResource(
-        if (isExpanded) R.string.state_expanded else R.string.state_collapsed
-    )
+    val rotation by
+        animateFloatAsState(
+            targetValue = if (isExpanded) 0f else 180f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "rotation",
+        )
+    val expandedStateDescription =
+        stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                heading()
-                role = Role.Button
-                stateDescription = expandedStateDescription
-            }
-            .pointerHoverIcon(PointerIcon.Hand),
-        color = Color.Transparent
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    role = Role.Button
+                    stateDescription = expandedStateDescription
+                }
+                .pointerHoverIcon(PointerIcon.Hand),
+        color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Icon(
                 painter = painterResource(R.drawable.ic_arrow),
                 contentDescription = null,
                 modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                tint = MaterialTheme.colorScheme.error
+                tint = MaterialTheme.colorScheme.error,
             )
         }
     }
@@ -353,13 +368,13 @@ private fun DetailsActionsSplitButton(
     isDrm: Boolean,
     onShareClick: () -> Unit,
     onCopyName: (() -> Unit)?,
-    onCopyDetails: (() -> Unit)?
+    onCopyDetails: (() -> Unit)?,
 ) {
     if (onCopyName == null && onCopyDetails == null) {
         TooltipIconButton(
             painter = painterResource(R.drawable.ic_share),
             contentDescription = stringResource(R.string.action_share),
-            onClick = onShareClick
+            onClick = onShareClick,
         )
         return
     }
@@ -367,85 +382,93 @@ private fun DetailsActionsSplitButton(
     var menuExpanded by remember { mutableStateOf(false) }
     val shareLabel = stringResource(R.string.action_share)
     val moreLabel = stringResource(R.string.action_more_item_actions)
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (menuExpanded) 0f else 180f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "splitButtonArrowRotation"
-    )
-    val stateDesc = stringResource(if (menuExpanded) R.string.state_expanded else R.string.state_collapsed)
+    val arrowRotation by
+        animateFloatAsState(
+            targetValue = if (menuExpanded) 0f else 180f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "splitButtonArrowRotation",
+        )
+    val stateDesc =
+        stringResource(if (menuExpanded) R.string.state_expanded else R.string.state_collapsed)
 
     Box(modifier = Modifier.padding(end = 8.dp)) {
         SplitButtonLayout(
             leadingButton = {
                 TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                        TooltipAnchorPosition.Below
-                    ),
+                    positionProvider =
+                        TooltipDefaults.rememberTooltipPositionProvider(
+                            TooltipAnchorPosition.Below
+                        ),
                     tooltip = {
                         PlainTooltip { Text(shareLabel) }
                     },
-                    state = rememberTooltipState(isPersistent = false)
+                    state = rememberTooltipState(isPersistent = false),
                 ) {
                     SplitButtonDefaults.TonalLeadingButton(
                         onClick = onShareClick,
-                        shapes = SplitButtonDefaults.leadingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight
-                        ),
-                        contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(
-                            SplitButtonDefaults.SmallContainerHeight
-                        )
+                        shapes =
+                            SplitButtonDefaults.leadingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight
+                            ),
+                        contentPadding =
+                            SplitButtonDefaults.leadingButtonContentPaddingFor(
+                                SplitButtonDefaults.SmallContainerHeight
+                            ),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_share),
                             contentDescription = shareLabel,
-                            modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
+                            modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
                         )
                     }
                 }
             },
             trailingButton = {
                 TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                        TooltipAnchorPosition.Below
-                    ),
+                    positionProvider =
+                        TooltipDefaults.rememberTooltipPositionProvider(
+                            TooltipAnchorPosition.Below
+                        ),
                     tooltip = {
                         PlainTooltip { Text(moreLabel) }
                     },
-                    state = rememberTooltipState(isPersistent = false)
+                    state = rememberTooltipState(isPersistent = false),
                 ) {
                     SplitButtonDefaults.TonalTrailingButton(
                         checked = menuExpanded,
                         onCheckedChange = { menuExpanded = it },
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight
-                        ),
-                        contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(
-                            SplitButtonDefaults.SmallContainerHeight
-                        ),
-                        modifier = Modifier.semantics {
-                            stateDescription = stateDesc
-                            contentDescription = moreLabel
-                        }
+                        shapes =
+                            SplitButtonDefaults.trailingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight
+                            ),
+                        contentPadding =
+                            SplitButtonDefaults.trailingButtonContentPaddingFor(
+                                SplitButtonDefaults.SmallContainerHeight
+                            ),
+                        modifier =
+                            Modifier.semantics {
+                                stateDescription = stateDesc
+                                contentDescription = moreLabel
+                            },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow),
                             contentDescription = null,
-                            modifier = Modifier
-                                .size(SplitButtonDefaults.TrailingIconSize)
-                                .graphicsLayer { rotationZ = arrowRotation }
+                            modifier =
+                                Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer {
+                                    rotationZ = arrowRotation
+                                },
                         )
                     }
                 }
-            }
+            },
         )
 
         DropdownMenuPopup(
             expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false }
+            onDismissRequest = { menuExpanded = false },
         ) {
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 0, count = 1)
-            ) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
                 if (onCopyName != null && onCopyDetails != null) {
                     DropdownMenuItem(
                         onClick = {
@@ -453,10 +476,17 @@ private fun DetailsActionsSplitButton(
                             onCopyName()
                         },
                         text = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name))
+                            Text(
+                                stringResource(
+                                    if (isDrm) R.string.context_menu_copy_drm_name
+                                    else R.string.context_menu_copy_codec_name
+                                )
+                            )
                         },
                         shape = MenuDefaults.leadingItemShape,
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) }
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.ic_copy), contentDescription = null)
+                        },
                     )
                     DropdownMenuItem(
                         onClick = {
@@ -464,10 +494,17 @@ private fun DetailsActionsSplitButton(
                             onCopyDetails()
                         },
                         text = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details))
+                            Text(
+                                stringResource(
+                                    if (isDrm) R.string.context_menu_copy_drm_details
+                                    else R.string.context_menu_copy_codec_details
+                                )
+                            )
                         },
                         shape = MenuDefaults.trailingItemShape,
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null) }
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null)
+                        },
                     )
                 } else if (onCopyName != null) {
                     DropdownMenuItem(
@@ -476,10 +513,17 @@ private fun DetailsActionsSplitButton(
                             onCopyName()
                         },
                         text = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_name else R.string.context_menu_copy_codec_name))
+                            Text(
+                                stringResource(
+                                    if (isDrm) R.string.context_menu_copy_drm_name
+                                    else R.string.context_menu_copy_codec_name
+                                )
+                            )
                         },
                         shape = MenuDefaults.standaloneItemShape,
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) }
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.ic_copy), contentDescription = null)
+                        },
                     )
                 } else if (onCopyDetails != null) {
                     DropdownMenuItem(
@@ -488,10 +532,17 @@ private fun DetailsActionsSplitButton(
                             onCopyDetails()
                         },
                         text = {
-                            Text(stringResource(if (isDrm) R.string.context_menu_copy_drm_details else R.string.context_menu_copy_codec_details))
+                            Text(
+                                stringResource(
+                                    if (isDrm) R.string.context_menu_copy_drm_details
+                                    else R.string.context_menu_copy_codec_details
+                                )
+                            )
                         },
                         shape = MenuDefaults.standaloneItemShape,
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null) }
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.ic_copy_all), contentDescription = null)
+                        },
                     )
                 }
             }
@@ -503,23 +554,25 @@ private fun DetailsActionsSplitButton(
 private fun KnownProblemItem(
     modifier: Modifier = Modifier,
     problem: KnownProblem,
-    onLinkClicked: ((String) -> Unit)? = null
+    onLinkClicked: ((String) -> Unit)? = null,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            val description = remember(problem.description) {
-                AnnotatedString.fromHtml(problem.description)
-            }
+            val description =
+                remember(problem.description) {
+                    AnnotatedString.fromHtml(problem.description)
+                }
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
             )
 
             if (problem.urls.isNotEmpty()) {
@@ -530,7 +583,7 @@ private fun KnownProblemItem(
                     Text(
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
             }
@@ -543,73 +596,81 @@ private fun DetailsPropertyItem(
     modifier: Modifier = Modifier,
     property: DetailsProperty,
     onCopyValue: (() -> Unit)? = null,
-    onCopyFull: (() -> Unit)? = null
+    onCopyFull: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val hasCopyActions = onCopyValue != null && onCopyFull != null
     val fullText = remember(property) { property.toString() }
     val valueStyle = MaterialTheme.typography.bodyMedium
-    val formattedValue = if (property.isMonospace) {
-        null
-    } else {
-        rememberFormattedDetailsValue(property.value, valueStyle)
-    }
+    val formattedValue =
+        if (property.isMonospace) {
+            null
+        } else {
+            rememberFormattedDetailsValue(property.value, valueStyle)
+        }
     val showActionsLabel = stringResource(R.string.action_show_actions)
     val copyValueLabel = stringResource(R.string.context_menu_copy_property_value)
     val copyFullLabel = stringResource(R.string.context_menu_copy_property_full)
 
     Box(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {
-                    if (hasCopyActions) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(copyValueLabel) { onCopyValue(); true },
-                            CustomAccessibilityAction(copyFullLabel) { onCopyFull(); true }
+            modifier =
+                Modifier.fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        if (hasCopyActions) {
+                            customActions =
+                                listOf(
+                                    CustomAccessibilityAction(copyValueLabel) {
+                                        onCopyValue()
+                                        true
+                                    },
+                                    CustomAccessibilityAction(copyFullLabel) {
+                                        onCopyFull()
+                                        true
+                                    },
+                                )
+                        }
+                    }
+                    .then(
+                        if (hasCopyActions) {
+                            Modifier.combinedClickable(
+                                    onClick = {},
+                                    onLongClick = { showMenu = true },
+                                    onLongClickLabel = showActionsLabel,
+                                )
+                                .onSecondaryClick { showMenu = true }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .padding(vertical = 4.dp)
+                    .dragAndDropSource { _ ->
+                        DragAndDropTransferData(
+                            clipData = ClipData.newPlainText(property.name, fullText),
+                            flags = View.DRAG_FLAG_GLOBAL,
                         )
                     }
-                }
-                .then(
-                    if (hasCopyActions) {
-                        Modifier
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClick = { showMenu = true },
-                                onLongClickLabel = showActionsLabel
-                            )
-                            .onSecondaryClick { showMenu = true }
-                    } else {
-                        Modifier
-                    }
-                )
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(vertical = 4.dp)
-                .dragAndDropSource { _ ->
-                    DragAndDropTransferData(
-                        clipData = ClipData.newPlainText(property.name, fullText),
-                        flags = View.DRAG_FLAG_GLOBAL
-                    )
-                }
         ) {
             if (property.name.isNotEmpty()) {
                 Text(
                     text = property.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = MaterialTheme.colorScheme.secondary,
                 )
             }
             if (formattedValue != null) {
                 Text(
                     text = formattedValue,
                     style = valueStyle,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             } else {
                 Text(
                     text = property.value,
-                    style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style =
+                        if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -618,8 +679,14 @@ private fun DetailsPropertyItem(
             PropertyActionMenu(
                 expanded = true,
                 onDismissRequest = { showMenu = false },
-                onCopyValue = { onCopyValue(); showMenu = false },
-                onCopyFull = { onCopyFull(); showMenu = false }
+                onCopyValue = {
+                    onCopyValue()
+                    showMenu = false
+                },
+                onCopyFull = {
+                    onCopyFull()
+                    showMenu = false
+                },
             )
         }
     }
@@ -633,21 +700,24 @@ private fun DetailsScreenPreview() {
     CodecInfoTheme {
         DetailsScreen(
             itemName = "c2.android.avc.decoder",
-            propertyList = objectListOf(
-                DetailsProperty(1, "Alignment", "2x2"),
-                DetailsProperty(2, "Block size", "16x16"),
-                DetailsProperty(3, "Frame rate", "1-960"),
-                DetailsProperty(4, "Max instances", "32"),
-                DetailsProperty(5, "Bitrate range", "1-40000000")
-            ),
-            knownProblems = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    codecName = "c2.android.avc.decoder",
-                    description = "This codec has <b>known issues</b> and a <a href=\"https://google.com\">link</a>.",
-                    urls = objectListOf("https://url.address")
-                )
-            )
+            propertyList =
+                objectListOf(
+                    DetailsProperty(1, "Alignment", "2x2"),
+                    DetailsProperty(2, "Block size", "16x16"),
+                    DetailsProperty(3, "Frame rate", "1-960"),
+                    DetailsProperty(4, "Max instances", "32"),
+                    DetailsProperty(5, "Bitrate range", "1-40000000"),
+                ),
+            knownProblems =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        codecName = "c2.android.avc.decoder",
+                        description =
+                            "This codec has <b>known issues</b> and a <a href=\"https://google.com\">link</a>.",
+                        urls = objectListOf("https://url.address"),
+                    )
+                ),
         )
     }
 }
@@ -661,7 +731,7 @@ private fun ExpandableHeaderPreview() {
             ExpandableHeader(
                 text = "Known Issues",
                 isExpanded = isExpanded,
-                onClick = { isExpanded = !isExpanded }
+                onClick = { isExpanded = !isExpanded },
             )
         }
     }
@@ -673,12 +743,14 @@ private fun KnownProblemItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             KnownProblemItem(
-                problem = KnownProblem(
-                    id = 1,
-                    codecName = "codec",
-                    description = "This is a known issue with this codec on certain devices and a <a href=\"https://google.com\">link</a>.",
-                    urls = objectListOf("https://url.address")
-                )
+                problem =
+                    KnownProblem(
+                        id = 1,
+                        codecName = "codec",
+                        description =
+                            "This is a known issue with this codec on certain devices and a <a href=\"https://google.com\">link</a>.",
+                        urls = objectListOf("https://url.address"),
+                    )
             )
         }
     }
@@ -690,11 +762,12 @@ private fun DetailsPropertyItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             DetailsPropertyItem(
-                property = DetailsProperty(
-                    id = 0L,
-                    name = "Item name",
-                    value = "Item value"
-                )
+                property =
+                    DetailsProperty(
+                        id = 0L,
+                        name = "Item name",
+                        value = "Item value",
+                    )
             )
         }
     }
@@ -706,7 +779,7 @@ fun DetailsScreenSkeleton(
     modifier: Modifier = Modifier,
     propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
-    hasKnownProblems: Boolean = false
+    hasKnownProblems: Boolean = false,
 ) {
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
@@ -714,23 +787,26 @@ fun DetailsScreenSkeleton(
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp, end = 16.dp,
-            top = 0.dp, bottom = 16.dp
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 0.dp,
+                bottom = 16.dp,
+            ),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalItemSpacing = 12.dp,
-        userScrollEnabled = false
+        userScrollEnabled = false,
     ) {
         if (knownProblemsList.isNotEmpty() || hasKnownProblems) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 Box(
-                    modifier = Modifier
-                        .padding(vertical = 8.dp)
-                        .fillMaxWidth(0.5f)
-                        .height(24.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmerEffect()
+                    modifier =
+                        Modifier.padding(vertical = 8.dp)
+                            .fillMaxWidth(0.5f)
+                            .height(24.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmerEffect()
                 )
             }
 
@@ -739,19 +815,22 @@ fun DetailsScreenSkeleton(
             items(
                 count = knownProblemsCount,
                 key = { index -> "problem_skeleton_$index" },
-                span = { StaggeredGridItemSpan.FullLine }
+                span = { StaggeredGridItemSpan.FullLine },
             ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(80.dp)
-                            .padding(16.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmerEffect()
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .height(80.dp)
+                                .padding(16.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
                     )
                 }
             }
@@ -760,25 +839,21 @@ fun DetailsScreenSkeleton(
         val propertyCount = if (propertyList.isEmpty()) 12 else propertyList.size
 
         items(propertyCount) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.4f)
-                        .height(18.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmerEffect()
+                    modifier =
+                        Modifier.fillMaxWidth(0.4f)
+                            .height(18.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmerEffect()
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(16.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmerEffect()
+                    modifier =
+                        Modifier.fillMaxWidth(0.7f)
+                            .height(16.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmerEffect()
                 )
             }
         }
@@ -790,14 +865,15 @@ fun DetailsScreenSkeleton(
 private fun DetailsScreenSkeletonWithProblemsPreview() {
     CodecInfoTheme {
         DetailsScreenSkeleton(
-            knownProblemsList = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    codecName = "codec",
-                    description = "This is a known issue with this codec.",
-                    urls = objectListOf("https://url.address")
+            knownProblemsList =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        codecName = "codec",
+                        description = "This is a known issue with this codec.",
+                        urls = objectListOf("https://url.address"),
+                    )
                 )
-            )
         )
     }
 }

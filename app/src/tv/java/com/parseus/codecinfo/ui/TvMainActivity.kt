@@ -23,26 +23,27 @@ class TvMainActivity : BaseCodecInfoActivity() {
     private val mainViewModel: MainViewModel by viewModels()
     private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
 
-    override fun onCreate(savedInstanceState: Bundle?) = trace("TvMainActivity.onCreate") {
-        val splashScreen = installSplashScreen()
-        WindowCompat.enableEdgeToEdge(window)
-        super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) =
+        trace("TvMainActivity.onCreate") {
+            val splashScreen = installSplashScreen()
+            WindowCompat.enableEdgeToEdge(window)
+            super.onCreate(savedInstanceState)
 
-        splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
+            splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
 
-        lifecycleScope.launch {
-            settingsRepository.isLoaded.first { it }
-            mainViewModel.isSettingsLoaded = true
-        }
-
-        setContent {
-            CodecInfoTheme {
-                TvCodecInfoApp()
+            lifecycleScope.launch {
+                settingsRepository.isLoaded.first { it }
+                mainViewModel.isSettingsLoaded = true
             }
-        }
 
-        initializeAppRating(this, appRatingViewModel)
-    }
+            setContent {
+                CodecInfoTheme {
+                    TvCodecInfoApp()
+                }
+            }
+
+            initializeAppRating(this, appRatingViewModel)
+        }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.repeatCount == 0) {
@@ -62,7 +63,8 @@ class TvMainActivity : BaseCodecInfoActivity() {
                     return true
                 }
 
-                KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_BOOKMARK -> {
+                KeyEvent.KEYCODE_GUIDE,
+                KeyEvent.KEYCODE_BOOKMARK -> {
                     mainViewModel.pushBackstack(AppNavKey.About)
                     return true
                 }
@@ -74,9 +76,8 @@ class TvMainActivity : BaseCodecInfoActivity() {
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
         menu: Menu?,
-        deviceId: Int
+        deviceId: Int,
     ) {
         data.add(createKeyboardShortcutGroup(includeEscape = false))
     }
-
 }

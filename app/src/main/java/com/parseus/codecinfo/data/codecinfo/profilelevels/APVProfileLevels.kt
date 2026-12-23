@@ -14,10 +14,9 @@ enum class APVProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
-enum class APVLevels (val value: Int) {
+enum class APVLevels(val value: Int) {
 
     APVLevel1Band0(0x101),
     APVLevel1Band1(0x102),
@@ -79,6 +78,7 @@ enum class APVLevels (val value: Int) {
 
     companion object {
         private val lookupMap by lazy { buildIntEnumNameMap(entries) { it.value } }
+
         fun from(findValue: Int): String? = lookupMap[findValue]
     }
 }

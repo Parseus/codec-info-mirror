@@ -40,9 +40,9 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
+import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.util.UUID
 
 @Composable
 fun SearchScreen(
@@ -52,22 +52,30 @@ fun SearchScreen(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
     selectedItem: SimpleInfo? = null,
-    showHwIcon: Boolean = true
+    showHwIcon: Boolean = true,
 ) {
     val context = LocalContext.current
-    val resolvedShowHwIcon by if (LocalInspectionMode.current) {
-        remember(showHwIcon) { mutableStateOf(showHwIcon) }
-    } else {
-        remember(context) {
-            context.settingsRepository.settingsStateFlow
-                .map { it.showHwIcon }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(
-            initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
-        )
-    }
+    val resolvedShowHwIcon by
+        if (LocalInspectionMode.current) {
+            remember(showHwIcon) { mutableStateOf(showHwIcon) }
+        } else {
+            remember(context) {
+                    context.settingsRepository.settingsStateFlow
+                        .map { it.showHwIcon }
+                        .distinctUntilChanged()
+                }
+                .collectAsStateWithLifecycle(
+                    initialValue =
+                        remember(context) {
+                            context.settingsRepository.getSettingsSync().showHwIcon
+                        }
+                )
+        }
     val windowSize = currentWindowAdaptiveInfoV2()
-    val isTwoPane = windowSize.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isTwoPane =
+        windowSize.windowSizeClass.isWidthAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+        )
 
     val listState = rememberLazyListState()
     LaunchedEffect(state.query) {
@@ -81,40 +89,45 @@ fun SearchScreen(
     var filterDrm by rememberSaveable { mutableStateOf(false) }
     var filterHwOnly by rememberSaveable { mutableStateOf(false) }
 
-    val hasAnyRawResults = state.audioResults.isNotEmpty() ||
-        state.videoResults.isNotEmpty() ||
-        state.drmResults.isNotEmpty()
-    val filteredResults = remember(state, filterAudio, filterVideo, filterDrm, filterHwOnly) {
-        val hasCategoryFilter = filterAudio || filterVideo || filterDrm
-        val audio = if (!hasCategoryFilter || filterAudio) {
-            if (filterHwOnly) {
-                mutableObjectListOf<CodecSimpleInfo>().apply {
-                    state.audioResults.forEach { if (it.isHardwareAccelereated) add(it) }
+    val hasAnyRawResults =
+        state.audioResults.isNotEmpty() ||
+            state.videoResults.isNotEmpty() ||
+            state.drmResults.isNotEmpty()
+    val filteredResults =
+        remember(state, filterAudio, filterVideo, filterDrm, filterHwOnly) {
+            val hasCategoryFilter = filterAudio || filterVideo || filterDrm
+            val audio =
+                if (!hasCategoryFilter || filterAudio) {
+                    if (filterHwOnly) {
+                        mutableObjectListOf<CodecSimpleInfo>().apply {
+                            state.audioResults.forEach { if (it.isHardwareAccelereated) add(it) }
+                        }
+                    } else {
+                        state.audioResults
+                    }
+                } else {
+                    emptyObjectList()
                 }
-            } else {
-                state.audioResults
-            }
-        } else {
-            emptyObjectList()
-        }
-        val video = if (!hasCategoryFilter || filterVideo) {
-            if (filterHwOnly) {
-                mutableObjectListOf<CodecSimpleInfo>().apply {
-                    state.videoResults.forEach { if (it.isHardwareAccelereated) add(it) }
+            val video =
+                if (!hasCategoryFilter || filterVideo) {
+                    if (filterHwOnly) {
+                        mutableObjectListOf<CodecSimpleInfo>().apply {
+                            state.videoResults.forEach { if (it.isHardwareAccelereated) add(it) }
+                        }
+                    } else {
+                        state.videoResults
+                    }
+                } else {
+                    emptyObjectList()
                 }
-            } else {
-                state.videoResults
-            }
-        } else {
-            emptyObjectList()
+            val drm =
+                if ((!hasCategoryFilter || filterDrm) && !filterHwOnly) {
+                    state.drmResults
+                } else {
+                    emptyObjectList()
+                }
+            Triple(audio, video, drm)
         }
-        val drm = if ((!hasCategoryFilter || filterDrm) && !filterHwOnly) {
-            state.drmResults
-        } else {
-            emptyObjectList()
-        }
-        Triple(audio, video, drm)
-    }
     val audioResults = filteredResults.first
     val videoResults = filteredResults.second
     val drmResults = filteredResults.third
@@ -127,70 +140,73 @@ fun SearchScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         if (!state.isQueryEmpty && !state.isLoading && hasAnyRawResults) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ExpressiveFilterChip(
                     selected = filterAudio,
                     label = stringResource(R.string.category_audio),
-                    onClick = { filterAudio = !filterAudio }
+                    onClick = { filterAudio = !filterAudio },
                 )
                 ExpressiveFilterChip(
                     selected = filterVideo,
                     label = stringResource(R.string.category_video),
-                    onClick = { filterVideo = !filterVideo }
+                    onClick = { filterVideo = !filterVideo },
                 )
                 ExpressiveFilterChip(
                     selected = filterDrm,
                     label = stringResource(R.string.category_drm),
-                    onClick = { filterDrm = !filterDrm }
+                    onClick = { filterDrm = !filterDrm },
                 )
                 ExpressiveFilterChip(
                     selected = filterHwOnly,
                     label = stringResource(R.string.filter_hardware_only),
-                    onClick = { filterHwOnly = !filterHwOnly }
+                    onClick = { filterHwOnly = !filterHwOnly },
                 )
             }
         }
 
         if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                contentAlignment = Alignment.TopCenter
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
+                contentAlignment = Alignment.TopCenter,
             ) {
                 Text(
                     text = stringResource(R.string.no_search_results, state.query),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         } else {
-            val warningPainter = if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
-            val hardwarePainter = if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon) painterResource(R.drawable.ic_hardware) else null
-            val chevronPainter = if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+            val warningPainter =
+                if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
+            val hardwarePainter =
+                if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
+                    painterResource(R.drawable.ic_hardware)
+                else null
+            val chevronPainter =
+                if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
             val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalInteractiveScrollbar(listState)
-                    .testTag("SearchList"),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalInteractiveScrollbar(listState)
+                        .testTag("SearchList"),
                 state = listState,
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 0.dp,
-                    bottom = 16.dp
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 0.dp,
+                        bottom = 16.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                cacheWindow = cacheWindow
+                cacheWindow = cacheWindow,
             ) {
                 if (!isAudioEmpty) {
                     item(key = "header_audio", contentType = "header") {
@@ -199,7 +215,7 @@ fun SearchScreen(
                     items(
                         count = audioResults.size,
                         key = { index -> "audio_${audioResults[index].id}" },
-                        contentType = { "codec" }
+                        contentType = { "codec" },
                     ) { index ->
                         val item = audioResults[index]
                         CodecItem(
@@ -217,7 +233,7 @@ fun SearchScreen(
                             onClick = { onItemClick(item) },
                             onCopyName = { onCopyName(item) },
                             onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) }
+                            onShare = { onShare(item) },
                         )
                     }
                 }
@@ -229,7 +245,7 @@ fun SearchScreen(
                     items(
                         count = videoResults.size,
                         key = { index -> "video_${videoResults[index].id}" },
-                        contentType = { "codec" }
+                        contentType = { "codec" },
                     ) { index ->
                         val item = videoResults[index]
                         CodecItem(
@@ -247,7 +263,7 @@ fun SearchScreen(
                             onClick = { onItemClick(item) },
                             onCopyName = { onCopyName(item) },
                             onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) }
+                            onShare = { onShare(item) },
                         )
                     }
                 }
@@ -259,7 +275,7 @@ fun SearchScreen(
                     items(
                         count = drmResults.size,
                         key = { index -> "drm_${drmResults[index].id}" },
-                        contentType = { "drm" }
+                        contentType = { "drm" },
                     ) { index ->
                         val item = drmResults[index]
                         DrmItem(
@@ -274,7 +290,7 @@ fun SearchScreen(
                             onClick = { onItemClick(item) },
                             onCopyName = { onCopyName(item) },
                             onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) }
+                            onShare = { onShare(item) },
                         )
                     }
                 }
@@ -287,12 +303,12 @@ fun SearchScreen(
 private fun SearchHeader(text: String) {
     Text(
         text = text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { heading() }
-            .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .semantics { heading() }
+                .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
+        color = MaterialTheme.colorScheme.primary,
     )
 }
 
@@ -303,41 +319,45 @@ private fun SearchScreenPreview() {
     CodecInfoTheme {
         Surface {
             SearchScreen(
-                state = SearchResultState(
-                    audioResults = objectListOf(
-                        CodecSimpleInfo(
-                            id = 0L,
-                            codecId = "audio/mp4a-latm",
-                            codecName = "OMX.google.aac.decoder",
-                            isAudio = true,
-                            isEncoder = false,
-                            isHardwareAccelereated = false
-                        )
+                state =
+                    SearchResultState(
+                        audioResults =
+                            objectListOf(
+                                CodecSimpleInfo(
+                                    id = 0L,
+                                    codecId = "audio/mp4a-latm",
+                                    codecName = "OMX.google.aac.decoder",
+                                    isAudio = true,
+                                    isEncoder = false,
+                                    isHardwareAccelereated = false,
+                                )
+                            ),
+                        videoResults =
+                            objectListOf(
+                                CodecSimpleInfo(
+                                    id = 1L,
+                                    codecId = "video/avc",
+                                    codecName = "c2.android.avc.decoder",
+                                    isAudio = false,
+                                    isEncoder = false,
+                                    isHardwareAccelereated = true,
+                                )
+                            ),
+                        drmResults =
+                            objectListOf(
+                                DrmSimpleInfo(
+                                    id = 2L,
+                                    drmName = "Widevine",
+                                    drmUuid = UUID.randomUUID(),
+                                )
+                            ),
+                        isQueryEmpty = false,
+                        query = "aac",
                     ),
-                    videoResults = objectListOf(
-                        CodecSimpleInfo(
-                            id = 1L,
-                            codecId = "video/avc",
-                            codecName = "c2.android.avc.decoder",
-                            isAudio = false,
-                            isEncoder = false,
-                            isHardwareAccelereated = true
-                        )
-                    ),
-                    drmResults = objectListOf(
-                        DrmSimpleInfo(
-                            id = 2L,
-                            drmName = "Widevine",
-                            drmUuid = UUID.randomUUID()
-                        )
-                    ),
-                    isQueryEmpty = false,
-                    query = "aac"
-                ),
                 onItemClick = {},
                 onCopyName = {},
                 onCopyDetails = {},
-                onShare = {}
+                onShare = {},
             )
         }
     }
@@ -354,7 +374,7 @@ private fun EmptySearchScreenPreview() {
                 onItemClick = {},
                 onCopyName = {},
                 onCopyDetails = {},
-                onShare = {}
+                onShare = {},
             )
         }
     }

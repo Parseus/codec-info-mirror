@@ -78,36 +78,29 @@ fun DetailsScreen(
 ) {
     var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         if (isLoading) {
             DetailsScreenSkeleton(
                 propertyList = propertyList,
                 knownProblemsList = knownProblems,
-                hasKnownProblems = hasKnownProblems
+                hasKnownProblems = hasKnownProblems,
             )
         } else {
             DetailsHeader(itemName = itemName, onShare = onShare)
 
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(2),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .focusRestorer()
-                    .testTag("DetailsList"),
+                modifier = Modifier.fillMaxSize().focusRestorer().testTag("DetailsList"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalItemSpacing = 8.dp
+                verticalItemSpacing = 8.dp,
             ) {
                 if (knownProblems.isNotEmpty()) {
                     item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
                         ExpandableHeader(
                             text = stringResource(R.string.known_issue_warning),
                             isExpanded = isKnownProblemsExpanded,
-                            onClick = { isKnownProblemsExpanded = !isKnownProblemsExpanded }
+                            onClick = { isKnownProblemsExpanded = !isKnownProblemsExpanded },
                         )
                     }
 
@@ -116,7 +109,7 @@ fun DetailsScreen(
                             count = knownProblems.size,
                             key = { index -> "problem_${knownProblems[index].id}" },
                             contentType = { "problem" },
-                            span = { StaggeredGridItemSpan.FullLine }
+                            span = { StaggeredGridItemSpan.FullLine },
                         ) { index ->
                             KnownProblemItem(problem = knownProblems[index])
                         }
@@ -126,13 +119,13 @@ fun DetailsScreen(
                 items(
                     count = propertyList.size,
                     key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" }
+                    contentType = { "property" },
                 ) { index ->
                     val property = propertyList[index]
                     DetailsPropertyItem(
                         property = property,
                         onCopyValue = { onCopyValue(property) },
-                        onCopyFull = { onCopyFull(property) }
+                        onCopyFull = { onCopyFull(property) },
                     )
                 }
             }
@@ -143,24 +136,20 @@ fun DetailsScreen(
 @Composable
 private fun DetailsHeader(itemName: String, onShare: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = itemName,
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() }
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
         IconButton(onClick = onShare) {
             Icon(
                 painter = painterResource(R.drawable.ic_share),
-                contentDescription = stringResource(R.string.action_share)
+                contentDescription = stringResource(R.string.action_share),
             )
         }
     }
@@ -171,50 +160,62 @@ private fun ExpandableHeader(text: String, isExpanded: Boolean, onClick: () -> U
     val rotation by animateFloatAsState(if (isExpanded) 0f else 180f, label = "rotation")
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val textColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.error
+    val textColor =
+        if (isFocused) MaterialTheme.colorScheme.inverseOnSurface
+        else MaterialTheme.colorScheme.error
 
-    val expandedStateDescription = stringResource(
-        if (isExpanded) R.string.state_expanded else R.string.state_collapsed
-    )
+    val expandedStateDescription =
+        stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
 
     ListItem(
         selected = false,
         onClick = onClick,
         scale = ListItemScale.None,
-        modifier = Modifier.semantics {
-            heading()
-            stateDescription = expandedStateDescription
-        },
+        modifier =
+            Modifier.semantics {
+                heading()
+                stateDescription = expandedStateDescription
+            },
         interactionSource = interactionSource,
         headlineContent = {
-            Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = textColor,
+            )
         },
         trailingContent = {
-            Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = rotation }, tint = textColor)
-        }
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow),
+                contentDescription = null,
+                modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                tint = textColor,
+            )
+        },
     )
 }
 
 @Composable
 private fun KnownProblemItem(problem: KnownProblem) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        colors = SurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        ),
-        shape = MaterialTheme.shapes.medium
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        colors =
+            SurfaceDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        shape = MaterialTheme.shapes.medium,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            val description = remember(problem.description) {
-                AnnotatedString.fromHtml(problem.description)
-            }
+            val description =
+                remember(problem.description) {
+                    AnnotatedString.fromHtml(problem.description)
+                }
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             if (problem.urls.isNotEmpty()) {
@@ -226,7 +227,7 @@ private fun KnownProblemItem(problem: KnownProblem) {
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
             }
@@ -235,32 +236,49 @@ private fun KnownProblemItem(problem: KnownProblem) {
 }
 
 @Composable
-private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Unit, onCopyFull: () -> Unit) {
+private fun DetailsPropertyItem(
+    property: DetailsProperty,
+    onCopyValue: () -> Unit,
+    onCopyFull: () -> Unit,
+) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val headlineColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.secondary
-    val supportingColor = if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val headlineColor =
+        if (isFocused) MaterialTheme.colorScheme.inverseOnSurface
+        else MaterialTheme.colorScheme.secondary
+    val supportingColor =
+        if (isFocused) MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
+        else MaterialTheme.colorScheme.onSurfaceVariant
     val valueStyle = MaterialTheme.typography.bodyMedium
-    val formattedValue = if (property.isMonospace) {
-        null
-    } else {
-        rememberFormattedDetailsValue(property.value, valueStyle)
-    }
+    val formattedValue =
+        if (property.isMonospace) {
+            null
+        } else {
+            rememberFormattedDetailsValue(property.value, valueStyle)
+        }
 
     val resources = LocalResources.current
-    val contentDesc = remember(property, resources) {
-        if (property.name.isNotEmpty()) {
-            resources.getString(R.string.details_row_content_description, property.name, property.value)
-        } else {
-            property.value
+    val contentDesc =
+        remember(property, resources) {
+            if (property.name.isNotEmpty()) {
+                resources.getString(
+                    R.string.details_row_content_description,
+                    property.name,
+                    property.value,
+                )
+            } else {
+                property.value
+            }
         }
-    }
 
-    Box(modifier = Modifier.semantics(mergeDescendants = true) {
-        contentDescription = contentDesc
-        role = Role.Button
-    }) {
+    Box(
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                contentDescription = contentDesc
+                role = Role.Button
+            }
+    ) {
         ListItem(
             selected = false,
             onClick = { showMenu = true },
@@ -272,7 +290,7 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
                     Text(
                         text = property.name,
                         color = headlineColor,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
             },
@@ -281,29 +299,40 @@ private fun DetailsPropertyItem(property: DetailsProperty, onCopyValue: () -> Un
                     Text(
                         text = formattedValue,
                         color = supportingColor,
-                        style = valueStyle
+                        style = valueStyle,
                     )
                 } else {
                     Text(
                         text = property.value,
                         color = supportingColor,
-                        style = if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle
+                        style =
+                            if (property.isMonospace) valueStyle.withCodecInfoMono()
+                            else valueStyle,
                     )
                 }
-            }
+            },
         )
 
         if (showMenu) {
-            val actions = remember(onCopyValue, onCopyFull) {
-                listOf(
-                    MenuAction(label = R.string.context_menu_copy_property_value, icon = R.drawable.ic_copy, onClick = onCopyValue),
-                    MenuAction(label = R.string.context_menu_copy_property_full, icon = R.drawable.ic_copy_all, onClick = onCopyFull)
-                )
-            }
+            val actions =
+                remember(onCopyValue, onCopyFull) {
+                    listOf(
+                        MenuAction(
+                            label = R.string.context_menu_copy_property_value,
+                            icon = R.drawable.ic_copy,
+                            onClick = onCopyValue,
+                        ),
+                        MenuAction(
+                            label = R.string.context_menu_copy_property_full,
+                            icon = R.drawable.ic_copy_all,
+                            onClick = onCopyFull,
+                        ),
+                    )
+                }
             ItemActionMenu(
                 expanded = true,
                 onDismissRequest = { showMenu = false },
-                actions = actions
+                actions = actions,
             )
         }
     }
@@ -315,22 +344,27 @@ private fun DetailsScreenPreview() {
     CodecInfoTheme {
         DetailsScreen(
             itemName = "c2.android.avc.decoder",
-            propertyList = objectListOf(
-                DetailsProperty(1, "Alignment", "2x2"),
-                DetailsProperty(2, "Block size", "16x16"),
-                DetailsProperty(3, "Frame rate", "1-960"),
-                DetailsProperty(4, "Max instances", "32"),
-                DetailsProperty(5, "Bitrate range", "1-40000000")
-            ),
-            knownProblems = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    codecName = "c2.android.avc.decoder",
-                    description = "This codec has <b>known issues</b> and a <a href=\"https://google.com\">link</a>.",
-                    urls = objectListOf("https://url.address")
-                )
-            ),
-            onCopyValue = {}, onCopyFull = {}, onShare = {}
+            propertyList =
+                objectListOf(
+                    DetailsProperty(1, "Alignment", "2x2"),
+                    DetailsProperty(2, "Block size", "16x16"),
+                    DetailsProperty(3, "Frame rate", "1-960"),
+                    DetailsProperty(4, "Max instances", "32"),
+                    DetailsProperty(5, "Bitrate range", "1-40000000"),
+                ),
+            knownProblems =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        codecName = "c2.android.avc.decoder",
+                        description =
+                            "This codec has <b>known issues</b> and a <a href=\"https://google.com\">link</a>.",
+                        urls = objectListOf("https://url.address"),
+                    )
+                ),
+            onCopyValue = {},
+            onCopyFull = {},
+            onShare = {},
         )
     }
 }
@@ -344,7 +378,7 @@ private fun ExpandableHeaderPreview() {
             ExpandableHeader(
                 text = "Known Issues",
                 isExpanded = isExpanded,
-                onClick = { isExpanded = !isExpanded }
+                onClick = { isExpanded = !isExpanded },
             )
         }
     }
@@ -356,12 +390,14 @@ private fun KnownProblemItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             KnownProblemItem(
-                problem = KnownProblem(
-                    id = 1,
-                    codecName = "codec",
-                    description = "This is a known issue with this codec on certain devices and a <a href=\"https://google.com\">link</a>.",
-                    urls = objectListOf("https://url.address")
-                )
+                problem =
+                    KnownProblem(
+                        id = 1,
+                        codecName = "codec",
+                        description =
+                            "This is a known issue with this codec on certain devices and a <a href=\"https://google.com\">link</a>.",
+                        urls = objectListOf("https://url.address"),
+                    )
             )
         }
     }
@@ -373,13 +409,14 @@ private fun DetailsPropertyItemPreview() {
     CodecInfoTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             DetailsPropertyItem(
-                property = DetailsProperty(
-                    id = 0L,
-                    name = "Item name",
-                    value = "Item value"
-                ),
+                property =
+                    DetailsProperty(
+                        id = 0L,
+                        name = "Item name",
+                        value = "Item value",
+                    ),
                 onCopyValue = {},
-                onCopyFull = {}
+                onCopyFull = {},
             )
         }
     }
@@ -391,26 +428,24 @@ private fun DetailsScreenSkeleton(
     modifier: Modifier = Modifier,
     propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
-    hasKnownProblems: Boolean = false
+    hasKnownProblems: Boolean = false,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .padding(end = 64.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .shimmerEffect()
+                modifier =
+                    Modifier.weight(1f)
+                        .height(36.dp)
+                        .padding(end = 64.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .shimmerEffect()
             )
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .shimmerEffect()
+                modifier =
+                    Modifier.size(40.dp).clip(MaterialTheme.shapes.extraLarge).shimmerEffect()
             )
         }
 
@@ -418,43 +453,46 @@ private fun DetailsScreenSkeleton(
             modifier = modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            userScrollEnabled = false
+            userScrollEnabled = false,
         ) {
             if (knownProblemsList.isNotEmpty() || hasKnownProblems) {
                 item {
                     Box(
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .fillMaxWidth(0.5f)
-                            .height(24.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmerEffect()
+                        modifier =
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                .fillMaxWidth(0.5f)
+                                .height(24.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
                     )
                 }
 
-                val knownProblemsCount = if (knownProblemsList.isEmpty()) 1 else knownProblemsList.size
+                val knownProblemsCount =
+                    if (knownProblemsList.isEmpty()) 1 else knownProblemsList.size
 
                 items(
                     count = knownProblemsCount,
-                    key = { index -> "problem_skeleton_$index" }
+                    key = { index -> "problem_skeleton_$index" },
                 ) {
                     Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                        ),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        colors =
+                            ClickableSurfaceDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            ),
                         shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-                        onClick = {}
+                        onClick = {},
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(60.dp)
-                                .padding(16.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmerEffect()
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .height(60.dp)
+                                    .padding(16.dp)
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .shimmerEffect()
                         )
                     }
                 }
@@ -465,19 +503,19 @@ private fun DetailsScreenSkeleton(
             items(propertyCount) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.25f)
-                            .height(18.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmerEffect()
+                        modifier =
+                            Modifier.fillMaxWidth(0.25f)
+                                .height(18.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
                     )
                     Spacer(Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.5f)
-                            .height(22.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmerEffect()
+                        modifier =
+                            Modifier.fillMaxWidth(0.5f)
+                                .height(22.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmerEffect()
                     )
                 }
             }
@@ -490,14 +528,15 @@ private fun DetailsScreenSkeleton(
 private fun DetailsScreenSkeletonWithProblemsPreview() {
     CodecInfoTheme {
         DetailsScreenSkeleton(
-            knownProblemsList = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    codecName = "codec",
-                    description = "This is a known issue with this codec.",
-                    urls = objectListOf("https://url.address")
+            knownProblemsList =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        codecName = "codec",
+                        description = "This is a known issue with this codec.",
+                        urls = objectListOf("https://url.address"),
+                    )
                 )
-            )
         )
     }
 }

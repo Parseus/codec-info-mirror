@@ -38,38 +38,32 @@ fun IncomingWearExportDialog(
     onShare: () -> Unit,
     onSaveToFile: () -> Unit,
     onEnableNotifications: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier
-                .widthIn(max = 560.dp)
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor
+            color = AlertDialogDefaults.containerColor,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
                 Text(
                     text = stringResource(R.string.wear_export_received_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = AlertDialogDefaults.titleContentColor,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.wear_export_received_message, export.fileName),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AlertDialogDefaults.textContentColor
+                    color = AlertDialogDefaults.textContentColor,
                 )
                 if (showEnableNotifications) {
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
                         onClick = onEnableNotifications,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(R.string.wear_export_enable_notifications))
                     }
@@ -78,23 +72,23 @@ fun IncomingWearExportDialog(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(android.R.string.cancel))
                     }
                     if (isSafAvailable) {
                         OutlinedButton(
                             onClick = onSaveToFile,
-                            shapes = ButtonDefaults.shapes()
+                            shapes = ButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_save),
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(stringResource(R.string.action_save_to_file))
@@ -102,12 +96,12 @@ fun IncomingWearExportDialog(
                     }
                     Button(
                         onClick = onShare,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_share),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.size(6.dp))
                         Text(stringResource(R.string.action_share))

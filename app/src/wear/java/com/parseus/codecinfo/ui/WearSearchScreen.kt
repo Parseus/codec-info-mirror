@@ -49,7 +49,6 @@ import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickInd
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
-import kotlinx.coroutines.launch
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -59,9 +58,10 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.util.UUID
+import kotlinx.coroutines.launch
 
 @Composable
 fun WearSearchScreen(
@@ -71,7 +71,7 @@ fun WearSearchScreen(
     onHistoryClick: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     LaunchedEffect(viewModel, context) {
@@ -79,13 +79,16 @@ fun WearSearchScreen(
     }
     val searchResultState by viewModel.searchResultState.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-    val showHwIcon by remember(context) {
-        context.settingsRepository.settingsStateFlow
-            .map { it.showHwIcon }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(
-        initialValue = remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
-    )
+    val showHwIcon by
+        remember(context) {
+                context.settingsRepository.settingsStateFlow
+                    .map { it.showHwIcon }
+                    .distinctUntilChanged()
+            }
+            .collectAsStateWithLifecycle(
+                initialValue =
+                    remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+            )
 
     WearSearchScreenContent(
         searchResultState = searchResultState,
@@ -96,7 +99,7 @@ fun WearSearchScreen(
         onHistoryClick = onHistoryClick,
         onRemoveHistory = onRemoveHistory,
         isAmbientMode = isAmbientMode,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -110,7 +113,7 @@ fun WearSearchScreenContent(
     onHistoryClick: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -118,27 +121,32 @@ fun WearSearchScreenContent(
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
-        val hasCodecResults = !searchResultState.isQueryEmpty &&
-            (searchResultState.audioResults.isNotEmpty() || searchResultState.videoResults.isNotEmpty())
-        val warningPainter = if (hasCodecResults && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
-        val hardwarePainter = if (hasCodecResults && !isAmbientMode && showHwIcon) painterResource(R.drawable.ic_hardware) else null
+        val hasCodecResults =
+            !searchResultState.isQueryEmpty &&
+                (searchResultState.audioResults.isNotEmpty() ||
+                    searchResultState.videoResults.isNotEmpty())
+        val warningPainter =
+            if (hasCodecResults && !isAmbientMode) painterResource(R.drawable.ic_warning) else null
+        val hardwarePainter =
+            if (hasCodecResults && !isAmbientMode && showHwIcon)
+                painterResource(R.drawable.ic_hardware)
+            else null
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("SearchList")
+            modifier = Modifier.fillMaxSize().testTag("SearchList"),
         ) {
             if (!isAmbientMode) {
                 item {
                     val searchLabel = stringResource(R.string.search_hint)
                     val interactionSource = remember { MutableInteractionSource() }
-                    val gestureConfig = rememberOneHandedGestureConfiguration(
-                        action = OneHandedGestureAction.Primary,
-                        gestureId = "wear_search_trigger"
-                    )
+                    val gestureConfig =
+                        rememberOneHandedGestureConfiguration(
+                            action = OneHandedGestureAction.Primary,
+                            gestureId = "wear_search_trigger",
+                        )
                     val indicatorState = remember { OneHandedGestureClickIndicatorState() }
                     var hasShownHint by remember { mutableStateOf(false) }
                     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hasShownHint = false }
@@ -147,7 +155,7 @@ fun WearSearchScreenContent(
                         label = {
                             OneHandedGestureClickIndicator(
                                 gestureConfiguration = gestureConfig,
-                                state = indicatorState
+                                state = indicatorState,
                             ) {
                                 Text(searchLabel)
                             }
@@ -155,28 +163,30 @@ fun WearSearchScreenContent(
                         icon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search),
-                                contentDescription = null
+                                contentDescription = null,
                             )
                         },
                         onClick = onSearchClick,
                         interactionSource = interactionSource,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
-                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
-                            .oneHandedGesture(
-                                gestureConfiguration = gestureConfig,
-                                interactionSource = interactionSource,
-                                onGestureLabel = searchLabel,
-                                onGestureAvailable = {
-                                    if (!hasShownHint) {
-                                        hasShownHint = true
-                                        coroutineScope.launch { indicatorState.showIndicator() }
-                                    }
-                                },
-                                onGesture = onSearchClick
-                            ),
-                        transformation = SurfaceTransformation(transformationSpec)
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(
+                                    ButtonDefaults.minimumVerticalListContentPadding
+                                )
+                                .oneHandedGesture(
+                                    gestureConfiguration = gestureConfig,
+                                    interactionSource = interactionSource,
+                                    onGestureLabel = searchLabel,
+                                    onGestureAvailable = {
+                                        if (!hasShownHint) {
+                                            hasShownHint = true
+                                            coroutineScope.launch { indicatorState.showIndicator() }
+                                        }
+                                    },
+                                    onGesture = onSearchClick,
+                                ),
+                        transformation = SurfaceTransformation(transformationSpec),
                     )
                 }
             }
@@ -185,21 +195,23 @@ fun WearSearchScreenContent(
                 if (suggestionState.historySuggestions.isNotEmpty()) {
                     item {
                         ListHeader(
-                            modifier = Modifier
-                                .transformedHeight(this, transformationSpec)
-                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                            transformation = SurfaceTransformation(transformationSpec)
+                            modifier =
+                                Modifier.transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        ListHeaderDefaults.minimumTopListContentPadding
+                                    ),
+                            transformation = SurfaceTransformation(transformationSpec),
                         ) {
                             Text(
                                 text = stringResource(R.string.search_history),
-                                modifier = Modifier.semantics { heading() }
+                                modifier = Modifier.semantics { heading() },
                             )
                         }
                     }
 
                     items(
                         count = suggestionState.historySuggestions.size,
-                        key = { "history_${suggestionState.historySuggestions[it]}" }
+                        key = { "history_${suggestionState.historySuggestions[it]}" },
                     ) { index ->
                         val suggestion = suggestionState.historySuggestions[index]
                         val removeLabel = stringResource(R.string.action_clear)
@@ -214,33 +226,34 @@ fun WearSearchScreenContent(
                                 onSearchClick()
                                 onHistoryClick(suggestion)
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .semantics {
-                                    customActions = listOf(
-                                        CustomAccessibilityAction(removeLabel) {
-                                            onRemoveHistory(suggestion)
-                                            true
-                                        }
-                                    )
-                                },
-                            transformation = SurfaceTransformation(transformationSpec)
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .semantics {
+                                        customActions =
+                                            listOf(
+                                                CustomAccessibilityAction(removeLabel) {
+                                                    onRemoveHistory(suggestion)
+                                                    true
+                                                }
+                                            )
+                                    },
+                            transformation = SurfaceTransformation(transformationSpec),
                         )
                     }
                 } else {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .padding(top = 16.dp),
-                            contentAlignment = Alignment.Center
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .padding(top = 16.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = stringResource(R.string.search_hint),
                                 textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
@@ -254,17 +267,21 @@ fun WearSearchScreenContent(
                 if (areResultsEmpty && !searchResultState.isLoading) {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .padding(top = 16.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                            contentAlignment = Alignment.Center
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .padding(top = 16.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = stringResource(R.string.no_search_results, searchResultState.query),
+                                text =
+                                    stringResource(
+                                        R.string.no_search_results,
+                                        searchResultState.query,
+                                    ),
                                 textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
@@ -273,11 +290,11 @@ fun WearSearchScreenContent(
                         item {
                             ListHeader(
                                 modifier = Modifier.transformedHeight(this, transformationSpec),
-                                transformation = SurfaceTransformation(transformationSpec)
+                                transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
                                     text = stringResource(R.string.category_audio),
-                                    modifier = Modifier.semantics { heading() }
+                                    modifier = Modifier.semantics { heading() },
                                 )
                             }
                         }
@@ -285,7 +302,7 @@ fun WearSearchScreenContent(
                             items(
                                 count = list.size,
                                 key = { index -> "audio_${list[index].id}" },
-                                contentType = { "codec" }
+                                contentType = { "codec" },
                             ) { index ->
                                 CodecItemRow(
                                     codec = list[index],
@@ -295,7 +312,7 @@ fun WearSearchScreenContent(
                                     showHwIcon = showHwIcon,
                                     searchQuery = searchResultState.query,
                                     warningPainter = warningPainter,
-                                    hardwarePainter = hardwarePainter
+                                    hardwarePainter = hardwarePainter,
                                 )
                             }
                         }
@@ -304,11 +321,11 @@ fun WearSearchScreenContent(
                         item {
                             ListHeader(
                                 modifier = Modifier.transformedHeight(this, transformationSpec),
-                                transformation = SurfaceTransformation(transformationSpec)
+                                transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
                                     text = stringResource(R.string.category_video),
-                                    modifier = Modifier.semantics { heading() }
+                                    modifier = Modifier.semantics { heading() },
                                 )
                             }
                         }
@@ -316,7 +333,7 @@ fun WearSearchScreenContent(
                             items(
                                 count = list.size,
                                 key = { index -> "video_${list[index].id}" },
-                                contentType = { "codec" }
+                                contentType = { "codec" },
                             ) { index ->
                                 CodecItemRow(
                                     codec = list[index],
@@ -326,7 +343,7 @@ fun WearSearchScreenContent(
                                     showHwIcon = showHwIcon,
                                     searchQuery = searchResultState.query,
                                     warningPainter = warningPainter,
-                                    hardwarePainter = hardwarePainter
+                                    hardwarePainter = hardwarePainter,
                                 )
                             }
                         }
@@ -335,11 +352,11 @@ fun WearSearchScreenContent(
                         item {
                             ListHeader(
                                 modifier = Modifier.transformedHeight(this, transformationSpec),
-                                transformation = SurfaceTransformation(transformationSpec)
+                                transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
                                     text = stringResource(R.string.category_drm),
-                                    modifier = Modifier.semantics { heading() }
+                                    modifier = Modifier.semantics { heading() },
                                 )
                             }
                         }
@@ -347,13 +364,13 @@ fun WearSearchScreenContent(
                             items(
                                 count = list.size,
                                 key = { index -> "drm_${list[index].id}" },
-                                contentType = { "drm" }
+                                contentType = { "drm" },
                             ) { index ->
                                 DrmItemRow(
                                     drm = list[index],
                                     onClick = { onItemClick(list[index]) },
                                     transformationSpec = transformationSpec,
-                                    searchQuery = searchResultState.query
+                                    searchQuery = searchResultState.query,
                                 )
                             }
                         }
@@ -376,7 +393,7 @@ private fun WearSearchScreenEmptyPreview() {
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
-            isAmbientMode = false
+            isAmbientMode = false,
         )
     }
 }
@@ -387,15 +404,16 @@ private fun WearSearchScreenHistoryPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
             searchResultState = SearchResultState(isQueryEmpty = true),
-            suggestionState = SearchSuggestionState(
-                historySuggestions = androidx.collection.objectListOf("h264", "vp9", "hevc")
-            ),
+            suggestionState =
+                SearchSuggestionState(
+                    historySuggestions = androidx.collection.objectListOf("h264", "vp9", "hevc")
+                ),
             showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
-            isAmbientMode = false
+            isAmbientMode = false,
         )
     }
 }
@@ -405,34 +423,37 @@ private fun WearSearchScreenHistoryPreview() {
 private fun WearSearchScreenResultsPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
-            searchResultState = SearchResultState(
-                query = "avc",
-                isQueryEmpty = false,
-                audioResults = mutableObjectListOf(
-                    CodecSimpleInfo(
-                        id = 0L,
-                        codecId = "audio/mp4a-latm",
-                        codecName = "OMX.google.aac.decoder",
-                        isAudio = true,
-                        isEncoder = false,
-                        isHardwareAccelereated = false
-                    )
+            searchResultState =
+                SearchResultState(
+                    query = "avc",
+                    isQueryEmpty = false,
+                    audioResults =
+                        mutableObjectListOf(
+                            CodecSimpleInfo(
+                                id = 0L,
+                                codecId = "audio/mp4a-latm",
+                                codecName = "OMX.google.aac.decoder",
+                                isAudio = true,
+                                isEncoder = false,
+                                isHardwareAccelereated = false,
+                            )
+                        ),
+                    drmResults =
+                        mutableObjectListOf(
+                            DrmSimpleInfo(
+                                id = 0L,
+                                drmName = "Widevine",
+                                drmUuid = UUID.randomUUID(),
+                            )
+                        ),
                 ),
-                drmResults = mutableObjectListOf(
-                    DrmSimpleInfo(
-                        id = 0L,
-                        drmName = "Widevine",
-                        drmUuid = UUID.randomUUID()
-                    )
-                )
-            ),
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
-            isAmbientMode = false
+            isAmbientMode = false,
         )
     }
 }
@@ -442,17 +463,18 @@ private fun WearSearchScreenResultsPreview() {
 private fun WearSearchScreenNoResultsPreview() {
     CodecInfoTheme {
         WearSearchScreenContent(
-            searchResultState = SearchResultState(
-                query = "nonexistent",
-                isQueryEmpty = false
-            ),
+            searchResultState =
+                SearchResultState(
+                    query = "nonexistent",
+                    isQueryEmpty = false,
+                ),
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
-            isAmbientMode = false
+            isAmbientMode = false,
         )
     }
 }

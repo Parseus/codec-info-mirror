@@ -28,34 +28,34 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun WearDeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = columnState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("DeviceIssuesList")
+            modifier = Modifier.fillMaxSize().testTag("DeviceIssuesList"),
         ) {
             item(key = "header", contentType = "header") {
                 ListHeader(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec)
-                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                    transformation = SurfaceTransformation(transformationSpec)
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ListHeaderDefaults.minimumTopListContentPadding
+                            ),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
                     Text(
                         text = stringResource(R.string.action_warning),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
             }
@@ -63,11 +63,11 @@ fun WearDeviceIssuesScreen(
             items(
                 count = deviceIssuesList.size,
                 key = { index -> "problem_${deviceIssuesList[index].id}" },
-                contentType = { "problem" }
+                contentType = { "problem" },
             ) { index ->
                 KnownProblemItem(
                     problem = deviceIssuesList[index],
-                    transformationSpec = transformationSpec
+                    transformationSpec = transformationSpec,
                 )
             }
         }
@@ -79,18 +79,19 @@ fun WearDeviceIssuesScreen(
 private fun WearDeviceIssuesScreenPreview() {
     CodecInfoTheme {
         WearDeviceIssuesScreen(
-            deviceIssuesList = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    description = "This device has a <b>known issue</b> with some codecs.",
-                    urls = objectListOf("https://google.com")
-                ),
-                KnownProblem(
-                    id = 2,
-                    description = "Another issue that might affect performance.",
-                    urls = objectListOf()
+            deviceIssuesList =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        description = "This device has a <b>known issue</b> with some codecs.",
+                        urls = objectListOf("https://google.com"),
+                    ),
+                    KnownProblem(
+                        id = 2,
+                        description = "Another issue that might affect performance.",
+                        urls = objectListOf(),
+                    ),
                 )
-            )
         )
     }
 }
@@ -100,13 +101,14 @@ private fun WearDeviceIssuesScreenPreview() {
 private fun WearDeviceIssuesScreenAmbientPreview() {
     CodecInfoTheme {
         WearDeviceIssuesScreen(
-            deviceIssuesList = objectListOf(
-                KnownProblem(
-                    id = 1,
-                    description = "This device has a <b>known issue</b> with some codecs.",
-                    urls = objectListOf("https://google.com")
+            deviceIssuesList =
+                objectListOf(
+                    KnownProblem(
+                        id = 1,
+                        description = "This device has a <b>known issue</b> with some codecs.",
+                        urls = objectListOf("https://google.com"),
+                    )
                 )
-            )
         )
     }
 }
@@ -115,8 +117,6 @@ private fun WearDeviceIssuesScreenAmbientPreview() {
 @Composable
 private fun WearDeviceIssuesScreenEmptyPreview() {
     CodecInfoTheme {
-        WearDeviceIssuesScreen(
-            deviceIssuesList = objectListOf()
-        )
+        WearDeviceIssuesScreen(deviceIssuesList = objectListOf())
     }
 }

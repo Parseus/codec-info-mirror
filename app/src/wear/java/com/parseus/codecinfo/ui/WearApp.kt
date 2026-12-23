@@ -65,29 +65,33 @@ fun WearApp(
     modifier: Modifier = Modifier,
     itemsViewModel: ItemsViewModel = viewModel(),
     aboutViewModel: AboutViewModel = viewModel(),
-    searchViewModel: SearchViewModel = viewModel()
+    searchViewModel: SearchViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
-    val hasDeviceIssues by produceState(initialValue = false, context) {
-        value = withContext(Dispatchers.IO) {
-            loadDatabases(context)
-            DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+    val hasDeviceIssues by
+        produceState(initialValue = false, context) {
+            value =
+                withContext(Dispatchers.IO) {
+                    loadDatabases(context)
+                    DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+                }
         }
-    }
 
     TrackScreenState(backstack.last().toString())
 
     val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<WearNavKey>()
     val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<WearNavKey>()
-    val entryDecorators = remember(saveableStateDecorator, viewModelStoreDecorator) {
-        listOf(saveableStateDecorator, viewModelStoreDecorator)
-    }
+    val entryDecorators =
+        remember(saveableStateDecorator, viewModelStoreDecorator) {
+            listOf(saveableStateDecorator, viewModelStoreDecorator)
+        }
     val swipeDismissableStrategy = rememberSwipeDismissableSceneStrategy<WearNavKey>()
-    val sceneStrategies = remember(swipeDismissableStrategy) {
-        listOf(swipeDismissableStrategy)
-    }
+    val sceneStrategies =
+        remember(swipeDismissableStrategy) {
+            listOf(swipeDismissableStrategy)
+        }
 
     AppScaffold(
         // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
@@ -97,200 +101,234 @@ fun WearApp(
             backStack = backstack,
             entryDecorators = entryDecorators,
             sceneStrategies = sceneStrategies,
-            onBack = { if (!isAmbientMode && backstack.size > 1) backstack.removeAt(backstack.size - 1) },
+            onBack = {
+                if (!isAmbientMode && backstack.size > 1) backstack.removeAt(backstack.size - 1)
+            },
             modifier = modifier,
-            entryProvider = entryProvider {
-                entry<WearNavKey.Home> {
-                    WearHomePager(
-                        hasDeviceIssues = hasDeviceIssues,
-                        onItemClick = { item -> backstack.add(WearNavKey.Details.fromItem(item)) },
-                        onMoreActionClick = { action ->
-                            when (action.id) {
-                                ID_SEARCH -> backstack.add(WearNavKey.Search())
-                                ID_SHARE -> backstack.add(WearNavKey.Share(scope = null))
-                                ID_WARNINGS -> backstack.add(WearNavKey.DeviceIssues)
-                                ID_DEVICE_INFO -> backstack.add(WearNavKey.DeviceInfo)
-                                ID_SETTINGS -> onSettingsClick()
-                                ID_ABOUT -> backstack.add(WearNavKey.About)
-                            }
-                        },
-                        viewModel = itemsViewModel
-                    )
-                }
-
-                entry<WearNavKey.Search> { key ->
-                    LaunchedEffect(key.initialQuery) {
-                        key.initialQuery?.let { searchViewModel.setSearchQuery(it) }
+            entryProvider =
+                entryProvider {
+                    entry<WearNavKey.Home> {
+                        WearHomePager(
+                            hasDeviceIssues = hasDeviceIssues,
+                            onItemClick = { item ->
+                                backstack.add(WearNavKey.Details.fromItem(item))
+                            },
+                            onMoreActionClick = { action ->
+                                when (action.id) {
+                                    ID_SEARCH -> backstack.add(WearNavKey.Search())
+                                    ID_SHARE -> backstack.add(WearNavKey.Share(scope = null))
+                                    ID_WARNINGS -> backstack.add(WearNavKey.DeviceIssues)
+                                    ID_DEVICE_INFO -> backstack.add(WearNavKey.DeviceInfo)
+                                    ID_SETTINGS -> onSettingsClick()
+                                    ID_ABOUT -> backstack.add(WearNavKey.About)
+                                }
+                            },
+                            viewModel = itemsViewModel,
+                        )
                     }
-                    WearSearchScreen(
-                        viewModel = searchViewModel,
-                        onSearchClick = onVoiceSearchClick,
-                        onItemClick = { item ->
-                            searchViewModel.addToHistory(context, searchViewModel.searchResultState.value.query)
-                            val detailsKey = WearNavKey.Details.fromItem(item)
-                            if (backstack.lastOrNull() != detailsKey) {
-                                backstack.add(detailsKey)
-                            }
-                        },
-                        onHistoryClick = { query -> searchViewModel.setSearchQuery(query) },
-                        onRemoveHistory = { query -> searchViewModel.removeFromHistory(context, query) },
-                        isAmbientMode = isAmbientMode
-                    )
-                }
 
-                entry<WearNavKey.Details> { key ->
-                    WearDetailsWrapper(
-                        key = key,
-                        isAmbientMode = isAmbientMode,
-                        onShareClick = {
-                            val scope = when {
-                                key.codecId != null && key.codecName != null ->
-                                    ExportScope.CodecDetails(key.codecId, key.codecName)
-                                key.drmName != null && key.drmUuid != null ->
-                                    ExportScope.DrmDetails(key.drmName, key.drmUuid)
-                                else -> null
-                            }
-                            if (scope != null) {
-                                backstack.add(WearNavKey.Share(scope))
-                            }
-                        },
-                        itemsViewModel = itemsViewModel
-                    )
-                }
-
-                entry<WearNavKey.About> {
-                    val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
-                    WearAboutScreen(
-                        appVersion = appVersion,
-                        onChangelogClick = { backstack.add(WearNavKey.Changelog) },
-                        onLicensesClick = { backstack.add(WearNavKey.Licenses) },
-                        onBugReportClick = { openUrl(context, ISSUE_PAGE) },
-                        onCodebergClick = { openUrl(context, REPOSITORY_PAGE) },
-                        isAmbientMode = isAmbientMode
-                    )
-                }
-
-                entry<WearNavKey.Changelog> {
-                    val entries by aboutViewModel.changelogEntries.collectAsStateWithLifecycle()
-                    WearChangelogScreen(
-                        changelogEntries = entries
-                    )
-                }
-
-                entry<WearNavKey.Licenses> {
-                    WearLicensesScreen(
-                        libraries = VARIANT_LIBRARIES,
-                        onLibraryClick = { lib -> openUrl(context, lib.url) }
-                    )
-                }
-
-                entry<WearNavKey.Share> { key ->
-                    val formatPref by remember(context) {
-                        context.settingsRepository.settingsStateFlow
-                            .map { it.exportFormat }
-                            .distinctUntilChanged()
-                    }.collectAsStateWithLifecycle(
-                        initialValue = remember(context) { context.settingsRepository.getSettingsSync().exportFormat }
-                    )
-                    val selectedFormat = ExportFormat.fromPrefValue(formatPref)
-                    val isPhoneExportAvailable by produceState(initialValue = false, context) {
-                        value = context.isPhoneExportAvailable()
-                    }
-                    val isShareAvailable by produceState(initialValue = false, context, selectedFormat) {
-                        value = withContext(Dispatchers.IO) {
-                            context.isShareIntentAvailable(selectedFormat.mimeType)
+                    entry<WearNavKey.Search> { key ->
+                        LaunchedEffect(key.initialQuery) {
+                            key.initialQuery?.let { searchViewModel.setSearchQuery(it) }
                         }
+                        WearSearchScreen(
+                            viewModel = searchViewModel,
+                            onSearchClick = onVoiceSearchClick,
+                            onItemClick = { item ->
+                                searchViewModel.addToHistory(
+                                    context,
+                                    searchViewModel.searchResultState.value.query,
+                                )
+                                val detailsKey = WearNavKey.Details.fromItem(item)
+                                if (backstack.lastOrNull() != detailsKey) {
+                                    backstack.add(detailsKey)
+                                }
+                            },
+                            onHistoryClick = { query -> searchViewModel.setSearchQuery(query) },
+                            onRemoveHistory = { query ->
+                                searchViewModel.removeFromHistory(context, query)
+                            },
+                            isAmbientMode = isAmbientMode,
+                        )
                     }
 
-                    WearShareScreen(
-                        scope = key.scope,
-                        selectedFormat = selectedFormat,
-                        isPhoneExportAvailable = isPhoneExportAvailable,
-                        isShareAvailable = isShareAvailable,
-                        isAmbientMode = isAmbientMode,
-                        onCycleFormat = {
-                            val next = selectedFormat.next()
-                            coroutineScope.launch {
-                                context.settingsRepository.setExportFormat(next.prefValue)
+                    entry<WearNavKey.Details> { key ->
+                        WearDetailsWrapper(
+                            key = key,
+                            isAmbientMode = isAmbientMode,
+                            onShareClick = {
+                                val scope =
+                                    when {
+                                        key.codecId != null && key.codecName != null ->
+                                            ExportScope.CodecDetails(key.codecId, key.codecName)
+                                        key.drmName != null && key.drmUuid != null ->
+                                            ExportScope.DrmDetails(key.drmName, key.drmUuid)
+                                        else -> null
+                                    }
+                                if (scope != null) {
+                                    backstack.add(WearNavKey.Share(scope))
+                                }
+                            },
+                            itemsViewModel = itemsViewModel,
+                        )
+                    }
+
+                    entry<WearNavKey.About> {
+                        val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
+                        WearAboutScreen(
+                            appVersion = appVersion,
+                            onChangelogClick = { backstack.add(WearNavKey.Changelog) },
+                            onLicensesClick = { backstack.add(WearNavKey.Licenses) },
+                            onBugReportClick = { openUrl(context, ISSUE_PAGE) },
+                            onCodebergClick = { openUrl(context, REPOSITORY_PAGE) },
+                            isAmbientMode = isAmbientMode,
+                        )
+                    }
+
+                    entry<WearNavKey.Changelog> {
+                        val entries by aboutViewModel.changelogEntries.collectAsStateWithLifecycle()
+                        WearChangelogScreen(changelogEntries = entries)
+                    }
+
+                    entry<WearNavKey.Licenses> {
+                        WearLicensesScreen(
+                            libraries = VARIANT_LIBRARIES,
+                            onLibraryClick = { lib -> openUrl(context, lib.url) },
+                        )
+                    }
+
+                    entry<WearNavKey.Share> { key ->
+                        val formatPref by
+                            remember(context) {
+                                    context.settingsRepository.settingsStateFlow
+                                        .map { it.exportFormat }
+                                        .distinctUntilChanged()
+                                }
+                                .collectAsStateWithLifecycle(
+                                    initialValue =
+                                        remember(context) {
+                                            context.settingsRepository
+                                                .getSettingsSync()
+                                                .exportFormat
+                                        }
+                                )
+                        val selectedFormat = ExportFormat.fromPrefValue(formatPref)
+                        val isPhoneExportAvailable by
+                            produceState(initialValue = false, context) {
+                                value = context.isPhoneExportAvailable()
                             }
-                        },
-                        onScopeSelected = { chosenScope ->
-                            if (isPhoneExportAvailable) {
-                                backstack.add(WearNavKey.Share(chosenScope))
-                            } else {
-                                onExportRequest(ExportRequest(chosenScope, selectedFormat, ExportAction.Share))
+                        val isShareAvailable by
+                            produceState(initialValue = false, context, selectedFormat) {
+                                value =
+                                    withContext(Dispatchers.IO) {
+                                        context.isShareIntentAvailable(selectedFormat.mimeType)
+                                    }
                             }
-                        },
-                        onActionSelected = { chosenScope, action ->
-                            onExportRequest(ExportRequest(chosenScope, selectedFormat, action))
-                        }
-                    )
-                }
 
-                entry<WearNavKey.DeviceIssues> {
-                    val deviceIssuesList by produceState(
-                        initialValue = emptyObjectList(),
-                        context
-                    ) {
-                        value = withContext(Dispatchers.IO) {
-                            loadDatabases(context)
-                            DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
-                        }
+                        WearShareScreen(
+                            scope = key.scope,
+                            selectedFormat = selectedFormat,
+                            isPhoneExportAvailable = isPhoneExportAvailable,
+                            isShareAvailable = isShareAvailable,
+                            isAmbientMode = isAmbientMode,
+                            onCycleFormat = {
+                                val next = selectedFormat.next()
+                                coroutineScope.launch {
+                                    context.settingsRepository.setExportFormat(next.prefValue)
+                                }
+                            },
+                            onScopeSelected = { chosenScope ->
+                                if (isPhoneExportAvailable) {
+                                    backstack.add(WearNavKey.Share(chosenScope))
+                                } else {
+                                    onExportRequest(
+                                        ExportRequest(
+                                            chosenScope,
+                                            selectedFormat,
+                                            ExportAction.Share,
+                                        )
+                                    )
+                                }
+                            },
+                            onActionSelected = { chosenScope, action ->
+                                onExportRequest(ExportRequest(chosenScope, selectedFormat, action))
+                            },
+                        )
                     }
-                    WearDeviceIssuesScreen(
-                        deviceIssuesList = deviceIssuesList
-                    )
-                }
 
-                entry<WearNavKey.DeviceInfo> {
-                    val properties by produceState<ObjectList<DetailsProperty>?>(
-                        initialValue = null,
-                        context
-                    ) {
-                        value = withContext(Dispatchers.IO) { getDeviceInfoCapabilities(context) }
+                    entry<WearNavKey.DeviceIssues> {
+                        val deviceIssuesList by
+                            produceState(
+                                initialValue = emptyObjectList(),
+                                context,
+                            ) {
+                                value =
+                                    withContext(Dispatchers.IO) {
+                                        loadDatabases(context)
+                                        DEVICE_PROBLEMS_DB.fastFilter {
+                                            it.isAffected(context, null)
+                                        }
+                                    }
+                            }
+                        WearDeviceIssuesScreen(deviceIssuesList = deviceIssuesList)
                     }
-                    WearDetailsScreen(
-                        itemName = stringResource(R.string.device_info),
-                        propertyList = properties ?: emptyObjectList(),
-                        knownProblems = emptyObjectList(),
-                        isLoading = properties == null,
-                        isAmbientMode = isAmbientMode,
-                        onShareClick = { backstack.add(WearNavKey.Share(ExportScope.DeviceInfo)) }
-                    )
-                }
 
-                entry<WearNavKey.Settings> { key ->
-                    val settingsRepository = context.settingsRepository
-                    val initialSettings = remember { settingsRepository.getSettingsSync() }
-                    DisposableEffect(key) {
-                        onDispose {
-                            val currentSettings = settingsRepository.getSettingsSync()
-                            if (shouldReload(initialSettings, currentSettings)) {
-                                itemsViewModel.refreshData(context)
-                                searchViewModel.refreshIfInitialized(context)
+                    entry<WearNavKey.DeviceInfo> {
+                        val properties by
+                            produceState<ObjectList<DetailsProperty>?>(
+                                initialValue = null,
+                                context,
+                            ) {
+                                value =
+                                    withContext(Dispatchers.IO) {
+                                        getDeviceInfoCapabilities(context)
+                                    }
+                            }
+                        WearDetailsScreen(
+                            itemName = stringResource(R.string.device_info),
+                            propertyList = properties ?: emptyObjectList(),
+                            knownProblems = emptyObjectList(),
+                            isLoading = properties == null,
+                            isAmbientMode = isAmbientMode,
+                            onShareClick = {
+                                backstack.add(WearNavKey.Share(ExportScope.DeviceInfo))
+                            },
+                        )
+                    }
+
+                    entry<WearNavKey.Settings> { key ->
+                        val settingsRepository = context.settingsRepository
+                        val initialSettings = remember { settingsRepository.getSettingsSync() }
+                        DisposableEffect(key) {
+                            onDispose {
+                                val currentSettings = settingsRepository.getSettingsSync()
+                                if (shouldReload(initialSettings, currentSettings)) {
+                                    itemsViewModel.refreshData(context)
+                                    searchViewModel.refreshIfInitialized(context)
+                                }
                             }
                         }
+                        WearSettingsScreen()
                     }
-                    WearSettingsScreen()
-                }
-            }
+                },
         )
     }
 }
 
 private fun shouldReload(old: Settings, new: Settings): Boolean {
-    return old.filterType != new.filterType
-            || old.sortType != new.sortType
-            || old.showAliases != new.showAliases
-            || old.showHwIcon != new.showHwIcon
-            || old.showHwCodecsOnly != new.showHwCodecsOnly
-            || old.saveDetailsToLogcat != new.saveDetailsToLogcat
+    return old.filterType != new.filterType ||
+        old.sortType != new.sortType ||
+        old.showAliases != new.showAliases ||
+        old.showHwIcon != new.showHwIcon ||
+        old.showHwCodecsOnly != new.showHwCodecsOnly ||
+        old.saveDetailsToLogcat != new.saveDetailsToLogcat
 }
 
 private fun openUrl(context: Context, url: String) {
-    val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
-        addFlags(externalAppIntentFlags)
-    }
+    val intent =
+        Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+            addFlags(externalAppIntentFlags)
+        }
     try {
         context.startActivity(intent)
     } catch (_: Exception) {
@@ -317,7 +355,7 @@ private fun WearAppPreview() {
             backstack = backstack,
             onVoiceSearchClick = {},
             onSettingsClick = {},
-            onExportRequest = {}
+            onExportRequest = {},
         )
     }
 }

@@ -12,49 +12,56 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 private fun Context.isPlayServicesAvailable(): Boolean =
-    GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS
+    GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(this) ==
+        ConnectionResult.SUCCESS
 
 private suspend fun Context.findBestPhoneExportNode(): Node? {
     if (!isPlayServicesAvailable()) return null
-    val capabilityInfo = Wearable.getCapabilityClient(this)
-        .getCapability(CAPABILITY_EXPORT_RECEIVER, CapabilityClient.FILTER_REACHABLE)
-        .await()
+    val capabilityInfo =
+        Wearable.getCapabilityClient(this)
+            .getCapability(CAPABILITY_EXPORT_RECEIVER, CapabilityClient.FILTER_REACHABLE)
+            .await()
     return capabilityInfo.nodes.firstOrNull { it.isNearby } ?: capabilityInfo.nodes.firstOrNull()
 }
 
-suspend fun Context.isPhoneExportAvailable(): Boolean = withContext(Dispatchers.IO) {
-    try {
-        findBestPhoneExportNode() != null
-    } catch (_: Exception) {
-        false
-    }
-}
-
-suspend fun Context.sendExportToPhone(payload: ExportPayload): Boolean = withContext(Dispatchers.IO) {
-    val bytes = payload.content.toByteArray(Charsets.UTF_8)
-    if (bytes.isEmpty() || bytes.size.toLong() > MAX_WEAR_EXPORT_BYTES) {
-        return@withContext false
-    }
-    try {
-        val node = findBestPhoneExportNode() ?: return@withContext false
-        val channelClient = Wearable.getChannelClient(this@sendExportToPhone)
-        val channel = channelClient.openChannel(
-            node.id,
-            "$WEAR_EXPORT_CHANNEL_PREFIX${payload.fileName}"
-        ).await()
+suspend fun Context.isPhoneExportAvailable(): Boolean =
+    withContext(Dispatchers.IO) {
         try {
-            val outputStream = channelClient.getOutputStream(channel).await()
-            outputStream.use { stream ->
-                stream.write(bytes)
-                stream.flush()
-            }
-            true
-        } finally {
-            try {
-                channelClient.close(channel).await()
-            } catch (_: Exception) {}
+            findBestPhoneExportNode() != null
+        } catch (_: Exception) {
+            false
         }
-    } catch (_: Exception) {
-        false
     }
-}
+
+suspend fun Context.sendExportToPhone(payload: ExportPayload): Boolean =
+    withContext(Dispatchers.IO) {
+        val bytes = payload.content.toByteArray(Charsets.UTF_8)
+        if (bytes.isEmpty() || bytes.size.toLong() > MAX_WEAR_EXPORT_BYTES) {
+            return@withContext false
+        }
+        try {
+            val node = findBestPhoneExportNode() ?: return@withContext false
+            val channelClient = Wearable.getChannelClient(this@sendExportToPhone)
+            val channel =
+                channelClient
+                    .openChannel(
+                        node.id,
+                        "$WEAR_EXPORT_CHANNEL_PREFIX${payload.fileName}",
+                    )
+                    .await()
+            try {
+                val outputStream = channelClient.getOutputStream(channel).await()
+                outputStream.use { stream ->
+                    stream.write(bytes)
+                    stream.flush()
+                }
+                true
+            } finally {
+                try {
+                    channelClient.close(channel).await()
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }

@@ -13,21 +13,30 @@ import com.parseus.codecinfo.data.SettingsRepository
 import com.parseus.codecinfo.data.settingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class RateAppStep { Ask }
+enum class RateAppStep {
+    Ask
+}
 
 class AppRatingViewModel(
     private val settingsRepository: SettingsRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val showBottomSheet = MutableStateFlow(false)
     val currentStep = MutableStateFlow(RateAppStep.Ask)
     var debugForceOpenEnable: Boolean = false
+
     suspend fun monitor() {}
+
     suspend fun shouldShow(): Boolean = false
+
     fun showRateAppBottomSheet() {}
+
     fun onPositiveAction() {}
+
     fun onNegativeAction() {}
+
     fun onLaterAction() {}
+
     fun onDismiss() {}
 
     companion object {

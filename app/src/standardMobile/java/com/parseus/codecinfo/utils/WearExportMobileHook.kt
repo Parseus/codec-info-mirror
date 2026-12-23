@@ -22,6 +22,9 @@ fun cancelWearExportNotification(context: Context) {}
 
 fun openWearNotificationSettings(context: Context) {}
 
-fun requestWearNotificationPermission(activity: Activity, launcher: ActivityResultLauncher<String>) {}
+fun requestWearNotificationPermission(
+    activity: Activity,
+    launcher: ActivityResultLauncher<String>,
+) {}
 
 fun handleWearNotificationPermissionResult(activity: Activity, granted: Boolean) {}

@@ -30,26 +30,26 @@ fun <T> Iterable<T>.toObjectList(): ObjectList<T> {
         return this as ObjectList<T>
     }
 
-    val result = if (this is Collection<T>) {
-        MutableObjectList<T>(size).apply {
-            if (this@toObjectList is List<T>) {
-                addAll(this@toObjectList)
-            } else {
-                this@toObjectList.forEach { add(it) }
+    val result =
+        if (this is Collection<T>) {
+            MutableObjectList<T>(size).apply {
+                if (this@toObjectList is List<T>) {
+                    addAll(this@toObjectList)
+                } else {
+                    this@toObjectList.forEach { add(it) }
+                }
+            }
+        } else {
+            mutableObjectListOf<T>().apply {
+                forEach { add(it) }
             }
         }
-    } else {
-        mutableObjectListOf<T>().apply {
-            forEach { add(it) }
-        }
-    }
     return result
 }
 
 fun <T> Array<out T>.toObjectList(): ObjectList<T> {
     val result = mutableObjectListOf<T>()
-    @Suppress("UNCHECKED_CAST")
-    result.addAll(this as Array<T>)
+    @Suppress("UNCHECKED_CAST") result.addAll(this as Array<T>)
     return result
 }
 
@@ -90,13 +90,14 @@ inline fun <T, R> ObjectList<T>.fastMap(transform: (T) -> R): MutableObjectList<
 
 inline fun <T : Enum<T>> buildIntEnumNameMap(
     entries: List<T>,
-    valueSelector: (T) -> Int
-): IntObjectMap<String> = MutableIntObjectMap<String>(entries.size).apply {
-    for (i in entries.indices) {
-        val entry = entries[i]
-        val key = valueSelector(entry)
-        if (key !in this) {
-            put(key, entry.name)
+    valueSelector: (T) -> Int,
+): IntObjectMap<String> =
+    MutableIntObjectMap<String>(entries.size).apply {
+        for (i in entries.indices) {
+            val entry = entries[i]
+            val key = valueSelector(entry)
+            if (key !in this) {
+                put(key, entry.name)
+            }
         }
     }
-}

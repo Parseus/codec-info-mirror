@@ -40,50 +40,48 @@ fun DeviceInfoScreen(
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit,
     onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
-    onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null
+    onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
 
     Surface(
-        modifier = if (isSidePane) {
-            Modifier.fillMaxSize()
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-        },
-        color = if (isSidePane) {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        } else {
-            AlertDialogDefaults.containerColor
-        },
-        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape
+        modifier =
+            if (isSidePane) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxWidth().wrapContentHeight()
+            },
+        color =
+            if (isSidePane) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                AlertDialogDefaults.containerColor
+            },
+        shape = if (isSidePane) RectangleShape else AlertDialogDefaults.shape,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.device_info),
                     style = MaterialTheme.typography.headlineSmall,
                     color = AlertDialogDefaults.titleContentColor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 TooltipIconButton(
                     painter = painterResource(R.drawable.ic_share),
                     contentDescription = stringResource(R.string.action_share),
-                    onClick = onShareClick
+                    onClick = onShareClick,
                 )
                 if (isSidePane) {
                     TooltipIconButton(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.action_close),
-                        onClick = onCloseClick
+                        onClick = onCloseClick,
                     )
                 }
             }
@@ -92,25 +90,26 @@ fun DeviceInfoScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = isSidePane)
-                    .verticalInteractiveScrollbar(listState),
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = if (isSidePane) 16.dp else 8.dp
-                )
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .weight(1f, fill = isSidePane)
+                        .verticalInteractiveScrollbar(listState),
+                contentPadding =
+                    PaddingValues(
+                        top = 8.dp,
+                        bottom = if (isSidePane) 16.dp else 8.dp,
+                    ),
             ) {
                 items(
                     count = properties.size,
                     key = { index -> properties[index].id },
-                    contentType = { "device_info" }
+                    contentType = { "device_info" },
                 ) { index ->
                     val property = properties[index]
                     DeviceInfoItem(
                         property = property,
                         onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } }
+                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
                     )
                 }
             }
@@ -119,14 +118,13 @@ fun DeviceInfoScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.CenterEnd
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.CenterEnd,
                 ) {
                     TextButton(
                         onClick = onCloseClick,
-                        shapes = ButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(android.R.string.ok))
                     }
@@ -141,7 +139,7 @@ private fun DeviceInfoItem(
     property: DetailsProperty,
     modifier: Modifier = Modifier,
     onCopyValue: (() -> Unit)? = null,
-    onCopyFull: (() -> Unit)? = null
+    onCopyFull: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val hasCopyActions = onCopyValue != null && onCopyFull != null
@@ -153,48 +151,54 @@ private fun DeviceInfoItem(
 
     Box(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {
-                    if (hasCopyActions) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(copyValueLabel) { onCopyValue(); true },
-                            CustomAccessibilityAction(copyFullLabel) { onCopyFull(); true }
+            modifier =
+                Modifier.fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        if (hasCopyActions) {
+                            customActions =
+                                listOf(
+                                    CustomAccessibilityAction(copyValueLabel) {
+                                        onCopyValue()
+                                        true
+                                    },
+                                    CustomAccessibilityAction(copyFullLabel) {
+                                        onCopyFull()
+                                        true
+                                    },
+                                )
+                        }
+                    }
+                    .then(
+                        if (hasCopyActions) {
+                            Modifier.combinedClickable(
+                                    onClick = {},
+                                    onLongClick = { showMenu = true },
+                                    onLongClickLabel = showActionsLabel,
+                                )
+                                .onSecondaryClick { showMenu = true }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+                    .dragAndDropSource { _ ->
+                        DragAndDropTransferData(
+                            clipData = ClipData.newPlainText(property.name, fullText),
+                            flags = View.DRAG_FLAG_GLOBAL,
                         )
                     }
-                }
-                .then(
-                    if (hasCopyActions) {
-                        Modifier
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClick = { showMenu = true },
-                                onLongClickLabel = showActionsLabel
-                            )
-                            .onSecondaryClick { showMenu = true }
-                    } else {
-                        Modifier
-                    }
-                )
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-                .dragAndDropSource { _ ->
-                    DragAndDropTransferData(
-                        clipData = ClipData.newPlainText(property.name, fullText),
-                        flags = View.DRAG_FLAG_GLOBAL
-                    )
-                }
         ) {
             if (property.name.isNotEmpty()) {
                 Text(
                     text = property.name,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = MaterialTheme.colorScheme.secondary,
                 )
             }
             Text(
                 text = valueText,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
 
@@ -202,8 +206,14 @@ private fun DeviceInfoItem(
             PropertyActionMenu(
                 expanded = true,
                 onDismissRequest = { showMenu = false },
-                onCopyValue = { onCopyValue(); showMenu = false },
-                onCopyFull = { onCopyFull(); showMenu = false }
+                onCopyValue = {
+                    onCopyValue()
+                    showMenu = false
+                },
+                onCopyFull = {
+                    onCopyFull()
+                    showMenu = false
+                },
             )
         }
     }
@@ -215,13 +225,14 @@ private fun DeviceInfoScreenPreview() {
     CodecInfoTheme {
         Surface {
             DeviceInfoScreen(
-                properties = objectListOf(
-                    DetailsProperty(1, "Model", "Pixel 8a"),
-                    DetailsProperty(2, "Manufacturer", "Google"),
-                    DetailsProperty(3, "OS Version", "14")
-                ),
+                properties =
+                    objectListOf(
+                        DetailsProperty(1, "Model", "Pixel 8a"),
+                        DetailsProperty(2, "Manufacturer", "Google"),
+                        DetailsProperty(3, "OS Version", "14"),
+                    ),
                 onShareClick = {},
-                onCloseClick = {}
+                onCloseClick = {},
             )
         }
     }

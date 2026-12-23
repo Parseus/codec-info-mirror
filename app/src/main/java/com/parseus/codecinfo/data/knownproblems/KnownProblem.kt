@@ -18,12 +18,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromStream
 
-@Volatile
-var KNOWN_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
-@Volatile
-var DEVICE_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
-@Volatile
-var DATABASES_INITIALIZED = false
+@Volatile var KNOWN_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
+@Volatile var DEVICE_PROBLEMS_DB: ObjectList<KnownProblem> = emptyObjectList()
+@Volatile var DATABASES_INITIALIZED = false
 
 private val databaseMutex = Mutex()
 
@@ -38,7 +35,8 @@ suspend fun loadDatabases(context: Context) {
             trace("loadDatabases") {
                 try {
                     context.resources.openRawResource(R.raw.known_problems_list).use {
-                        val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                        val list: List<KnownProblem> =
+                            jsonInstance.decodeFromStream(it) ?: emptyList()
                         KNOWN_PROBLEMS_DB = list.toObjectList()
                     }
                 } catch (e: Exception) {
@@ -48,7 +46,8 @@ suspend fun loadDatabases(context: Context) {
 
                 try {
                     context.resources.openRawResource(R.raw.device_problem_list).use {
-                        val list: List<KnownProblem> = jsonInstance.decodeFromStream(it) ?: emptyList()
+                        val list: List<KnownProblem> =
+                            jsonInstance.decodeFromStream(it) ?: emptyList()
                         DEVICE_PROBLEMS_DB = list.toObjectList()
                     }
                 } catch (e: Exception) {
@@ -80,8 +79,9 @@ data class KnownProblem(
     @Serializable(with = ObjectListSerializer::class) val models: ObjectList<Model>? = null,
     @Serializable(with = ObjectListSerializer::class) val hardwares: ObjectList<Hardware>? = null,
     @Serializable(with = ObjectListSerializer::class) val socModels: ObjectList<SoCModel>? = null,
-    @Serializable(with = ObjectListSerializer::class) val manufacturers: ObjectList<Manufacturers>? = null,
-    @Serializable(with = ObjectListSerializer::class) val urls: ObjectList<String>
+    @Serializable(with = ObjectListSerializer::class)
+    val manufacturers: ObjectList<Manufacturers>? = null,
+    @Serializable(with = ObjectListSerializer::class) val urls: ObjectList<String>,
 ) {
 
     fun isAffected(context: Context, codec: String? = null): Boolean {
@@ -92,51 +92,64 @@ data class KnownProblem(
         val hardwareAffected = hardwares?.fastAny { matches(hardware, it.op, it.value) } ?: false
         if (hardwareAffected && versions == null) return true
 
-        val deviceAffected = devices?.fastAny {
-            matches(device, it.op, it.value) &&
+        val deviceAffected =
+            devices?.fastAny {
+                matches(device, it.op, it.value) &&
                     (it.manufacturer == null || manufacturer.equals(it.manufacturer, true))
-        } ?: false
+            } ?: false
         if (deviceAffected && versions == null) return true
 
-        val modelAffected = models?.fastAny {
-            matches(model, it.op, it.value) &&
+        val modelAffected =
+            models?.fastAny {
+                matches(model, it.op, it.value) &&
                     (it.manufacturer == null || manufacturer.equals(it.manufacturer, true))
-        } ?: false
+            } ?: false
         if (modelAffected && versions == null) return true
 
-        val manufacturerAffected = manufacturers?.fastAny { matches(manufacturer, it.op, it.value) } ?: false
+        val manufacturerAffected =
+            manufacturers?.fastAny { matches(manufacturer, it.op, it.value) } ?: false
         if (manufacturerAffected && versions == null) return true
 
-        val socModelAffected = if (socModel != null) {
-            socModels?.fastAny { matches(socModel, it.op, it.value) } ?: false
-        } else false
+        val socModelAffected =
+            if (socModel != null) {
+                socModels?.fastAny { matches(socModel, it.op, it.value) } ?: false
+            } else false
         if (socModelAffected && versions == null) return true
 
         // If versions are null, and we haven't returned true yet, it's not affected
         val currentVersions = versions ?: return false
 
         val isTv = context.isTv()
-        val anyCriteriaPresent = devices != null || models != null || hardwares != null ||
-                manufacturers != null || socModels != null
-        val anyCriteriaAffected = deviceAffected || modelAffected || hardwareAffected ||
-                manufacturerAffected || socModelAffected
+        val anyCriteriaPresent =
+            devices != null ||
+                models != null ||
+                hardwares != null ||
+                manufacturers != null ||
+                socModels != null
+        val anyCriteriaAffected =
+            deviceAffected ||
+                modelAffected ||
+                hardwareAffected ||
+                manufacturerAffected ||
+                socModelAffected
 
         return currentVersions.fastAny { version ->
             if (("tv" == version.platform && !isTv) || ("mobile" == version.platform && isTv)) {
                 return@fastAny false
             }
 
-            val versionMatch = when (version.op) {
-                "=" -> sdkVersion == version.value
-                ">=" -> sdkVersion >= version.value
-                ">" -> sdkVersion > version.value
-                "<=" -> sdkVersion <= version.value
-                "<" -> sdkVersion < version.value
-                "between" -> sdkVersion in version.value..(version.value2 ?: version.value)
-                "!=" -> sdkVersion != version.value
-                "all" -> true
-                else -> false
-            }
+            val versionMatch =
+                when (version.op) {
+                    "=" -> sdkVersion == version.value
+                    ">=" -> sdkVersion >= version.value
+                    ">" -> sdkVersion > version.value
+                    "<=" -> sdkVersion <= version.value
+                    "<" -> sdkVersion < version.value
+                    "between" -> sdkVersion in version.value..(version.value2 ?: version.value)
+                    "!=" -> sdkVersion != version.value
+                    "all" -> true
+                    else -> false
+                }
 
             // Version matches if:
             // 1. Both a specific criteria (device/model/etc.) AND version match
@@ -152,51 +165,50 @@ data class KnownProblem(
             else -> false
         }
     }
-
 }
 
 @Immutable
 @Serializable
 data class Version(
-        val op: String,
-        val value: Int = Int.MAX_VALUE,
-        val value2: Int? = null,
-        val platform: String? = null
+    val op: String,
+    val value: Int = Int.MAX_VALUE,
+    val value2: Int? = null,
+    val platform: String? = null,
 )
 
 @Immutable
 @Serializable
 data class Device(
-        val op: String,
-        val value: String,
-        val manufacturer: String? = null
+    val op: String,
+    val value: String,
+    val manufacturer: String? = null,
 )
 
 @Immutable
 @Serializable
 data class Model(
-        val op: String,
-        val value: String,
-        val manufacturer: String? = null
+    val op: String,
+    val value: String,
+    val manufacturer: String? = null,
 )
 
 @Immutable
 @Serializable
 data class Hardware(
-        val op: String,
-        val value: String
+    val op: String,
+    val value: String,
 )
 
 @Immutable
 @Serializable
 data class SoCModel(
     val op: String,
-    val value: String
+    val value: String,
 )
 
 @Immutable
 @Serializable
 data class Manufacturers(
     val op: String,
-    val value: String
+    val value: String,
 )

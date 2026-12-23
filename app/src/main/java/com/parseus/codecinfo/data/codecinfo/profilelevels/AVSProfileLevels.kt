@@ -10,10 +10,9 @@ enum class AVSProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
-enum class AVSLevels (val value: Int) {
+enum class AVSLevels(val value: Int) {
 
     OMX_VIDEO_AVSLevel20(0x00),
     OMX_VIDEO_AVSLevel40(0x01),

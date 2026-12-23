@@ -23,6 +23,8 @@ import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.isBatterySaverActive
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -36,8 +38,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration.Companion.milliseconds
 
 class ItemsViewModel : ViewModel() {
 
@@ -70,16 +70,18 @@ class ItemsViewModel : ViewModel() {
         viewModelScope.launch {
             appContext.settingsRepository.isLoaded.first { it }
 
-            val audioJob = launch(Dispatchers.IO) {
-                trace("loadAudioCodecs") {
-                    _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+            val audioJob =
+                launch(Dispatchers.IO) {
+                    trace("loadAudioCodecs") {
+                        _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+                    }
                 }
-            }
-            val videoJob = launch(Dispatchers.IO) {
-                trace("loadVideoCodecs") {
-                    _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+            val videoJob =
+                launch(Dispatchers.IO) {
+                    trace("loadVideoCodecs") {
+                        _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+                    }
                 }
-            }
             launch(Dispatchers.IO) {
                 trace("loadDrmInfo") {
                     _allDrmsState.update { getSimpleDrmInfoList(appContext) }
@@ -93,134 +95,143 @@ class ItemsViewModel : ViewModel() {
         }
     }
 
-    fun refreshData(context: Context) = trace("refreshData") {
-        val appContext = context.applicationContext
-        viewModelScope.launch {
-            appContext.settingsRepository.isLoaded.first { it }
+    fun refreshData(context: Context) =
+        trace("refreshData") {
+            val appContext = context.applicationContext
+            viewModelScope.launch {
+                appContext.settingsRepository.isLoaded.first { it }
 
-            preCacheJob?.cancel()
-            visiblePrefetchJob?.cancel()
-            clearCodecCaches()
-            clearDrmCaches()
+                preCacheJob?.cancel()
+                visiblePrefetchJob?.cancel()
+                clearCodecCaches()
+                clearDrmCaches()
 
-            _allAudioState.update { null }
-            _allVideoState.update { null }
-            _allDrmsState.update { null }
+                _allAudioState.update { null }
+                _allVideoState.update { null }
+                _allDrmsState.update { null }
 
-            _refreshDetailsTrigger.emit(Unit)
+                _refreshDetailsTrigger.emit(Unit)
 
-            // Force immediate reload instead of waiting for next loadData call
-            val audioJob = launch(Dispatchers.IO) {
-                _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+                // Force immediate reload instead of waiting for next loadData call
+                val audioJob =
+                    launch(Dispatchers.IO) {
+                        _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+                    }
+                val videoJob =
+                    launch(Dispatchers.IO) {
+                        _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+                    }
+                launch(Dispatchers.IO) {
+                    _allDrmsState.update { getSimpleDrmInfoList(appContext) }
+                }
+
+                audioJob.join()
+                videoJob.join()
+
+                preCacheHotCodecs(appContext)
             }
-            val videoJob = launch(Dispatchers.IO) {
-                _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
-            }
-            launch(Dispatchers.IO) {
-                _allDrmsState.update { getSimpleDrmInfoList(appContext) }
-            }
-
-            audioJob.join()
-            videoJob.join()
-
-            preCacheHotCodecs(appContext)
         }
-    }
 
-    fun refreshCodecs(context: Context) = trace("refreshCodecs") {
-        val appContext = context.applicationContext
-        viewModelScope.launch {
-            appContext.settingsRepository.isLoaded.first { it }
+    fun refreshCodecs(context: Context) =
+        trace("refreshCodecs") {
+            val appContext = context.applicationContext
+            viewModelScope.launch {
+                appContext.settingsRepository.isLoaded.first { it }
 
-            preCacheJob?.cancel()
-            visiblePrefetchJob?.cancel()
-            clearCodecCaches()
+                preCacheJob?.cancel()
+                visiblePrefetchJob?.cancel()
+                clearCodecCaches()
 
-            val audioJob = launch(Dispatchers.IO) {
-                _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+                val audioJob =
+                    launch(Dispatchers.IO) {
+                        _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+                    }
+                val videoJob =
+                    launch(Dispatchers.IO) {
+                        _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+                    }
+
+                audioJob.join()
+                videoJob.join()
+
+                preCacheHotCodecs(appContext)
             }
-            val videoJob = launch(Dispatchers.IO) {
-                _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
-            }
-
-            audioJob.join()
-            videoJob.join()
-
-            preCacheHotCodecs(appContext)
         }
-    }
 
     private fun preCacheHotCodecs(context: Context) {
         preCacheJob?.cancel()
         val appContext = context.applicationContext
-        preCacheJob = viewModelScope.launch(Dispatchers.IO) {
-            traceAsync("preCacheHotCodecs", traceCookieCounter.incrementAndGet()) {
-                if (_isAmbientMode.value || appContext.isBatterySaverActive()) return@traceAsync
+        preCacheJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                traceAsync("preCacheHotCodecs", traceCookieCounter.incrementAndGet()) {
+                    if (_isAmbientMode.value || appContext.isBatterySaverActive()) return@traceAsync
 
-                val audio = _allAudioState.value ?: emptyObjectList()
-                val video = _allVideoState.value ?: emptyObjectList()
-                val hotCodecs = selectHotCodecs(audio, video)
+                    val audio = _allAudioState.value ?: emptyObjectList()
+                    val video = _allVideoState.value ?: emptyObjectList()
+                    val hotCodecs = selectHotCodecs(audio, video)
 
-                for (i in 0 until hotCodecs.size) {
-                    if (!isActive || _isAmbientMode.value) break
-                    _activeScrollers.first { it.isEmpty() }
-                    val info = hotCodecs[i]
-                    if (isDetailedCodecInfoCached(info.codecId, info.codecName)) continue
-                    trace("preCache: ${info.codecName}") {
-                        getDetailedCodecInfo(
-                            appContext,
-                            info.codecId,
-                            info.codecName,
-                            includeVendorParams = false,
-                            logToLogcat = false
-                        )
+                    for (i in 0 until hotCodecs.size) {
+                        if (!isActive || _isAmbientMode.value) break
+                        _activeScrollers.first { it.isEmpty() }
+                        val info = hotCodecs[i]
+                        if (isDetailedCodecInfoCached(info.codecId, info.codecName)) continue
+                        trace("preCache: ${info.codecName}") {
+                            getDetailedCodecInfo(
+                                appContext,
+                                info.codecId,
+                                info.codecName,
+                                includeVendorParams = false,
+                                logToLogcat = false,
+                            )
+                        }
+                        yield()
                     }
-                    yield()
                 }
             }
-        }
     }
 
     fun prefetchVisibleItems(context: Context, items: List<SimpleInfo>) {
         if (items.isEmpty() || _isAmbientMode.value) return
         val appContext = context.applicationContext
         visiblePrefetchJob?.cancel()
-        visiblePrefetchJob = viewModelScope.launch(Dispatchers.IO) {
-            traceAsync("prefetchVisibleItems", traceCookieCounter.incrementAndGet()) {
-                if (appContext.isBatterySaverActive()) return@traceAsync
+        visiblePrefetchJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                traceAsync("prefetchVisibleItems", traceCookieCounter.incrementAndGet()) {
+                    if (appContext.isBatterySaverActive()) return@traceAsync
 
-                for (item in items) {
-                    if (!isActive || _isAmbientMode.value) break
-                    _activeScrollers.first { it.isEmpty() }
-                    when (item) {
-                        is CodecSimpleInfo -> {
-                            if (isDetailedCodecInfoCached(item.codecId, item.codecName)) continue
-                            trace("preCacheVisible: ${item.codecName}") {
-                                getDetailedCodecInfo(
-                                    appContext,
-                                    item.codecId,
-                                    item.codecName,
-                                    includeVendorParams = false,
-                                    logToLogcat = false
-                                )
+                    for (item in items) {
+                        if (!isActive || _isAmbientMode.value) break
+                        _activeScrollers.first { it.isEmpty() }
+                        when (item) {
+                            is CodecSimpleInfo -> {
+                                if (isDetailedCodecInfoCached(item.codecId, item.codecName))
+                                    continue
+                                trace("preCacheVisible: ${item.codecName}") {
+                                    getDetailedCodecInfo(
+                                        appContext,
+                                        item.codecId,
+                                        item.codecName,
+                                        includeVendorParams = false,
+                                        logToLogcat = false,
+                                    )
+                                }
+                            }
+                            is DrmSimpleInfo -> {
+                                if (isDetailedDrmInfoCached(item.drmUuid)) continue
+                                trace("preCacheVisible: ${item.drmName}") {
+                                    getDetailedDrmInfo(
+                                        appContext,
+                                        item.drmUuid,
+                                        DrmVendor.getFromUuid(item.drmUuid),
+                                        logToLogcat = false,
+                                    )
+                                }
                             }
                         }
-                        is DrmSimpleInfo -> {
-                            if (isDetailedDrmInfoCached(item.drmUuid)) continue
-                            trace("preCacheVisible: ${item.drmName}") {
-                                getDetailedDrmInfo(
-                                    appContext,
-                                    item.drmUuid,
-                                    DrmVendor.getFromUuid(item.drmUuid),
-                                    logToLogcat = false
-                                )
-                            }
-                        }
+                        yield()
                     }
-                    yield()
                 }
             }
-        }
     }
 
     fun setScrolling(sourceKey: String, isScrolling: Boolean) {
@@ -229,32 +240,35 @@ class ItemsViewModel : ViewModel() {
         }
     }
 
-    fun updateAudioList(context: Context) = trace("updateAudioList") {
-        if (_allAudioState.value != null) return@trace
-        val appContext = context.applicationContext
-        viewModelScope.launch(Dispatchers.IO) {
-            appContext.settingsRepository.isLoaded.first { it }
-            _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+    fun updateAudioList(context: Context) =
+        trace("updateAudioList") {
+            if (_allAudioState.value != null) return@trace
+            val appContext = context.applicationContext
+            viewModelScope.launch(Dispatchers.IO) {
+                appContext.settingsRepository.isLoaded.first { it }
+                _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
+            }
         }
-    }
 
-    fun updateVideoList(context: Context) = trace("updateVideoList") {
-        if (_allVideoState.value != null) return@trace
-        val appContext = context.applicationContext
-        viewModelScope.launch(Dispatchers.IO) {
-            appContext.settingsRepository.isLoaded.first { it }
-            _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+    fun updateVideoList(context: Context) =
+        trace("updateVideoList") {
+            if (_allVideoState.value != null) return@trace
+            val appContext = context.applicationContext
+            viewModelScope.launch(Dispatchers.IO) {
+                appContext.settingsRepository.isLoaded.first { it }
+                _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+            }
         }
-    }
 
-    fun updateDrmList(context: Context) = trace("updateDrmList") {
-        if (_allDrmsState.value != null) return@trace
-        val appContext = context.applicationContext
-        viewModelScope.launch(Dispatchers.IO) {
-            appContext.settingsRepository.isLoaded.first { it }
-            _allDrmsState.update { getSimpleDrmInfoList(appContext) }
+    fun updateDrmList(context: Context) =
+        trace("updateDrmList") {
+            if (_allDrmsState.value != null) return@trace
+            val appContext = context.applicationContext
+            viewModelScope.launch(Dispatchers.IO) {
+                appContext.settingsRepository.isLoaded.first { it }
+                _allDrmsState.update { getSimpleDrmInfoList(appContext) }
+            }
         }
-    }
 
     fun selectTab(position: Int) {
         _selectTabFlow.tryEmit(position)
@@ -270,7 +284,7 @@ class ItemsViewModel : ViewModel() {
 
     private fun selectHotCodecs(
         audio: ObjectList<CodecSimpleInfo>,
-        video: ObjectList<CodecSimpleInfo>
+        video: ObjectList<CodecSimpleInfo>,
     ): ObjectList<CodecSimpleInfo> {
         val hotCodecs = mutableObjectListOf<CodecSimpleInfo>()
         for (i in 0 until HOT_MIME_TYPES.size) {
@@ -291,7 +305,10 @@ class ItemsViewModel : ViewModel() {
         return hotCodecs
     }
 
-    private fun isBetterHotCandidate(candidate: CodecSimpleInfo, current: CodecSimpleInfo): Boolean {
+    private fun isBetterHotCandidate(
+        candidate: CodecSimpleInfo,
+        current: CodecSimpleInfo,
+    ): Boolean {
         if (candidate.isEncoder != current.isEncoder) return !candidate.isEncoder
         val candidateSecure = candidate.codecName.endsWith(".secure", ignoreCase = true)
         val currentSecure = current.codecName.endsWith(".secure", ignoreCase = true)
@@ -307,16 +324,16 @@ class ItemsViewModel : ViewModel() {
         const val VISIBLE_PREFETCH_LOOKAHEAD = 2
         private val traceCookieCounter = AtomicInteger(0)
 
-        private val HOT_MIME_TYPES = objectListOf(
-            "video/avc",
-            "video/hevc",
-            "video/av01",
-            "video/x-vnd.on2.vp9",
-            "audio/mp4a-latm",
-            "audio/mpeg",
-            "audio/opus",
-            "audio/flac"
-        )
+        private val HOT_MIME_TYPES =
+            objectListOf(
+                "video/avc",
+                "video/hevc",
+                "video/av01",
+                "video/x-vnd.on2.vp9",
+                "audio/mp4a-latm",
+                "audio/mpeg",
+                "audio/opus",
+                "audio/flac",
+            )
     }
-
 }

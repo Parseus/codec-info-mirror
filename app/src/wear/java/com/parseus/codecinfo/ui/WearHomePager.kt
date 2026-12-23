@@ -28,12 +28,13 @@ fun WearHomePager(
     hasDeviceIssues: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onMoreActionClick: (MoreAction) -> Unit,
-    viewModel: ItemsViewModel = viewModel()
+    viewModel: ItemsViewModel = viewModel(),
 ) {
     val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
-        InfoType.INFO_TYPE_COUNT + 1
-    }
+    val pagerState =
+        rememberPagerState(initialPage = InfoType.currentInfoType.tabPosition) {
+            InfoType.INFO_TYPE_COUNT + 1
+        }
     TrackScrollState(pagerState, "WearHomePager")
 
     LaunchedEffect(pagerState, viewModel) {
@@ -47,21 +48,22 @@ fun WearHomePager(
     }
 
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { page ->
-            if (page < InfoType.INFO_TYPE_COUNT) {
-                InfoType.currentInfoType = InfoType.fromInt(page)
+        snapshotFlow { pagerState.currentPage }
+            .collect { page ->
+                if (page < InfoType.INFO_TYPE_COUNT) {
+                    InfoType.currentInfoType = InfoType.fromInt(page)
+                }
             }
-        }
     }
 
     HorizontalPagerScaffold(
         pagerState = pagerState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     ) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize().testTag("WearPager"),
-            userScrollEnabled = !isAmbientMode
+            userScrollEnabled = !isAmbientMode,
         ) { page ->
             AnimatedPage(pageIndex = page, pagerState = pagerState) {
                 if (page < InfoType.INFO_TYPE_COUNT) {
@@ -69,25 +71,52 @@ fun WearHomePager(
                         infoType = InfoType.fromInt(page),
                         viewModel = viewModel,
                         onItemClick = onItemClick,
-                        isActivePage = pagerState.settledPage == page
+                        isActivePage = pagerState.settledPage == page,
                     )
                 } else {
-                    val actions = remember(hasDeviceIssues) {
-                        mutableObjectListOf<MoreAction>().apply {
-                            add(MoreAction(ID_SEARCH, R.string.action_search, R.drawable.ic_search))
-                            add(MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share))
-                            if (hasDeviceIssues) {
-                                add(MoreAction(ID_WARNINGS, R.string.action_warning, R.drawable.ic_warning))
+                    val actions =
+                        remember(hasDeviceIssues) {
+                            mutableObjectListOf<MoreAction>().apply {
+                                add(
+                                    MoreAction(
+                                        ID_SEARCH,
+                                        R.string.action_search,
+                                        R.drawable.ic_search,
+                                    )
+                                )
+                                add(
+                                    MoreAction(ID_SHARE, R.string.action_share, R.drawable.ic_share)
+                                )
+                                if (hasDeviceIssues) {
+                                    add(
+                                        MoreAction(
+                                            ID_WARNINGS,
+                                            R.string.action_warning,
+                                            R.drawable.ic_warning,
+                                        )
+                                    )
+                                }
+                                add(
+                                    MoreAction(
+                                        ID_DEVICE_INFO,
+                                        R.string.device_info,
+                                        R.drawable.ic_device_info,
+                                    )
+                                )
+                                add(
+                                    MoreAction(
+                                        ID_SETTINGS,
+                                        R.string.action_settings,
+                                        R.drawable.ic_settings,
+                                    )
+                                )
+                                add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
                             }
-                            add(MoreAction(ID_DEVICE_INFO, R.string.device_info, R.drawable.ic_device_info))
-                            add(MoreAction(ID_SETTINGS, R.string.action_settings, R.drawable.ic_settings))
-                            add(MoreAction(ID_ABOUT, R.string.about_app, R.drawable.ic_info))
                         }
-                    }
                     WearMoreScreen(
                         actions = actions,
                         onActionClick = onMoreActionClick,
-                        isAmbientMode = isAmbientMode
+                        isAmbientMode = isAmbientMode,
                     )
                 }
             }

@@ -11,10 +11,9 @@ enum class MVCProfiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
-enum class MVCLevels (val value: Int) {
+enum class MVCLevels(val value: Int) {
 
     MVCLevel1(0x01),
     MVCLevel1b(0x02),

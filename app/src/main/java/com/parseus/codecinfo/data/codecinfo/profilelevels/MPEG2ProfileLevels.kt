@@ -14,19 +14,20 @@ enum class MPEG2Profiles(val value: Int) {
     // Reneseas extensions
     OMF_MC_VIDEO_MPEG2ProfileMPEG1(0x7F000000),
     OMF_MC_VIDEO_MPEG2ProfileUnknown(0x7F000001),
-
     MPEG2ProfileMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int, extension: String): String? = entries.find {
-            if (it.value >= 0x7F000000 && it.value != 0x7FFFFFFF) {
-                it.value == findValue && it.name.contains(extension, true)
-            } else {
-                it.value == findValue
-            }
-        }?.name
+        fun from(findValue: Int, extension: String): String? =
+            entries
+                .find {
+                    if (it.value >= 0x7F000000 && it.value != 0x7FFFFFFF) {
+                        it.value == findValue && it.name.contains(extension, true)
+                    } else {
+                        it.value == findValue
+                    }
+                }
+                ?.name
     }
-
 }
 
 enum class MPEG2Levels(val value: Int) {
@@ -39,17 +40,18 @@ enum class MPEG2Levels(val value: Int) {
     // Reneseas extensions
     OMF_MC_VIDEO_MPEG2LevelMPEG1(0x7F000000),
     OMF_MC_VIDEO_MPEG2LevelUnknown(0x7F000001),
-
     MPEG2LevelMax(0x7FFFFFFF);
 
     companion object {
-        fun from(findValue: Int, extension: String): String? = entries.find {
-            if (it.value >= 0x7F000000 && it.value != 0x7FFFFFFF) {
-                it.value == findValue && it.name.contains(extension, true)
-            } else {
-                it.value == findValue
-            }
-        }?.name
+        fun from(findValue: Int, extension: String): String? =
+            entries
+                .find {
+                    if (it.value >= 0x7F000000 && it.value != 0x7FFFFFFF) {
+                        it.value == findValue && it.name.contains(extension, true)
+                    } else {
+                        it.value == findValue
+                    }
+                }
+                ?.name
     }
-
 }

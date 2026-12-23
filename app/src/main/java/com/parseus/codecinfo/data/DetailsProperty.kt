@@ -7,7 +7,7 @@ data class DetailsProperty(
     val id: Long,
     val name: String,
     val value: String,
-    val isMonospace: Boolean = false
+    val isMonospace: Boolean = false,
 ) {
 
     override fun toString(): String {
@@ -17,5 +17,4 @@ data class DetailsProperty(
             "$name: $value"
         }
     }
-
 }

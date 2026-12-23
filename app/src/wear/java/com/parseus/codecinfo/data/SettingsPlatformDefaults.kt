@@ -4,7 +4,8 @@ import android.content.Context
 import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.Preferences
 
-internal fun createDataStoreMigrations(context: Context): List<DataMigration<Preferences>> = emptyList()
+internal fun createDataStoreMigrations(context: Context): List<DataMigration<Preferences>> =
+    emptyList()
 
 internal fun resolveDarkTheme(context: Context, storedValue: String?): Int = 0
 

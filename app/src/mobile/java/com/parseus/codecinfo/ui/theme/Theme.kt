@@ -32,21 +32,26 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun CodecInfoTheme(
     darkTheme: Boolean = shouldUseDarkTheme(),
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isInspectionMode = LocalInspectionMode.current
-    val dynamicThemeSetting by if (isInspectionMode) {
-        remember { mutableStateOf(true) }
-    } else {
-        remember(context) {
-            context.settingsRepository.settingsStateFlow
-                .map { it.dynamicTheme }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(
-            initialValue = remember(context) { context.settingsRepository.getSettingsSync().dynamicTheme }
-        )
-    }
+    val dynamicThemeSetting by
+        if (isInspectionMode) {
+            remember { mutableStateOf(true) }
+        } else {
+            remember(context) {
+                    context.settingsRepository.settingsStateFlow
+                        .map { it.dynamicTheme }
+                        .distinctUntilChanged()
+                }
+                .collectAsStateWithLifecycle(
+                    initialValue =
+                        remember(context) {
+                            context.settingsRepository.getSettingsSync().dynamicTheme
+                        }
+                )
+        }
     val dynamicColor = isInspectionMode || dynamicThemeSetting
 
     CompositionLocalProvider(
@@ -54,15 +59,17 @@ fun CodecInfoTheme(
     ) {
         if (isNativeMonetAvailable() && dynamicColor) {
             val configuration = LocalConfiguration.current
-            val colorScheme = remember(context, darkTheme, configuration) {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            }
+            val colorScheme =
+                remember(context, darkTheme, configuration) {
+                    if (darkTheme) dynamicDarkColorScheme(context)
+                    else dynamicLightColorScheme(context)
+                }
             MaterialExpressiveTheme(
                 colorScheme = colorScheme,
                 motionScheme = MotionScheme.expressive(),
                 shapes = codecInfoShapes,
                 typography = codecInfoTypography,
-                content = content
+                content = content,
             )
         } else {
             DynamicMaterialExpressiveTheme(
@@ -74,7 +81,7 @@ fun CodecInfoTheme(
                 contrastLevel = rememberContrastLevel(),
                 shapes = codecInfoShapes,
                 typography = codecInfoTypography,
-                content = content
+                content = content,
             )
         }
     }
@@ -85,11 +92,12 @@ fun CodecInfoTheme(
         DisposableEffect(darkTheme, view, activity) {
             val window = activity?.window
             window?.let {
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+                    !darkTheme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars =
+                    !darkTheme
             }
             onDispose {}
         }
     }
-
 }

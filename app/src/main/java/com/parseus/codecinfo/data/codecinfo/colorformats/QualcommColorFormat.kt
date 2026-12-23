@@ -2,7 +2,7 @@
 
 package com.parseus.codecinfo.data.codecinfo.colorformats
 
-enum class QualcommColorFormat (val value: Int) {
+enum class QualcommColorFormat(val value: Int) {
 
     QOMX_COLOR_FormatYVU420SemiPlanar(0x7FA30C00),
     QOMX_COLOR_FormatYVU420PackedSemiPlanar32m4ka(0x7FA30C01),
@@ -20,5 +20,4 @@ enum class QualcommColorFormat (val value: Int) {
     companion object {
         fun from(findValue: Int) = entries.find { it.value == findValue }?.name
     }
-
 }

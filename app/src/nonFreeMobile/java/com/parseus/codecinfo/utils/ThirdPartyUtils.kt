@@ -35,14 +35,26 @@ private var updateListener: InstallStateUpdatedListener? = null
 private var inAppUpdateResultLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
 
 enum class UpdateType {
-    Flexible, Immediate, Unknown
+    Flexible,
+    Immediate,
+    Unknown,
 }
+
 private var appUpdateType = UpdateType.Unknown
 
-fun createInAppUpdateResultLauncher(activity: ComponentActivity, snackbarHostState: SnackbarHostState) {
-    inAppUpdateResultLauncher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        handleAppUpdateOnActivityResult(activity, it.resultCode, snackbarHostState, activity.lifecycleScope)
-    }
+fun createInAppUpdateResultLauncher(
+    activity: ComponentActivity,
+    snackbarHostState: SnackbarHostState,
+) {
+    inAppUpdateResultLauncher =
+        activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+            handleAppUpdateOnActivityResult(
+                activity,
+                it.resultCode,
+                snackbarHostState,
+                activity.lifecycleScope,
+            )
+        }
 }
 
 fun initializeAppRating(activity: ComponentActivity, viewModel: AppRatingViewModel) {
@@ -60,7 +72,7 @@ fun checkForUpdate(
     activity: Activity,
     viewModel: InAppUpdateViewModel,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     if (activity.getInstallSourceFromPackageManager() != InstallSource.PlayStore) return
 
@@ -69,23 +81,35 @@ fun checkForUpdate(
         try {
             val info = appUpdateManager?.appUpdateInfo?.await() ?: return@launch
             if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
-                if (info.updatePriority() >= MIN_IMMEDIATE_UPDATE_PRIORITY
-                    && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                if (
+                    info.updatePriority() >= MIN_IMMEDIATE_UPDATE_PRIORITY &&
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
+                ) {
                     appUpdateType = UpdateType.Immediate
                     inAppUpdateResultLauncher?.let {
-                        appUpdateManager?.startUpdateFlowForResult(info, it,
-                            AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+                        appUpdateManager?.startUpdateFlowForResult(
+                            info,
+                            it,
+                            AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE),
+                        )
                     }
-                } else if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
-                    && info.updatePriority() <= MAX_FLEXIBLE_UPDATE_PRIORITY) {
+                } else if (
+                    info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) &&
+                        info.updatePriority() <= MAX_FLEXIBLE_UPDATE_PRIORITY
+                ) {
                     appUpdateType = UpdateType.Flexible
                     updateListener = InstallStateUpdatedListener { state ->
                         when {
                             state.installStatus() == InstallStatus.DOWNLOADING -> {
                                 val bytesDownloaded = state.bytesDownloaded()
-                                val totalBytesToDownload = state.totalBytesToDownload().takeIf { it > 0 } ?: bytesDownloaded
-                                val currentProgress = (bytesDownloaded * 100 / totalBytesToDownload).toInt()
-                                viewModel.updateAppUpdateStatus(AppUpdateStatus.Downloading(currentProgress))
+                                val totalBytesToDownload =
+                                    state.totalBytesToDownload().takeIf { it > 0 }
+                                        ?: bytesDownloaded
+                                val currentProgress =
+                                    (bytesDownloaded * 100 / totalBytesToDownload).toInt()
+                                viewModel.updateAppUpdateStatus(
+                                    AppUpdateStatus.Downloading(currentProgress)
+                                )
                             }
                             state.installStatus() == InstallStatus.FAILED -> {
                                 viewModel.updateAppUpdateStatus(AppUpdateStatus.Failed)
@@ -101,8 +125,11 @@ fun checkForUpdate(
                     }
                     updateListener?.let { appUpdateManager?.registerListener(it) }
                     inAppUpdateResultLauncher?.let {
-                        appUpdateManager?.startUpdateFlowForResult(info, it,
-                            AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE))
+                        appUpdateManager?.startUpdateFlowForResult(
+                            info,
+                            it,
+                            AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE),
+                        )
                     }
                 }
             }
@@ -114,7 +141,7 @@ fun handleAppUpdateOnActivityResult(
     activity: Activity,
     resultCode: Int,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     if (resultCode == Activity.RESULT_CANCELED) {
         updateListener?.let { appUpdateManager?.unregisterListener(it) }
@@ -122,7 +149,7 @@ fun handleAppUpdateOnActivityResult(
         scope.launch {
             snackbarHostState.showSnackbar(
                 message = activity.getString(R.string.update_failed),
-                duration = SnackbarDuration.Long
+                duration = SnackbarDuration.Long,
             )
         }
     }
@@ -131,7 +158,7 @@ fun handleAppUpdateOnActivityResult(
 fun handleAppUpdateOnResume(
     activity: Activity,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     if (appUpdateType == UpdateType.Flexible) {
         handleFlexibleUpdateOnResume(activity, snackbarHostState, scope)
@@ -143,7 +170,7 @@ fun handleAppUpdateOnResume(
 private fun handleFlexibleUpdateOnResume(
     activity: Activity,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     appUpdateManager?.appUpdateInfo?.addOnSuccessListener { info ->
         if (info.installStatus() == InstallStatus.DOWNLOADED) {
@@ -155,8 +182,14 @@ private fun handleFlexibleUpdateOnResume(
 
 private fun handleImmediateUpdateOnResume(activity: Activity) {
     appUpdateManager?.appUpdateInfo?.addOnSuccessListener { info ->
-        if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
-            appUpdateManager?.startUpdateFlow(info, activity, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+        if (
+            info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+        ) {
+            appUpdateManager?.startUpdateFlow(
+                info,
+                activity,
+                AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE),
+            )
         }
     }
 }
@@ -164,14 +197,15 @@ private fun handleImmediateUpdateOnResume(activity: Activity) {
 private fun showSnackbarForDownloadedUpdate(
     activity: Activity,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     scope.launch {
-        val result = snackbarHostState.showSnackbar(
-            message = activity.getString(R.string.update_flexible_complete),
-            actionLabel = activity.getString(R.string.update_flexible_restart),
-            duration = SnackbarDuration.Indefinite
-        )
+        val result =
+            snackbarHostState.showSnackbar(
+                message = activity.getString(R.string.update_flexible_complete),
+                actionLabel = activity.getString(R.string.update_flexible_restart),
+                duration = SnackbarDuration.Indefinite,
+            )
         if (result == SnackbarResult.ActionPerformed) {
             appUpdateManager?.completeUpdate()
         }

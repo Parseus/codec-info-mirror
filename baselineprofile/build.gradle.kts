@@ -1,14 +1,20 @@
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.FailOnSeverity
+
 plugins {
     alias(libs.plugins.android.test)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.dependency.analysis)
 }
 
 android {
     namespace = "pl.parseus.baselineprofile"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
 
     compileOptions {
@@ -37,7 +43,21 @@ android {
         create("tv") { dimension = "platform" }
         create("wear") { dimension = "platform" }
     }
+}
 
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    ignoreFailures = false
+    failOnSeverity = FailOnSeverity.Error
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = file("detekt-baseline.xml")
+}
+
+// Baseline IDs are signature-based, not variant-specific, so all variants share a single
+// baseline: a union of the detekt-baseline-<variant>.xml files created by detektBaseline* tasks.
+tasks.withType<Detekt>().configureEach {
+    baseline = layout.projectDirectory.file("detekt-baseline.xml")
 }
 
 baselineProfile {
@@ -56,7 +76,7 @@ androidComponents {
         val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()
         v.instrumentationRunnerArguments.put(
             "targetAppId",
-            v.testedApks.map { artifactsLoader.load(it)?.applicationId }
+            v.testedApks.map { artifactsLoader.load(it)?.applicationId },
         )
     }
 }

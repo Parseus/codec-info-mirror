@@ -12,7 +12,6 @@ import android.widget.Toast
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 
-
 class ToastCompat(context: Context) : Toast(context) {
 
     override fun show() {
@@ -41,7 +40,7 @@ class ToastCompat(context: Context) : Toast(context) {
                         setFieldValue(
                             rawHandler,
                             "mCallback",
-                            InternalHandlerCallback(rawHandler)
+                            InternalHandlerCallback(rawHandler),
                         )
                     }
                 }
@@ -78,23 +77,25 @@ class ToastCompat(context: Context) : Toast(context) {
         fun makeText(context: Context, text: CharSequence, duration: Int): ToastCompat {
             val result = ToastCompat(context)
 
-            val inflate =
-                context.getSystemService(LayoutInflater::class.java)
+            val inflate = context.getSystemService(LayoutInflater::class.java)
             val resources = context.resources
-            val v = inflate.inflate(
-                resources.getIdentifier(
-                    "transient_notification",
-                    "layout",
-                    "android"
-                ), null
-            )
-            val tv = v.findViewById<TextView>(
-                resources.getIdentifier(
-                    "message",
-                    "id",
-                    "android"
+            val v =
+                inflate.inflate(
+                    resources.getIdentifier(
+                        "transient_notification",
+                        "layout",
+                        "android",
+                    ),
+                    null,
                 )
-            )
+            val tv =
+                v.findViewById<TextView>(
+                    resources.getIdentifier(
+                        "message",
+                        "id",
+                        "android",
+                    )
+                )
             tv.text = text
             result.view = v
             result.setDuration(duration)
@@ -105,7 +106,7 @@ class ToastCompat(context: Context) : Toast(context) {
         private fun setFieldValue(
             obj: Any,
             fieldName: String,
-            newFieldValue: Any
+            newFieldValue: Any,
         ): Boolean {
             val field = getDeclaredField(obj, fieldName)
             if (field != null) {
@@ -154,7 +155,5 @@ class ToastCompat(context: Context) : Toast(context) {
             }
             return null
         }
-
     }
-
 }

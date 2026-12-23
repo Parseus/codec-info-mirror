@@ -7,10 +7,11 @@ import androidx.datastore.preferences.core.Preferences
 import com.parseus.codecinfo.ui.settings.AppTheme
 import com.parseus.codecinfo.utils.getDefaultThemeOption
 
-internal fun createDataStoreMigrations(context: Context): List<DataMigration<Preferences>> = listOf(
-    SharedPreferencesMigration(context, "${context.packageName}_preferences"),
-    SharedPreferencesMigration(context, "rate_bottom_sheet_pref")
-)
+internal fun createDataStoreMigrations(context: Context): List<DataMigration<Preferences>> =
+    listOf(
+        SharedPreferencesMigration(context, "${context.packageName}_preferences"),
+        SharedPreferencesMigration(context, "rate_bottom_sheet_pref"),
+    )
 
 internal fun resolveDarkTheme(context: Context, storedValue: String?): Int {
     val defaultThemeValue = getDefaultThemeOption(context)
@@ -19,4 +20,5 @@ internal fun resolveDarkTheme(context: Context, storedValue: String?): Int {
     return theme.value
 }
 
-internal fun defaultDarkThemeString(context: Context): String = getDefaultThemeOption(context).toString()
+internal fun defaultDarkThemeString(context: Context): String =
+    getDefaultThemeOption(context).toString()

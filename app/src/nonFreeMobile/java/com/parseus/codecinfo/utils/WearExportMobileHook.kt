@@ -34,76 +34,92 @@ const val EXTRA_WEAR_EXPORT_FILE = "extra_wear_export_file"
 private const val WEAR_EXPORT_CHANNEL_ID = "wear_exports"
 private const val WEAR_EXPORT_NOTIFICATION_ID = 41001
 
-@Volatile
-private var hadNotificationRationaleBeforeRequest = false
+@Volatile private var hadNotificationRationaleBeforeRequest = false
 
-suspend fun Context.hasPairedWearDevice(): Boolean = withContext(Dispatchers.IO) {
-    val availability = GoogleApiAvailabilityLight.getInstance()
-    if (availability.isGooglePlayServicesAvailable(this@hasPairedWearDevice) != ConnectionResult.SUCCESS) {
-        return@withContext false
-    }
-    try {
-        val capabilityNodes = Wearable.getCapabilityClient(this@hasPairedWearDevice)
-            .getCapability(CAPABILITY_WEAR_APP, CapabilityClient.FILTER_ALL)
-            .await()
-            .nodes
-        if (capabilityNodes.isNotEmpty()) return@withContext true
+suspend fun Context.hasPairedWearDevice(): Boolean =
+    withContext(Dispatchers.IO) {
+        val availability = GoogleApiAvailabilityLight.getInstance()
+        if (
+            availability.isGooglePlayServicesAvailable(this@hasPairedWearDevice) !=
+                ConnectionResult.SUCCESS
+        ) {
+            return@withContext false
+        }
+        try {
+            val capabilityNodes =
+                Wearable.getCapabilityClient(this@hasPairedWearDevice)
+                    .getCapability(CAPABILITY_WEAR_APP, CapabilityClient.FILTER_ALL)
+                    .await()
+                    .nodes
+            if (capabilityNodes.isNotEmpty()) return@withContext true
 
-        Wearable.getNodeClient(this@hasPairedWearDevice).connectedNodes.await().isNotEmpty()
-    } catch (_: Exception) {
-        false
+            Wearable.getNodeClient(this@hasPairedWearDevice).connectedNodes.await().isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
     }
-}
 
 fun Context.areWearExportNotificationsEnabled(): Boolean =
     NotificationManagerCompat.from(this).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED)
+                PackageManager.PERMISSION_GRANTED)
 
 fun showWearExportNotification(context: Context, export: ReceivedWearExport) {
     if (!context.areWearExportNotificationsEnabled()) return
     val notificationManager = NotificationManagerCompat.from(context)
 
     if (Build.VERSION.SDK_INT >= 26) {
-        val channel = NotificationChannel(
-            WEAR_EXPORT_CHANNEL_ID,
-            context.getString(R.string.wear_export_notification_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT
-        ).apply {
-            description = context.getString(R.string.wear_export_notification_channel_desc)
+        val channel =
+            NotificationChannel(
+                    WEAR_EXPORT_CHANNEL_ID,
+                    context.getString(R.string.wear_export_notification_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                )
+                .apply {
+                    description = context.getString(R.string.wear_export_notification_channel_desc)
+                }
+        context
+            .getSystemService(NotificationManager::class.java)
+            ?.createNotificationChannel(channel)
+    }
+
+    val intent =
+        Intent(context, MainActivity::class.java).apply {
+            action = ACTION_HANDLE_WEAR_EXPORT
+            putExtra(EXTRA_WEAR_EXPORT_FILE, export.fileName)
+            addFlags(
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+            )
         }
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
-    }
+    val pendingIntent =
+        PendingIntent.getActivity(
+            context,
+            WEAR_EXPORT_NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
-    val intent = Intent(context, MainActivity::class.java).apply {
-        action = ACTION_HANDLE_WEAR_EXPORT
-        putExtra(EXTRA_WEAR_EXPORT_FILE, export.fileName)
-        addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val pendingIntent = PendingIntent.getActivity(
-        context,
-        WEAR_EXPORT_NOTIFICATION_ID,
-        intent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
-
-    val notification = NotificationCompat.Builder(context, WEAR_EXPORT_CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_share)
-        .setContentTitle(context.getString(R.string.wear_export_received_title))
-        .setContentText(context.getString(R.string.wear_export_received_message, export.fileName))
-        .setContentIntent(pendingIntent)
-        .setAutoCancel(true)
-        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-        .build()
+    val notification =
+        NotificationCompat.Builder(context, WEAR_EXPORT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_share)
+            .setContentTitle(context.getString(R.string.wear_export_received_title))
+            .setContentText(
+                context.getString(R.string.wear_export_received_message, export.fileName)
+            )
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
 
     try {
         notificationManager.notify(WEAR_EXPORT_NOTIFICATION_ID, notification)
     } catch (_: SecurityException) {}
 }
 
-fun Context.shouldOfferWearNotificationPermission(): Boolean =
-    !areWearExportNotificationsEnabled()
+fun Context.shouldOfferWearNotificationPermission(): Boolean = !areWearExportNotificationsEnabled()
 
 fun cancelWearExportNotification(context: Context) {
     NotificationManagerCompat.from(context).cancel(WEAR_EXPORT_NOTIFICATION_ID)
@@ -113,15 +129,20 @@ fun openWearNotificationSettings(context: Context) {
     openAppNotificationSettings(context)
 }
 
-fun requestWearNotificationPermission(activity: Activity, launcher: ActivityResultLauncher<String>) {
-    if (Build.VERSION.SDK_INT >= 33 &&
-        ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
-        PackageManager.PERMISSION_GRANTED
+fun requestWearNotificationPermission(
+    activity: Activity,
+    launcher: ActivityResultLauncher<String>,
+) {
+    if (
+        Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
     ) {
-        hadNotificationRationaleBeforeRequest = ActivityCompat.shouldShowRequestPermissionRationale(
-            activity,
-            Manifest.permission.POST_NOTIFICATIONS
-        )
+        hadNotificationRationaleBeforeRequest =
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     } else {
         openAppNotificationSettings(activity)
@@ -133,10 +154,11 @@ fun handleWearNotificationPermissionResult(activity: Activity, granted: Boolean)
     hadNotificationRationaleBeforeRequest = false
 
     if (!granted && Build.VERSION.SDK_INT >= 33) {
-        val hasRationaleAfter = ActivityCompat.shouldShowRequestPermissionRationale(
-            activity,
-            Manifest.permission.POST_NOTIFICATIONS
-        )
+        val hasRationaleAfter =
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
         if (!hadRationaleBefore && !hasRationaleAfter) {
             openAppNotificationSettings(activity)
         }
@@ -144,22 +166,26 @@ fun handleWearNotificationPermissionResult(activity: Activity, granted: Boolean)
 }
 
 private fun openAppNotificationSettings(context: Context) {
-    val intent = if (Build.VERSION.SDK_INT >= 26) {
-        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    val intent =
+        if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        } else {
+            Intent("android.settings.APP_NOTIFICATION_SETTINGS").apply {
+                putExtra("app_package", context.packageName)
+                putExtra("app_uid", context.applicationInfo.uid)
+            }
         }
-    } else {
-        Intent("android.settings.APP_NOTIFICATION_SETTINGS").apply {
-            putExtra("app_package", context.packageName)
-            putExtra("app_uid", context.applicationInfo.uid)
-        }
-    }
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         try {
             context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    "package:${context.packageName}".toUri(),
+                )
             )
         } catch (_: ActivityNotFoundException) {}
     }

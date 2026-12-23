@@ -20,20 +20,25 @@ class ProcessTextActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         // Extras come from an arbitrary app, so don't crash on malformed ones.
-        val text = try {
-            intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
-        } catch (_: RuntimeException) {
-            null
-        }
+        val text =
+            try {
+                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+            } catch (_: RuntimeException) {
+                null
+            }
 
         sanitizeProcessTextQuery(text)?.let { query ->
-            startActivity(Intent(this, MainActivity::class.java).apply {
-                action = Intent.ACTION_SEARCH
-                putExtra(SearchManager.QUERY, query)
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                )
-            })
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    action = Intent.ACTION_SEARCH
+                    putExtra(SearchManager.QUERY, query)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+                }
+            )
         }
         finish()
     }
@@ -42,7 +47,9 @@ class ProcessTextActivity : Activity() {
 internal fun sanitizeProcessTextQuery(text: CharSequence?): String? {
     if (text.isNullOrBlank()) return null
     // Limit the input before running a regex on a potentially huge selection.
-    return text.subSequence(0, minOf(text.length, MAX_QUERY_LENGTH * 4)).toString()
+    return text
+        .subSequence(0, minOf(text.length, MAX_QUERY_LENGTH * 4))
+        .toString()
         .replace(WHITESPACE_REGEX, " ")
         .trim { it.isWhitespace() || it in SURROUNDING_QUOTES }
         .take(MAX_QUERY_LENGTH)

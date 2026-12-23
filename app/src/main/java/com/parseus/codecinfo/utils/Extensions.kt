@@ -19,8 +19,6 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
-import androidx.core.content.getSystemService
-import androidx.core.net.toUri
 import androidx.collection.mutableObjectListOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -47,14 +45,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 val externalAppIntentFlags: Int
     get() {
@@ -67,35 +67,39 @@ private const val GOOGLE_ANDROID_TV_INSTALLED = "com.google.android.tv.installed
 
 val WHITESPACE_REGEX = Regex("\\s+")
 
-@Volatile
-private var isTvResult: Boolean? = null
-@Volatile
-private var isWearResult: Boolean? = null
-@Volatile
-private var voiceSearchAvailableResult: Boolean? = null
+@Volatile private var isTvResult: Boolean? = null
+@Volatile private var isWearResult: Boolean? = null
+@Volatile private var voiceSearchAvailableResult: Boolean? = null
 
 @Suppress("DEPRECATION")
 fun Context.isTv(): Boolean {
-    isTvResult?.let { return it }
+    isTvResult?.let {
+        return it
+    }
 
     // https://developer.android.com/training/tv/start/hardware.html#runtime-check
-    val isTv = getSystemService<UiModeManager>()!!.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-            || packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV)
-            || packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
-            || packageManager.hasSystemFeature(GOOGLE_ANDROID_TV_INSTALLED)
-            || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-            || (getSystemService<BatteryManager>()!!
-                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0
-                && !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-                && packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
-                && packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
+    val isTv =
+        getSystemService<UiModeManager>()!!.currentModeType ==
+            Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV) ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+            packageManager.hasSystemFeature(GOOGLE_ANDROID_TV_INSTALLED) ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            (getSystemService<BatteryManager>()!!.getIntProperty(
+                BatteryManager.BATTERY_PROPERTY_CAPACITY
+            ) == 0 &&
+                !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
+                packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST) &&
+                packageManager.hasSystemFeature(PackageManager.FEATURE_ETHERNET))
 
     isTvResult = isTv
     return isTv
 }
 
 fun Context.isWear(): Boolean {
-    isWearResult?.let { return it }
+    isWearResult?.let {
+        return it
+    }
 
     val isWear = packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
 
@@ -144,62 +148,63 @@ fun DrmSimpleInfo.matches(queryWords: List<String>): Boolean {
     }
 }
 
-fun Context.getActivity(): Activity? = this as? Activity
-    ?: (this as? ContextWrapper)?.baseContext?.getActivity()
+fun Context.getActivity(): Activity? =
+    this as? Activity ?: (this as? ContextWrapper)?.baseContext?.getActivity()
 
-fun getHighlightedText(fullText: String, query: String, highlightColor: Color): AnnotatedString = trace("getHighlightedText") {
-    if (query.isBlank()) {
-        return AnnotatedString(fullText)
-    }
-
-    val words = query.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
-    if (words.isEmpty()) {
-        return AnnotatedString(fullText)
-    }
-
-    val matches = mutableObjectListOf<IntRange>()
-
-    for (word in words) {
-        var start = fullText.indexOf(word, ignoreCase = true)
-        while (start != -1) {
-            matches.add(start until (start + word.length))
-            start = fullText.indexOf(word, start + 1, ignoreCase = true)
+fun getHighlightedText(fullText: String, query: String, highlightColor: Color): AnnotatedString =
+    trace("getHighlightedText") {
+        if (query.isBlank()) {
+            return AnnotatedString(fullText)
         }
-    }
 
-    if (matches.isEmpty()) {
-        return AnnotatedString(fullText)
-    }
+        val words = query.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
+        if (words.isEmpty()) {
+            return AnnotatedString(fullText)
+        }
 
-    val matchesList = matches.asMutableList()
-    matchesList.sortBy { it.first }
+        val matches = mutableObjectListOf<IntRange>()
 
-    val highlightStyle = SpanStyle(color = highlightColor, fontWeight = FontWeight.Bold)
-    return buildAnnotatedString {
-        append(fullText)
-        var current = matchesList[0]
-        for (i in 1 until matchesList.size) {
-            val next = matchesList[i]
-            if (next.first <= current.last + 1) {
-                current = current.first..maxOf(current.last, next.last)
-            } else {
-                val end = minOf(current.last + 1, fullText.length)
-                if (current.first < end) {
-                    addStyle(highlightStyle, current.first, end)
-                }
-                current = next
+        for (word in words) {
+            var start = fullText.indexOf(word, ignoreCase = true)
+            while (start != -1) {
+                matches.add(start until (start + word.length))
+                start = fullText.indexOf(word, start + 1, ignoreCase = true)
             }
         }
-        val end = minOf(current.last + 1, fullText.length)
-        if (current.first < end) {
-            addStyle(highlightStyle, current.first, end)
+
+        if (matches.isEmpty()) {
+            return AnnotatedString(fullText)
+        }
+
+        val matchesList = matches.asMutableList()
+        matchesList.sortBy { it.first }
+
+        val highlightStyle = SpanStyle(color = highlightColor, fontWeight = FontWeight.Bold)
+        return buildAnnotatedString {
+            append(fullText)
+            var current = matchesList[0]
+            for (i in 1 until matchesList.size) {
+                val next = matchesList[i]
+                if (next.first <= current.last + 1) {
+                    current = current.first..maxOf(current.last, next.last)
+                } else {
+                    val end = minOf(current.last + 1, fullText.length)
+                    if (current.first < end) {
+                        addStyle(highlightStyle, current.first, end)
+                    }
+                    current = next
+                }
+            }
+            val end = minOf(current.last + 1, fullText.length)
+            if (current.first < end) {
+                addStyle(highlightStyle, current.first, end)
+            }
         }
     }
-}
 
 fun CharSequence.toAnnotatedString(
     linkStyles: TextLinkStyles? = null,
-    onLinkClicked: ((String) -> Unit)? = null
+    onLinkClicked: ((String) -> Unit)? = null,
 ): AnnotatedString {
     val spanned = this as? Spanned
     return buildAnnotatedString {
@@ -208,53 +213,83 @@ fun CharSequence.toAnnotatedString(
             val start = spanned.getSpanStart(span)
             val end = spanned.getSpanEnd(span)
             when (span) {
-                is StyleSpan -> when (span.style) {
-                    Typeface.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-                    Typeface.ITALIC -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
-                    Typeface.BOLD_ITALIC -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), start, end)
-                }
+                is StyleSpan ->
+                    when (span.style) {
+                        Typeface.BOLD ->
+                            addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                        Typeface.ITALIC ->
+                            addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+                        Typeface.BOLD_ITALIC ->
+                            addStyle(
+                                SpanStyle(
+                                    fontWeight = FontWeight.Bold,
+                                    fontStyle = FontStyle.Italic,
+                                ),
+                                start,
+                                end,
+                            )
+                    }
 
-                is UnderlineSpan -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
-                is ForegroundColorSpan -> addStyle(SpanStyle(color = Color(span.foregroundColor)), start, end)
-                is URLSpan -> addLink(
-                    url = LinkAnnotation.Url(
-                        url = span.url,
-                        styles = linkStyles ?: TextLinkStyles(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline)),
-                        linkInteractionListener = onLinkClicked?.let {
-                            LinkInteractionListener { it(span.url) }
-                        }
-                    ),
-                    start = start,
-                    end = end
-                )
+                is UnderlineSpan ->
+                    addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+                is ForegroundColorSpan ->
+                    addStyle(SpanStyle(color = Color(span.foregroundColor)), start, end)
+                is URLSpan ->
+                    addLink(
+                        url =
+                            LinkAnnotation.Url(
+                                url = span.url,
+                                styles =
+                                    linkStyles
+                                        ?: TextLinkStyles(
+                                            style =
+                                                SpanStyle(
+                                                    color = Color.Blue,
+                                                    textDecoration = TextDecoration.Underline,
+                                                )
+                                        ),
+                                linkInteractionListener =
+                                    onLinkClicked?.let {
+                                        LinkInteractionListener { it(span.url) }
+                                    },
+                            ),
+                        start = start,
+                        end = end,
+                    )
             }
         }
     }
 }
 
 fun Context.getInstallSourceFromPackageManager(): InstallSource? {
-    val installSourcePackage = if (Build.VERSION.SDK_INT >= 30) {
-        packageManager.getInstallSourceInfo(packageName).installingPackageName
-    } else {
-        @Suppress("DEPRECATION")
-        packageManager.getInstallerPackageName(packageName)
-    }
+    val installSourcePackage =
+        if (Build.VERSION.SDK_INT >= 30) {
+            packageManager.getInstallSourceInfo(packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
+        }
     return InstallSource.fromInstallSource(installSourcePackage)
 }
 
-fun Context.getAppVersionString() = try {
-    val packageInfo = if (Build.VERSION.SDK_INT >= 33) {
-        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
-    } else {
-        packageManager.getPackageInfo(packageName, 0)
+fun Context.getAppVersionString() =
+    try {
+        val packageInfo =
+            if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                packageManager.getPackageInfo(packageName, 0)
+            }
+        packageInfo.versionName
+    } catch (_: Exception) {
+        null
     }
-    packageInfo.versionName
-} catch (_: Exception) { null }
 
 fun getCachedVoiceSearchAvailable(): Boolean? = voiceSearchAvailableResult
 
 fun Context.isVoiceSearchAvailable(): Boolean {
-    voiceSearchAvailableResult?.let { return it }
+    voiceSearchAvailableResult?.let {
+        return it
+    }
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     return packageManager.queryIntentActivities(intent, 0).isNotEmpty().also {
         voiceSearchAvailableResult = it
@@ -269,11 +304,12 @@ fun Context.copyPlainTextToClipboard(label: String, text: String) {
 
 fun Context.tryStartFeedbackEmail(): Boolean {
     val feedbackEmail = getString(R.string.feedback_email)
-    val intent = Intent(Intent.ACTION_SENDTO).apply {
-        data = "mailto:".toUri()
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(feedbackEmail))
-        putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
-    }
+    val intent =
+        Intent(Intent.ACTION_SENDTO).apply {
+            data = "mailto:".toUri()
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(feedbackEmail))
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
+        }
     if (intent.resolveActivity(packageManager) != null) {
         startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
         return true
@@ -281,7 +317,8 @@ fun Context.tryStartFeedbackEmail(): Boolean {
     return false
 }
 
-// Colors are passed by the platform-specific overloads, as each platform uses a different Material theme.
+// Colors are passed by the platform-specific overloads, as each platform uses a different Material
+// theme.
 fun Modifier.shimmerEffect(baseColor: Color, highlightColor: Color): Modifier =
     this then ShimmerElement(baseColor, highlightColor)
 
@@ -290,7 +327,7 @@ private const val SHIMMER_END = 1000f
 
 private data class ShimmerElement(
     val baseColor: Color,
-    val highlightColor: Color
+    val highlightColor: Color,
 ) : ModifierNodeElement<ShimmerNode>() {
     override fun create() = ShimmerNode(baseColor, highlightColor)
 
@@ -303,7 +340,8 @@ private data class ShimmerElement(
     }
 }
 
-// Shares a single Animatable and coroutine across all attached ShimmerNodes (skeleton screens can mount dozens).
+// Shares a single Animatable and coroutine across all attached ShimmerNodes (skeleton screens can
+// mount dozens).
 private object ShimmerClock {
     private val translation = Animatable(SHIMMER_START)
     private val attachedNodes = mutableListOf<ShimmerNode>()
@@ -338,28 +376,33 @@ private object ShimmerClock {
 
     private fun startAnimation(node: ShimmerNode, appContext: Context) {
         hostNode = node
-        animationJob = node.coroutineScope.launch {
-            snapshotFlow { BatterySaverMonitor.isActive(appContext) }.collectLatest { isBatterySaverActive ->
-                if (!isBatterySaverActive) {
-                    translation.snapTo(SHIMMER_START)
-                    translation.animateTo(
-                        targetValue = SHIMMER_END,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 1500, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart
-                        )
-                    )
-                }
+        animationJob =
+            node.coroutineScope.launch {
+                snapshotFlow { BatterySaverMonitor.isActive(appContext) }
+                    .collectLatest { isBatterySaverActive ->
+                        if (!isBatterySaverActive) {
+                            translation.snapTo(SHIMMER_START)
+                            translation.animateTo(
+                                targetValue = SHIMMER_END,
+                                animationSpec =
+                                    infiniteRepeatable(
+                                        animation =
+                                            tween(durationMillis = 1500, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Restart,
+                                    ),
+                            )
+                        }
+                    }
             }
-        }
     }
 }
 
-// A node instead of a composed modifier, as skeleton screens contain dozens of shimmers. All of them share a single
+// A node instead of a composed modifier, as skeleton screens contain dozens of shimmers. All of
+// them share a single
 // battery saver receiver and animation clock, and the animation is read only in the draw phase.
 private class ShimmerNode(
     private var baseColor: Color,
-    highlightColor: Color
+    highlightColor: Color,
 ) : Modifier.Node(), DrawModifierNode {
 
     private var shimmerBrush = createShimmerBrush(baseColor, highlightColor)
@@ -393,7 +436,7 @@ private class ShimmerNode(
             drawRect(
                 brush = shimmerBrush,
                 topLeft = Offset(-translateAnim, -translateAnim),
-                size = size
+                size = size,
             )
         }
     }
@@ -402,6 +445,6 @@ private class ShimmerNode(
         Brush.linearGradient(
             colors = listOf(baseColor, highlightColor, baseColor),
             start = Offset.Zero,
-            end = Offset(500f, 500f)
+            end = Offset(500f, 500f),
         )
 }

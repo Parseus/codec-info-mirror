@@ -27,37 +27,56 @@ import okio.source
 class AboutViewModel(application: Application) : AndroidViewModel(application) {
 
     val changelogText = flow {
-        val text = try {
-            val html = application.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
-            AnnotatedString.fromHtml(html)
-        } catch (_: Exception) {
-            AnnotatedString(application.getString(R.string.changelog_loading_error))
-        }
+        val text =
+            try {
+                val html =
+                    application.assets.open("changelog.html").source().buffer().use {
+                        it.readUtf8()
+                    }
+                AnnotatedString.fromHtml(html)
+            } catch (_: Exception) {
+                AnnotatedString(application.getString(R.string.changelog_loading_error))
+            }
         emit(text)
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     val changelogEntries = flow {
         emit(parseChangelog(application))
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily,
-        emptyObjectList()
-    )
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Lazily,
+            emptyObjectList(),
+        )
 
     val appIcon: StateFlow<ImageBitmap?> = flow {
-        val icon = try {
-            application.packageManager.getApplicationIcon(application.packageName).toBitmap().asImageBitmap()
-        } catch (_: Exception) {
-            null
-        }
+        val icon =
+            try {
+                application.packageManager
+                    .getApplicationIcon(application.packageName)
+                    .toBitmap()
+                    .asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
         emit(icon)
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     val appVersion = flow {
         emit(application.getAppVersionString())
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     private fun parseChangelog(context: Context): ObjectList<ChangelogEntry> {
         return try {
-            val htmlText = context.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
+            val htmlText =
+                context.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
             val entries = mutableObjectListOf<ChangelogEntry>()
             val versionRegex = Regex("<h2>Version (.+?)</h2>")
             val listRegex = Regex("<ul>(.+?)</ul>", RegexOption.DOT_MATCHES_ALL)
@@ -69,8 +88,11 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
                 val version = versionMatches[i].groupValues[1]
                 val listHtml = listMatches[i].groupValues[1]
                 val changes = mutableObjectListOf<String>()
-                listHtml.split("<li>", "</li>")
-                    .filter { it.trim().isNotEmpty() && !it.contains("<ul>") && !it.contains("</ul>") }
+                listHtml
+                    .split("<li>", "</li>")
+                    .filter {
+                        it.trim().isNotEmpty() && !it.contains("<ul>") && !it.contains("</ul>")
+                    }
                     .forEach { changes.add(it.trim().replace("<br>", "\n").replace("<br/>", "\n")) }
 
                 entries.add(ChangelogEntry(version, changes))
@@ -80,5 +102,4 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
             emptyObjectList()
         }
     }
-
 }

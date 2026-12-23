@@ -24,13 +24,14 @@ import kotlinx.coroutines.flow.map
 
 @Composable
 private fun rememberCodecInfoColorScheme(): ColorScheme {
-    val scheme = rememberDynamicScheme(
-        seedColor = SeedColor,
-        isDark = true,
-        style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
-        contrastLevel = rememberContrastLevel(),
-        platform = DynamicScheme.Platform.WATCH
-    )
+    val scheme =
+        rememberDynamicScheme(
+            seedColor = SeedColor,
+            isDark = true,
+            style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
+            contrastLevel = rememberContrastLevel(),
+            platform = DynamicScheme.Platform.WATCH,
+        )
 
     // MaterialKolor doesn't have direct support for MaterialTheme from wear-compose-material3,
     // so its color scheme has to be applied manually.
@@ -65,42 +66,47 @@ private fun rememberCodecInfoColorScheme(): ColorScheme {
             errorDim = scheme.errorDim?.let(::Color) ?: colors.error(),
             errorContainer = colors.errorContainer(),
             onError = colors.onError(),
-            onErrorContainer = colors.onErrorContainer()
+            onErrorContainer = colors.onErrorContainer(),
         )
     }
 }
 
 @Composable
-fun CodecInfoTheme(
-    content: @Composable () -> Unit
-) {
+fun CodecInfoTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val isInspectionMode = LocalInspectionMode.current
-    val dynamicThemeSetting by if (isInspectionMode) {
-        remember { mutableStateOf(true) }
-    } else {
-        remember(context) {
-            context.settingsRepository.settingsStateFlow
-                .map { it.dynamicTheme }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(
-            initialValue = remember(context) { context.settingsRepository.getSettingsSync().dynamicTheme }
-        )
-    }
+    val dynamicThemeSetting by
+        if (isInspectionMode) {
+            remember { mutableStateOf(true) }
+        } else {
+            remember(context) {
+                    context.settingsRepository.settingsStateFlow
+                        .map { it.dynamicTheme }
+                        .distinctUntilChanged()
+                }
+                .collectAsStateWithLifecycle(
+                    initialValue =
+                        remember(context) {
+                            context.settingsRepository.getSettingsSync().dynamicTheme
+                        }
+                )
+        }
     val dynamicColor = isInspectionMode || dynamicThemeSetting
 
-    val colorScheme = when {
-        Build.VERSION.SDK_INT >= 35 && dynamicColor -> {
-            val configuration = LocalConfiguration.current
-            remember(context, configuration) { dynamicColorScheme(context) } ?: rememberCodecInfoColorScheme()
-        }
+    val colorScheme =
+        when {
+            Build.VERSION.SDK_INT >= 35 && dynamicColor -> {
+                val configuration = LocalConfiguration.current
+                remember(context, configuration) { dynamicColorScheme(context) }
+                    ?: rememberCodecInfoColorScheme()
+            }
 
-        else -> rememberCodecInfoColorScheme()
-    }
+            else -> rememberCodecInfoColorScheme()
+        }
 
     MaterialTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
-        content = content
+        content = content,
     )
 }

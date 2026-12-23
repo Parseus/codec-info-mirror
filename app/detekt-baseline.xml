@@ -1,0 +1,1062 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbstractClassCanBeConcreteClass:BaseCodecInfoActivity.kt:BaseCodecInfoActivity$BaseCodecInfoActivity</ID>
+    <ID>AbstractClassCanBeInterface:InAppUpdateViewModel.kt:AppUpdateStatus$AppUpdateStatus</ID>
+    <ID>ComplexCondition:CodecUtils.kt:(filteringOption == 0 &amp;&amp; mediaCodecInfo.isEncoder) || (filteringOption == 1 &amp;&amp; !mediaCodecInfo.isEncoder)</ID>
+    <ID>ComplexCondition:CodecUtils.kt:(maxHeight == 2144 || (maxHeight == 2112 &amp;&amp; Build.MODEL == "mha-l29")) &amp;&amp; CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_2160P)</ID>
+    <ID>ComplexCondition:CodecUtils.kt:SDK_INT &lt;= 25 &amp;&amp; Build.DEVICE == "R9" &amp;&amp; mediaCodecInfos.find { it.name == GOOGLE_RAW_DECODER } == null &amp;&amp; mediaCodecInfos.find { it.name == MEDIATEK_RAW_DECODER } != null</ID>
+    <ID>ComplexCondition:DetailsViewModel.kt:DetailsViewModel$!forceRefresh &amp;&amp; currentState.key == key &amp;&amp; (currentState.propertyList.isNotEmpty() || currentState.isLoading)</ID>
+    <ID>ComplexCondition:KnownProblem.kt:KnownProblem$("tv" == version.platform &amp;&amp; !isTv) || ("mobile" == version.platform &amp;&amp; isTv)</ID>
+    <ID>ComplexCondition:WearExportContract.kt:rawName.isBlank() || rawName.contains("..") || rawName.contains('/') || rawName.contains('\\')</ID>
+    <ID>ComplexCondition:WearExportStore.kt:WearExportStore$!preferredFileName.isNullOrBlank() &amp;&amp; !preferredFileName.contains("..") &amp;&amp; !preferredFileName.contains('/') &amp;&amp; !preferredFileName.contains('\\')</ID>
+    <ID>ComplexCondition:WearItemRow.kt:!isAmbientMode &amp;&amp; (showHwIcon &amp;&amp; codec.isHardwareAccelereated || codec.hasKnownProblem)</ID>
+    <ID>ComplexCondition:WearItemScreen.kt:!isActivePage || isAmbientMode || activeList == null || activeList.isEmpty()</ID>
+    <ID>ComplexCondition:WearMainActivity.kt:WearMainActivity$(codecId != null &amp;&amp; codecName != null) || (drmName != null &amp;&amp; drmUuid != null)</ID>
+    <ID>CyclomaticComplexMethod:CodecInfoApp.kt:@Composable fun CodecInfoApp</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:@SuppressLint("NewApi") private fun getProfileLevels: String?</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun addColorFormats</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun addDefaultFormatMetadata</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun adjustMaxInputChannelCount: Int</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun getAudioCapabilities</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun isSoftwareOnly: Boolean</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:suspend fun getDetailedCodecInfo: ObjectList&lt;DetailsProperty&gt;</ID>
+    <ID>CyclomaticComplexMethod:CodecUtils.kt:suspend fun getSimpleCodecInfoList: ObjectList&lt;CodecSimpleInfo&gt;</ID>
+    <ID>CyclomaticComplexMethod:DetailsScreen.kt:@Composable fun DetailsScreen</ID>
+    <ID>CyclomaticComplexMethod:DetailsViewModel.kt:DetailsViewModel$fun loadDetails</ID>
+    <ID>CyclomaticComplexMethod:DeviceCapabilitiesUtils.kt:@Suppress("DEPRECATION") private fun getReadableOutputChannelMask</ID>
+    <ID>CyclomaticComplexMethod:DrmUtils.kt:fun getDetailedDrmInfo: ObjectList&lt;DetailsProperty&gt;</ID>
+    <ID>CyclomaticComplexMethod:ExportFormatter.kt:private suspend fun buildMarkdownContent: String</ID>
+    <ID>CyclomaticComplexMethod:ItemRow.kt:@Composable fun CodecItem</ID>
+    <ID>CyclomaticComplexMethod:ItemScreen.kt:@Composable fun ItemScreen</ID>
+    <ID>CyclomaticComplexMethod:KnownProblem.kt:KnownProblem$fun isAffected: Boolean</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt:MainActivity$private fun launchExport</ID>
+    <ID>CyclomaticComplexMethod:SearchScreen.kt:@Composable fun SearchScreen</ID>
+    <ID>CyclomaticComplexMethod:ThirdPartyUtils.kt:fun checkForUpdate</ID>
+    <ID>CyclomaticComplexMethod:TvCodecInfoApp.kt:@Composable fun TvCodecInfoApp</ID>
+    <ID>CyclomaticComplexMethod:TvSearchScreen.kt:@Composable private fun TvSearchResults</ID>
+    <ID>CyclomaticComplexMethod:WearApp.kt:@Composable fun WearApp</ID>
+    <ID>CyclomaticComplexMethod:WearItemRow.kt:@Composable fun TransformingLazyColumnItemScope.CodecItemRow</ID>
+    <ID>CyclomaticComplexMethod:WearItemScreen.kt:@Composable fun WearItemScreenContent</ID>
+    <ID>CyclomaticComplexMethod:WearSearchScreen.kt:@Composable fun WearSearchScreenContent</ID>
+    <ID>DoubleMutabilityForCollection:FallbackHardenedWebView.kt:FallbackHardenedWebView$var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")</ID>
+    <ID>DoubleMutabilityForCollection:FallbackHardenedWebView.kt:FallbackHardenedWebView.SavedState$var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")</ID>
+    <ID>DoubleMutabilityForCollection:PrintUtils.kt:CodecInfoPrintDocumentAdapter$var currentPage = mutableListOf&lt;PrintElement&gt;()</ID>
+    <ID>EmptyFunctionBlock:AppRatingUtils.kt:{}</ID>
+    <ID>EmptyFunctionBlock:AppRatingViewModel.kt:AppRatingViewModel${}</ID>
+    <ID>EmptyFunctionBlock:RateBottomSheet.kt:{}</ID>
+    <ID>EmptyFunctionBlock:RateDialog.kt:{}</ID>
+    <ID>EmptyFunctionBlock:ReflectionUtils.kt:{}</ID>
+    <ID>EmptyFunctionBlock:ThirdPartyUtils.kt:{}</ID>
+    <ID>EmptyFunctionBlock:WearExportMobileHook.kt:{}</ID>
+    <ID>ForbiddenComment:ThemeContrast.kt:// TODO: UiModeManager is not yet supported in preview</ID>
+    <ID>FunctionOnlyReturningConstant:AppRatingViewModel.kt:AppRatingViewModel$suspend fun shouldShow: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:SettingsPlatformDefaults.kt:internal fun defaultDarkThemeString: String?</ID>
+    <ID>FunctionOnlyReturningConstant:SettingsPlatformDefaults.kt:internal fun resolveDarkTheme: Int</ID>
+    <ID>FunctionOnlyReturningConstant:WearCompanionExport.kt:suspend fun Context.isPhoneExportAvailable: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:WearCompanionExport.kt:suspend fun Context.sendExportToPhone: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:WearExportMobileHook.kt:fun Context.areWearExportNotificationsEnabled: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:WearExportMobileHook.kt:fun Context.shouldOfferWearNotificationPermission: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:WearExportMobileHook.kt:suspend fun Context.hasPairedWearDevice: Boolean</ID>
+    <ID>ImplicitDefaultLocale:CodecUtils.kt:"%.1f".format(achievableMax)</ID>
+    <ID>ImplicitDefaultLocale:CodecUtils.kt:"%.1f".format(maxFrameRate)</ID>
+    <ID>ImplicitDefaultLocale:DeviceCapabilitiesUtils.kt:"%.2f".format(mode.refreshRate)</ID>
+    <ID>InjectDispatcher:AboutViewModel.kt:AboutViewModel$IO</ID>
+    <ID>InjectDispatcher:CodecInfoApp.kt:IO</ID>
+    <ID>InjectDispatcher:CodecInfoTileService.kt:CodecInfoTileService$IO</ID>
+    <ID>InjectDispatcher:DetailsViewModel.kt:DetailsViewModel$IO</ID>
+    <ID>InjectDispatcher:ExportFormatter.kt:IO</ID>
+    <ID>InjectDispatcher:ExternalLinksHelper.kt:ExternalLinksHelper$IO</ID>
+    <ID>InjectDispatcher:ItemActions.kt:IO</ID>
+    <ID>InjectDispatcher:ItemSearchBar.kt:IO</ID>
+    <ID>InjectDispatcher:ItemsViewModel.kt:ItemsViewModel$IO</ID>
+    <ID>InjectDispatcher:KnownProblem.kt:IO</ID>
+    <ID>InjectDispatcher:MainActivity.kt:MainActivity$IO</ID>
+    <ID>InjectDispatcher:PrintUtils.kt:IO</ID>
+    <ID>InjectDispatcher:SearchViewModel.kt:SearchViewModel$Default</ID>
+    <ID>InjectDispatcher:SearchViewModel.kt:SearchViewModel$IO</ID>
+    <ID>InjectDispatcher:SettingsRepository.kt:SettingsRepository$IO</ID>
+    <ID>InjectDispatcher:TvCodecInfoApp.kt:IO</ID>
+    <ID>InjectDispatcher:TvSearchScreen.kt:IO</ID>
+    <ID>InjectDispatcher:TvShareScreen.kt:IO</ID>
+    <ID>InjectDispatcher:WearApp.kt:IO</ID>
+    <ID>InjectDispatcher:WearCompanionExport.kt:IO</ID>
+    <ID>InjectDispatcher:WearExportMobileHook.kt:IO</ID>
+    <ID>LongMethod:AboutScreen.kt:@Composable fun AboutScreen</ID>
+    <ID>LongMethod:CodecInfoApp.kt:@Composable fun CodecInfoApp</ID>
+    <ID>LongMethod:CodecUtils.kt:@RequiresApi(31) private fun enrichCodecDetailsWithVendorParams: CachedCodecDetails</ID>
+    <ID>LongMethod:CodecUtils.kt:@SuppressLint("NewApi") private fun getProfileLevels: String?</ID>
+    <ID>LongMethod:CodecUtils.kt:private fun addDefaultFormatMetadata</ID>
+    <ID>LongMethod:CodecUtils.kt:private fun getAudioCapabilities</ID>
+    <ID>LongMethod:CodecUtils.kt:private fun getVideoCapabilities</ID>
+    <ID>LongMethod:CodecUtils.kt:suspend fun getDetailedCodecInfo: ObjectList&lt;DetailsProperty&gt;</ID>
+    <ID>LongMethod:CodecUtils.kt:suspend fun getSimpleCodecInfoList: ObjectList&lt;CodecSimpleInfo&gt;</ID>
+    <ID>LongMethod:DetailsScreen.kt:@Composable fun DetailsScreen</ID>
+    <ID>LongMethod:DetailsScreen.kt:@Composable private fun DetailsActionsSplitButton</ID>
+    <ID>LongMethod:DetailsScreen.kt:@Composable private fun DetailsPropertyItem</ID>
+    <ID>LongMethod:DetailsScreen.kt:@Preview(device = "id:tv_1080p") @Composable private fun DetailsScreenSkeleton</ID>
+    <ID>LongMethod:DetailsScreen.kt:@Preview(showBackground = true) @Composable fun DetailsScreenSkeleton</ID>
+    <ID>LongMethod:DetailsViewModel.kt:DetailsViewModel$fun loadDetails</ID>
+    <ID>LongMethod:DeviceInfoScreen.kt:@Composable fun DeviceInfoScreen</ID>
+    <ID>LongMethod:DeviceInfoScreen.kt:@Composable private fun DeviceInfoItem</ID>
+    <ID>LongMethod:DeviceIssuesScreen.kt:@Composable fun DeviceIssuesScreen</ID>
+    <ID>LongMethod:DrmUtils.kt:fun getDetailedDrmInfo: ObjectList&lt;DetailsProperty&gt;</ID>
+    <ID>LongMethod:ExportFormatter.kt:private suspend fun buildJsonContent: String</ID>
+    <ID>LongMethod:ExportFormatter.kt:private suspend fun buildMarkdownContent: String</ID>
+    <ID>LongMethod:ExternalLinksHelper.kt:ExternalLinksHelper$@SuppressLint("WrongConstant") private fun launchInCustomTabs: Boolean</ID>
+    <ID>LongMethod:IncomingWearExportDialog.kt:@Composable fun IncomingWearExportDialog</ID>
+    <ID>LongMethod:ItemRow.kt:@Composable fun CodecItem</ID>
+    <ID>LongMethod:ItemRow.kt:@Composable fun DrmItem</ID>
+    <ID>LongMethod:ItemRow.kt:@Composable fun TvCodecItem</ID>
+    <ID>LongMethod:ItemRow.kt:@Composable fun TvDrmItem</ID>
+    <ID>LongMethod:ItemScreen.kt:@Composable fun ItemScreen</ID>
+    <ID>LongMethod:ItemScreen.kt:@Preview(device = "id:tv_1080p") @Composable fun ItemScreenSkeleton</ID>
+    <ID>LongMethod:ItemSearchBar.kt:@Composable fun ItemSearchBar</ID>
+    <ID>LongMethod:ItemSearchBar.kt:@Composable fun ItemSearchBarContent</ID>
+    <ID>LongMethod:ItemSearchBar.kt:@Composable private fun CompactOverflowActionsMenu</ID>
+    <ID>LongMethod:ItemSearchBar.kt:@Composable private fun SearchInputField</ID>
+    <ID>LongMethod:LicenseDialog.kt:@Composable private fun LicenseGroupItem</ID>
+    <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
+    <ID>LongMethod:MainActivity.kt:MainActivity$private fun launchExport</ID>
+    <ID>LongMethod:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>LongMethod:MainScreen.kt:@Composable private fun MainScreenContent</ID>
+    <ID>LongMethod:MainTvScreen.kt:@Composable fun MainTvScreen</ID>
+    <ID>LongMethod:MainTvScreen.kt:@Composable private fun NavigationDrawerScope.MainTvDrawerContent</ID>
+    <ID>LongMethod:PrintUtils.kt:CodecInfoPrintDocumentAdapter$override fun onLayout</ID>
+    <ID>LongMethod:PrintUtils.kt:CodecInfoPrintDocumentAdapter$override fun onWrite</ID>
+    <ID>LongMethod:PrintUtils.kt:suspend fun buildPrintableReport: PrintableReport</ID>
+    <ID>LongMethod:RateBottomSheet.kt:@Composable private fun RateBottomSheetContent</ID>
+    <ID>LongMethod:RateDialog.kt:@Composable fun RateDialog</ID>
+    <ID>LongMethod:SearchScreen.kt:@Composable fun SearchScreen</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable private fun ListPreference</ID>
+    <ID>LongMethod:SettingsScreen.kt:private fun LazyListScope.displayPreferences</ID>
+    <ID>LongMethod:SettingsScreen.kt:private fun LazyListScope.sortingFilteringPreferences</ID>
+    <ID>LongMethod:ShareSelectionDialog.kt:@Composable fun ShareSelectionDialog</ID>
+    <ID>LongMethod:Theme.kt:@SuppressLint("NewApi") @Composable fun CodecInfoTheme</ID>
+    <ID>LongMethod:ThirdPartyUtils.kt:fun checkForUpdate</ID>
+    <ID>LongMethod:TvCodecInfoApp.kt:@Composable fun TvCodecInfoApp</ID>
+    <ID>LongMethod:TvDeviceInfoScreen.kt:@Composable private fun TvDeviceInfoItem</ID>
+    <ID>LongMethod:TvDeviceIssuesScreen.kt:@Composable private fun TvDeviceIssueItem</ID>
+    <ID>LongMethod:TvFallbackWebBrowser.kt:@Composable fun TvFallbackWebBrowser</ID>
+    <ID>LongMethod:TvSearchScreen.kt:@Composable private fun TvSearchInput</ID>
+    <ID>LongMethod:TvSearchScreen.kt:@Composable private fun TvSearchResults</ID>
+    <ID>LongMethod:TvShareScreen.kt:@Composable fun TvShareScreen</ID>
+    <ID>LongMethod:TvShareScreen.kt:@Composable fun TvShareScreenContent</ID>
+    <ID>LongMethod:WearAboutScreen.kt:@Composable fun WearAboutScreen</ID>
+    <ID>LongMethod:WearApp.kt:@Composable fun WearApp</ID>
+    <ID>LongMethod:WearDetailsScreen.kt:@Composable fun WearDetailsScreen</ID>
+    <ID>LongMethod:WearHomePager.kt:@Composable fun WearHomePager</ID>
+    <ID>LongMethod:WearItemRow.kt:@Composable fun TransformingLazyColumnItemScope.CodecItemRow</ID>
+    <ID>LongMethod:WearItemScreen.kt:@Composable fun WearItemScreenContent</ID>
+    <ID>LongMethod:WearSearchScreen.kt:@Composable fun WearSearchScreenContent</ID>
+    <ID>LongMethod:WearSettingsScreen.kt:@Composable fun TransformingLazyColumnItemScope.ListPreference</ID>
+    <ID>LongMethod:WearSettingsScreen.kt:@Composable fun WearSettingsScreenContent</ID>
+    <ID>LongMethod:WearShareScreen.kt:@Composable fun WearShareScreen</ID>
+    <ID>LongParameterList:CodecInfoApp.kt:@Composable private fun DetailsScreenWrapper</ID>
+    <ID>LongParameterList:ItemRow.kt:@Composable private fun SelectableSegmentedRow</ID>
+    <ID>LongParameterList:ItemSearchBar.kt:@Composable fun ItemSearchBar</ID>
+    <ID>LongParameterList:ItemSearchBar.kt:@Composable fun ItemSearchBarContent</ID>
+    <ID>LongParameterList:ItemSearchBar.kt:@Composable private fun SearchBarResults</ID>
+    <ID>LongParameterList:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>LongParameterList:MainScreen.kt:@Composable private fun MainPagerContent</ID>
+    <ID>LongParameterList:MainTvScreen.kt:@Composable fun MainTvScreen</ID>
+    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun MainTvContent</ID>
+    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun MainTvScreenContent</ID>
+    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun NavigationDrawerScope.MainTvDrawerContent</ID>
+    <ID>LongParameterList:ShareSelectionDialog.kt:@Composable fun ShareSelectionDialog</ID>
+    <ID>LongParameterList:TvAboutScreen.kt:@Composable private fun AboutActionSection</ID>
+    <ID>LongParameterList:TvSearchScreen.kt:@Composable private fun TvSearchScreenContent</ID>
+    <ID>LongParameterList:WearSearchScreen.kt:@Composable fun WearSearchScreenContent</ID>
+    <ID>LongParameterList:WearShareScreen.kt:@Composable fun WearShareScreen</ID>
+    <ID>LoopWithTooManyJumpStatements:CodecUtils.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:ItemsViewModel.kt:ItemsViewModel$for</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectELD$39</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectERLC$17</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectERScalable$20</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectHE$5</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectHE_PS$29</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectLD$23</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectLTP$4</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectSSR$3</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectScalable$6</ID>
+    <ID>MagicNumber:AACProfiles.kt:AACProfiles.AACObjectXHE$42</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Levels.AC4Level2$0x4</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Levels.AC4Level3$0x8</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Levels.AC4Level4$0x10</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Levels.AC4LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4Profile00$0x101</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4Profile10$0x201</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4Profile11$0x202</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4Profile21$0x402</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4Profile22$0x404</ID>
+    <ID>MagicNumber:AC4ProfileLevels.kt:AC4Profiles.AC4ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel11Band0$0x201</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel11Band1$0x202</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel11Band2$0x204</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel11Band3$0x208</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel1Band0$0x101</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel1Band1$0x102</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel1Band2$0x104</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel1Band3$0x108</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel21Band0$0x801</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel21Band1$0x802</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel21Band2$0x804</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel21Band3$0x808</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel2Band0$0x401</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel2Band1$0x402</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel2Band2$0x404</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel2Band3$0x408</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel31Band0$0x2001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel31Band1$0x2002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel31Band2$0x2004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel31Band3$0x2008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel3Band0$0x1001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel3Band1$0x1002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel3Band2$0x1004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel3Band3$0x1008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel41Band0$0x8001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel41Band1$0x8002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel41Band2$0x8004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel41Band3$0x8008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel4Band0$0x4001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel4Band1$0x4002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel4Band2$0x4004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel4Band3$0x4008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel51Band0$0x20001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel51Band1$0x20002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel51Band2$0x20004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel51Band3$0x20008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel5Band0$0x10001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel5Band1$0x10002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel5Band2$0x10004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel5Band3$0x10008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel61Band0$0x80001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel61Band1$0x80002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel61Band2$0x80004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel61Band3$0x80008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel6Band0$0x40001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel6Band1$0x40002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel6Band2$0x40004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel6Band3$0x40008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel71Band0$0x200001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel71Band1$0x200002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel71Band2$0x200004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel71Band3$0x200008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel7Band0$0x100001</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel7Band1$0x100002</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel7Band2$0x100004</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevel7Band3$0x100008</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVLevels.APVLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVProfiles.APVProfile422_10HDR10$0x1000</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVProfiles.APVProfile422_10HDR10Plus$0x2000</ID>
+    <ID>MagicNumber:APVProfileLevels.kt:APVProfiles.APVProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level22$0x04</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level23$0x08</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level3$0x10</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level31$0x20</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level32$0x40</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level33$0x80</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level4$0x100</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level41$0x200</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level42$0x400</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level43$0x800</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level5$0x1000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level51$0x2000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level52$0x4000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level53$0x8000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level6$0x10000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level61$0x20000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level62$0x40000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level63$0x80000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level7$0x100000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level71$0x200000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level72$0x400000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1Level73$0x800000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Levels.AV1LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Profiles.AV1ProfileMain10HDR10$0x1000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Profiles.AV1ProfileMain10HDR10Plus$0x2000</ID>
+    <ID>MagicNumber:AV1ProfileLevels.kt:AV1Profiles.AV1ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel11$0x04</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel12$0x08</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel13$0x10</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel2$0x20</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel21$0x40</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel22$0x80</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel3$0x100</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel31$0x200</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel32$0x400</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel4$0x800</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel41$0x1000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel42$0x2000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel5$0x4000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel51$0x8000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel52$0x10000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel6$0x20000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel61$0x40000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevel62$0x80000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCLevels.AVCLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileConstrainedBaseline$0x10000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileConstrainedHigh$0x80000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileExtended$0x04</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh$0x08</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh10$0x10</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh10Ultra$0x100</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh422$0x20</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh422Ultra$0x200</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh444$0x40</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh444Predictive$0x1000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHigh444Ultra$0x400</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileHighCAVLC444Ultra$0x800</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileScalableBaseline$0x2000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileScalableHigh$0x4000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCProfiles.AVCProfileScalableHighIntra$0x8000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCQualcommProfiles.QOMX_VIDEO_AVCProfileConstrained$0x7F000000</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCQualcommProfiles.QOMX_VIDEO_AVCProfileConstrainedBaseline$0x7F000001</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCQualcommProfiles.QOMX_VIDEO_AVCProfileConstrainedHigh$0x7F000002</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCSamsungProfiles.OMX_VIDEO_AVCProfileConstrainedBaseline$0x7F000001</ID>
+    <ID>MagicNumber:AVCProfileLevels.kt:AVCSamsungProfiles.OMX_VIDEO_AVCProfileConstrainedHigh$0x7F000002</ID>
+    <ID>MagicNumber:AVSProfileLevels.kt:AVSLevels.OMX_VIDEO_AVSLevel60$0x03</ID>
+    <ID>MagicNumber:AVSProfileLevels.kt:AVSLevels.OMX_VIDEO_AVSLevel62$0x04</ID>
+    <ID>MagicNumber:AVSProfileLevels.kt:AVSLevels.OMX_VIDEO_AVSLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AVSProfileLevels.kt:AVSProfiles.OMX_VIDEO_AVSProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:AboutScreen.kt:0.4f</ID>
+    <ID>MagicNumber:AboutScreen.kt:0.6f</ID>
+    <ID>MagicNumber:AppTheme.kt:AppTheme.SystemDefault$3</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_Format32bitABGR8888$0x7F000001</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_Format32bitXBGR8888$0x7F000010</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_Format32bitXRGB8888$0x7F00000F</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_Format8bitPalette$0x7F000002</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatBRCMEGL$0x7F000005</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatBRCMOpaque$0x7F000006</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer10bit16bpp$0x7F000018</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer12bit$0x7F000004</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer12bit16bpp$0x7F000019</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer14bit$0x7F000012</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer14bit16bpp$0x7F00001A</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawBayer16bit$0x7F000009</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey10bit$0x7F000014</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey10bit16bpp$0x7F00001B</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey12bit$0x7F000015</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey12bit16bpp$0x7F00001C</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey14bit$0x7F000016</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey14bit16bpp$0x7F00001D</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey16bit$0x7F000017</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatRawGrey8bit$0x7F000013</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUV10bitColumn$0x7F000011</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUV420_10PackedPlanar$0x7F00000C</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUV420_16PackedPlanar$0x7F00000A</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUV420_UVSideBySide$0x7F00000E</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUVUV128$0x7F000003</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUVUV64_10$0x7F00000D</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYUVUV64_16$0x7F00000B</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYVU420PackedPlanar$0x7F000007</ID>
+    <ID>MagicNumber:BroadcomColorFormat.kt:BroadcomColorFormat.OMX_COLOR_FormatYVU420PackedSemiPlanar$0x7F000008</ID>
+    <ID>MagicNumber:CodecUtils.kt:1072</ID>
+    <ID>MagicNumber:CodecUtils.kt:1080</ID>
+    <ID>MagicNumber:CodecUtils.kt:1280</ID>
+    <ID>MagicNumber:CodecUtils.kt:16</ID>
+    <ID>MagicNumber:CodecUtils.kt:1920</ID>
+    <ID>MagicNumber:CodecUtils.kt:2112</ID>
+    <ID>MagicNumber:CodecUtils.kt:2144</ID>
+    <ID>MagicNumber:CodecUtils.kt:2160</ID>
+    <ID>MagicNumber:CodecUtils.kt:24</ID>
+    <ID>MagicNumber:CodecUtils.kt:25</ID>
+    <ID>MagicNumber:CodecUtils.kt:26</ID>
+    <ID>MagicNumber:CodecUtils.kt:29</ID>
+    <ID>MagicNumber:CodecUtils.kt:30</ID>
+    <ID>MagicNumber:CodecUtils.kt:31</ID>
+    <ID>MagicNumber:CodecUtils.kt:33</ID>
+    <ID>MagicNumber:CodecUtils.kt:35</ID>
+    <ID>MagicNumber:CodecUtils.kt:37</ID>
+    <ID>MagicNumber:CodecUtils.kt:3840</ID>
+    <ID>MagicNumber:CodecUtils.kt:6</ID>
+    <ID>MagicNumber:CodecUtils.kt:720</ID>
+    <ID>MagicNumber:CodecUtils.kt:8</ID>
+    <ID>MagicNumber:ComposeHelpers.kt:36</ID>
+    <ID>MagicNumber:DTSHDProfiles.kt:DTSHDProfiles.DTS_HDProfileMA$0x4</ID>
+    <ID>MagicNumber:DTSHDProfiles.kt:DTSHDProfiles.DTS_HDProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:DTSUHDProfiles.kt:DTSUHDProfiles.DTS_UDHProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:DetailsScreen.kt:0.25f</ID>
+    <ID>MagicNumber:DetailsScreen.kt:0.4f</ID>
+    <ID>MagicNumber:DetailsScreen.kt:0.5f</ID>
+    <ID>MagicNumber:DetailsScreen.kt:0.7f</ID>
+    <ID>MagicNumber:DetailsScreen.kt:3</ID>
+    <ID>MagicNumber:DetailsScreen.kt:4</ID>
+    <ID>MagicNumber:DetailsScreen.kt:5</ID>
+    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:26</ID>
+    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:29</ID>
+    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:30</ID>
+    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:32</ID>
+    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:33</ID>
+    <ID>MagicNumber:DeviceInfoScreen.kt:3</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevel8k120$0x1000</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevel8k30$0x400</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevel8k60$0x800</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelFhd24$0x4</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelFhd30$0x8</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelFhd60$0x10</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelUhd120$0x200</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelUhd24$0x20</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelUhd30$0x40</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelUhd48$0x80</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionLevels.DolbyVisionLevelUhd60$0x100</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvav110$0x400</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvavSe$0x200</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheDen$0x8</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheDer$0x4</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheDtb$0x80</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheDth$0x40</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheDtr$0x10</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheSt$0x100</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileDvheStn$0x20</ID>
+    <ID>MagicNumber:DolbyVisionProfileLevels.kt:DolbyVisionProfiles.DolbyVisionProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:DrmUtils.kt:28</ID>
+    <ID>MagicNumber:DrmUtils.kt:30</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.AdobePrimeTime$7199381120623628549L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.AdobePrimeTime$992507800680445872L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.CiscoNDSVideoGuard$6801168765294362723L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.CiscoNDSVideoGuard$8541191043631480108L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.ClearKey$0x1077EFECC0B24D02L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.CoreCrypt$5031789394971871680L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.CoreCrypt$5933022823712443662L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.DashIfClearKey$2129748144642739255L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.DashIfClearKey$8654423357094679310L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.FairPlayNetflix$2985921618079337012L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.FairPlayNetflix$8332874748677350841L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Irdeto$7029884071836333870L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Irdeto$9176437742005367753L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Marlin$6801168765294362723L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Marlin$8541191043631480108L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.MobiTv$7309041776357940493L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.MobiTv$7681262094454315298L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Nagra$5930083867628189075L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Nagra$7670962396607644779L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Verimatrix$7338653513101981915L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.Verimatrix$8305690818819724279L</ID>
+    <ID>MagicNumber:DrmVendor.kt:DrmVendor.WisePlay$0x3d5e6d359b9a41e8L</ID>
+    <ID>MagicNumber:Extensions.kt:1000</ID>
+    <ID>MagicNumber:Extensions.kt:1000000</ID>
+    <ID>MagicNumber:Extensions.kt:1000000000</ID>
+    <ID>MagicNumber:Extensions.kt:1000f</ID>
+    <ID>MagicNumber:Extensions.kt:16</ID>
+    <ID>MagicNumber:Extensions.kt:ShimmerNode$500f</ID>
+    <ID>MagicNumber:ExternalLinksHelper.kt:ExternalLinksHelper$30</ID>
+    <ID>MagicNumber:ExternalLinksHelper.kt:ExternalLinksHelper$33</ID>
+    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$200</ID>
+    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$299</ID>
+    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$403</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level30$0x04</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level40$0x08</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level45$0x10</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level50$0x20</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level60$0x40</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263Level70$0x80</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Levels.H263LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileBackwardCompatible$0x04</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileHighCompression$0x20</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileHighLatency$0x100</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileISWV2$0x08</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileISWV3$0x10</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileInterlace$0x80</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileInternet$0x40</ID>
+    <ID>MagicNumber:H263ProfileLevels.kt:H263Profiles.H263ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel2$0x8</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel21$0x20</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel3$0x80</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel31$0x200</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel4$0x800</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel41$0x2000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel5$0x8000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel51$0x20000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel52$0x80000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel6$0x200000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel61$0x800000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCHighTierLevel62$0x2000000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel2$0x4</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel21$0x10</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel3$0x40</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel31$0x100</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel4$0x400</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel41$0x1000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel5$0x4000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel51$0x10000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel52$0x40000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel6$0x100000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel61$0x400000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCLevels.HEVCMainTierLevel62$0x1000000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMain10HDR10$0x1000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMain10HDR10Plus$0x2000</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMain400$0x08</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMain444$0x10</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMainStill$0x04</ID>
+    <ID>MagicNumber:HEVCProfileLevels.kt:HEVCProfiles.HEVCProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:HardenedWebView.kt:HardenedWebView$26</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseAac$0x01020002</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseEnhancedAac$0x01040002</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseEnhancedFlac$0x01040004</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseEnhancedOpus$0x01040001</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseEnhancedPcm$0x01040008</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseFlac$0x01020004</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBaseOpus$0x01020001</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileBasePcm$0x01020008</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileSimpleAac$0x01010002</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileSimpleFlac$0x01010004</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileSimpleOpus$0x01010001</ID>
+    <ID>MagicNumber:IAMFProfiles.kt:IAMFProfiles.IAMFProfileSimplePcm$0x01010008</ID>
+    <ID>MagicNumber:IMGColorFormat.kt:IMGColorFormat.OMX_COLOR_FormatCMYK$0x7F000004</ID>
+    <ID>MagicNumber:IMGColorFormat.kt:IMGColorFormat.OMX_COLOR_FormatYUV444Planar$0x7F000003</ID>
+    <ID>MagicNumber:IMGColorFormat.kt:IMGColorFormat.OMX_COLOR_FormatYVU420PackedSemiPlanar$0x7F000002</ID>
+    <ID>MagicNumber:IMGColorFormat.kt:IMGColorFormat.OMX_COLOR_FormatYVU420SemiPlanar$0x7F000001</ID>
+    <ID>MagicNumber:ItemScreen.kt:0.25f</ID>
+    <ID>MagicNumber:ItemScreen.kt:0.2f</ID>
+    <ID>MagicNumber:ItemScreen.kt:0.3f</ID>
+    <ID>MagicNumber:ItemScreen.kt:0.65f</ID>
+    <ID>MagicNumber:ItemScreen.kt:0.6f</ID>
+    <ID>MagicNumber:ItemScreen.kt:6</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.Companion$0x7F000000</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.Companion$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.MPEG2LevelHL$0x03</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.MPEG2LevelHP$0x04</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.MPEG2LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.OMF_MC_VIDEO_MPEG2LevelMPEG1$0x7F000000</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.OMF_MC_VIDEO_MPEG2LevelUnknown$0x7F000001</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.Companion$0x7F000000</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.Companion$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.MPEG2ProfileHigh$0x05</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.MPEG2ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.MPEG2ProfileSNR$0x03</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.MPEG2ProfileSpatial$0x04</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.OMF_MC_VIDEO_MPEG2ProfileMPEG1$0x7F000000</ID>
+    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.OMF_MC_VIDEO_MPEG2ProfileUnknown$0x7F000001</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.Companion$0x7F000000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.Companion$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level1$0x04</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level2$0x08</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level3$0x10</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level3b$0x18</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level4$0x20</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level4a$0x40</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level5$0x80</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4Level6$0x100</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.MPEG4LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMF_MC_VIDEO_MPEG4Level3b$0x7F000000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMF_MC_VIDEO_MPEG4Level6$0x7F000001</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMF_MC_VIDEO_MPEG4LevelNone$0x7F000002</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMF_MC_VIDEO_MPEG4LevelUnknown$0x7F000003</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMX_SEC_VIDEO_MPEG4Level6$0x7F000001</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMX_SEC_VIDEO_MPEG4Level7$0x7F000002</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMX_SEC_VIDEO_MPEG4Level8$0x7F000003</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.OMX_SEC_VIDEO_MPEG4Level9$0x7F000004</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.QOMX_VIDEO_MPEG4Level6$0x7F000001</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.QOMX_VIDEO_MPEG4Level7$0x7F000002</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.QOMX_VIDEO_MPEG4Level8$0x7F000003</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.QOMX_VIDEO_MPEG4Level9$0x7F000004</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileAdvancedCoding$0x1000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileAdvancedCore$0x2000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileAdvancedRealTime$0x400</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileAdvancedScalable$0x4000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileAdvancedSimple$0x8000</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileBasicAnimated$0x100</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileCore$0x04</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileCoreScalable$0x800</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileHybrid$0x200</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileMain$0x08</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileNbit$0x10</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileScalableTexture$0x20</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileSimpleFBA$0x80</ID>
+    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Profiles.MPEG4ProfileSimpleFace$0x40</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel11$0x04</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel12$0x08</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel13$0x10</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel2$0x20</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel21$0x40</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel22$0x80</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel3$0x100</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel31$0x200</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel32$0x400</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel4$0x800</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel41$0x1000</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel42$0x2000</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel5$0x4000</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevel51$0x8000</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCLevels.MVCLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MVCProfileLevels.kt:MVCProfiles.MVCProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:MainActivity.kt:MainActivity$100</ID>
+    <ID>MagicNumber:MainActivity.kt:MainActivity$29</ID>
+    <ID>MagicNumber:MainScreen.kt:3</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_Format15bitRGB555$0x7F000002</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_Format16bitBGR555$0x7F000003</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_FormatGRAY8$0x7F000004</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_FormatIppPicture$0x7F000006</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_FormatYUV444Planar$0x7F000005</ID>
+    <ID>MagicNumber:MarvellColorFormat.kt:MarvellColorFormat.OMX_COLOR_FormatYV12$0x7F000001</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.COLOR_MTK_FormatYUVPrivate$0x32315679</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV$0x7F000001</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_10BIT_H$0x7F000004</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_10BIT_H_JUMP$0x7F000008</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_10BIT_V$0x7F000005</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_10BIT_V_JUMP$0x7F000009</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_FCM$0x7F000002</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO$0x7F000003</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO_10BIT_H$0x7F000006</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO_10BIT_H_JUMP$0x7F00000A</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO_10BIT_V$0x7F000007</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO_10BIT_V_JUMP$0x7F00000B</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_COLOR_FormatVendorMTKYUV_UFO_AUO$0x7F00000C</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_MTK_COLOR_FormatBitStream$0x7F000300</ID>
+    <ID>MagicNumber:MediaTekColorFormat.kt:MediaTekColorFormat.OMX_MTK_COLOR_FormatYV12$0x7F000200</ID>
+    <ID>MagicNumber:MobileExtensions.kt:33</ID>
+    <ID>MagicNumber:MobileShareUtils.kt:34</ID>
+    <ID>MagicNumber:NvidiaColorFormat.kt:NvidiaColorFormat.NVX_IMAGE_COLOR_FormatNV21$0x7F000002</ID>
+    <ID>MagicNumber:NvidiaColorFormat.kt:NvidiaColorFormat.NVX_IMAGE_COLOR_FormatY$0x7F000003</ID>
+    <ID>MagicNumber:NvidiaColorFormat.kt:NvidiaColorFormat.NVX_IMAGE_COLOR_FormatYV12$0x7F000001</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_INTEL_COLOR_FormatHalYV12$0x32315659</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_INTEL_COLOR_FormatYUV420PackedSemiPlanar$0x7FA00E00</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_INTEL_COLOR_FormatYUV420PackedSemiPlanar_Tiled$0x7FA00F00</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_RX_COLOR_FormatAVCData$0x7FFFFFFE</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_SPRD_COLOR_FormatYVU420SemiPlanar$0x7FD00001</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_TI_COLOR_FormatRawBayer10bitStereo$0x7F000002</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_TI_COLOR_FormatYUV420PackedSemiPlanar$0x7F000100</ID>
+    <ID>MagicNumber:OtherColorFormat.kt:OtherColorFormat.OMX_TI_COLOR_FormatYUV420PackedSemiPlanarInterlaced$0x7F000001</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_Format16bitARGB3454$0x7F000006</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_Format24bitGBR888$0x7F000007</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatAYUV8888$0x7F000001</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatIndex8$0x7F000005</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatRGBA8888L_BTC$0x7F000002</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV10_TC_422PK$0x7F000003</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV16_422PK$0x7F00000B</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV20_422PK$0x7F00000A</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV24_444PK$0x7F000009</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV30_444PK$0x7F000008</ID>
+    <ID>MagicNumber:PanasonicSNIColorFormat.kt:PanasonicSNIColorFormat.OMX_COLOR_FormatYUV8_TC_422PK$0x7F000004</ID>
+    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$1000</ID>
+    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$144</ID>
+    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$72</ID>
+    <ID>MagicNumber:ProcessTextActivity.kt:4</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FORMATYUV420PackedSemiPlanar32m$0x7FA30C04</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FORMATYUV420PackedSemiPlanar32m10bitCompressed$0x7FA30C09</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FORMATYUV420PackedSemiPlanar32mCompressed$0x7FA30C06</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FORMATYUV420PackedSemiPlanar32mMultiView$0x7FA30C05</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FORMATYUV420SemiPlanarP010Venus$0x7FA30C0A</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_Format32bitRGBA8888$0x7FA30C07</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_Format32bitRGBA8888Compressed$0x7FA30C08</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FormatYUV420PackedSemiPlanar16m2ka$0x7FA30C02</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FormatYUV420PackedSemiPlanar512m$0x7FA30C0B</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FormatYUV420PackedSemiPlanar64x32Tile2m8ka$0x7FA30C03</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FormatYVU420PackedSemiPlanar32m4ka$0x7FA30C01</ID>
+    <ID>MagicNumber:QualcommColorFormat.kt:QualcommColorFormat.QOMX_COLOR_FormatYVU420SemiPlanar$0x7FA30C00</ID>
+    <ID>MagicNumber:ReflectionUtils.kt:28</ID>
+    <ID>MagicNumber:ReflectionUtils.kt:36</ID>
+    <ID>MagicNumber:RenesasColorFormat.kt:RenesasColorFormat.OMF_MC_COLOR_FormatYUV411HV22$0x13</ID>
+    <ID>MagicNumber:RenesasColorFormat.kt:RenesasColorFormat.OMF_MC_COLOR_FormatYUV411HV41$0x7F000000</ID>
+    <ID>MagicNumber:RenesasColorFormat.kt:RenesasColorFormat.OMF_MC_COLOR_FormatYUV422HV12$0x7F000002</ID>
+    <ID>MagicNumber:RenesasColorFormat.kt:RenesasColorFormat.OMF_MC_COLOR_FormatYUV422HV21$0x7F000001</ID>
+    <ID>MagicNumber:RenesasColorFormat.kt:RenesasColorFormat.OMF_MC_COLOR_FormatYUV444HV11$0x7F000003</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYUV420SemiPlanar$0x7F000015</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYUV420SemiPlanarSBWC$0x7F000021</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYUV420SemiPlanarSBWC_L40$0x7F000025</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYUV420SemiPlanarSBWC_L60$0x7F000026</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYUV420SemiPlanarSBWC_L80$0x7F000027</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYVU420SemiPlanar$0x7F000017</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format10bitYVU420SemiPlanarSBWC$0x7F000022</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_Format32bitABGR8888$0x7F000013</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatANBYUV420SemiPlanar$0x100</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatEncodedData$0x19</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12LPhysicalAddress$0x7F000002</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12LVirtualAddress$0x7F000003</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12TPhysicalAddress$0x7F000001</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12Tiled$0x7FC00002</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12Tiled_SBS_LR$0x7FC00003</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12Tiled_SBS_RL$0x7FC00004</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12Tiled_TB_LR$0x7FC00005</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV12Tiled_TB_RL$0x7FC00006</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV21LPhysicalAddress$0x7F000010</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatNV21Linear$0x7F000011</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatS10bitYUV420SemiPlanar$0x7F000016</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatS10bitYVU420SemiPlanar$0x7F000018</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420Planar_SBS_LR$0x7FC0000B</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420Planar_SBS_RL$0x7FC0000C</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420Planar_TB_LR$0x7FC0000D</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420Planar_TB_RL$0x7FC0000E</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanarInterlace$0x7F000014</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanarSBWC$0x7F000019</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanarSBWC_L50$0x7F000023</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanarSBWC_L75$0x7F000024</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanar_SBS_LR$0x7FC00007</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanar_SBS_RL$0x7FC00008</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanar_TB_LR$0x7FC00009</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYUV420SemiPlanar_TB_RL$0x7FC0000A</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYVU420Planar$0x7F000012</ID>
+    <ID>MagicNumber:SamsungColorFormat.kt:SamsungColorFormat.OMX_SEC_COLOR_FormatYVU420SemiPlanarSBWC$0x7F000020</ID>
+    <ID>MagicNumber:SonyColorFormat.kt:SonyColorFormat.OMX_COLOR_FormatYUV420MBPackedSemiPlanar$0x7FFFFFFE</ID>
+    <ID>MagicNumber:SonyColorFormat.kt:SonyColorFormat.OMX_STE_COLOR_FormatYUV420PackedSemiPlanarMB$0x7FA00000</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format12bitRGB444$0x03</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitARGB1555$0x05</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitARGB4444$0x04</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitBGR565$0x07</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitBGRA4444$0x37</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitBGRA5551$0x38</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format16bitRGB565$0x06</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format18BitBGR666$0x29</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format18bitARGB1665$0x09</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format18bitBGRA5661$0x39</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format18bitRGB666$0x08</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format19bitARGB1666$0x0A</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format19bitBGRA6661$0x3A</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24BitABGR6666$0x2B</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24BitARGB6666$0x2A</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24BitBGRA6666$0x3D</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24BitRGBA6666$0x3E</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24bitBGR888$0x0C</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24bitBGRA7881$0x3B</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format24bitRGB888$0x0B</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format25bitARGB1888$0x0E</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format32bitABGR2101010$0x7F00AAA2</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format32bitABGR8888$0x7F00A000</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format32bitARGB8888$0x10</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format64bitABGRFloat$0x7F000F16</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_Format8bitBGR233$0x35</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatCbYCrY$0x1B</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatCrYCbY$0x1C</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL16$0x24</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL2$0x21</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL24$0x25</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL32$0x26</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL4$0x22</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatL8$0x23</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatRGBAFlexible$0x7F36A888</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatRGBFlexible$0x7F36B888</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatRawBayer8bit$0x1E</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatRawBayer8bitcompressed$0x20</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatSurface$0x7F000789</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYCbYCr$0x19</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYCrYCb$0x1A</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV411PackedPlanar$0x12</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV411Planar$0x11</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420Flexible$0x7F420888</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420PackedPlanar$0x14</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420PackedSemiPlanar$0x27</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420Planar$0x13</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420Planar16$0x7F42016B</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV420SemiPlanar$0x15</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV422Flexible$0x7F422888</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV422PackedPlanar$0x17</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV422PackedSemiPlanar$0x28</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV422Planar$0x16</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV422SemiPlanar$0x18</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV444Flexible$0x7F444888</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUV444Y410$0x7F444AAA</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUVP010$0x36</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYUVP210$0x3C</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU420PackedPlanar$0x2E</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU420PackedSemiPlanar$0x30</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU422PackedPlanar$0x32</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU422PackedSemiPlanar$0x34</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU422Planar$0x31</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_FormatYVU422SemiPlanar$0x33</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_QCOM_FormatYUV420PackedSemiPlanar32m$0x7FA30C04</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_QCOM_FormatYUV420PackedSemiPlanar64x32Tile2m8ka$0x7FA30C03</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_QCOM_FormatYUV420SemiPlanar$0x7FA30C00</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_SEC_FormatNV12Tiled$0x7FC00002</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.COLOR_TI_FormatYUV420PackedSemiPlanar$0x7F000100</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.OMX_COLOR_Format32bitABGR8888$0x2C</ID>
+    <ID>MagicNumber:StandardColorFormat.kt:StandardColorFormat.OMX_COLOR_FormatMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatCbYCrY_P10_16BIT_LSB$0x7F000024</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatCbYCrY_P10_16BIT_MSB$0x7F000023</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatCbYCrY_P12_16BIT_LSB$0x7F000026</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatCbYCrY_P12_16BIT_MSB$0x7F000025</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCbYCr_P10_16BIT_LSB$0x7F00001C</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCbYCr_P10_16BIT_MSB$0x7F00001B</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCbYCr_P12_16BIT_LSB$0x7F00001E</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCbYCr_P12_16BIT_MSB$0x7F00001D</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCrYCb_P10_16BIT_LSB$0x7F000020</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCrYCb_P10_16BIT_MSB$0x7F00001F</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCrYCb_P12_16BIT_LSB$0x7F000022</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYCrYCb_P12_16BIT_MSB$0x7F000021</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV400$0x7F000030</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV400_P10_16BIT_LSB$0x7F000032</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV400_P10_16BIT_MSB$0x7F000031</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV400_P12_16BIT_LSB$0x7F000034</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV400_P12_16BIT_MSB$0x7F000033</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420Planar_P10_16BIT_LSB$0x7F000002</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420Planar_P10_16BIT_MSB$0x7F000001</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420Planar_P12_16BIT_LSB$0x7F000004</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420Planar_P12_16BIT_MSB$0x7F000003</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420SemiPlanar_P10_16BIT_LSB$0x7F000006</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420SemiPlanar_P10_16BIT_MSB$0x7F000005</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420SemiPlanar_P12_16BIT_LSB$0x7F000008</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV420SemiPlanar_P12_16BIT_MSB$0x7F000007</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422Planar_P10_16BIT_LSB$0x7F00000F</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422Planar_P10_16BIT_MSB$0x7F00000E</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422Planar_P12_16BIT_LSB$0x7F000011</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422Planar_P12_16BIT_MSB$0x7F000010</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422SemiPlanar_P10_16BIT_LSB$0x7F000013</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422SemiPlanar_P10_16BIT_MSB$0x7F000012</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422SemiPlanar_P12_16BIT_LSB$0x7F000015</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV422SemiPlanar_P12_16BIT_MSB$0x7F000014</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Interleaved_P10_16BIT_LSB$0x7F00002D</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Interleaved_P10_16BIT_MSB$0x7F00002C</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Interleaved_P12_16BIT_LSB$0x7F00002F</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Interleaved_P12_16BIT_MSB$0x7F00002E</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Planar$0x7F000027</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Planar_P10_16BIT_LSB$0x7F000029</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Planar_P10_16BIT_MSB$0x7F000028</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Planar_P12_16BIT_LSB$0x7F00002B</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYUV444Planar_P12_16BIT_MSB$0x7F00002A</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU420SemiPlanar$0x7F000009</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU420SemiPlanar_P10_16BIT_LSB$0x7F00000B</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU420SemiPlanar_P10_16BIT_MSB$0x7F00000A</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU420SemiPlanar_P12_16BIT_LSB$0x7F00000D</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU420SemiPlanar_P12_16BIT_MSB$0x7F00000C</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU422SemiPlanar$0x7F000016</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU422SemiPlanar_P10_16BIT_LSB$0x7F000018</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU422SemiPlanar_P10_16BIT_MSB$0x7F000017</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU422SemiPlanar_P12_16BIT_LSB$0x7F00001A</ID>
+    <ID>MagicNumber:StarFiveColorFormat.kt:StarFiveColorFormat.OMX_COLOR_FormatYVU422SemiPlanar_P12_16BIT_MSB$0x7F000019</ID>
+    <ID>MagicNumber:TextUtils.kt:10f</ID>
+    <ID>MagicNumber:TextUtils.kt:ProportionalTextAutoSize$0.95f</ID>
+    <ID>MagicNumber:ThemeContrast.kt:34</ID>
+    <ID>MagicNumber:ToastCompat.kt:ToastCompat$25</ID>
+    <ID>MagicNumber:TvAboutScreen.kt:0.4f</ID>
+    <ID>MagicNumber:TvAboutScreen.kt:0.6f</ID>
+    <ID>MagicNumber:TvDeviceInfoScreen.kt:3</ID>
+    <ID>MagicNumber:TvFallbackWebBrowser.kt:150</ID>
+    <ID>MagicNumber:TvFallbackWebBrowser.kt:&lt;no name provided&gt;$100</ID>
+    <ID>MagicNumber:TvFallbackWebBrowser.kt:&lt;no name provided&gt;$100f</ID>
+    <ID>MagicNumber:TvSettingsScreen.kt:29</ID>
+    <ID>MagicNumber:Utils.kt:28</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1Level0$0x08</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1Level1$0x10</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1Level2$0x20</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1Level3$0x40</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1LevelHigh$0x04</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMF_MC_VIDEO_VC1LevelUnknown$0x7F000000</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1Level0$0x04</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1Level1$0x05</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1Level2$0x06</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1Level3$0x07</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1Level4$0x08</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1LevelHigh$0x03</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1LevelMax$0x7F000001</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Levels.OMX_VIDEO_VC1LevelSMPTEReserved$0x09</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.OMF_MC_VIDEO_VC1ProfileAdvanced$0x04</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.OMX_VIDEO_VC1ProfileAdvanced$0x03</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.OMX_VIDEO_VC1ProfileMax$0x7F000001</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.WMV9ProfileComplex$0x20</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.WMV9ProfileMain$0x10</ID>
+    <ID>MagicNumber:VC1ProfileLevels.kt:VC1Profiles.WMV9ProfileSimple$0x08</ID>
+    <ID>MagicNumber:VP6ProfileLevels.kt:VP6Profiles.OMX_VIDEO_VP6ProfileHeightenedSharpness$0x03</ID>
+    <ID>MagicNumber:VP6ProfileLevels.kt:VP6Profiles.OMX_VIDEO_VP6ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Levels.VP8Level_Max$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Levels.VP8Level_Unknown$0x6EFFFFFF</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Levels.VP8Level_Version2$0x04</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Levels.VP8Level_Version3$0x08</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileUnknown$0x6EFFFFFF</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileVersion0$0x04</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileVersion1$0x08</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileVersion2$0x10</ID>
+    <ID>MagicNumber:VP8ProfileLevels.kt:VP8Profiles.VP8ProfileVersion3$0x20</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level2$0x4</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level21$0x8</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level3$0x10</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level31$0x20</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level4$0x40</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level41$0x80</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level5$0x100</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level51$0x200</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level52$0x400</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level6$0x800</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level61$0x1000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9Level62$0x2000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Levels.VP9LevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile2$0x04</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile2HDR$0x1000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile2HDR10Plus$0x4000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile3$0x08</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile3HDR$0x2000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9Profile3HDR10Plus$0x8000</ID>
+    <ID>MagicNumber:VP9ProfileLevels.kt:VP9Profiles.VP9ProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel40$0x40</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel41$0x100</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel50$0x400</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel51$0x1000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel52$0x4000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel60$0x10000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel61$0x40000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel62$0x100000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCHighTierLevel63$0x400000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel21$0x4</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel30$0x8</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel31$0x10</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel40$0x20</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel41$0x80</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel50$0x200</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel51$0x800</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel52$0x2000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel60$0x8000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel61$0x20000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel62$0x80000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCLevels.VVCMainTierLevel63$0x200000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCProfiles.VVCProfileMain10HDR10$0x1000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCProfiles.VVCProfileMain10HDR10Plus$0x2000</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCProfiles.VVCProfileMain10Still$0x04</ID>
+    <ID>MagicNumber:VVCProfileLevels.kt:VVCProfiles.VVCProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileL3$0x03</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileM0$0x04</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileM1$0x05</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileM2$0x06</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileM3$0x07</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileN1$0x08</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileN2$0x09</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileN3$0x0A</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileS1$0x0B</ID>
+    <ID>MagicNumber:WMAProfiles.kt:WMAProfiles.OMX_AUDIO_WMAProfileS2$0x0C</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVL0$0x03</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVL1$0x04</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVL2$0x05</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVL3$0x06</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVL4$0x07</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVLevelMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVLevels.OMX_VIDEO_WMVLevelSMPTEReserved$0x08</ID>
+    <ID>MagicNumber:WMVProfileLevels.kt:WMVProfiles.OMX_VIDEO_WMVProfileMax$0x7FFFFFFF</ID>
+    <ID>MagicNumber:WearDetailsScreen.kt:0.55f</ID>
+    <ID>MagicNumber:WearDetailsScreen.kt:0.6f</ID>
+    <ID>MagicNumber:WearDetailsScreen.kt:0.85f</ID>
+    <ID>MagicNumber:WearDetailsScreen.kt:3</ID>
+    <ID>MagicNumber:WearExportMobileHook.kt:26</ID>
+    <ID>MagicNumber:WearExportMobileHook.kt:33</ID>
+    <ID>MagicNumber:WearExtensions.kt:33</ID>
+    <ID>MagicNumber:WearItemScreen.kt:0.55f</ID>
+    <ID>MagicNumber:WearItemScreen.kt:0.85f</ID>
+    <ID>MagicNumber:WearMoreScreen.kt:3</ID>
+    <ID>MagicNumber:WearSettingsScreen.kt:29</ID>
+    <ID>MagicNumber:WearSettingsScreen.kt:35</ID>
+    <ID>MatchingDeclarationName:CollectionUtils.kt:ObjectListSerializer&lt;T&gt; : KSerializer</ID>
+    <ID>MatchingDeclarationName:ItemActionMenu.kt:MenuAction</ID>
+    <ID>MatchingDeclarationName:KeyboardShortcuts.kt:AppKeyboardShortcut</ID>
+    <ID>MatchingDeclarationName:VP6ProfileLevels.kt:VP6Profiles</ID>
+    <ID>MatchingDeclarationName:WearNavKeys.kt:WearNavKey : Parcelable</ID>
+    <ID>MaxLineLength:CodecUtils.kt:"${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}"</ID>
+    <ID>MaxLineLength:CodecUtils.kt:"${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}"</ID>
+    <ID>MaxLineLength:DetailsScreen.kt:"This is a known issue with this codec on certain devices and a &lt;a href=\"https://google.com\"&gt;link&lt;/a&gt;."</ID>
+    <ID>MaxLineLength:DeviceCapabilitiesUtils.kt:"${context.getString(R.string.spatializer_head_tracker_available)}: ${spatializer.isHeadTrackerAvailable}"</ID>
+    <ID>MaxLineLength:DeviceIssuesScreen.kt:"This is a &lt;u&gt;sample&lt;/u&gt; description with &lt;b&gt;HTML&lt;/b&gt; support and a &lt;a href=\"https://google.com\"&gt;link&lt;/a&gt;."</ID>
+    <ID>NoNameShadowing:PowerUtils.kt:BatterySaverMonitor.&lt;no name provided&gt;$context</ID>
+    <ID>PrintStackTrace:KnownProblem.kt:e</ID>
+    <ID>RedundantSuspendModifier:ExportFormatter.kt:suspend</ID>
+    <ID>RedundantSuspendModifier:ShareUtils.kt:suspend</ID>
+    <ID>RedundantSuspendModifier:WearCompanionExport.kt:suspend</ID>
+    <ID>RedundantSuspendModifier:WearExportMobileHook.kt:suspend</ID>
+    <ID>ReturnCount:AppRatingViewModel.kt:AppRatingViewModel$suspend fun shouldShow: Boolean</ID>
+    <ID>ReturnCount:CodecUtils.kt:@RequiresApi(31) private fun enrichCodecDetailsWithVendorParams: CachedCodecDetails</ID>
+    <ID>ReturnCount:CodecUtils.kt:private fun adjustMaxInputChannelCount: Int</ID>
+    <ID>ReturnCount:CodecUtils.kt:private fun getMaxResolution: IntArray</ID>
+    <ID>ReturnCount:CodecUtils.kt:private fun isSizeSupported: Boolean</ID>
+    <ID>ReturnCount:CodecUtils.kt:private fun isSoftwareOnly: Boolean</ID>
+    <ID>ReturnCount:CodecUtils.kt:suspend fun getSimpleCodecInfoList: ObjectList&lt;CodecSimpleInfo&gt;</ID>
+    <ID>ReturnCount:ExternalLinksHelper.kt:ExternalLinksHelper$private fun ensureBound</ID>
+    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView$private fun fetchWithHardenedHeaders: WebResourceResponse?</ID>
+    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView$private fun isAllowed: Boolean</ID>
+    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView.HardenedUrlLoadingWebClient$override fun shouldInterceptRequest: WebResourceResponse?</ID>
+    <ID>ReturnCount:ItemsViewModel.kt:ItemsViewModel$private fun isBetterHotCandidate: Boolean</ID>
+    <ID>ReturnCount:KnownProblem.kt:KnownProblem$fun isAffected: Boolean</ID>
+    <ID>ReturnCount:SettingsRepository.kt:SettingsRepository$fun getString: String?</ID>
+    <ID>ReturnCount:ThemeContrast.kt:@Composable fun rememberContrastLevel: Double</ID>
+    <ID>ReturnCount:TvMainActivity.kt:TvMainActivity$override fun onKeyDown: Boolean</ID>
+    <ID>ReturnCount:WearExportContract.kt:fun sanitizeWearExportFileName: String?</ID>
+    <ID>ReturnCount:WearExportListenerService.kt:WearExportListenerService$override fun onInputClosed</ID>
+    <ID>StringShouldBeRawString:TvCodecInfoApp.kt:"[^\\p{L}\\p{N}\\p{P}\\p{Z}]"</ID>
+    <ID>TooGenericExceptionCaught:KnownProblem.kt:e: Exception</ID>
+    <ID>TooManyFunctions:CodecUtils.kt:com.parseus.codecinfo.data.codecinfo.CodecUtils.kt</ID>
+    <ID>TooManyFunctions:DrmUtils.kt:com.parseus.codecinfo.data.drm.DrmUtils.kt</ID>
+    <ID>TooManyFunctions:ExportFormatter.kt:com.parseus.codecinfo.utils.ExportFormatter.kt</ID>
+    <ID>TooManyFunctions:Extensions.kt:com.parseus.codecinfo.utils.Extensions.kt</ID>
+    <ID>TooManyFunctions:ExternalLinksHelper.kt:ExternalLinksHelper : DefaultLifecycleObserver</ID>
+    <ID>TooManyFunctions:ItemRow.kt:com.parseus.codecinfo.ui.ItemRow.kt</ID>
+    <ID>TooManyFunctions:ItemSearchBar.kt:com.parseus.codecinfo.ui.ItemSearchBar.kt</ID>
+    <ID>TooManyFunctions:ItemsViewModel.kt:ItemsViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:MainActivity.kt:MainActivity : BaseCodecInfoActivity</ID>
+    <ID>TooManyFunctions:SettingsRepository.kt:SettingsRepository</ID>
+    <ID>TooManyFunctions:SettingsScreen.kt:com.parseus.codecinfo.ui.settings.SettingsScreen.kt</ID>
+    <ID>TooManyFunctions:ShareUtils.kt:com.parseus.codecinfo.utils.ShareUtils.kt</ID>
+    <ID>TooManyFunctions:TvSettingsScreen.kt:com.parseus.codecinfo.ui.settings.TvSettingsScreen.kt</ID>
+    <ID>UnsafeCallOnNullableType:CodecUtils.kt:capabilities.encoderCapabilities!!</ID>
+    <ID>UnsafeCallOnNullableType:CodecUtils.kt:it.codecName!!</ID>
+    <ID>UnsafeCallOnNullableType:CodecUtils.kt:mediaFormat.getString("max-channel-count")!!</ID>
+    <ID>UnsafeCallOnNullableType:DrmUtils.kt:detailedDrmInfo[uuid]!!</ID>
+    <ID>UnsafeCallOnNullableType:Extensions.kt:getSystemService&lt;BatteryManager&gt;()!!</ID>
+    <ID>UnsafeCallOnNullableType:Extensions.kt:getSystemService&lt;UiModeManager&gt;()!!</ID>
+    <ID>UnsafeCallOnNullableType:SettingsPlatformDefaults.kt:AppTheme.fromValue(defaultThemeValue)!!</ID>
+    <ID>UnsafeCallOnNullableType:TvCodecInfoApp.kt:fallbackUrl!!</ID>
+    <ID>UnusedImport:ExportFormatter.kt:import kotlinx.serialization.encodeToString</ID>
+    <ID>UnusedParameter:DeviceUtils.kt:context: android.content.Context</ID>
+    <ID>UnusedParameter:RateDialog.kt:onRateClick: () -&gt; Unit</ID>
+    <ID>UnusedParameter:SettingsPlatformDefaults.kt:context: Context</ID>
+    <ID>UnusedParameter:SettingsPlatformDefaults.kt:storedValue: String?</ID>
+    <ID>UseAnyOrNoneInsteadOfFind:CodecUtils.kt:find { it.name == GOOGLE_RAW_DECODER }</ID>
+    <ID>UseAnyOrNoneInsteadOfFind:CodecUtils.kt:find { it.name == MEDIATEK_RAW_DECODER }</ID>
+    <ID>UseOrEmpty:KnownProblem.kt:jsonInstance.decodeFromStream(it) ?: emptyList()</ID>
+    <ID>UseOrEmpty:SettingsRepository.kt:SettingsRepository$value ?: ""</ID>
+    <ID>UseOrEmpty:WearAboutScreen.kt:appVersion ?: ""</ID>
+    <ID>UseOrEmpty:WearDetailsWrapper.kt:(key.codecName ?: key.drmName) ?: ""</ID>
+    <ID>WildcardImport:CodecInfoTileService.kt:import androidx.wear.protolayout.material3.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import android.media.AudioFormat.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import android.media.MediaCodecInfo.CodecCapabilities.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import androidx.collection.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import com.parseus.codecinfo.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import com.parseus.codecinfo.data.codecinfo.colorformats.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import com.parseus.codecinfo.data.codecinfo.profilelevels.*</ID>
+    <ID>WildcardImport:CodecUtils.kt:import com.parseus.codecinfo.utils.*</ID>
+    <ID>WildcardImport:DetailsScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:DetailsScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:DetailsScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:DeviceCapabilitiesUtils.kt:import android.media.AudioFormat.*</ID>
+    <ID>WildcardImport:DeviceInfoScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:DeviceInfoScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:DrmUtils.kt:import androidx.collection.*</ID>
+    <ID>WildcardImport:DrmVendor.kt:import androidx.collection.*</ID>
+    <ID>WildcardImport:ItemScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ItemScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ItemScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ItemSearchBar.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ItemSearchBar.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ItemSearchBar.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:KnownProblem.kt:import com.parseus.codecinfo.utils.*</ID>
+    <ID>WildcardImport:LicenseDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:LicenseDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:LicenseDialog.kt:import androidx.compose.ui.text.*</ID>
+    <ID>WildcardImport:MainActivity.kt:import com.parseus.codecinfo.utils.*</ID>
+    <ID>WildcardImport:MainTvScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainTvScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:MainTvScreen.kt:import androidx.tv.material3.*</ID>
+    <ID>WildcardImport:SearchScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SearchScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SearchViewModel.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:ShareSelectionDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:TvAboutScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvAboutScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvAboutScreen.kt:import androidx.tv.material3.*</ID>
+    <ID>WildcardImport:TvChangelogScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvChangelogScreen.kt:import androidx.tv.material3.*</ID>
+    <ID>WildcardImport:TvCodecInfoApp.kt:import androidx.compose.animation.*</ID>
+    <ID>WildcardImport:TvCodecInfoApp.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvCodecInfoApp.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:TvCodecInfoApp.kt:import com.parseus.codecinfo.utils.*</ID>
+    <ID>WildcardImport:TvCodecInfoApp.kt:import com.parseus.codecinfo.viewmodels.*</ID>
+    <ID>WildcardImport:TvFallbackWebBrowser.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvFallbackWebBrowser.kt:import androidx.tv.material3.*</ID>
+    <ID>WildcardImport:TvLicensesScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvLicensesScreen.kt:import androidx.tv.material3.*</ID>
+    <ID>WildcardImport:TvSearchScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvSearchScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvSearchScreen.kt:import androidx.tv.material3.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

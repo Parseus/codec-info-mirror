@@ -39,5 +39,4 @@ abstract class BaseCodecInfoActivity : ComponentActivity() {
         }
         super.onDestroy()
     }
-
 }

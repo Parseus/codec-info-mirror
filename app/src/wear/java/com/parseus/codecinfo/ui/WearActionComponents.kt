@@ -27,7 +27,7 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    isAmbientMode: Boolean = false
+    isAmbientMode: Boolean = false,
 ) {
     val rememberedOnClick = remember(action) { onClick }
     Button(
@@ -36,16 +36,17 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
             if (!isAmbientMode) {
                 Icon(
                     painter = painterResource(action.iconResId),
-                    contentDescription = null
+                    contentDescription = null,
                 )
             }
         },
         onClick = rememberedOnClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -58,7 +59,7 @@ private fun MoreActionButtonPreview() {
                 MoreActionButton(
                     action = MoreAction(1, R.string.action_search, R.drawable.ic_search),
                     onClick = {},
-                    transformationSpec = rememberTransformationSpec()
+                    transformationSpec = rememberTransformationSpec(),
                 )
             }
         }

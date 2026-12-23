@@ -37,21 +37,19 @@ fun TvAboutScreen(
     onRateClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
 
     Row(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding(),
-        horizontalArrangement = Arrangement.spacedBy(48.dp)
+        modifier = modifier.fillMaxSize().overscanSafePadding(),
+        horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         AboutInfoSection(
             modifier = Modifier.weight(0.4f).fillMaxHeight(),
             appIcon = appIcon,
-            appVersion = appVersion
+            appVersion = appVersion,
         )
 
         AboutActionSection(
@@ -63,7 +61,7 @@ fun TvAboutScreen(
             onFeedbackClick = onFeedbackClick,
             onRateClick = onRateClick,
             onBugReportClick = onBugReportClick,
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
         )
     }
 }
@@ -73,7 +71,7 @@ private fun TvAboutListItem(
     title: String,
     iconResId: Int,
     onClick: () -> Unit,
-    requestInitialFocus: Boolean = false
+    requestInitialFocus: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     if (requestInitialFocus) {
@@ -91,9 +89,9 @@ private fun TvAboutListItem(
             Icon(
                 painter = painterResource(iconResId),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
-        }
+        },
     )
 }
 
@@ -101,18 +99,18 @@ private fun TvAboutListItem(
 private fun AboutInfoSection(
     modifier: Modifier = Modifier,
     appIcon: ImageBitmap?,
-    appVersion: String?
+    appVersion: String?,
 ) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         appIcon?.let {
             Image(
                 bitmap = it,
                 contentDescription = null,
-                modifier = Modifier.size(128.dp)
+                modifier = Modifier.size(128.dp),
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -121,20 +119,20 @@ private fun AboutInfoSection(
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() }
+            modifier = Modifier.semantics { heading() },
         )
         appVersion?.let {
             Text(
                 text = stringResource(R.string.app_version, it),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.copyright),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -149,35 +147,60 @@ private fun AboutActionSection(
     onRateClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onBugReportClick: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     LazyColumn(
         modifier = modifier.testTag("AboutList"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(vertical = 32.dp)
+        contentPadding = PaddingValues(vertical = 32.dp),
     ) {
-        // Focus is lost after switching from a subscreen, so it's moved back to the item that opened it.
+        // Focus is lost after switching from a subscreen, so it's moved back to the item that
+        // opened it.
         item(key = "changelog") {
-            TvAboutListItem(stringResource(R.string.about_changelog), R.drawable.ic_changelog, onChangelogClick,
-                requestInitialFocus = returnedFrom == AboutSubScreen.Changelog)
+            TvAboutListItem(
+                stringResource(R.string.about_changelog),
+                R.drawable.ic_changelog,
+                onChangelogClick,
+                requestInitialFocus = returnedFrom == AboutSubScreen.Changelog,
+            )
         }
         item(key = "licenses") {
-            TvAboutListItem(stringResource(R.string.about_licenses), R.drawable.ic_licenses, onLicensesClick,
-                requestInitialFocus = returnedFrom == AboutSubScreen.Licenses)
+            TvAboutListItem(
+                stringResource(R.string.about_licenses),
+                R.drawable.ic_licenses,
+                onLicensesClick,
+                requestInitialFocus = returnedFrom == AboutSubScreen.Licenses,
+            )
         }
         item(key = "codeberg") {
-            TvAboutListItem(stringResource(R.string.about_codeberg), R.drawable.ic_codeberg, onCodebergClick)
+            TvAboutListItem(
+                stringResource(R.string.about_codeberg),
+                R.drawable.ic_codeberg,
+                onCodebergClick,
+            )
         }
         if (SHOW_RATE_APP) {
             item(key = "rate") {
-                TvAboutListItem(stringResource(R.string.about_rate_app), R.drawable.ic_rate_app, onRateClick)
+                TvAboutListItem(
+                    stringResource(R.string.about_rate_app),
+                    R.drawable.ic_rate_app,
+                    onRateClick,
+                )
             }
         }
         item(key = "feedback") {
-            TvAboutListItem(stringResource(R.string.about_send_feedback), R.drawable.ic_email, onFeedbackClick)
+            TvAboutListItem(
+                stringResource(R.string.about_send_feedback),
+                R.drawable.ic_email,
+                onFeedbackClick,
+            )
         }
         item(key = "bugs") {
-            TvAboutListItem(stringResource(R.string.about_report_bugs), R.drawable.ic_report_bugs, onBugReportClick)
+            TvAboutListItem(
+                stringResource(R.string.about_report_bugs),
+                R.drawable.ic_report_bugs,
+                onBugReportClick,
+            )
         }
         item(key = "back") {
             TvAboutListItem(stringResource(android.R.string.ok), R.drawable.ic_back, onBackClick)
@@ -197,7 +220,7 @@ private fun TvAboutScreenPreview() {
                 onRateClick = {},
                 onBugReportClick = {},
                 onCodebergClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
     }

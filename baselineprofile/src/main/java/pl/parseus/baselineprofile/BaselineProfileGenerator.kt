@@ -13,8 +13,7 @@ import org.junit.runner.RunWith
 @LargeTest
 class BaselineProfileGenerator {
 
-    @get:Rule
-    val rule = BaselineProfileRule()
+    @get:Rule val rule = BaselineProfileRule()
 
     @Test
     fun generateListsProfile() = collect {
@@ -49,7 +48,7 @@ class BaselineProfileGenerator {
     fun generateStartupProfile() {
         rule.collect(
             packageName = APP_PACKAGE_NAME,
-            includeInStartupProfile = true
+            includeInStartupProfile = true,
         ) {
             pressHome()
             startActivityAndWait()
@@ -59,14 +58,14 @@ class BaselineProfileGenerator {
     }
 
     private fun collect(journey: MacrobenchmarkScope.() -> Unit) = rule.collectJourney(journey)
-
 }
 
-// Every journey is collected separately (the plugin merges the results), so a failure in one doesn't affect the others.
+// Every journey is collected separately (the plugin merges the results), so a failure in one
+// doesn't affect the others.
 fun BaselineProfileRule.collectJourney(journey: MacrobenchmarkScope.() -> Unit) {
     collect(
         packageName = APP_PACKAGE_NAME,
-        includeInStartupProfile = false
+        includeInStartupProfile = false,
     ) {
         pressHome()
         startActivityAndWait()

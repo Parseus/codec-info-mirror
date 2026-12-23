@@ -18,7 +18,6 @@ enum class H263Profiles(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }
 
 enum class H263Levels(val value: Int) {
@@ -36,5 +35,4 @@ enum class H263Levels(val value: Int) {
     companion object {
         fun from(findValue: Int): String? = entries.find { it.value == findValue }?.name
     }
-
 }

@@ -29,33 +29,39 @@ import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class PrintableLine(
     val label: String?,
     val value: String,
-    val isMonospace: Boolean = false
+    val isMonospace: Boolean = false,
 )
 
 data class PrintableSection(
     val heading: String?,
-    val lines: List<PrintableLine>
+    val lines: List<PrintableLine>,
 )
 
 data class PrintableReport(
     val title: String,
     val subtitle: String,
     val jobName: String,
-    val sections: List<PrintableSection>
+    val sections: List<PrintableSection>,
 )
 
 private fun ObjectList<DetailsProperty>.toPrintableLines(): List<PrintableLine> {
     val result = ArrayList<PrintableLine>(size)
     forEach { property ->
-        result.add(PrintableLine(label = property.name.ifEmpty { null }, value = property.value, isMonospace = property.isMonospace))
+        result.add(
+            PrintableLine(
+                label = property.name.ifEmpty { null },
+                value = property.value,
+                isMonospace = property.isMonospace,
+            )
+        )
     }
     return result
 }
@@ -63,89 +69,170 @@ private fun ObjectList<DetailsProperty>.toPrintableLines(): List<PrintableLine> 
 suspend fun buildPrintableReport(
     context: Context,
     scope: ExportScope,
-    cachedProperties: ObjectList<DetailsProperty>? = null
-): PrintableReport = withContext(Dispatchers.IO) {
-    val subtitle = context.getString(
-        R.string.print_device_summary,
-        Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT.toString()
-    )
-    val title: String
-    val sections = mutableListOf<PrintableSection>()
-
-    when (scope) {
-        is ExportScope.CurrentList -> {
-            title = context.getString(if (scope.isDrm) R.string.drm_list else R.string.codec_list)
-            val lines = if (scope.isDrm) {
-                getSimpleDrmInfoList(context).asList().map { PrintableLine(it.drmName, it.drmUuid.toString(), isMonospace = true) }
-            } else {
-                (getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList())
-                    .map { PrintableLine(it.codecName, it.codecId, isMonospace = true) }
-            }
-            sections.add(PrintableSection(heading = null, lines = lines))
-        }
-        ExportScope.CodecAndDrmList -> {
-            title = context.getString(
-                R.string.export_codec_and_drm_list_format,
-                context.getString(R.string.codec_list),
-                context.getString(R.string.drm_list)
+    cachedProperties: ObjectList<DetailsProperty>? = null,
+): PrintableReport =
+    withContext(Dispatchers.IO) {
+        val subtitle =
+            context.getString(
+                R.string.print_device_summary,
+                Build.MANUFACTURER,
+                Build.MODEL,
+                Build.VERSION.RELEASE,
+                Build.VERSION.SDK_INT.toString(),
             )
-            val codecLines = (getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList())
-                .map { PrintableLine(it.codecName, it.codecId, isMonospace = true) }
-            sections.add(PrintableSection(heading = context.getString(R.string.codec_list), lines = codecLines))
-            val drmLines = getSimpleDrmInfoList(context).asList()
-                .map { PrintableLine(it.drmName, it.drmUuid.toString(), isMonospace = true) }
-            sections.add(PrintableSection(heading = context.getString(R.string.drm_list), lines = drmLines))
-        }
-        ExportScope.AllInfo -> {
-            title = context.getString(R.string.codec_drm_all_info)
-            val codecs = getSimpleCodecInfoList(context, true).asList() + getSimpleCodecInfoList(context, false).asList()
-            for (codec in codecs) {
-                val props = getDetailedCodecInfo(context, codec.codecId, codec.codecName, logToLogcat = false)
-                sections.add(PrintableSection(heading = "${codec.codecId} (${codec.codecName})", lines = props.toPrintableLines()))
-            }
-            getSimpleDrmInfoList(context).forEach { drm ->
-                val vendor = DrmVendor.getFromUuid(drm.drmUuid)
-                val props = getDetailedDrmInfo(context, drm.drmUuid, vendor, logToLogcat = false)
-                sections.add(PrintableSection(heading = "${drm.drmName} (${drm.drmUuid})", lines = props.toPrintableLines()))
-            }
-        }
-        is ExportScope.CodecDetails -> {
-            title = context.getString(R.string.export_title_with_name_format, context.getString(R.string.codec_details), scope.codecName)
-            val props = if (cachedProperties != null && isDetailedCodecInfoComplete(scope.codecId, scope.codecName)) {
-                cachedProperties
-            } else {
-                getDetailedCodecInfo(context, scope.codecId, scope.codecName, logToLogcat = false)
-            }
-            val lines = buildList {
-                add(PrintableLine(label = context.getString(R.string.codec_mime_type), value = scope.codecId, isMonospace = true))
-                addAll(props.toPrintableLines())
-            }
-            sections.add(PrintableSection(heading = null, lines = lines))
-        }
-        is ExportScope.DrmDetails -> {
-            title = context.getString(R.string.export_title_with_name_format, context.getString(R.string.drm_details), scope.drmName)
-            val props = cachedProperties
-                ?: getDetailedDrmInfo(context, scope.drmUuid, DrmVendor.getFromUuid(scope.drmUuid), logToLogcat = false)
-            val lines = buildList {
-                add(PrintableLine(label = context.getString(R.string.drm_property_uuid), value = scope.drmUuid.toString(), isMonospace = true))
-                addAll(props.toPrintableLines())
-            }
-            sections.add(PrintableSection(heading = null, lines = lines))
-        }
-        ExportScope.DeviceInfo -> {
-            title = context.getString(R.string.device_info)
-            val props = getDeviceInfoCapabilities(context)
-            sections.add(PrintableSection(heading = null, lines = props.toPrintableLines()))
-        }
-    }
+        val title: String
+        val sections = mutableListOf<PrintableSection>()
 
-    PrintableReport(
-        title = title,
-        subtitle = subtitle,
-        jobName = context.getString(R.string.print_job_name, title),
-        sections = sections
-    )
-}
+        when (scope) {
+            is ExportScope.CurrentList -> {
+                title =
+                    context.getString(if (scope.isDrm) R.string.drm_list else R.string.codec_list)
+                val lines =
+                    if (scope.isDrm) {
+                        getSimpleDrmInfoList(context).asList().map {
+                            PrintableLine(it.drmName, it.drmUuid.toString(), isMonospace = true)
+                        }
+                    } else {
+                        (getSimpleCodecInfoList(context, true).asList() +
+                                getSimpleCodecInfoList(context, false).asList())
+                            .map { PrintableLine(it.codecName, it.codecId, isMonospace = true) }
+                    }
+                sections.add(PrintableSection(heading = null, lines = lines))
+            }
+            ExportScope.CodecAndDrmList -> {
+                title =
+                    context.getString(
+                        R.string.export_codec_and_drm_list_format,
+                        context.getString(R.string.codec_list),
+                        context.getString(R.string.drm_list),
+                    )
+                val codecLines =
+                    (getSimpleCodecInfoList(context, true).asList() +
+                            getSimpleCodecInfoList(context, false).asList())
+                        .map { PrintableLine(it.codecName, it.codecId, isMonospace = true) }
+                sections.add(
+                    PrintableSection(
+                        heading = context.getString(R.string.codec_list),
+                        lines = codecLines,
+                    )
+                )
+                val drmLines =
+                    getSimpleDrmInfoList(context).asList().map {
+                        PrintableLine(it.drmName, it.drmUuid.toString(), isMonospace = true)
+                    }
+                sections.add(
+                    PrintableSection(
+                        heading = context.getString(R.string.drm_list),
+                        lines = drmLines,
+                    )
+                )
+            }
+            ExportScope.AllInfo -> {
+                title = context.getString(R.string.codec_drm_all_info)
+                val codecs =
+                    getSimpleCodecInfoList(context, true).asList() +
+                        getSimpleCodecInfoList(context, false).asList()
+                for (codec in codecs) {
+                    val props =
+                        getDetailedCodecInfo(
+                            context,
+                            codec.codecId,
+                            codec.codecName,
+                            logToLogcat = false,
+                        )
+                    sections.add(
+                        PrintableSection(
+                            heading = "${codec.codecId} (${codec.codecName})",
+                            lines = props.toPrintableLines(),
+                        )
+                    )
+                }
+                getSimpleDrmInfoList(context).forEach { drm ->
+                    val vendor = DrmVendor.getFromUuid(drm.drmUuid)
+                    val props =
+                        getDetailedDrmInfo(context, drm.drmUuid, vendor, logToLogcat = false)
+                    sections.add(
+                        PrintableSection(
+                            heading = "${drm.drmName} (${drm.drmUuid})",
+                            lines = props.toPrintableLines(),
+                        )
+                    )
+                }
+            }
+            is ExportScope.CodecDetails -> {
+                title =
+                    context.getString(
+                        R.string.export_title_with_name_format,
+                        context.getString(R.string.codec_details),
+                        scope.codecName,
+                    )
+                val props =
+                    if (
+                        cachedProperties != null &&
+                            isDetailedCodecInfoComplete(scope.codecId, scope.codecName)
+                    ) {
+                        cachedProperties
+                    } else {
+                        getDetailedCodecInfo(
+                            context,
+                            scope.codecId,
+                            scope.codecName,
+                            logToLogcat = false,
+                        )
+                    }
+                val lines = buildList {
+                    add(
+                        PrintableLine(
+                            label = context.getString(R.string.codec_mime_type),
+                            value = scope.codecId,
+                            isMonospace = true,
+                        )
+                    )
+                    addAll(props.toPrintableLines())
+                }
+                sections.add(PrintableSection(heading = null, lines = lines))
+            }
+            is ExportScope.DrmDetails -> {
+                title =
+                    context.getString(
+                        R.string.export_title_with_name_format,
+                        context.getString(R.string.drm_details),
+                        scope.drmName,
+                    )
+                val props =
+                    cachedProperties
+                        ?: getDetailedDrmInfo(
+                            context,
+                            scope.drmUuid,
+                            DrmVendor.getFromUuid(scope.drmUuid),
+                            logToLogcat = false,
+                        )
+                val lines = buildList {
+                    add(
+                        PrintableLine(
+                            label = context.getString(R.string.drm_property_uuid),
+                            value = scope.drmUuid.toString(),
+                            isMonospace = true,
+                        )
+                    )
+                    addAll(props.toPrintableLines())
+                }
+                sections.add(PrintableSection(heading = null, lines = lines))
+            }
+            ExportScope.DeviceInfo -> {
+                title = context.getString(R.string.device_info)
+                val props = getDeviceInfoCapabilities(context)
+                sections.add(PrintableSection(heading = null, lines = props.toPrintableLines()))
+            }
+        }
+
+        PrintableReport(
+            title = title,
+            subtitle = subtitle,
+            jobName = context.getString(R.string.print_job_name, title),
+            sections = sections,
+        )
+    }
 
 fun Activity.launchPrintReport(report: PrintableReport): Boolean {
     val printManager = getSystemService(PrintManager::class.java) ?: return false
@@ -153,7 +240,7 @@ fun Activity.launchPrintReport(report: PrintableReport): Boolean {
         printManager.print(
             report.jobName,
             CodecInfoPrintDocumentAdapter(this, report),
-            PrintAttributes.Builder().build()
+            PrintAttributes.Builder().build(),
         )
         true
     } catch (_: Exception) {
@@ -163,33 +250,37 @@ fun Activity.launchPrintReport(report: PrintableReport): Boolean {
 
 private class CodecInfoPrintDocumentAdapter(
     private val context: Context,
-    private val report: PrintableReport
+    private val report: PrintableReport,
 ) : PrintDocumentAdapter() {
 
     private sealed interface PrintElement {
         val heightPx: Float
         val spaceAfterPx: Float
 
-        data class Title(val layout: StaticLayout, override val spaceAfterPx: Float) : PrintElement {
+        data class Title(val layout: StaticLayout, override val spaceAfterPx: Float) :
+            PrintElement {
             override val heightPx: Float = layout.height.toFloat()
         }
 
-        data class Subtitle(val layout: StaticLayout, override val spaceAfterPx: Float) : PrintElement {
+        data class Subtitle(val layout: StaticLayout, override val spaceAfterPx: Float) :
+            PrintElement {
             override val heightPx: Float = layout.height.toFloat()
         }
 
-        data class SectionHeading(val layout: StaticLayout, override val spaceAfterPx: Float) : PrintElement {
+        data class SectionHeading(val layout: StaticLayout, override val spaceAfterPx: Float) :
+            PrintElement {
             override val heightPx: Float = layout.height.toFloat() + 6f
         }
 
         data class PropertyBlock(
             val labelLayout: StaticLayout?,
             val valueLayout: StaticLayout,
-            override val spaceAfterPx: Float
+            override val spaceAfterPx: Float,
         ) : PrintElement {
-            override val heightPx: Float = (labelLayout?.height?.toFloat() ?: 0f) +
-                (if (labelLayout != null) 2f else 0f) +
-                valueLayout.height.toFloat()
+            override val heightPx: Float =
+                (labelLayout?.height?.toFloat() ?: 0f) +
+                    (if (labelLayout != null) 2f else 0f) +
+                    valueLayout.height.toFloat()
         }
     }
 
@@ -198,43 +289,51 @@ private class CodecInfoPrintDocumentAdapter(
     private var pageWidthPt = 612
     private var pageHeightPt = 792
 
-    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
-        textSize = 15f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val subtitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.DKGRAY
-        textSize = 9.5f
-    }
-    private val headingPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
-        textSize = 11.5f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.DKGRAY
-        textSize = 8.5f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
-        textSize = 9.5f
-    }
-    private val monoBodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
-        textSize = 8.5f
-        typeface = Typeface.MONOSPACE
-    }
-    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.LTGRAY
-        strokeWidth = 0.75f
-    }
-    private val footerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.GRAY
-        textSize = 8f
-        textAlign = Paint.Align.CENTER
-    }
+    private val titlePaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 15f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    private val subtitlePaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.DKGRAY
+            textSize = 9.5f
+        }
+    private val headingPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 11.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    private val labelPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.DKGRAY
+            textSize = 8.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    private val bodyPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 9.5f
+        }
+    private val monoBodyPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 8.5f
+            typeface = Typeface.MONOSPACE
+        }
+    private val dividerPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.LTGRAY
+            strokeWidth = 0.75f
+        }
+    private val footerPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.GRAY
+            textSize = 8f
+            textAlign = Paint.Align.CENTER
+        }
 
     private fun buildLayout(text: CharSequence, paint: TextPaint, width: Int): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
@@ -247,7 +346,7 @@ private class CodecInfoPrintDocumentAdapter(
         newAttributes: PrintAttributes,
         cancellationSignal: CancellationSignal?,
         callback: LayoutResultCallback,
-        extras: Bundle?
+        extras: Bundle?,
     ) {
         if (cancellationSignal?.isCanceled == true) {
             callback.onLayoutCancelled()
@@ -263,8 +362,18 @@ private class CodecInfoPrintDocumentAdapter(
         val contentHeight = pageHeightPt - MARGIN_PT * 2 - FOOTER_RESERVE_PT
 
         val elements = mutableListOf<PrintElement>()
-        elements.add(PrintElement.Title(buildLayout(report.title, titlePaint, contentWidth), spaceAfterPx = 4f))
-        elements.add(PrintElement.Subtitle(buildLayout(report.subtitle, subtitlePaint, contentWidth), spaceAfterPx = 14f))
+        elements.add(
+            PrintElement.Title(
+                buildLayout(report.title, titlePaint, contentWidth),
+                spaceAfterPx = 4f,
+            )
+        )
+        elements.add(
+            PrintElement.Subtitle(
+                buildLayout(report.subtitle, subtitlePaint, contentWidth),
+                spaceAfterPx = 14f,
+            )
+        )
 
         for ((heading, lines) in report.sections) {
             if (cancellationSignal?.isCanceled == true) {
@@ -272,13 +381,20 @@ private class CodecInfoPrintDocumentAdapter(
                 return
             }
             heading?.let { heading ->
-                elements.add(PrintElement.SectionHeading(buildLayout(heading, headingPaint, contentWidth), spaceAfterPx = 6f))
+                elements.add(
+                    PrintElement.SectionHeading(
+                        buildLayout(heading, headingPaint, contentWidth),
+                        spaceAfterPx = 6f,
+                    )
+                )
             }
             for ((label, value, isMonospace) in lines) {
                 val labelLayout = label?.let { buildLayout(it, labelPaint, contentWidth) }
                 val valuePaint = if (isMonospace) monoBodyPaint else bodyPaint
                 val valueLayout = buildLayout(value, valuePaint, contentWidth)
-                elements.add(PrintElement.PropertyBlock(labelLayout, valueLayout, spaceAfterPx = 6f))
+                elements.add(
+                    PrintElement.PropertyBlock(labelLayout, valueLayout, spaceAfterPx = 6f)
+                )
             }
         }
 
@@ -301,10 +417,11 @@ private class CodecInfoPrintDocumentAdapter(
         }
         pages = paginated
 
-        val info = PrintDocumentInfo.Builder(report.jobName)
-            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-            .setPageCount(pages.size)
-            .build()
+        val info =
+            PrintDocumentInfo.Builder(report.jobName)
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(pages.size)
+                .build()
         callback.onLayoutFinished(info, true)
     }
 
@@ -312,7 +429,7 @@ private class CodecInfoPrintDocumentAdapter(
         pageRanges: Array<out PageRange>?,
         destination: ParcelFileDescriptor,
         cancellationSignal: CancellationSignal?,
-        callback: WriteResultCallback
+        callback: WriteResultCallback,
     ) {
         val attributes = printAttributes
         if (attributes == null) {
@@ -347,7 +464,7 @@ private class CodecInfoPrintDocumentAdapter(
                                     dividerY,
                                     pageWidthPt - MARGIN_PT * 2,
                                     dividerY,
-                                    dividerPaint
+                                    dividerPaint,
                                 )
                             }
 
@@ -365,8 +482,14 @@ private class CodecInfoPrintDocumentAdapter(
                     y += element.heightPx + element.spaceAfterPx
                 }
 
-                val footerText = context.getString(R.string.print_page_footer, pageIndex + 1, totalPages)
-                canvas.drawText(footerText, pageWidthPt / 2f, pageHeightPt - MARGIN_PT / 2f, footerPaint)
+                val footerText =
+                    context.getString(R.string.print_page_footer, pageIndex + 1, totalPages)
+                canvas.drawText(
+                    footerText,
+                    pageWidthPt / 2f,
+                    pageHeightPt - MARGIN_PT / 2f,
+                    footerPaint,
+                )
                 pdfDocument.finishPage(page)
             }
 

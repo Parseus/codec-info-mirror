@@ -28,42 +28,34 @@ import com.parseus.codecinfo.utils.overscanSafePadding
 fun TvLicensesScreen(
     modifier: Modifier = Modifier,
     libraries: ObjectList<Library> = VARIANT_LIBRARIES,
-    onLibraryClick: (Library) -> Unit
+    onLibraryClick: (Library) -> Unit,
 ) {
     // Focus is lost after switching from the About screen.
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(
             text = stringResource(R.string.about_licenses),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .padding(bottom = 24.dp)
-                .semantics { heading() }
+            modifier = Modifier.padding(bottom = 24.dp).semantics { heading() },
         )
 
         LazyColumn(
-            modifier = Modifier
-                .focusRequester(focusRequester)
-                .testTag("LicensesList"),
+            modifier = Modifier.focusRequester(focusRequester).testTag("LicensesList"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             items(
                 count = libraries.size,
-                key = { index -> libraries[index].name }
+                key = { index -> libraries[index].name },
             ) { index ->
                 val library = libraries[index]
                 TvLicenseListItem(
                     library = library,
-                    onClick = { onLibraryClick(library) }
+                    onClick = { onLibraryClick(library) },
                 )
             }
         }
@@ -73,7 +65,7 @@ fun TvLicensesScreen(
 @Composable
 private fun TvLicenseListItem(
     library: Library,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     ListItem(
         selected = false,
@@ -85,16 +77,16 @@ private fun TvLicenseListItem(
             Text(
                 text = library.url,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         trailingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_external_link),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
             )
-        }
+        },
     )
 }
 

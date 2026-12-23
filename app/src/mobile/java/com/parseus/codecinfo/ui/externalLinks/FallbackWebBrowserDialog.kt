@@ -28,26 +28,29 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.fillMaxSize(),
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Column {
                 TopAppBar(
-                    title = { Text(url.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = {
+                        Text(url.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     navigationIcon = {
                         IconButton(onClick = onDismissRequest) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_close), 
-                                contentDescription = stringResource(R.string.action_close)
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.action_close),
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
                 )
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -59,7 +62,7 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
                     onRelease = { webView ->
                         webView.stopLoading()
                         webView.destroy()
-                    }
+                    },
                 )
             }
         }
@@ -72,7 +75,7 @@ fun FallbackWebBrowserDialogPreview() {
     CodecInfoTheme {
         FallbackWebBrowserDialog(
             url = "https://developer.android.com".toUri(),
-            onDismissRequest = {}
+            onDismissRequest = {},
         )
     }
 }

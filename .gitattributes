@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.bat text eol=crlf
+
+# Verbatim upstream license text, kept byte-for-byte.
+app/src/nonWear/assets/licenses/ibm_plex_OFL.txt -text
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.zip binary
+*.gz binary
+*.keystore binary
+*.jks binary

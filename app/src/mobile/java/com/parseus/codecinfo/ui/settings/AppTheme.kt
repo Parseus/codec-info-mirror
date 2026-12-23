@@ -10,5 +10,4 @@ enum class AppTheme(val value: Int) {
     companion object {
         fun fromValue(value: Int) = entries.find { it.value == value }
     }
-
 }

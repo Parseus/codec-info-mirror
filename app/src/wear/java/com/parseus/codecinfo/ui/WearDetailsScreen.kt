@@ -62,14 +62,14 @@ import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import androidx.wear.compose.material3.placeholder
-import androidx.wear.compose.material3.placeholderShimmer
-import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicator
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
+import androidx.wear.compose.material3.placeholder
+import androidx.wear.compose.material3.placeholderShimmer
+import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
@@ -85,7 +85,7 @@ fun WearDetailsScreen(
     isLoading: Boolean,
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -97,10 +97,11 @@ fun WearDetailsScreen(
             if (!isAmbientMode && !isLoading) {
                 val shareLabel = stringResource(R.string.action_share)
                 val interactionSource = remember { MutableInteractionSource() }
-                val gestureConfig = rememberOneHandedGestureConfiguration(
-                    action = OneHandedGestureAction.Primary,
-                    gestureId = "wear_details_share"
-                )
+                val gestureConfig =
+                    rememberOneHandedGestureConfiguration(
+                        action = OneHandedGestureAction.Primary,
+                        gestureId = "wear_details_share",
+                    )
                 val indicatorState = remember { OneHandedGestureClickIndicatorState() }
                 var hasShownHint by remember { mutableStateOf(false) }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hasShownHint = false }
@@ -108,42 +109,43 @@ fun WearDetailsScreen(
                 EdgeButton(
                     onClick = onShareClick,
                     interactionSource = interactionSource,
-                    modifier = Modifier
-                        .scrollable(
-                            columnState,
-                            orientation = Orientation.Vertical,
-                            reverseDirection = true,
-                            overscrollEffect = rememberOverscrollEffect()
-                        )
-                        .oneHandedGesture(
-                            gestureConfiguration = gestureConfig,
-                            interactionSource = interactionSource,
-                            onGestureLabel = shareLabel,
-                            onGestureAvailable = {
-                                if (!hasShownHint) {
-                                    hasShownHint = true
-                                    coroutineScope.launch { indicatorState.showIndicator() }
-                                }
-                            },
-                            onGesture = onShareClick
-                        )
+                    modifier =
+                        Modifier.scrollable(
+                                columnState,
+                                orientation = Orientation.Vertical,
+                                reverseDirection = true,
+                                overscrollEffect = rememberOverscrollEffect(),
+                            )
+                            .oneHandedGesture(
+                                gestureConfiguration = gestureConfig,
+                                interactionSource = interactionSource,
+                                onGestureLabel = shareLabel,
+                                onGestureAvailable = {
+                                    if (!hasShownHint) {
+                                        hasShownHint = true
+                                        coroutineScope.launch { indicatorState.showIndicator() }
+                                    }
+                                },
+                                onGesture = onShareClick,
+                            ),
                 ) {
                     OneHandedGestureClickIndicator(
                         gestureConfiguration = gestureConfig,
-                        state = indicatorState
+                        state = indicatorState,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_share),
                             contentDescription = shareLabel,
-                            modifier = Modifier.size(EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium))
+                            modifier =
+                                Modifier.size(
+                                    EdgeButtonDefaults.iconSizeFor(EdgeButtonSize.Medium)
+                                ),
                         )
                     }
                 }
             }
         },
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("DetailsScreen")
+        modifier = modifier.fillMaxSize().testTag("DetailsScreen"),
     ) { paddingValues ->
         if (isLoading) {
             if (!isAmbientMode) {
@@ -152,22 +154,24 @@ fun WearDetailsScreen(
                     state = columnState,
                     contentPadding = paddingValues,
                     userScrollEnabled = false,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     item(key = "title_placeholder", contentType = "title_placeholder") {
                         ListHeader(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding)
-                                .placeholderShimmer(placeholderState),
-                            transformation = SurfaceTransformation(transformationSpec)
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        ListHeaderDefaults.minimumTopListContentPadding
+                                    )
+                                    .placeholderShimmer(placeholderState),
+                            transformation = SurfaceTransformation(transformationSpec),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.6f)
-                                    .height(18.dp)
-                                    .placeholder(placeholderState)
+                                modifier =
+                                    Modifier.fillMaxWidth(0.6f)
+                                        .height(18.dp)
+                                        .placeholder(placeholderState)
                             )
                         }
                     }
@@ -175,26 +179,28 @@ fun WearDetailsScreen(
                         TitleCard(
                             title = {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.55f)
-                                        .height(14.dp)
-                                        .placeholder(placeholderState)
+                                    modifier =
+                                        Modifier.fillMaxWidth(0.55f)
+                                            .height(14.dp)
+                                            .placeholder(placeholderState)
                                 )
                             },
                             subtitle = {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.85f)
-                                        .height(12.dp)
-                                        .placeholder(placeholderState)
+                                    modifier =
+                                        Modifier.fillMaxWidth(0.85f)
+                                            .height(12.dp)
+                                            .placeholder(placeholderState)
                                 )
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec)
-                                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-                                .placeholderShimmer(placeholderState),
-                            transformation = SurfaceTransformation(transformationSpec)
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        CardDefaults.minimumVerticalListContentPadding
+                                    )
+                                    .placeholderShimmer(placeholderState),
+                            transformation = SurfaceTransformation(transformationSpec),
                         )
                     }
                 }
@@ -205,22 +211,22 @@ fun WearDetailsScreen(
             TransformingLazyColumn(
                 state = columnState,
                 contentPadding = paddingValues,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("DetailsList")
+                modifier = Modifier.fillMaxSize().testTag("DetailsList"),
             ) {
                 item(key = "title", contentType = "title") {
                     ListHeader(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
-                            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-                        transformation = SurfaceTransformation(transformationSpec)
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(
+                                    ListHeaderDefaults.minimumTopListContentPadding
+                                ),
+                        transformation = SurfaceTransformation(transformationSpec),
                     ) {
                         Text(
                             text = itemName,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.semantics { heading() }
+                            modifier = Modifier.semantics { heading() },
                         )
                     }
                 }
@@ -236,7 +242,7 @@ fun WearDetailsScreen(
                                     isKnownProblemsExpanded = !isKnownProblemsExpanded
                                 }
                             },
-                            transformationSpec = transformationSpec
+                            transformationSpec = transformationSpec,
                         )
                     }
 
@@ -244,11 +250,11 @@ fun WearDetailsScreen(
                         items(
                             count = knownProblems.size,
                             key = { index -> "problem_${knownProblems[index].id}" },
-                            contentType = { "problem" }
+                            contentType = { "problem" },
                         ) { index ->
                             KnownProblemItem(
                                 problem = knownProblems[index],
-                                transformationSpec = transformationSpec
+                                transformationSpec = transformationSpec,
                             )
                         }
                     }
@@ -257,11 +263,11 @@ fun WearDetailsScreen(
                 items(
                     count = propertyList.size,
                     key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" }
+                    contentType = { "property" },
                 ) { index ->
                     DetailsPropertyItem(
                         property = propertyList[index],
-                        transformationSpec = transformationSpec
+                        transformationSpec = transformationSpec,
                     )
                 }
             }
@@ -275,14 +281,16 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
     isExpanded: Boolean,
     isAmbientMode: Boolean,
     onClick: () -> Unit,
-    transformationSpec: TransformationSpec
+    transformationSpec: TransformationSpec,
 ) {
-    val rotation by animateFloatAsState(
-        targetValue = if (isExpanded) 0f else 180f,
-        label = "rotation"
-    )
+    val rotation by
+        animateFloatAsState(
+            targetValue = if (isExpanded) 0f else 180f,
+            label = "rotation",
+        )
 
-    val stateDescription = stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
+    val stateDescription =
+        stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
 
     TitleCard(
         onClick = onClick,
@@ -290,28 +298,28 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (isAmbientMode) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold
+                color =
+                    if (isAmbientMode) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold,
             )
         },
-        modifier = Modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-            .semantics {
-                heading()
-                this.stateDescription = stateDescription
-            },
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            Modifier.fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+                .semantics {
+                    heading()
+                    this.stateDescription = stateDescription
+                },
+        transformation = SurfaceTransformation(transformationSpec),
     ) {
         if (!isAmbientMode) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow),
                 contentDescription = null,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer { rotationZ = rotation },
-                tint = MaterialTheme.colorScheme.error
+                modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
+                tint = MaterialTheme.colorScheme.error,
             )
         }
     }
@@ -320,40 +328,42 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
 @Composable
 internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     problem: KnownProblem,
-    transformationSpec: TransformationSpec
+    transformationSpec: TransformationSpec,
 ) {
-    val description = remember(problem.description) {
-        AnnotatedString.fromHtml(problem.description)
-    }
+    val description =
+        remember(problem.description) {
+            AnnotatedString.fromHtml(problem.description)
+        }
 
     TitleCard(
         title = {
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
         },
-        modifier = Modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            Modifier.fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
+        transformation = SurfaceTransformation(transformationSpec),
     ) {
         if (problem.urls.isNotEmpty()) {
             Column(modifier = Modifier.padding(top = 8.dp)) {
                 problem.urls.forEach { url ->
-                    val bulletedUrl = remember(url) {
-                        buildAnnotatedString {
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("\u2022 ")
+                    val bulletedUrl =
+                        remember(url) {
+                            buildAnnotatedString {
+                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append("\u2022 ")
+                                }
+                                append(url)
                             }
-                            append(url)
                         }
-                    }
                     Text(
                         text = bulletedUrl,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
             }
@@ -364,18 +374,24 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
 @Composable
 private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
     property: DetailsProperty,
-    transformationSpec: TransformationSpec
+    transformationSpec: TransformationSpec,
 ) {
     val resources = LocalResources.current
-    val contentDescription = remember(property) {
-        resources.getString(R.string.details_row_content_description, property.name, property.value)
-    }
+    val contentDescription =
+        remember(property) {
+            resources.getString(
+                R.string.details_row_content_description,
+                property.name,
+                property.value,
+            )
+        }
     val valueStyle = MaterialTheme.typography.bodyMedium
-    val formattedValue = if (property.isMonospace) {
-        null
-    } else {
-        rememberFormattedDetailsValue(property.value, valueStyle)
-    }
+    val formattedValue =
+        if (property.isMonospace) {
+            null
+        } else {
+            rememberFormattedDetailsValue(property.value, valueStyle)
+        }
 
     TitleCard(
         title = {
@@ -385,7 +401,7 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -394,24 +410,26 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
                 Text(
                     text = formattedValue,
                     style = valueStyle,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             } else {
                 Text(
                     text = property.value,
-                    style = if (property.isMonospace) valueStyle.copy(fontFamily = FontFamily.Monospace) else valueStyle,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style =
+                        if (property.isMonospace) valueStyle.copy(fontFamily = FontFamily.Monospace)
+                        else valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         },
-        modifier = Modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-            .semantics {
-                this.contentDescription = contentDescription
-            },
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            Modifier.fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+                .semantics {
+                    this.contentDescription = contentDescription
+                },
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -421,14 +439,15 @@ private fun WearDeviceInfoScreenPreview() {
     CodecInfoTheme {
         WearDetailsScreen(
             itemName = stringResource(R.string.device_info),
-            propertyList = objectListOf(
-                DetailsProperty(1, "Manufacturer", "Google"),
-                DetailsProperty(2, "Model", "Pixel Watch 3")
-            ),
+            propertyList =
+                objectListOf(
+                    DetailsProperty(1, "Manufacturer", "Google"),
+                    DetailsProperty(2, "Model", "Pixel Watch 3"),
+                ),
             knownProblems = emptyObjectList(),
             isLoading = false,
             isAmbientMode = false,
-            onShareClick = {}
+            onShareClick = {},
         )
     }
 }
@@ -439,22 +458,24 @@ private fun WearDetailsScreenPreview() {
     CodecInfoTheme {
         WearDetailsScreen(
             itemName = "c2.android.amrnb.decoder",
-            propertyList = mutableObjectListOf(
-                DetailsProperty(1, "Alignment", "2x2"),
-                DetailsProperty(2, "Block size", "16x16"),
-                DetailsProperty(3, "Frame rate", "1-960")
-            ),
-            knownProblems = mutableObjectListOf(
-                KnownProblem(
-                    id = 1,
-                    codecName = "c2.android.amrnb.decoder",
-                    description = "This codec has <b>known issues</b>.",
-                    urls = mutableObjectListOf("https://google.com")
-                )
-            ),
+            propertyList =
+                mutableObjectListOf(
+                    DetailsProperty(1, "Alignment", "2x2"),
+                    DetailsProperty(2, "Block size", "16x16"),
+                    DetailsProperty(3, "Frame rate", "1-960"),
+                ),
+            knownProblems =
+                mutableObjectListOf(
+                    KnownProblem(
+                        id = 1,
+                        codecName = "c2.android.amrnb.decoder",
+                        description = "This codec has <b>known issues</b>.",
+                        urls = mutableObjectListOf("https://google.com"),
+                    )
+                ),
             isLoading = false,
             isAmbientMode = false,
-            onShareClick = {}
+            onShareClick = {},
         )
     }
 }
@@ -469,7 +490,7 @@ private fun WearDetailsScreenLoadingPreview() {
             knownProblems = mutableObjectListOf(),
             isLoading = true,
             isAmbientMode = false,
-            onShareClick = {}
+            onShareClick = {},
         )
     }
 }
@@ -480,17 +501,18 @@ private fun WearDetailsScreenAmbientPreview() {
     CodecInfoTheme {
         WearDetailsScreen(
             itemName = "c2.android.amrnb.decoder",
-            propertyList = mutableObjectListOf(
-                DetailsProperty(
-                    id = 1,
-                    name = "Alignment",
-                    value = "2x2"
-                )
-            ),
+            propertyList =
+                mutableObjectListOf(
+                    DetailsProperty(
+                        id = 1,
+                        name = "Alignment",
+                        value = "2x2",
+                    )
+                ),
             knownProblems = mutableObjectListOf(),
             isLoading = false,
             isAmbientMode = true,
-            onShareClick = {}
+            onShareClick = {},
         )
     }
 }

@@ -10,37 +10,59 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiAutomatorTestScope
 import androidx.test.uiautomator.onElementOrNull
 
-// TV Material components react only to D-pad keys, so the UI is navigated by moving focus instead of clicking.
+// TV Material components react only to D-pad keys, so the UI is navigated by moving focus instead
+// of clicking.
 
 private fun AccessibilityNodeInfo.isDrawerItem(label: String? = null): Boolean =
-    if (label != null) hasTag("TvDrawerItem_$label") else viewIdResourceName?.startsWith("TvDrawerItem_") == true
+    if (label != null) hasTag("TvDrawerItem_$label")
+    else viewIdResourceName?.startsWith("TvDrawerItem_") == true
 
 private fun UiAutomatorTestScope.isMainScreenShown(): Boolean =
     onElementOrNull(1000L) { isDrawerItem() } != null
 
-// Moves focus up or down until the matching element (or one of its descendants or ancestors) is focused.
-private fun UiAutomatorTestScope.moveFocusTo(maxSteps: Int = 20, target: AccessibilityNodeInfo.() -> Boolean): Boolean {
+// Moves focus up or down until the matching element (or one of its descendants or ancestors) is
+// focused.
+private fun UiAutomatorTestScope.moveFocusTo(
+    maxSteps: Int = 20,
+    target: AccessibilityNodeInfo.() -> Boolean,
+): Boolean {
     repeat(maxSteps) {
         try {
             clearAccessibilityCache()
             val element = onElementOrNull(timeoutMs = 0, block = target)
-            if (element != null && (element.isFocused || element.onElementOrNull(timeoutMs = 0) { isFocused } != null)) {
+            if (
+                element != null &&
+                    (element.isFocused ||
+                        element.onElementOrNull(timeoutMs = 0) { isFocused } != null)
+            ) {
                 return true
             }
             val focusedNode = onElementOrNull(timeoutMs = 0) { isInApp() && isFocused }
             // E.g. the text of a list item can be exposed as a child of the focused item.
             if (focusedNode?.onElementOrNull(timeoutMs = 0, block = target) != null) return true
-            // A focused list item can also be exposed next to the node with its merged description, with the same bounds.
-            if (element != null && focusedNode != null &&
-                element.visibleBounds.contains(focusedNode.visibleCenter.x, focusedNode.visibleCenter.y)) {
+            // A focused list item can also be exposed next to the node with its merged description,
+            // with the same bounds.
+            if (
+                element != null &&
+                    focusedNode != null &&
+                    element.visibleBounds.contains(
+                        focusedNode.visibleCenter.x,
+                        focusedNode.visibleCenter.y,
+                    )
+            ) {
                 return true
             }
 
             val focused = onElementOrNull(timeoutMs = 0) { isFocused && isClickable }
-            if (element != null && focused != null && element.visibleCenter.y < focused.visibleCenter.y) {
+            if (
+                element != null &&
+                    focused != null &&
+                    element.visibleCenter.y < focused.visibleCenter.y
+            ) {
                 device.pressDPadUp()
             } else {
-                // Also scrolls lists until the target is composed and gives initial focus if nothing is focused yet.
+                // Also scrolls lists until the target is composed and gives initial focus if
+                // nothing is focused yet.
                 device.pressDPadDown()
             }
         } catch (_: StaleObjectException) {}
@@ -59,12 +81,15 @@ private fun UiAutomatorTestScope.openDrawerItem(label: String) {
         device.waitForIdle()
     }
 
-    check(moveFocusTo { isDrawerItem(label) }) { "Couldn't move focus to the \"$label\" drawer item" }
+    check(moveFocusTo { isDrawerItem(label) }) {
+        "Couldn't move focus to the \"$label\" drawer item"
+    }
     device.pressDPadCenter()
     device.waitForIdle()
 }
 
-// Secondary screens replace the main screen, so the drawer disappears once the transition is finished.
+// Secondary screens replace the main screen, so the drawer disappears once the transition is
+// finished.
 // Until then, the main screen would be considered as still shown, e.g. when navigating back.
 private fun UiAutomatorTestScope.openSecondaryScreen(label: String, tag: String) {
     openDrawerItem(label)
@@ -108,7 +133,8 @@ private fun UiAutomatorTestScope.waitUntilKeyboardHidden(): Boolean {
     return true
 }
 
-// The trailing icons of the search field are its descendants, so they're checked by the bounds of the field.
+// The trailing icons of the search field are its descendants, so they're checked by the bounds of
+// the field.
 private fun UiAutomatorTestScope.isFocusOutsideSearchField(): Boolean {
     clearAccessibilityCache()
     val searchField = findObjectByTag("SearchField", 0L) ?: return false
@@ -117,7 +143,8 @@ private fun UiAutomatorTestScope.isFocusOutsideSearchField(): Boolean {
     return !searchField.visibleBounds.contains(focused.visibleCenter.x, focused.visibleCenter.y)
 }
 
-// The search field ignores D-pad keys from virtual devices (used by UiAutomator) instead of moving focus with them,
+// The search field ignores D-pad keys from virtual devices (used by UiAutomator) instead of moving
+// focus with them,
 // so they would only move the cursor. The Tab key moves focus to the next element instead.
 private fun UiAutomatorTestScope.moveFocusOutOfSearchField(): Boolean {
     repeat(3) {
@@ -144,8 +171,10 @@ private fun UiAutomatorTestScope.isAnythingFocused(): Boolean {
     return hasElement { isInApp() && isFocused }
 }
 
-// The previous screen keeps focus until the transition is finished, so D-pad keys pressed earlier would be lost.
-// Focus isn't always restored after the transition (e.g. after visiting the subscreens of the About screen), so nothing
+// The previous screen keeps focus until the transition is finished, so D-pad keys pressed earlier
+// would be lost.
+// Focus isn't always restored after the transition (e.g. after visiting the subscreens of the About
+// screen), so nothing
 // being focused is accepted too once the transition (700 ms by default) has to be finished.
 private fun UiAutomatorTestScope.waitForMainScreenFocus() {
     val start = SystemClock.uptimeMillis()
@@ -157,13 +186,15 @@ private fun UiAutomatorTestScope.waitForMainScreenFocus() {
     }
 }
 
-// Pressing back on the main screen would leave the app, so check the current screen before every press.
+// Pressing back on the main screen would leave the app, so check the current screen before every
+// press.
 private fun UiAutomatorTestScope.navigateBackToMainScreen() {
     if (isMainScreenShown()) return
 
     repeat(4) {
         pressBackKey()
-        // Waiting longer than a transition also prevents pressing back again while the previous screen is appearing.
+        // Waiting longer than a transition also prevents pressing back again while the previous
+        // screen is appearing.
         if (onElementOrNull(2000L) { isDrawerItem() } != null) {
             waitForMainScreenFocus()
             return
@@ -172,7 +203,8 @@ private fun UiAutomatorTestScope.navigateBackToMainScreen() {
     error("Couldn't navigate back to the main screen")
 }
 
-// Details replace the current screen too, so the transition is awaited the same way as for secondary screens.
+// Details replace the current screen too, so the transition is awaited the same way as for
+// secondary screens.
 private fun UiAutomatorTestScope.openFocusedItem() {
     device.pressDPadCenter()
     device.waitForIdle()
@@ -231,17 +263,23 @@ fun UiAutomatorTestScope.testSearch() {
     searchField.text = "avc"
     device.waitForIdle()
 
-    // The keyboard handles the Enter key itself, so the action of its search key is performed instead.
+    // The keyboard handles the Enter key itself, so the action of its search key is performed
+    // instead.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        check(searchField.accessibilityNodeInfo.performAction(
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
-        )) { "Couldn't submit the search query" }
+        check(
+            searchField.accessibilityNodeInfo.performAction(
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
+            )
+        ) {
+            "Couldn't submit the search query"
+        }
     } else {
         device.pressEnter()
     }
     device.waitForIdle()
 
-    // The search field stays focused with the keyboard shown after submitting, and the keyboard would consume D-pad keys.
+    // The search field stays focused with the keyboard shown after submitting, and the keyboard
+    // would consume D-pad keys.
     // The back key is handled by the keyboard first, so it only hides the keyboard.
     if (isKeyboardShown()) {
         pressBackKey()
@@ -264,12 +302,16 @@ fun UiAutomatorTestScope.testHeaderNavigation() {
     device.pressDPadUp()
     device.pressDPadDown()
     device.waitForIdle()
-    
+
     device.pressDPadRight() // Go back to content
     device.waitForIdle()
 }
 
-private fun UiAutomatorTestScope.openDrawerScreen(label: String, tag: String, browse: Boolean = true) {
+private fun UiAutomatorTestScope.openDrawerScreen(
+    label: String,
+    tag: String,
+    browse: Boolean = true,
+) {
     openSecondaryScreen(label, tag)
     if (browse) {
         repeat(6) { device.pressDPadDown() }
@@ -300,7 +342,9 @@ fun UiAutomatorTestScope.testOtherScreens() {
 
     if (onElementOrNull(2000L) { hasTextStartingWith("Copy ") } != null) {
         pressBackKey()
-        check(waitUntilGone(2000L) { hasTextStartingWith("Copy ") }) { "Item context menu wasn't closed" }
+        check(waitUntilGone(2000L) { hasTextStartingWith("Copy ") }) {
+            "Item context menu wasn't closed"
+        }
     } else {
         logSkippedStep("Item context menu")
     }

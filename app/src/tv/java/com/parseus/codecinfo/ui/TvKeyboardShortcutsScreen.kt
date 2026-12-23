@@ -27,38 +27,28 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
-fun TvKeyboardShortcutsScreen(
-    onDismiss: () -> Unit
-) {
+fun TvKeyboardShortcutsScreen(onDismiss: () -> Unit) {
     TvKeyboardShortcutsScreenContent(onDismiss = onDismiss)
 }
 
 @Composable
 private fun TvKeyboardShortcutsScreenContent(
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .overscanSafePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(
             text = stringResource(R.string.keyboard_shortcuts),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .padding(bottom = 24.dp)
-                .semantics { heading() }
+            modifier = Modifier.padding(bottom = 24.dp).semantics { heading() },
         )
 
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .testTag("KeyboardShortcutsList"),
+            modifier = Modifier.weight(1f).testTag("KeyboardShortcutsList"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
                 shortcutItem(shortcut.keyLabelResId, shortcut.descriptionResId)
@@ -71,9 +61,9 @@ private fun TvKeyboardShortcutsScreenContent(
                     headlineContent = {
                         Text(
                             text = stringResource(android.R.string.ok),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                    }
+                    },
                 )
             }
         }
@@ -82,7 +72,7 @@ private fun TvKeyboardShortcutsScreenContent(
 
 private fun LazyListScope.shortcutItem(
     @StringRes titleResId: Int,
-    @StringRes descriptionResId: Int
+    @StringRes descriptionResId: Int,
 ) {
     item {
         ListItem(
@@ -90,7 +80,7 @@ private fun LazyListScope.shortcutItem(
             onClick = {},
             enabled = false,
             headlineContent = { Text(stringResource(titleResId)) },
-            supportingContent = { Text(stringResource(descriptionResId)) }
+            supportingContent = { Text(stringResource(descriptionResId)) },
         )
     }
 }

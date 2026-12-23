@@ -44,17 +44,21 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     showHwIcon: Boolean = true,
     searchQuery: String = "",
     warningPainter: Painter? = null,
-    hardwarePainter: Painter? = null
+    hardwarePainter: Painter? = null,
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
     val hasSearchQuery = searchQuery.isNotBlank()
 
-    val highlightedId = remember(codec.codecId, searchQuery, highlightColor) {
-        if (hasSearchQuery) getHighlightedText(codec.codecId, searchQuery, highlightColor) else null
-    }
-    val highlightedName = remember(codec.codecName, searchQuery, highlightColor) {
-        if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor) else null
-    }
+    val highlightedId =
+        remember(codec.codecId, searchQuery, highlightColor) {
+            if (hasSearchQuery) getHighlightedText(codec.codecId, searchQuery, highlightColor)
+            else null
+        }
+    val highlightedName =
+        remember(codec.codecName, searchQuery, highlightColor) {
+            if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor)
+            else null
+        }
 
     val resources = LocalResources.current
 
@@ -65,25 +69,26 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                 Text(
                     text = highlightedId,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     text = codec.codecId,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
         time = {
             Text(
                 text = stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
-                color = if (!isAmbientMode && codec.isEncoder) {
-                    MaterialTheme.colorScheme.tertiary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1
+                color =
+                    if (!isAmbientMode && codec.isEncoder) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                maxLines = 1,
             )
         },
         subtitle = {
@@ -91,33 +96,37 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                 Text(
                     text = highlightedName,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     text = codec.codecName,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-            .semantics {
-                contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
-            },
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+                .semantics {
+                    contentDescription =
+                        buildCodecRowContentDescription(resources, codec, showHwIcon)
+                },
+        transformation = SurfaceTransformation(transformationSpec),
     ) {
-        if (!isAmbientMode && (showHwIcon && codec.isHardwareAccelereated || codec.hasKnownProblem)) {
+        if (
+            !isAmbientMode && (showHwIcon && codec.isHardwareAccelereated || codec.hasKnownProblem)
+        ) {
             Row {
                 if (codec.hasKnownProblem) {
                     Icon(
                         painter = warningPainter ?: painterResource(R.drawable.ic_warning),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.error
+                        tint = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (showHwIcon && codec.isHardwareAccelereated) {
@@ -125,7 +134,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
                         painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.tertiary
+                        tint = MaterialTheme.colorScheme.tertiary,
                     )
                 }
             }
@@ -139,14 +148,17 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
-    searchQuery: String = ""
+    searchQuery: String = "",
 ) {
     val resources = LocalResources.current
     val highlightColor = MaterialTheme.colorScheme.primary
 
-    val highlightedName = remember(drm.drmName, searchQuery, highlightColor) {
-        if (searchQuery.isNotBlank()) getHighlightedText(drm.drmName, searchQuery, highlightColor) else null
-    }
+    val highlightedName =
+        remember(drm.drmName, searchQuery, highlightColor) {
+            if (searchQuery.isNotBlank())
+                getHighlightedText(drm.drmName, searchQuery, highlightColor)
+            else null
+        }
 
     TitleCard(
         onClick = onClick,
@@ -155,24 +167,26 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
                 Text(
                     text = highlightedName,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     text = drm.drmName,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
-        modifier = modifier
-            .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-            .semantics {
-                contentDescription = resources.getString(R.string.drm_row_content_description, drm.drmName)
-            },
-        transformation = SurfaceTransformation(transformationSpec)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+                .semantics {
+                    contentDescription =
+                        resources.getString(R.string.drm_row_content_description, drm.drmName)
+                },
+        transformation = SurfaceTransformation(transformationSpec),
     )
 }
 
@@ -184,18 +198,19 @@ private fun CodecItemRowHighlightedPreview() {
         TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
             item {
                 CodecItemRow(
-                    codec = CodecSimpleInfo(
-                        id = 0L,
-                        codecId = "video/avc",
-                        codecName = "c2.android.avc.decoder",
-                        isAudio = false,
-                        isEncoder = false,
-                        isHardwareAccelereated = true,
-                        hasKnownProblem = true
-                    ),
+                    codec =
+                        CodecSimpleInfo(
+                            id = 0L,
+                            codecId = "video/avc",
+                            codecName = "c2.android.avc.decoder",
+                            isAudio = false,
+                            isEncoder = false,
+                            isHardwareAccelereated = true,
+                            hasKnownProblem = true,
+                        ),
                     onClick = {},
                     transformationSpec = rememberTransformationSpec(),
-                    searchQuery = "avc"
+                    searchQuery = "avc",
                 )
             }
         }
@@ -209,14 +224,15 @@ private fun DrmItemRowHighlightedPreview() {
         TransformingLazyColumn(state = rememberTransformingLazyColumnState()) {
             item {
                 DrmItemRow(
-                    drm = DrmSimpleInfo(
-                        id = 0L,
-                        drmName = "Widevine",
-                        drmUuid = java.util.UUID.randomUUID()
-                    ),
+                    drm =
+                        DrmSimpleInfo(
+                            id = 0L,
+                            drmName = "Widevine",
+                            drmUuid = java.util.UUID.randomUUID(),
+                        ),
                     onClick = {},
                     transformationSpec = rememberTransformationSpec(),
-                    searchQuery = "vine"
+                    searchQuery = "vine",
                 )
             }
         }

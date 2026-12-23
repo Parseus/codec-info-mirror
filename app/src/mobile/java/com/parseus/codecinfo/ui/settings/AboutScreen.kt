@@ -49,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -81,14 +80,13 @@ import kotlinx.coroutines.launch
 private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
 private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
 
-
 @Composable
 fun AboutScreen(
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
     onRateAppClick: () -> Unit,
     externalLinksViewModel: ExternalLinksViewModel = viewModel(),
-    aboutViewModel: AboutViewModel = viewModel()
+    aboutViewModel: AboutViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val appVersion by aboutViewModel.appVersion.collectAsStateWithLifecycle()
@@ -109,24 +107,32 @@ fun AboutScreen(
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
-    val isExpandedWidth = currentWindowAdaptiveInfoV2()
-        .windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val isExpandedWidth =
+        currentWindowAdaptiveInfoV2()
+            .windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
     val onChangelogClick = remember { { isChangelogVisible = true } }
     val onLicensesClick = remember { { showLicensesDialog = true } }
-    val onCodebergClick = remember { {
-        externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
-    } }
-    val onReportBugsClick = remember { {
-        externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
-    } }
-    val onSendFeedbackClick = remember(context, snackbarHostState, coroutineScope) { {
-        coroutineScope.launch {
-            context.sendFeedbackEmail(snackbarHostState)
+    val onCodebergClick = remember {
+        {
+            externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
         }
-        Unit
-    } }
+    }
+    val onReportBugsClick = remember {
+        {
+            externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
+        }
+    }
+    val onSendFeedbackClick =
+        remember(context, snackbarHostState, coroutineScope) {
+            {
+                coroutineScope.launch {
+                    context.sendFeedbackEmail(snackbarHostState)
+                }
+                Unit
+            }
+        }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -137,27 +143,21 @@ fun AboutScreen(
                     TooltipIconButton(
                         painter = painterResource(R.drawable.ic_back),
                         contentDescription = stringResource(R.string.action_back),
-                        onClick = onBackClick
+                        onClick = onBackClick,
                     )
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
         if (isExpandedWidth) {
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Column(
-                    modifier = Modifier
-                        .weight(0.4f)
-                        .fillMaxHeight()
-                        .padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier.weight(0.4f).fillMaxHeight().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         AppInfoHeader(appIcon)
@@ -169,48 +169,45 @@ fun AboutScreen(
 
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .weight(0.6f)
-                        .fillMaxHeight()
-                        .verticalInteractiveScrollbar(listState),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+                    modifier =
+                        Modifier.weight(0.6f)
+                            .fillMaxHeight()
+                            .verticalInteractiveScrollbar(listState),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 ) {
                     item {
                         AboutMainActionsGroup(
                             onChangelogClick = onChangelogClick,
                             onLicensesClick = onLicensesClick,
-                            onCodebergClick = onCodebergClick
+                            onCodebergClick = onCodebergClick,
                         )
                     }
                     item {
                         AboutSupportSection(
                             onRateAppClick = onRateAppClick,
                             onReportBugsClick = onReportBugsClick,
-                            onSendFeedbackClick = onSendFeedbackClick
+                            onSendFeedbackClick = onSendFeedbackClick,
                         )
                     }
                 }
             }
         } else {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.TopCenter
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter,
             ) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .widthIn(max = 840.dp)
-                        .fillMaxSize()
-                        .verticalInteractiveScrollbar(listState),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    modifier =
+                        Modifier.widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            .verticalInteractiveScrollbar(listState),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     item {
                         Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier =
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             AppInfoHeader(appIcon)
                         }
@@ -224,7 +221,7 @@ fun AboutScreen(
                         item {
                             AboutVersionItem(
                                 version = it,
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
 
@@ -238,7 +235,7 @@ fun AboutScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             onChangelogClick = onChangelogClick,
                             onLicensesClick = onLicensesClick,
-                            onCodebergClick = onCodebergClick
+                            onCodebergClick = onCodebergClick,
                         )
                     }
 
@@ -247,7 +244,7 @@ fun AboutScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             onRateAppClick = onRateAppClick,
                             onReportBugsClick = onReportBugsClick,
-                            onSendFeedbackClick = onSendFeedbackClick
+                            onSendFeedbackClick = onSendFeedbackClick,
                         )
                     }
                 }
@@ -258,7 +255,7 @@ fun AboutScreen(
     if (isChangelogVisible) {
         ChangelogBottomSheet(
             changelogText = changelogText,
-            onDismissRequest = { isChangelogVisible = false }
+            onDismissRequest = { isChangelogVisible = false },
         )
     }
 
@@ -268,7 +265,7 @@ fun AboutScreen(
             onDismiss = { showLicensesDialog = false },
             onLinkClicked = { url ->
                 externalLinksViewModel.setLaunchedExternalLink(url.toUri())
-            }
+            },
         )
     }
 }
@@ -279,20 +276,20 @@ private fun AppInfoHeader(appIcon: ImageBitmap?) {
 
     Row(
         modifier = Modifier.padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (appIcon != null) {
             Image(
                 bitmap = appIcon,
                 contentDescription = null,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(64.dp),
             )
         } else if (isPreview) {
             Icon(
                 painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.primary,
             )
         } else {
             Spacer(modifier = Modifier.size(64.dp))
@@ -300,11 +297,11 @@ private fun AppInfoHeader(appIcon: ImageBitmap?) {
         Column(modifier = Modifier.padding(start = 16.dp)) {
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmallEmphasized
+                style = MaterialTheme.typography.headlineSmallEmphasized,
             )
             Text(
                 text = stringResource(R.string.copyright),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
             )
         }
     }
@@ -313,7 +310,7 @@ private fun AppInfoHeader(appIcon: ImageBitmap?) {
 @Composable
 private fun AboutVersionItem(
     version: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(0, 1),
@@ -322,9 +319,10 @@ private fun AboutVersionItem(
         leadingContent = {
             PreferenceIcon(R.drawable.ic_info)
         },
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
+            ),
     ) {
         Text(text = stringResource(R.string.about_version_header))
     }
@@ -335,11 +333,11 @@ private fun AboutMainActionsGroup(
     modifier: Modifier = Modifier,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
-    onCodebergClick: () -> Unit
+    onCodebergClick: () -> Unit,
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         var itemIndex = 0
         val itemCount = 3
@@ -349,7 +347,7 @@ private fun AboutMainActionsGroup(
             count = itemCount,
             iconResId = R.drawable.ic_changelog,
             title = stringResource(R.string.about_changelog),
-            onClick = onChangelogClick
+            onClick = onChangelogClick,
         )
 
         AboutItem(
@@ -357,7 +355,7 @@ private fun AboutMainActionsGroup(
             count = itemCount,
             iconResId = R.drawable.ic_licenses,
             title = stringResource(R.string.about_licenses),
-            onClick = onLicensesClick
+            onClick = onLicensesClick,
         )
 
         AboutItem(
@@ -365,7 +363,7 @@ private fun AboutMainActionsGroup(
             count = itemCount,
             iconResId = R.drawable.ic_codeberg,
             title = stringResource(R.string.about_codeberg),
-            onClick = onCodebergClick
+            onClick = onCodebergClick,
         )
     }
 }
@@ -375,21 +373,18 @@ private fun AboutSupportSection(
     modifier: Modifier = Modifier,
     onRateAppClick: () -> Unit,
     onReportBugsClick: () -> Unit,
-    onSendFeedbackClick: () -> Unit
+    onSendFeedbackClick: () -> Unit,
 ) {
     Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.about_support),
             style = MaterialTheme.typography.labelLargeEmphasized,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(start = 8.dp, top = 24.dp, bottom = 8.dp)
-                .semantics { heading() }
+            modifier =
+                Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
         )
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             var itemIndex = 0
             val itemCount = 2 + (if (SHOW_RATE_APP) 1 else 0)
 
@@ -399,7 +394,7 @@ private fun AboutSupportSection(
                     count = itemCount,
                     iconResId = R.drawable.ic_rate_app,
                     title = stringResource(R.string.about_rate_app),
-                    onClick = onRateAppClick
+                    onClick = onRateAppClick,
                 )
             }
             AboutItem(
@@ -407,14 +402,14 @@ private fun AboutSupportSection(
                 count = itemCount,
                 iconResId = R.drawable.ic_report_bugs,
                 title = stringResource(R.string.about_report_bugs),
-                onClick = onReportBugsClick
+                onClick = onReportBugsClick,
             )
             AboutItem(
                 index = itemIndex,
                 count = itemCount,
                 iconResId = R.drawable.ic_email,
                 title = stringResource(R.string.about_send_feedback),
-                onClick = onSendFeedbackClick
+                onClick = onSendFeedbackClick,
             )
         }
     }
@@ -427,7 +422,7 @@ private fun AboutItem(
     iconResId: Int,
     title: String,
     subtitle: String? = null,
-    onClick: (() -> Unit)?
+    onClick: (() -> Unit)?,
 ) {
     SegmentedListItem(
         onClick = onClick ?: {},
@@ -437,63 +432,62 @@ private fun AboutItem(
         leadingContent = {
             PreferenceIcon(iconResId)
         },
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
+            ),
     )
 }
 
 @Composable
 private fun ChangelogBottomSheet(
     changelogText: AnnotatedString?,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val changelogScrollState = rememberScrollState()
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Expanded,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Expanded,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets.navigationBars }
+        contentWindowInsets = { WindowInsets.navigationBars },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)
         ) {
             Text(
                 text = stringResource(R.string.about_changelog),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(vertical = 16.dp)
+                modifier = Modifier.padding(vertical = 16.dp),
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalInteractiveScrollbar(changelogScrollState)
-                    .verticalScroll(changelogScrollState)
+                modifier =
+                    Modifier.weight(1f, fill = false)
+                        .verticalInteractiveScrollbar(changelogScrollState)
+                        .verticalScroll(changelogScrollState)
             ) {
                 changelogText?.let { text ->
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                } ?: run {
-                    val progressContentDescription = stringResource(R.string.loading_changelog_content_description)
-                    LoadingIndicator(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(32.dp)
-                            .semantics {
-                                contentDescription = progressContentDescription
-                            }
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                    ?: run {
+                        val progressContentDescription =
+                            stringResource(R.string.loading_changelog_content_description)
+                        LoadingIndicator(
+                            modifier =
+                                Modifier.align(Alignment.Center).padding(32.dp).semantics {
+                                    contentDescription = progressContentDescription
+                                }
+                        )
+                    }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -506,7 +500,7 @@ private fun ChangelogBottomSheet(
                     }
                 },
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.align(Alignment.End)
+                modifier = Modifier.align(Alignment.End),
             ) {
                 Text(stringResource(android.R.string.ok))
             }
@@ -515,7 +509,12 @@ private fun ChangelogBottomSheet(
 }
 
 @Preview(showBackground = true, apiLevel = 36)
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode", apiLevel = 36)
+@Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    name = "Dark Mode",
+    apiLevel = 36,
+)
 @Composable
 private fun AboutScreenPreview() {
     CodecInfoTheme {
@@ -525,7 +524,7 @@ private fun AboutScreenPreview() {
                 onBackClick = {},
                 onRateAppClick = {},
                 externalLinksViewModel = viewModel<ExternalLinksViewModel>(),
-                aboutViewModel = viewModel<AboutViewModel>()
+                aboutViewModel = viewModel<AboutViewModel>(),
             )
         }
     }
@@ -541,7 +540,7 @@ private fun AboutItemPreview() {
             iconResId = R.drawable.ic_launcher_foreground,
             title = "Version",
             subtitle = "3.0.0",
-            onClick = {}
+            onClick = {},
         )
     }
 }

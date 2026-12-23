@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:Extensions.kt:{}</ID>
+    <ID>LongMethod:Extensions.kt:fun UiAutomatorTestScope.testOtherScreens</ID>
+    <ID>MagicNumber:CommonExtensions.kt:10000L</ID>
+    <ID>MagicNumber:CommonExtensions.kt:100L</ID>
+    <ID>MagicNumber:CommonExtensions.kt:5</ID>
+    <ID>MagicNumber:Extensions.kt:10</ID>
+    <ID>MagicNumber:Extensions.kt:10000L</ID>
+    <ID>MagicNumber:Extensions.kt:1000L</ID>
+    <ID>MagicNumber:Extensions.kt:100L</ID>
+    <ID>MagicNumber:Extensions.kt:1500L</ID>
+    <ID>MagicNumber:Extensions.kt:2000L</ID>
+    <ID>MagicNumber:Extensions.kt:3</ID>
+    <ID>MagicNumber:Extensions.kt:4</ID>
+    <ID>MagicNumber:Extensions.kt:5</ID>
+    <ID>MagicNumber:Extensions.kt:5000L</ID>
+    <ID>MagicNumber:Extensions.kt:6</ID>
+    <ID>MaxLineLength:Extensions.kt:"am start -W --activity-clear-task -n $APP_PACKAGE_NAME/com.parseus.codecinfo.ui.WearMainActivity --es query avc"</ID>
+    <ID>ReturnCount:Extensions.kt:private fun UiAutomatorTestScope.isFocusOutsideSearchField: Boolean</ID>
+    <ID>ReturnCount:Extensions.kt:private fun UiAutomatorTestScope.moveFocusTo: Boolean</ID>
+    <ID>TooManyFunctions:CommonExtensions.kt:pl.parseus.baselineprofile.CommonExtensions.kt</ID>
+    <ID>TooManyFunctions:Extensions.kt:pl.parseus.baselineprofile.Extensions.kt</ID>
+    <ID>UnusedVariable:Extensions.kt:i</ID>
+    <ID>UseCheckNotNull:CommonExtensions.kt:check(onElementOrNull(10000L) { isCodecRow() } != null) { "Codec list wasn't loaded" }</ID>
+    <ID>UseCheckOrError:Utils.kt:throw IllegalStateException("targetAppId instrumentation argument is missing")</ID>
+  </CurrentIssues>
+</SmellBaseline>
