@@ -5,6 +5,9 @@
     <string name="action_expand_nav_rail">Expand navigation rail</string>
     <string name="action_collapse_nav_rail">Collapse navigation rail</string>
 
+    <string name="shortcut_video_codecs">Video codecs</string>
+    <string name="codec_not_available">%1$s is not on the codec list.</string>
+
     <string name="close_details">Close details</string>
 
     <string name="choose_share">Choose info to share</string>

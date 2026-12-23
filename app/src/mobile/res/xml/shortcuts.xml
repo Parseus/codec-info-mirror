@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep in sync with src/mobileDebug/res/xml/shortcuts.xml. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="25">
+
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/action_search"
+        android:shortcutLongLabel="@string/search_hint">
+        <intent
+            android:action="com.parseus.codecinfo.ACTION_OPEN_SEARCH"
+            android:targetPackage="com.parseus.codecinfo"
+            android:targetClass="com.parseus.codecinfo.ui.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="device_info"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_device_info"
+        android:shortcutShortLabel="@string/device_info"
+        android:shortcutLongLabel="@string/device_info">
+        <intent
+            android:action="com.parseus.codecinfo.ACTION_OPEN_DEVICE_INFO"
+            android:targetPackage="com.parseus.codecinfo"
+            android:targetClass="com.parseus.codecinfo.ui.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="video"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_video"
+        android:shortcutShortLabel="@string/category_video"
+        android:shortcutLongLabel="@string/shortcut_video_codecs">
+        <intent
+            android:action="com.parseus.codecinfo.ACTION_OPEN_TAB"
+            android:targetPackage="com.parseus.codecinfo"
+            android:targetClass="com.parseus.codecinfo.ui.MainActivity">
+            <extra
+                android:name="extra_tab_position"
+                android:value="1" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="drm"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_drm"
+        android:shortcutShortLabel="@string/category_drm"
+        android:shortcutLongLabel="@string/drm_list">
+        <intent
+            android:action="com.parseus.codecinfo.ACTION_OPEN_TAB"
+            android:targetPackage="com.parseus.codecinfo"
+            android:targetClass="com.parseus.codecinfo.ui.MainActivity">
+            <extra
+                android:name="extra_tab_position"
+                android:value="2" />
+        </intent>
+    </shortcut>
+
+</shortcuts>

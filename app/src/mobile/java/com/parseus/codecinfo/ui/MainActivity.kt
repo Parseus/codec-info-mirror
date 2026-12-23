@@ -37,9 +37,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportRequest
@@ -262,6 +264,11 @@ class MainActivity : BaseCodecInfoActivity() {
                         onExportRequest = { request -> launchExport(request, colorPrimary) },
                         onDetailItemChanged = { item ->
                             mainViewModel.updateCurrentDetailItem(item)
+                            if (item is CodecSimpleInfo) {
+                                lifecycleScope.launch {
+                                    addRecentCodecShortcut(applicationContext, item)
+                                }
+                            }
                         },
                         onCopyCurrentItem = {
                             mainViewModel.currentDetailItem?.let { item ->
@@ -290,7 +297,10 @@ class MainActivity : BaseCodecInfoActivity() {
 
             itemsViewModel.loadData(this)
 
-            handleIntent(intent)
+            // A restored activity gets its original intent again, which has already been handled.
+            if (savedInstanceState == null) {
+                handleIntent(intent)
+            }
 
             @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
             if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
@@ -362,22 +372,44 @@ class MainActivity : BaseCodecInfoActivity() {
                 mainViewModel.pushBackstack(AppNavKey.Settings)
                 intent.action = null
             }
+            ACTION_OPEN_SEARCH -> {
+                mainViewModel.popToRoot()
+                searchViewModel.requestExpand()
+                intent.action = null
+            }
+            ACTION_OPEN_DEVICE_INFO -> {
+                mainViewModel.popToRoot()
+                mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
+                intent.action = null
+            }
+            ACTION_OPEN_TAB -> {
+                val position = intent.getIntExtra(EXTRA_TAB_POSITION, -1)
+                if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+                    mainViewModel.popToRoot()
+                    itemsViewModel.selectTab(position)
+                }
+                intent.action = null
+            }
+            ACTION_OPEN_CODEC -> {
+                openCodecFromShortcut(intent)
+                intent.action = null
+            }
             ACTION_SHARE_LIST -> {
                 val isDrm = InfoType.currentInfoType == InfoType.DRM
-                mainViewModel.exportEvents.tryEmit(
+                mainViewModel.requestExport(
                     ExportRequest(ExportScope.CurrentList(isDrm), actionFormat, ExportAction.Share)
                 )
                 intent.action = null
             }
             ACTION_SHARE_ALL -> {
-                mainViewModel.exportEvents.tryEmit(
+                mainViewModel.requestExport(
                     ExportRequest(ExportScope.AllInfo, actionFormat, ExportAction.Share)
                 )
                 intent.action = null
             }
             ACTION_SHARE_DETAILS -> {
                 mainViewModel.currentDetailItem?.let { item ->
-                    mainViewModel.exportEvents.tryEmit(
+                    mainViewModel.requestExport(
                         ExportRequest(ExportScope.fromItem(item), actionFormat, ExportAction.Share)
                     )
                 }
@@ -388,6 +420,22 @@ class MainActivity : BaseCodecInfoActivity() {
                 WearExportStore.loadPendingFromDisk(this, fileName)
                 cancelWearExportNotification(this)
                 intent.action = null
+            }
+        }
+    }
+
+    private fun openCodecFromShortcut(intent: Intent) {
+        val shortcut = RecentCodec.fromIntent(intent) ?: return
+        val message = getString(R.string.codec_not_available, shortcut.codecName)
+        // Has to outlive configuration changes, since the intent is handled only once.
+        mainViewModel.viewModelScope.launch {
+            val codec =
+                itemsViewModel.findCodec(shortcut.codecId, shortcut.codecName, shortcut.isAudio)
+            mainViewModel.popToRoot()
+            if (codec != null) {
+                mainViewModel.pushBackstack(AppNavKey.Details(codec))
+            } else {
+                mainViewModel.snackbarHostState.showSnackbar(message)
             }
         }
     }
@@ -523,10 +571,7 @@ class MainActivity : BaseCodecInfoActivity() {
                                 if (!isDetailScope && detailItem != null) {
                                     val detailLabel =
                                         getString(
-                                            if (
-                                                detailItem
-                                                    is com.parseus.codecinfo.data.CodecSimpleInfo
-                                            ) {
+                                            if (detailItem is CodecSimpleInfo) {
                                                 R.string.codec_details_selected
                                             } else {
                                                 R.string.drm_details_selected
