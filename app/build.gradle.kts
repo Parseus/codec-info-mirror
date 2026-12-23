@@ -222,6 +222,7 @@ mapOf(
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
 val nonFreeWearImplementation = configurations.create("nonFreeWearImplementation")
+val standardWearDebugImplementation = configurations.create("standardWearDebugImplementation")
 
 dependencies {
     implementation(libs.coroutines)
@@ -268,9 +269,13 @@ dependencies {
     "tvImplementation"(libs.androidx.navigationevent.compose)
     "tvImplementation"(libs.androidx.tv.material)
 
+    "wearImplementation"(libs.androidx.compose.remote.creation.compose)
+    "wearImplementation"(libs.androidx.glance.wear)
+    "wearImplementation"(libs.androidx.glance.wear.core)
     "wearImplementation"(libs.androidx.wear.compose.foundation)
     "wearImplementation"(libs.androidx.wear.compose.material3)
     "wearImplementation"(libs.androidx.wear.compose.navigation)
+    "wearImplementation"(libs.androidx.wear.compose.remote.material3)
     "wearImplementation"(libs.androidx.wear.compose.ui.tooling)
     "wearImplementation"(libs.androidx.wear.core)
     "wearImplementation"(libs.androidx.wear.input)
@@ -293,6 +298,8 @@ dependencies {
     nonFreeTvImplementation(libs.review.ktx)
 
     nonFreeWearImplementation(libs.play.services.wearable)
+
+    standardWearDebugImplementation(libs.androidx.glance.wear.tooling.preview)
 
     "baselineProfile"(project(":baselineprofile"))
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The group links the widget with the tile, so that only one of them is offered on Wear OS 7+. -->
+<wearwidget-provider
+    description="@string/widget_description"
+    group="com.parseus.codecinfo.ui.tiles.CodecInfoTileService"
+    icon="@mipmap/ic_launcher"
+    label="@string/app_name"
+    preferredType="SMALL">
+    <container
+        previewImage="@drawable/widget_preview_small"
+        type="SMALL" />
+    <container
+        previewImage="@drawable/widget_preview_large"
+        type="LARGE" />
+</wearwidget-provider>

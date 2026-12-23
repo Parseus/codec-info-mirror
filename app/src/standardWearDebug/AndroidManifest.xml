@@ -1,0 +1,6 @@
+<manifest xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Used only by widget previews. -->
+    <uses-sdk tools:overrideLibrary="androidx.glance.wear.tooling.preview, androidx.compose.remote.player.compose" />
+
+</manifest>

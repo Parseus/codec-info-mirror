@@ -30,6 +30,7 @@ import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.widgets.updateWearSurfacesOnSettingsChange
 import com.parseus.codecinfo.utils.buildExportPayload
 import com.parseus.codecinfo.utils.buildShareIntent
 import com.parseus.codecinfo.utils.launchShareChooser
@@ -93,6 +94,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 settingsRepository.isLoaded.first { it }
                 isSettingsLoaded = true
             }
+            lifecycleScope.launch { updateWearSurfacesOnSettingsChange(applicationContext) }
 
             val savedBackstack = savedInstanceState?.let {
                 BundleCompat.getParcelableArrayList(it, KEY_BACKSTACK, WearNavKey::class.java)

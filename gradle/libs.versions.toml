@@ -10,6 +10,7 @@ benchmark-macro-junit4 = "1.6.0-alpha04"
 browser = "1.10.0"
 collection = "1.7.0"
 compose-bom = "2026.12.01"
+compose-remote = "1.0.0-alpha26"
 core = "1.20.0"
 core-performance = "1.0.0"
 core-splashscreen = "1.2.0"
@@ -19,6 +20,7 @@ dependency-analysis = "3.21.0"
 detekt = "2.0.0-alpha.8"
 espresso-core = "3.8.0-alpha04"
 fragment = "1.9.2"
+glance-wear = "1.0.0-alpha25"
 hiddenapibypass = "6.2"
 junit = "1.4.0-alpha04"
 ktfmt = "0.64"
@@ -42,6 +44,7 @@ tracing = "2.1.0-alpha02"
 tv-material = "1.1.0"
 uiautomator = "2.4.1"
 wear-compose = "1.8.0-beta01"
+wear-compose-remote = "1.0.0-alpha18"
 wear-core = "1.2.0-beta01"
 wear-input = "1.2.0"
 wear-protolayout = "1.4.2"
@@ -60,6 +63,7 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-material3-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive" }
 androidx-compose-material3-adaptive-layout = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout" }
 androidx-compose-material3-adaptive-navigation3 = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation3" }
+androidx-compose-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "compose-remote" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
@@ -70,6 +74,9 @@ androidx-datastore-preferences = { module = "androidx.datastore:datastore-prefer
 androidx-datastore-okio = { module = "androidx.datastore:datastore-core-okio", version.ref = "datastore" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso-core" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
+androidx-glance-wear = { group = "androidx.glance.wear", name = "wear", version.ref = "glance-wear" }
+androidx-glance-wear-core = { group = "androidx.glance.wear", name = "wear-core", version.ref = "glance-wear" }
+androidx-glance-wear-tooling-preview = { group = "androidx.glance.wear", name = "wear-tooling-preview", version.ref = "glance-wear" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junit" }
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
@@ -86,6 +93,7 @@ androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomato
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear-compose" }
 androidx-wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear-compose" }
 androidx-wear-compose-navigation = { group = "androidx.wear.compose", name = "compose-navigation3", version.ref = "wear-compose" }
+androidx-wear-compose-remote-material3 = { group = "androidx.wear.compose.remote", name = "remote-material3", version.ref = "wear-compose-remote" }
 androidx-wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear-compose" }
 androidx-wear-core = { group = "androidx.wear", name = "wear-core", version.ref = "wear-core" }
 androidx-wear-input = { group = "androidx.wear", name = "wear-input", version.ref = "wear-input" }
