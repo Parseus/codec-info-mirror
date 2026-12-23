@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// The Navigation 3 back stack is hoisted to the activity and mutated here by design.
+@Suppress("ComposeMutableParameters")
 @Composable
 fun WearApp(
     backstack: MutableList<WearNavKey>,

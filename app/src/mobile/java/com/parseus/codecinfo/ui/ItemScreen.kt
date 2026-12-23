@@ -488,7 +488,7 @@ private fun ItemScreenDrmPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
+private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
     val skeletonCount = 10
     LazyColumn(
         modifier =

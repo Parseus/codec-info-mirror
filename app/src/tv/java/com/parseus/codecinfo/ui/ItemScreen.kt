@@ -341,7 +341,7 @@ internal fun TvFilterChip(
 
 @Preview(device = "id:tv_1080p")
 @Composable
-fun ItemScreenCodecPreview() {
+private fun ItemScreenCodecPreview() {
     CodecInfoTheme {
         val codecList =
             mutableObjectListOf(
@@ -367,7 +367,7 @@ fun ItemScreenCodecPreview() {
 
 @Preview(device = "id:tv_1080p")
 @Composable
-fun ItemScreenDrmPreview() {
+private fun ItemScreenDrmPreview() {
     CodecInfoTheme {
         val drmList =
             mutableObjectListOf(
@@ -390,7 +390,7 @@ fun ItemScreenDrmPreview() {
 
 @Preview(device = "id:tv_1080p")
 @Composable
-fun ItemScreenEmptyPreview() {
+private fun ItemScreenEmptyPreview() {
     CodecInfoTheme {
         ItemScreen(
             infoType = InfoType.Video,
@@ -405,7 +405,7 @@ fun ItemScreenEmptyPreview() {
 
 @Preview(device = "id:tv_1080p")
 @Composable
-fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
+private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 58.dp, bottom = 16.dp),

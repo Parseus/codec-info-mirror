@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import com.parseus.codecinfo.R
 
@@ -22,6 +23,7 @@ suspend fun Context.copyToClipboard(
 }
 
 @Composable
+@ReadOnlyComposable
 fun Modifier.shimmerEffect(): Modifier =
     shimmerEffect(
         baseColor = MaterialTheme.colorScheme.surfaceVariant,

@@ -45,18 +45,6 @@
     <issue id="ComposeModifierMissing" message="This @Composable function emits content but doesn't have a modifier parameter.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information." errorLine1="fun TvFallbackWebBrowser(" errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location file="src/tv/java/com/parseus/codecinfo/ui/externalLinks/TvFallbackWebBrowser.kt" line="35" column="5" />
     </issue>
-    <issue id="ComposeModifierReused" message="One branch passes the modifier parameter, but this branch does not. Pass it to every branch whose composable accepts a modifier.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#dont-re-use-modifiers for more information." errorLine1="        TooltipBox(" errorLine2="        ~~~~~~~~~~">
-        <location file="src/mobile/java/com/parseus/codecinfo/ui/ItemSearchBar.kt" line="719" column="9" />
-    </issue>
-    <issue id="ComposeModifierWithoutDefault" message="This @Composable function has a modifier parameter but it doesn't have a default value.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information." errorLine1="    modifier: Modifier," errorLine2="    ~~~~~~~~~~~~~~~~~~">
-        <location file="src/mobile/java/com/parseus/codecinfo/ui/ItemRow.kt" line="379" column="5" />
-    </issue>
-    <issue id="ComposeModifierWithoutDefault" message="This @Composable function has a modifier parameter but it doesn't have a default value.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information." errorLine1="    modifier: Modifier," errorLine2="    ~~~~~~~~~~~~~~~~~~">
-        <location file="src/tv/java/com/parseus/codecinfo/ui/MainTvScreen.kt" line="248" column="5" />
-    </issue>
-    <issue id="ComposeMutableParameters" message="Using mutable objects as state in Compose will cause your users to see incorrect or stale data in your app. Mutable objects that are not observable, such as ArrayList&lt;T&gt; or a mutable data class, cannot be observed by Compose to trigger recomposition when they change.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#do-not-use-inherently-mutable-types-as-parameters for more information." errorLine1="    backstack: MutableList&lt;WearNavKey&gt;," errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearApp.kt" line="61" column="16" />
-    </issue>
     <issue id="ComposeParameterOrder" message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#10;Current params are: `[modifier: Modifier = Modifier, itemName: String, propertyList: ObjectList&lt;DetailsProperty&gt;, knownProblems: ObjectList&lt;KnownProblem&gt;, isLoading: Boolean = false, hasKnownProblems: Boolean = false, isTwoPane: Boolean = false, isDrm: Boolean = false, onBackClick: (() -&gt; Unit)? = null, onShareClick: (() -&gt; Unit)? = null, onCopyName: (() -&gt; Unit)? = null, onCopyDetails: (() -&gt; Unit)? = null, onCopyPropertyValue: ((DetailsProperty) -&gt; Unit)? = null, onCopyPropertyFull: ((DetailsProperty) -&gt; Unit)? = null, onLinkClicked: ((String) -&gt; Unit)? = null]` but should be `[itemName: String, propertyList: ObjectList&lt;DetailsProperty&gt;, knownProblems: ObjectList&lt;KnownProblem&gt;, modifier: Modifier = Modifier, isLoading: Boolean = false, hasKnownProblems: Boolean = false, isTwoPane: Boolean = false, isDrm: Boolean = false, onBackClick: (() -&gt; Unit)? = null, onShareClick: (() -&gt; Unit)? = null, onCopyName: (() -&gt; Unit)? = null, onCopyDetails: (() -&gt; Unit)? = null, onCopyPropertyValue: ((DetailsProperty) -&gt; Unit)? = null, onCopyPropertyFull: ((DetailsProperty) -&gt; Unit)? = null, onLinkClicked: ((String) -&gt; Unit)? = null]`.&#10;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information." errorLine1="fun DetailsScreen(" errorLine2="                 ^">
         <location file="src/mobile/java/com/parseus/codecinfo/ui/DetailsScreen.kt" line="62" column="18" />
     </issue>
@@ -146,27 +134,6 @@
     </issue>
     <issue id="ComposeParameterOrder" message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#10;Current params are: `[modifier: Modifier = Modifier, hasDeviceIssues: Boolean = false, onItemClick: (SimpleInfo) -&gt; Unit, onMoreActionClick: (MoreAction) -&gt; Unit, viewModel: ItemsViewModel = viewModel()]` but should be `[onItemClick: (SimpleInfo) -&gt; Unit, onMoreActionClick: (MoreAction) -&gt; Unit, modifier: Modifier = Modifier, hasDeviceIssues: Boolean = false, viewModel: ItemsViewModel = viewModel()]`.&#10;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information." errorLine1="fun WearHomePager(" errorLine2="                 ^">
         <location file="src/wear/java/com/parseus/codecinfo/ui/WearHomePager.kt" line="26" column="18" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(showBackground = true)" errorLine2="^">
-        <location file="src/mobile/java/com/parseus/codecinfo/ui/DetailsScreen.kt" line="776" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(showBackground = true)" errorLine2="^">
-        <location file="src/mobile/java/com/parseus/codecinfo/ui/ItemScreen.kt" line="489" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(showBackground = true)" errorLine2="^">
-        <location file="src/mobile/java/com/parseus/codecinfo/ui/externalLinks/FallbackWebBrowserDialog.kt" line="72" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(device = &quot;id:tv_1080p&quot;)" errorLine2="^">
-        <location file="src/tv/java/com/parseus/codecinfo/ui/ItemScreen.kt" line="342" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(device = &quot;id:tv_1080p&quot;)" errorLine2="^">
-        <location file="src/tv/java/com/parseus/codecinfo/ui/ItemScreen.kt" line="368" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(device = &quot;id:tv_1080p&quot;)" errorLine2="^">
-        <location file="src/tv/java/com/parseus/codecinfo/ui/ItemScreen.kt" line="391" column="1" />
-    </issue>
-    <issue id="ComposePreviewPublic" message="Composables annotated with @Preview that are used only for previewing the UI should not be public.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#preview-composables-should-not-be-public for more information." errorLine1="@Preview(device = &quot;id:tv_1080p&quot;)" errorLine2="^">
-        <location file="src/tv/java/com/parseus/codecinfo/ui/ItemScreen.kt" line="406" column="1" />
     </issue>
     <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="                ItemSearchBar(" errorLine2="                ^">
         <location file="src/mobile/java/com/parseus/codecinfo/ui/MainScreen.kt" line="95" column="17" />

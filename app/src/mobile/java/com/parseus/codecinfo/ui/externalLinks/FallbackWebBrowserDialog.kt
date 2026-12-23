@@ -71,7 +71,7 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
 
 @Preview(showBackground = true)
 @Composable
-fun FallbackWebBrowserDialogPreview() {
+private fun FallbackWebBrowserDialogPreview() {
     CodecInfoTheme {
         FallbackWebBrowserDialog(
             url = "https://developer.android.com".toUri(),

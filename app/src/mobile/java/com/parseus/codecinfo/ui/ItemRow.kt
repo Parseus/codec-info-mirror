@@ -376,7 +376,6 @@ fun DrmItem(
 
 @Composable
 private fun SelectableSegmentedRow(
-    modifier: Modifier,
     isTwoPane: Boolean,
     isSelected: Boolean,
     shapes: ListItemShapes,
@@ -384,6 +383,7 @@ private fun SelectableSegmentedRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onLongClickLabel: String,
+    modifier: Modifier = Modifier,
     overlineContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,

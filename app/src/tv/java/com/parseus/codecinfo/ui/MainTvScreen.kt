@@ -152,7 +152,6 @@ private fun MainTvScreenContent(
         modifier = modifier.fillMaxSize(),
     ) {
         MainTvContent(
-            modifier = Modifier,
             infoType = infoType,
             codecList = codecList,
             drmList = drmList,
@@ -245,7 +244,6 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
 
 @Composable
 private fun MainTvContent(
-    modifier: Modifier,
     infoType: InfoType,
     codecList: ObjectList<CodecSimpleInfo>?,
     drmList: ObjectList<DrmSimpleInfo>?,
@@ -253,6 +251,7 @@ private fun MainTvContent(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
     onFilterChanged: () -> Unit = {},
@@ -338,7 +337,6 @@ private fun MainTvDrawerPreview() {
 private fun MainTvContentPreview() {
     CodecInfoTheme {
         MainTvContent(
-            modifier = Modifier,
             infoType = InfoType.DRM,
             codecList = null,
             drmList =

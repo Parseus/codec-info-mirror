@@ -775,7 +775,7 @@ private fun DetailsPropertyItemPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun DetailsScreenSkeleton(
+private fun DetailsScreenSkeleton(
     modifier: Modifier = Modifier,
     propertyList: ObjectList<DetailsProperty> = emptyObjectList(),
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),

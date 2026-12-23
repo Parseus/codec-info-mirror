@@ -6,6 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -52,6 +53,7 @@ fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {
 fun Modifier.overscanSafePadding(): Modifier = padding(horizontal = 58.dp, vertical = 28.dp)
 
 @Composable
+@ReadOnlyComposable
 fun Modifier.shimmerEffect(): Modifier =
     shimmerEffect(
         baseColor = MaterialTheme.colorScheme.surfaceVariant,

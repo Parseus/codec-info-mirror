@@ -725,11 +725,12 @@ fun TooltipIconButton(
                 }
             },
             state = rememberTooltipState(isPersistent = false),
+            modifier = modifier,
         ) {
             IconButton(
                 onClick = onClick,
                 shapes = IconButtonDefaults.shapes(),
-                modifier = modifier.semantics(mergeDescendants = true) {},
+                modifier = Modifier.semantics(mergeDescendants = true) {},
             ) {
                 Icon(painter = painter, contentDescription = contentDescription)
             }
