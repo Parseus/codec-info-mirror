@@ -21,7 +21,7 @@ fun Context.isBatterySaverActive(): Boolean {
 fun Context.shouldLimitBackgroundWork(): Boolean {
     val powerManager = getSystemService(PowerManager::class.java) ?: return false
     return powerManager.isPowerSaveMode ||
-        (Build.VERSION.SDK_INT >= 29 &&
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             powerManager.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE)
 }
 

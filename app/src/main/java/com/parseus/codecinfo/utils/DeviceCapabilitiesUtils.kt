@@ -25,6 +25,7 @@ fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> =
         addGeneralInfo(context, propertyList)
         addMediaPerformanceClass(context, propertyList)
         addTvSpecificInfo(context, propertyList)
+        addMediaQualityInfo(context, propertyList)
         addDisplayModesInfo(context, display, propertyList)
         addDisplayHdrCapabilities(context, display, propertyList)
         addWideColorGamutInfo(context, display, propertyList)
