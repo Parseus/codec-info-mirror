@@ -66,7 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
-import com.parseus.codecinfo.data.VARIANT_LIBRARIES
+import com.parseus.codecinfo.data.MOBILE_LIBRARIES
 import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
@@ -261,7 +261,7 @@ fun AboutScreen(
 
     if (showLicensesDialog) {
         LicenseDialog(
-            libraries = VARIANT_LIBRARIES,
+            libraries = MOBILE_LIBRARIES,
             onDismiss = { showLicensesDialog = false },
             onLinkClicked = { url ->
                 externalLinksViewModel.setLaunchedExternalLink(url.toUri())

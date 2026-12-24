@@ -242,7 +242,7 @@
     <string name="no_email_apps_clipboard">No apps can perform this action. Email address was copied to the clipboard.</string>
 
     <string name="about_licenses">Licenses</string>
-    <string name="about_license_notice_title">Notices for libraries:</string>
+    <string name="about_license_notice_title">Notices for:</string>
     <string name="about_changelog">What\'s new</string>
     <string name="about_report_bugs">Report bugs</string>
     <string name="about_send_feedback">Send feedback</string>

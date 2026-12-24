@@ -13,4 +13,5 @@ val TV_LIBRARIES: ObjectList<Library> =
                 LicenseType.MIT,
             )
         )
+        add(IBM_PLEX_FONTS)
     }
