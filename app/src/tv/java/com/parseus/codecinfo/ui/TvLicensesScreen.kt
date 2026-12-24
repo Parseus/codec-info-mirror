@@ -20,14 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
-import com.parseus.codecinfo.data.VARIANT_LIBRARIES
+import com.parseus.codecinfo.data.TV_LIBRARIES
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
 fun TvLicensesScreen(
     modifier: Modifier = Modifier,
-    libraries: ObjectList<Library> = VARIANT_LIBRARIES,
+    libraries: ObjectList<Library> = TV_LIBRARIES,
     onLibraryClick: (Library) -> Unit,
 ) {
     // Focus is lost after switching from the About screen.

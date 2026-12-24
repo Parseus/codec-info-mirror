@@ -35,6 +35,7 @@ okio = "3.18.2"
 play-services-basement = "18.12.1"
 play-services-wearable = "20.0.1"
 profileinstaller = "1.4.1"
+qrcodegen = "1.8.0"
 review = "2.0.2"
 review-ktx = "2.0.2"
 serialization = "1.13.0"
@@ -117,6 +118,7 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 play-services-basement = { group = "com.google.android.gms", name = "play-services-basement", version.ref = "play-services-basement" }
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "play-services-wearable" }
 plumber-android = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }
+qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
 review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "review-ktx" }
 review = { module = "com.google.android.play:review", version.ref = "review" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }

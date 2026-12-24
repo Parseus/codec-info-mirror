@@ -53,6 +53,7 @@ import com.parseus.codecinfo.utils.buildExportFileName
 import com.parseus.codecinfo.utils.buildExportPayload
 import com.parseus.codecinfo.utils.buildShareIntent
 import com.parseus.codecinfo.utils.copyToClipboard
+import com.parseus.codecinfo.utils.createQrCode
 import com.parseus.codecinfo.utils.createSafDocumentIntent
 import com.parseus.codecinfo.utils.getScopeShortLabel
 import com.parseus.codecinfo.utils.isSafCreateDocumentAvailable
@@ -60,6 +61,7 @@ import com.parseus.codecinfo.utils.isShareIntentAvailable
 import com.parseus.codecinfo.utils.launchShareChooser
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.utils.writeContentToUri
+import io.nayuki.qrcodegen.QrCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -103,6 +105,16 @@ fun TvShareScreen(
         rememberSaveable(initialScope) {
             mutableStateOf(initialScope ?: ExportScope.CodecAndDrmList)
         }
+    val qrCode by
+        produceState<QrCode?>(initialValue = null, context, activeScope, selectedFormat) {
+            value = null
+            // All info is slow to gather and never fits in a QR code.
+            if (activeScope != ExportScope.AllInfo) {
+                val payload = buildExportPayload(context, activeScope, selectedFormat)
+                value = createQrCode(payload.content)
+            }
+        }
+    var showQrCode by rememberSaveable { mutableStateOf(false) }
     var pendingSafScope by rememberSaveable { mutableStateOf<ExportScope?>(null) }
     var pendingSafFormatPref by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -179,6 +191,7 @@ fun TvShareScreen(
         selectedFormat = selectedFormat,
         isSafAvailable = isSafAvailable,
         isShareAvailable = isShareAvailable,
+        isQrCodeAvailable = qrCode != null,
         onFormatSelected = { format ->
             coroutineScope.launch {
                 context.settingsRepository.setExportFormat(format.prefValue)
@@ -187,9 +200,20 @@ fun TvShareScreen(
         onScopeSelected = { activeScope = it },
         onSaveToFile = startSaveToFile,
         onShare = startShare,
+        onShowQrCode = { showQrCode = true },
         onCopyToClipboard = startCopyToClipboard,
         onCancel = onDismiss,
     )
+
+    qrCode?.let { code ->
+        if (showQrCode) {
+            TvQrCodeDialog(
+                qrCode = code,
+                title = getScopeShortLabel(context, activeScope),
+                onDismiss = { showQrCode = false },
+            )
+        }
+    }
 }
 
 @Composable
@@ -200,10 +224,12 @@ fun TvShareScreenContent(
     selectedFormat: ExportFormat = ExportFormat.TXT,
     isSafAvailable: Boolean = true,
     isShareAvailable: Boolean = true,
+    isQrCodeAvailable: Boolean = true,
     onFormatSelected: (ExportFormat) -> Unit = {},
     onScopeSelected: (ExportScope) -> Unit = {},
     onSaveToFile: () -> Unit = {},
     onShare: () -> Unit = {},
+    onShowQrCode: () -> Unit = {},
     onCopyToClipboard: () -> Unit = {},
     onCancel: () -> Unit,
 ) {
@@ -321,14 +347,32 @@ fun TvShareScreenContent(
                 }
             }
 
-            if (!isSafAvailable && !isShareAvailable) {
-                item(key = "no_options") {
-                    Text(
-                        text = stringResource(R.string.export_no_options_available),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+            if (isQrCodeAvailable) {
+                item(key = "action_qr_code") {
+                    ListItem(
+                        selected = false,
+                        onClick = onShowQrCode,
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_qr_code),
+                                contentDescription = null,
+                            )
+                        },
+                        headlineContent = { Text(stringResource(R.string.action_show_qr_code)) },
                     )
+                }
+            }
+
+            if (!isSafAvailable && !isShareAvailable) {
+                if (!isQrCodeAvailable) {
+                    item(key = "no_options") {
+                        Text(
+                            text = stringResource(R.string.export_no_options_available),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+                        )
+                    }
                 }
                 if (activeScope !is ExportScope.AllInfo) {
                     item(key = "action_copy") {

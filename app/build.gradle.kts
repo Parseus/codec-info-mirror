@@ -268,6 +268,7 @@ dependencies {
 
     "tvImplementation"(libs.androidx.navigationevent.compose)
     "tvImplementation"(libs.androidx.tv.material)
+    "tvImplementation"(libs.qrcodegen)
 
     "wearImplementation"(libs.androidx.compose.remote.creation.compose)
     "wearImplementation"(libs.androidx.glance.wear)
