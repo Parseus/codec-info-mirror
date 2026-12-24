@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui.settings
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.COMMON_KEYBOARD_SHORTCUTS
 import com.parseus.codecinfo.ui.ESCAPE_KEYBOARD_SHORTCUT
+import com.parseus.codecinfo.ui.FULLSCREEN_KEYBOARD_SHORTCUT
+import com.parseus.codecinfo.ui.NEW_WINDOW_KEYBOARD_SHORTCUT
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 
@@ -53,6 +56,16 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
             ) {
                 COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
                     KeyboardShortcutRow(shortcut.keyLabelResId, shortcut.descriptionResId)
+                }
+                KeyboardShortcutRow(
+                    NEW_WINDOW_KEYBOARD_SHORTCUT.keyLabelResId,
+                    NEW_WINDOW_KEYBOARD_SHORTCUT.descriptionResId,
+                )
+                if (Build.VERSION.SDK_INT >= 34) {
+                    KeyboardShortcutRow(
+                        FULLSCREEN_KEYBOARD_SHORTCUT.keyLabelResId,
+                        FULLSCREEN_KEYBOARD_SHORTCUT.descriptionResId,
+                    )
                 }
                 KeyboardShortcutRow(
                     ESCAPE_KEYBOARD_SHORTCUT.keyLabelResId,

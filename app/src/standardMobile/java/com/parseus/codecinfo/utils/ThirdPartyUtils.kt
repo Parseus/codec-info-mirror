@@ -33,4 +33,4 @@ fun handleAppUpdateOnResume(
     scope: CoroutineScope,
 ) {}
 
-fun cleanInAppUpdateReferences() {}
+fun cleanInAppUpdateReferences(activity: Activity) {}

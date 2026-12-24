@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnAfter
 import androidx.collection.emptyObjectList
@@ -96,6 +97,7 @@ import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.isPrintingSupported
 import com.parseus.codecinfo.utils.isSafCreateDocumentAvailable
 import com.parseus.codecinfo.utils.launchStoreIntent
+import com.parseus.codecinfo.utils.openNewWindow
 import com.parseus.codecinfo.utils.sendFeedbackEmail
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.DetailsKey
@@ -123,6 +125,7 @@ fun CodecInfoApp(
     onDetailItemChanged: (SimpleInfo?) -> Unit,
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Unit,
+    onToggleFullscreen: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -175,6 +178,15 @@ fun CodecInfoApp(
         )
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
+
+    // Another window might have changed settings that affect the lists.
+    LaunchedEffect(itemsViewModel, searchViewModel) {
+        ItemsViewModel.dataVersion.collect {
+            if (itemsViewModel.syncWithOtherWindows(context)) {
+                searchViewModel.refreshIfInitialized(context)
+            }
+        }
+    }
 
     val searchFocusRequester = remember { FocusRequester() }
 
@@ -285,7 +297,16 @@ fun CodecInfoApp(
                 // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
                 .semantics { testTagsAsResourceId = true }
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+                    if (
+                        Build.VERSION.SDK_INT >= 34 &&
+                            event.type == KeyEventType.KeyDown &&
+                            event.key == Key.F11
+                    ) {
+                        if (event.nativeKeyEvent.repeatCount == 0) {
+                            onToggleFullscreen()
+                        }
+                        true
+                    } else if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
                         when (event.key) {
                             Key.F -> {
                                 searchFocusRequester.requestFocus()
@@ -323,6 +344,15 @@ fun CodecInfoApp(
 
                             Key.V -> {
                                 onPasteIntoSearch()
+                                true
+                            }
+
+                            Key.N -> {
+                                if (event.nativeKeyEvent.repeatCount == 0) {
+                                    activity?.openNewWindow(
+                                        mainViewModel.currentDetailItem as? CodecSimpleInfo
+                                    )
+                                }
                                 true
                             }
 
@@ -465,6 +495,7 @@ fun CodecInfoApp(
                             showWarning = showWarning,
                             updateStatus = updateStatus,
                             selectedItem = selectedItem,
+                            onTabChanged = mainViewModel::updateCurrentInfoType,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -630,7 +661,7 @@ fun CodecInfoApp(
                                 ?.item
                         ShareSelectionDialog(
                             initialScope = key.scope,
-                            isDrmTab = InfoType.currentInfoType == InfoType.DRM,
+                            isDrmTab = mainViewModel.currentInfoType == InfoType.DRM,
                             selectedItem = currentDetail,
                             selectedFormat = selectedExportFormat,
                             isSafAvailable = isSafAvailable,

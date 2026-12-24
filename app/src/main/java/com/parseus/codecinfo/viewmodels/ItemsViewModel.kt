@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -68,6 +69,8 @@ class ItemsViewModel : ViewModel() {
 
     private var preCacheJob: Job? = null
     private var visiblePrefetchJob: Job? = null
+
+    private var loadedDataVersion = _dataVersion.value
 
     fun loadData(context: Context) {
         if (_allAudioState.value != null) return
@@ -110,6 +113,7 @@ class ItemsViewModel : ViewModel() {
                 visiblePrefetchJob?.cancel()
                 clearCodecCaches()
                 clearDrmCaches()
+                loadedDataVersion = _dataVersion.updateAndGet { it + 1 }
 
                 _allAudioState.update { null }
                 _allVideoState.update { null }
@@ -146,6 +150,7 @@ class ItemsViewModel : ViewModel() {
                 preCacheJob?.cancel()
                 visiblePrefetchJob?.cancel()
                 clearCodecCaches()
+                loadedDataVersion = _dataVersion.updateAndGet { it + 1 }
 
                 val audioJob =
                     launch(Dispatchers.IO) {
@@ -162,6 +167,31 @@ class ItemsViewModel : ViewModel() {
                 preCacheHotCodecs(appContext)
             }
         }
+
+    /**
+     * Reloads the lists if they were refreshed in another window. Shared caches are already up to
+     * date, so they aren't cleared here.
+     *
+     * @return true if the lists were outdated
+     */
+    fun syncWithOtherWindows(context: Context): Boolean {
+        val currentVersion = _dataVersion.value
+        if (loadedDataVersion == currentVersion) return false
+        loadedDataVersion = currentVersion
+
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            launch(Dispatchers.IO) {
+                _allAudioState.value = getSimpleCodecInfoList(appContext, true)
+            }
+            launch(Dispatchers.IO) {
+                _allVideoState.value = getSimpleCodecInfoList(appContext, false)
+            }
+            launch(Dispatchers.IO) { _allDrmsState.value = getSimpleDrmInfoList(appContext) }
+            _refreshDetailsTrigger.emit(Unit)
+        }
+        return true
+    }
 
     private fun preCacheHotCodecs(context: Context) {
         preCacheJob?.cancel()
@@ -336,6 +366,10 @@ class ItemsViewModel : ViewModel() {
         val VISIBLE_PREFETCH_DEBOUNCE = 100.milliseconds
         const val VISIBLE_PREFETCH_LOOKAHEAD = 2
         private val traceCookieCounter = AtomicInteger(0)
+
+        // Shared between windows, incremented each time the lists are refreshed in any of them.
+        private val _dataVersion = MutableStateFlow(0)
+        val dataVersion: StateFlow<Int> = _dataVersion.asStateFlow()
 
         private val HOT_MIME_TYPES =
             objectListOf(

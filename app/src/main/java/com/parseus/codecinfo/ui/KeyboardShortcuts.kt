@@ -78,9 +78,27 @@ val ESCAPE_KEYBOARD_SHORTCUT =
         0,
     )
 
-fun Context.createKeyboardShortcutGroup(includeEscape: Boolean = false): KeyboardShortcutGroup =
+val NEW_WINDOW_KEYBOARD_SHORTCUT =
+    AppKeyboardShortcut(
+        R.string.keyboard_key_ctrl_n,
+        R.string.keyboard_shortcut_new_window,
+        KeyEvent.KEYCODE_N,
+    )
+
+val FULLSCREEN_KEYBOARD_SHORTCUT =
+    AppKeyboardShortcut(
+        R.string.keyboard_key_f11,
+        R.string.keyboard_shortcut_fullscreen,
+        KeyEvent.KEYCODE_F11,
+        0,
+    )
+
+fun Context.createKeyboardShortcutGroup(
+    includeEscape: Boolean = false,
+    extraShortcuts: List<AppKeyboardShortcut> = emptyList(),
+): KeyboardShortcutGroup =
     KeyboardShortcutGroup(getString(R.string.keyboard_shortcuts)).apply {
-        COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
+        (COMMON_KEYBOARD_SHORTCUTS + extraShortcuts).forEach { shortcut ->
             addItem(
                 KeyboardShortcutInfo(
                     getString(shortcut.descriptionResId),

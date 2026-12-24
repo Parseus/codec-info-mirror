@@ -105,7 +105,7 @@
     <string name="hlg_editing">HLG editing</string>
     <string name="roi_encoding">Region of interest encoding</string>
     <string name="supported_layering_schemas">Supported temporal layering schemas</string>
-    
+
     <string name="security_model">Security model</string>
     <string name="security_model_sandboxed">Sandboxed</string>
     <string name="security_model_memory_safe">Memory-safe</string>
@@ -214,6 +214,8 @@
     <string name="keyboard_shortcut_paste">Paste into search</string>
     <string name="keyboard_shortcut_device_info">Open Device info</string>
     <string name="keyboard_shortcut_about_app">Open About screen</string>
+    <string name="keyboard_shortcut_new_window">Open new window</string>
+    <string name="keyboard_shortcut_fullscreen">Toggle full screen</string>
     <string name="keyboard_shortcut_close">Close</string>
 
     <string name="copied_to_clipboard">Copied to clipboard</string>
@@ -228,6 +230,8 @@
     <string name="keyboard_key_ctrl_comma" translatable="false">Ctrl + ,</string>
     <string name="keyboard_key_ctrl_i" translatable="false">Ctrl + I</string>
     <string name="keyboard_key_ctrl_g" translatable="false">Ctrl + G</string>
+    <string name="keyboard_key_ctrl_n" translatable="false">Ctrl + N</string>
+    <string name="keyboard_key_f11" translatable="false">F11</string>
     <string name="keyboard_key_esc" translatable="false">Esc</string>
 
     <string name="feedback_email" translatable="false">parseus.dev@gmail.com</string>

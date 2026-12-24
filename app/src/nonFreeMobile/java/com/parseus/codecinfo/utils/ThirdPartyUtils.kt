@@ -23,6 +23,7 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -33,6 +34,11 @@ private const val MIN_IMMEDIATE_UPDATE_PRIORITY = 4
 private var appUpdateManager: AppUpdateManager? = null
 private var updateListener: InstallStateUpdatedListener? = null
 private var inAppUpdateResultLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
+
+// Only one window at a time handles in-app updates, since the references above are shared.
+private var updateOwner: WeakReference<Activity>? = null
+
+private fun isUpdateOwner(activity: Activity): Boolean = updateOwner?.get() === activity
 
 enum class UpdateType {
     Flexible,
@@ -46,7 +52,8 @@ fun createInAppUpdateResultLauncher(
     activity: ComponentActivity,
     snackbarHostState: SnackbarHostState,
 ) {
-    inAppUpdateResultLauncher =
+    // Always registered, so that the registration order stays the same after a recreation.
+    val launcher =
         activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             handleAppUpdateOnActivityResult(
                 activity,
@@ -55,6 +62,10 @@ fun createInAppUpdateResultLauncher(
                 activity.lifecycleScope,
             )
         }
+    if (updateOwner?.get() == null) {
+        updateOwner = WeakReference(activity)
+        inAppUpdateResultLauncher = launcher
+    }
 }
 
 fun initializeAppRating(activity: ComponentActivity, viewModel: AppRatingViewModel) {
@@ -74,6 +85,7 @@ fun checkForUpdate(
     snackbarHostState: SnackbarHostState,
     scope: CoroutineScope,
 ) {
+    if (!isUpdateOwner(activity)) return
     if (activity.getInstallSourceFromPackageManager() != InstallSource.PlayStore) return
 
     appUpdateManager = AppUpdateManagerFactory.create(activity)
@@ -161,7 +173,9 @@ fun handleAppUpdateOnResume(
     scope: CoroutineScope,
 ) {
     if (appUpdateType == UpdateType.Flexible) {
-        handleFlexibleUpdateOnResume(activity, snackbarHostState, scope)
+        if (isUpdateOwner(activity)) {
+            handleFlexibleUpdateOnResume(activity, snackbarHostState, scope)
+        }
     } else if (appUpdateType == UpdateType.Immediate) {
         handleImmediateUpdateOnResume(activity)
     }
@@ -212,9 +226,11 @@ private fun showSnackbarForDownloadedUpdate(
     }
 }
 
-fun cleanInAppUpdateReferences() {
+fun cleanInAppUpdateReferences(activity: Activity) {
+    if (!isUpdateOwner(activity)) return
     updateListener?.let { appUpdateManager?.unregisterListener(it) }
     appUpdateManager = null
     updateListener = null
     inAppUpdateResultLauncher = null
+    updateOwner = null
 }

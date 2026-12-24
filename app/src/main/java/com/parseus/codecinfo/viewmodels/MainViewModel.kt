@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.parseus.codecinfo.data.ExportRequest
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.AppNavKey
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +37,10 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     var currentDetailItem by mutableStateOf<SimpleInfo?>(savedStateHandle["current_detail"])
         private set
 
+    var currentInfoType by
+        mutableStateOf(savedStateHandle.get<InfoType>("current_info_type") ?: InfoType.Audio)
+        private set
+
     val backstack =
         mutableStateListOf<AppNavKey>().apply {
             val saved: List<AppNavKey>? = savedStateHandle["backstack"]
@@ -55,6 +60,11 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     fun updateCurrentDetailItem(item: SimpleInfo?) {
         currentDetailItem = item
         savedStateHandle["current_detail"] = item
+    }
+
+    fun updateCurrentInfoType(infoType: InfoType) {
+        currentInfoType = infoType
+        savedStateHandle["current_info_type"] = infoType
     }
 
     fun setPerformedUpdateAndRatingChecks() {

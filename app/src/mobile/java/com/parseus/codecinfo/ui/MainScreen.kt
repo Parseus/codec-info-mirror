@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -56,13 +57,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
-    modifier: Modifier = Modifier,
-    viewModel: ItemsViewModel = viewModel(),
-    searchViewModel: SearchViewModel = viewModel(),
     isWideScreen: Boolean,
-    showWarning: Boolean = false,
-    updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
-    selectedItem: SimpleInfo? = null,
+    onTabChanged: (InfoType) -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -72,6 +68,12 @@ fun MainScreen(
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ItemsViewModel = viewModel(),
+    searchViewModel: SearchViewModel = viewModel(),
+    showWarning: Boolean = false,
+    updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
+    selectedItem: SimpleInfo? = null,
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
@@ -135,6 +137,12 @@ fun MainScreen(
         } finally {
             viewModel.setScrolling("MainPager", false)
         }
+    }
+
+    val currentOnTabChanged by rememberUpdatedState(onTabChanged)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .collect { currentOnTabChanged(InfoType.fromInt(it)) }
     }
 
     LaunchedEffect(viewModel) {

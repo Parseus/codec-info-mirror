@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
 import android.os.Bundle
+import android.os.OutcomeReceiver
 import android.service.chooser.ChooserAction
 import android.speech.RecognizerIntent
 import android.view.KeyboardShortcutGroup
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -146,6 +148,11 @@ class MainActivity : BaseCodecInfoActivity() {
             WindowCompat.enableEdgeToEdge(window)
 
             super.onCreate(savedInstanceState)
+
+            if (savedInstanceState == null && isRedundantLauncherStart()) {
+                finish()
+                return@trace
+            }
 
             createInAppUpdateResultLauncher(this, mainViewModel.snackbarHostState)
 
@@ -289,6 +296,11 @@ class MainActivity : BaseCodecInfoActivity() {
                                 searchViewModel.setSearchQuery(text)
                             }
                         },
+                        onToggleFullscreen = {
+                            if (Build.VERSION.SDK_INT >= 34) {
+                                toggleFullscreen()
+                            }
+                        },
                     )
 
                     RateBottomSheet(onRateClick = { launchStoreIntent(this) })
@@ -315,12 +327,33 @@ class MainActivity : BaseCodecInfoActivity() {
             }
         }
 
+    /**
+     * If a task was started by something else than the launcher icon (e.g. a shortcut), tapping the
+     * icon puts another instance on top of the existing one instead of only showing the task.
+     * singleTop would prevent that, but it also blocks opening new windows from the focused one.
+     */
+    private fun isRedundantLauncherStart(): Boolean =
+        !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN &&
+            intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+            intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
+
     override fun onProvideKeyboardShortcuts(
         data: MutableList<KeyboardShortcutGroup>,
         menu: Menu?,
         deviceId: Int,
     ) {
-        data.add(createKeyboardShortcutGroup(includeEscape = true))
+        data.add(
+            createKeyboardShortcutGroup(
+                includeEscape = true,
+                extraShortcuts =
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        listOf(NEW_WINDOW_KEYBOARD_SHORTCUT, FULLSCREEN_KEYBOARD_SHORTCUT)
+                    } else {
+                        listOf(NEW_WINDOW_KEYBOARD_SHORTCUT)
+                    },
+            )
+        )
     }
 
     private fun launchVoiceSearch() {
@@ -394,25 +427,16 @@ class MainActivity : BaseCodecInfoActivity() {
                 openCodecFromShortcut(intent)
                 intent.action = null
             }
-            ACTION_SHARE_LIST -> {
-                val isDrm = InfoType.currentInfoType == InfoType.DRM
-                mainViewModel.requestExport(
-                    ExportRequest(ExportScope.CurrentList(isDrm), actionFormat, ExportAction.Share)
-                )
-                intent.action = null
-            }
-            ACTION_SHARE_ALL -> {
-                mainViewModel.requestExport(
-                    ExportRequest(ExportScope.AllInfo, actionFormat, ExportAction.Share)
-                )
-                intent.action = null
-            }
+            ACTION_SHARE_LIST,
+            ACTION_SHARE_ALL,
             ACTION_SHARE_DETAILS -> {
-                mainViewModel.currentDetailItem?.let { item ->
-                    mainViewModel.requestExport(
-                        ExportRequest(ExportScope.fromItem(item), actionFormat, ExportAction.Share)
+                // The scope comes with the intent, since it might be delivered to another window.
+                IntentCompat.getParcelableExtra(
+                        intent,
+                        EXTRA_EXPORT_SCOPE,
+                        ExportScope::class.java,
                     )
-                }
+                    ?.let { scope -> shareFromIntent(scope, actionFormat) }
                 intent.action = null
             }
             ACTION_HANDLE_WEAR_EXPORT -> {
@@ -421,6 +445,23 @@ class MainActivity : BaseCodecInfoActivity() {
                 cancelWearExportNotification(this)
                 intent.action = null
             }
+        }
+    }
+
+    private fun shareFromIntent(scope: ExportScope, format: ExportFormat) {
+        mainViewModel.viewModelScope.launch {
+            // The activity is exported, so make sure that such a codec actually exists.
+            if (
+                scope is ExportScope.CodecDetails &&
+                    itemsViewModel.findCodec(
+                        scope.codecId,
+                        scope.codecName,
+                        scope.codecId.startsWith("audio/", ignoreCase = true),
+                    ) == null
+            ) {
+                return@launch
+            }
+            mainViewModel.requestExport(ExportRequest(scope, format, ExportAction.Share))
         }
     }
 
@@ -458,7 +499,7 @@ class MainActivity : BaseCodecInfoActivity() {
 
     @Suppress("USELESS_CAST")
     override fun onDestroy() {
-        cleanInAppUpdateReferences()
+        cleanInAppUpdateReferences(this)
         super.onDestroy()
     }
 
@@ -467,6 +508,28 @@ class MainActivity : BaseCodecInfoActivity() {
         if (hasFocus) {
             updateImmersiveMode()
         }
+    }
+
+    @RequiresApi(34)
+    private fun toggleFullscreen() {
+        // Exiting works only if full screen was entered this way, otherwise the system rejects it.
+        val shouldEnter = isInMultiWindowMode
+        requestFullscreenMode(
+            if (shouldEnter) FULLSCREEN_MODE_REQUEST_ENTER else FULLSCREEN_MODE_REQUEST_EXIT,
+            object : OutcomeReceiver<Void, Throwable> {
+                override fun onResult(result: Void?) = Unit
+
+                override fun onError(error: Throwable) {
+                    if (!shouldEnter) return
+                    // Might be called on any thread on API 36.1 and lower.
+                    lifecycleScope.launch {
+                        mainViewModel.snackbarHostState.showSnackbar(
+                            getString(R.string.fullscreen_error)
+                        )
+                    }
+                }
+            },
+        )
     }
 
     private fun updateImmersiveMode() {
@@ -520,7 +583,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 }
             }
             ExportAction.Share -> {
-                val isCodecTab = InfoType.currentInfoType != InfoType.DRM
+                val isCodecTab = mainViewModel.currentInfoType != InfoType.DRM
                 val detailItem = mainViewModel.currentDetailItem
                 lifecycleScope.launch {
                     val payload =
@@ -549,6 +612,7 @@ class MainActivity : BaseCodecInfoActivity() {
                                             R.drawable.ic_sort,
                                             ACTION_SHARE_LIST,
                                             0,
+                                            ExportScope.CurrentList(isDrm = !isCodecTab),
                                             request.format,
                                         )
                                     )
@@ -561,6 +625,7 @@ class MainActivity : BaseCodecInfoActivity() {
                                             R.drawable.ic_info,
                                             ACTION_SHARE_ALL,
                                             1,
+                                            ExportScope.AllInfo,
                                             request.format,
                                         )
                                     )
@@ -584,6 +649,7 @@ class MainActivity : BaseCodecInfoActivity() {
                                             R.drawable.ic_hardware,
                                             ACTION_SHARE_DETAILS,
                                             2,
+                                            ExportScope.fromItem(detailItem),
                                             request.format,
                                         )
                                     )

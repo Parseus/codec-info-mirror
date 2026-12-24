@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.utils
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -28,6 +29,8 @@ private const val EXTRA_CODEC_IS_AUDIO = "extra_codec_is_audio"
 // Launchers usually show up to 4 shortcuts, with at most 2 dynamic ones if there are more.
 private const val MAX_RECENT_CODECS = 2
 
+private const val MIN_LARGE_SCREEN_WIDTH_DP = 600
+
 private val recentCodecsMutex = Mutex()
 
 data class RecentCodec(val codecId: String, val codecName: String, val isAudio: Boolean) {
@@ -35,14 +38,17 @@ data class RecentCodec(val codecId: String, val codecName: String, val isAudio: 
     val shortcutId: String
         get() = "codec:$codecId/$codecName"
 
+    fun toIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java)
+            .setAction(ACTION_OPEN_CODEC)
+            .putExtra(EXTRA_CODEC_ID, codecId)
+            .putExtra(EXTRA_CODEC_NAME, codecName)
+            .putExtra(EXTRA_CODEC_IS_AUDIO, isAudio)
+
     fun toShortcut(context: Context, rank: Int): ShortcutInfoCompat {
         val intent =
-            Intent(context, MainActivity::class.java)
-                .setAction(ACTION_OPEN_CODEC)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(EXTRA_CODEC_ID, codecId)
-                .putExtra(EXTRA_CODEC_NAME, codecName)
-                .putExtra(EXTRA_CODEC_IS_AUDIO, isAudio)
+            toIntent(context)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val iconResId = if (isAudio) R.drawable.ic_shortcut_audio else R.drawable.ic_shortcut_video
         return ShortcutInfoCompat.Builder(context, shortcutId)
             .setShortLabel(codecName)
@@ -62,6 +68,28 @@ data class RecentCodec(val codecId: String, val codecName: String, val isAudio: 
             )
         }
     }
+}
+
+/** Small screens would only get a separate full screen task instead of another visible window. */
+fun Activity.canShowMultipleWindows(): Boolean =
+    isInMultiWindowMode ||
+        resources.configuration.smallestScreenWidthDp >= MIN_LARGE_SCREEN_WIDTH_DP
+
+/** Opens a new window, showing details of [codec] if it's provided. */
+fun Activity.openNewWindow(codec: CodecSimpleInfo?) {
+    val intent =
+        if (codec != null) {
+            RecentCodec(codec.codecId, codec.codecName, codec.isAudio).toIntent(this)
+        } else {
+            Intent(this, MainActivity::class.java)
+        }
+    startActivity(
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        )
+    )
 }
 
 suspend fun addRecentCodecShortcut(context: Context, codec: CodecSimpleInfo) {

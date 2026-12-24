@@ -24,6 +24,7 @@ fun ItemActionMenu(
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
     onShare: () -> Unit,
+    onOpenInNewWindow: (() -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val hasPhysicalKeyboard =
@@ -73,13 +74,27 @@ fun ItemActionMenu(
             DropdownMenuItem(
                 onClick = onShare,
                 text = { Text(stringResource(R.string.action_share)) },
-                shape = MenuDefaults.standaloneItemShape,
+                shape =
+                    if (onOpenInNewWindow != null) MenuDefaults.leadingItemShape
+                    else MenuDefaults.standaloneItemShape,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
                 trailingContent =
                     if (hasPhysicalKeyboard) {
                         { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
                     } else null,
             )
+            if (onOpenInNewWindow != null) {
+                DropdownMenuItem(
+                    onClick = onOpenInNewWindow,
+                    text = { Text(stringResource(R.string.context_menu_open_in_new_window)) },
+                    shape = MenuDefaults.trailingItemShape,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), null) },
+                    trailingContent =
+                        if (hasPhysicalKeyboard) {
+                            { Text(stringResource(R.string.keyboard_key_ctrl_n)) }
+                        } else null,
+                )
+            }
         }
     }
 }

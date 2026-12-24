@@ -25,8 +25,7 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
-            android:launchMode="singleTop">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -73,6 +72,10 @@
         <meta-data android:name="android.allow_multiple_resumed_activities"
             android:value="true" />
         <meta-data android:name="android.supports_size_changes"
+            android:value="true" />
+
+        <property
+            android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
             android:value="true" />
 
     </application>

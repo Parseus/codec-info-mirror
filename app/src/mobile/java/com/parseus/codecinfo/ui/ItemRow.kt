@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,9 @@ import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.AutoResizeText
+import com.parseus.codecinfo.utils.canShowMultipleWindows
 import com.parseus.codecinfo.utils.getHighlightedText
+import com.parseus.codecinfo.utils.openNewWindow
 import java.util.UUID
 
 @Composable
@@ -102,6 +105,15 @@ fun CodecItem(
     val copyNameLabel = stringResource(R.string.context_menu_copy_codec_name)
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
     val shareLabel = stringResource(R.string.action_share)
+    val openInNewWindowLabel = stringResource(R.string.context_menu_open_in_new_window)
+
+    val activity = LocalActivity.current
+    val onOpenInNewWindow: (() -> Unit)? =
+        if (activity?.canShowMultipleWindows() == true) {
+            { activity.openNewWindow(codec) }
+        } else {
+            null
+        }
 
     val rowModifier =
         modifier
@@ -112,7 +124,7 @@ fun CodecItem(
                     role = Role.Button
                 }
                 customActions =
-                    listOf(
+                    listOfNotNull(
                         CustomAccessibilityAction(copyNameLabel) {
                             onCopyName()
                             true
@@ -124,6 +136,12 @@ fun CodecItem(
                         CustomAccessibilityAction(shareLabel) {
                             onShare()
                             true
+                        },
+                        onOpenInNewWindow?.let { openInNewWindow ->
+                            CustomAccessibilityAction(openInNewWindowLabel) {
+                                openInNewWindow()
+                                true
+                            }
                         },
                     )
             }
@@ -247,6 +265,13 @@ fun CodecItem(
                     onShare()
                     showMenu = false
                 },
+                onOpenInNewWindow =
+                    onOpenInNewWindow?.let { openInNewWindow ->
+                        {
+                            openInNewWindow()
+                            showMenu = false
+                        }
+                    },
             )
         }
     }

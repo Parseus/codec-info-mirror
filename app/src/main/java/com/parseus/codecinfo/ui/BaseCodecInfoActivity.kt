@@ -15,6 +15,7 @@ abstract class BaseCodecInfoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         disableApiBlacklistOnPie()
         super.onCreate(savedInstanceState)
+        instanceCount++
         jankStats = createJankStats(window)
     }
 
@@ -34,9 +35,15 @@ abstract class BaseCodecInfoActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
+        instanceCount--
+        // The caches are shared with other windows.
+        if (isFinishing && instanceCount == 0) {
             clearSavedLists()
         }
         super.onDestroy()
+    }
+
+    private companion object {
+        var instanceCount = 0
     }
 }

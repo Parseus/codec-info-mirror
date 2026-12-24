@@ -35,6 +35,9 @@
     <string name="action_print">Print</string>
     <string name="print_job_name">Codec Info – %1$s</string>
     <string name="print_page_footer">Codec Info — Page %1$d / %2$d</string>
+    <string name="context_menu_open_in_new_window">Open in new window</string>
+    <string name="fullscreen_error">Unable to enter full screen.</string>
+
     <string name="print_error">Unable to start printing.</string>
     <string name="print_device_summary">%1$s %2$s • Android %3$s (API %4$s)</string>
 
