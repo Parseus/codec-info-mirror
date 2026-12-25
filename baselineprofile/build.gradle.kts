@@ -18,8 +18,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     defaultConfig {
@@ -43,6 +43,10 @@ android {
         create("tv") { dimension = "platform" }
         create("wear") { dimension = "platform" }
     }
+}
+
+kotlin {
+    jvmToolchain(25)
 }
 
 detekt {
