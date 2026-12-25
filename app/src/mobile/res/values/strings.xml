@@ -7,6 +7,7 @@
 
     <string name="shortcut_video_codecs">Video codecs</string>
     <string name="codec_not_available">%1$s is not on the codec list.</string>
+    <string name="drm_not_available">%1$s is not on the DRM list.</string>
 
     <string name="close_details">Close details</string>
 

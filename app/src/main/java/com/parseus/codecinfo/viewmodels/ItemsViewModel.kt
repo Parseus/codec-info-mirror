@@ -11,6 +11,7 @@ import androidx.tracing.trace
 import androidx.tracing.traceAsync
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
@@ -23,6 +24,7 @@ import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.drm.isDetailedDrmInfoCached
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.shouldLimitBackgroundWork
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +73,8 @@ class ItemsViewModel : ViewModel() {
     private var visiblePrefetchJob: Job? = null
 
     private var loadedDataVersion = _dataVersion.value
+
+    var currentHomePage: Int = InfoType.Audio.tabPosition
 
     fun loadData(context: Context) {
         if (_allAudioState.value != null) return
@@ -313,7 +317,12 @@ class ItemsViewModel : ViewModel() {
             it.codecId == codecId && it.codecName == codecName
         }
 
+    /** Waits for the DRM list to load. Returns null if the DRM isn't on it. */
+    suspend fun findDrm(drmUuid: UUID): DrmSimpleInfo? =
+        allDrmsState.filterNotNull().first().firstOrNull { it.drmUuid == drmUuid }
+
     fun selectTab(position: Int) {
+        currentHomePage = position
         _selectTabRequests.trySend(position)
     }
 

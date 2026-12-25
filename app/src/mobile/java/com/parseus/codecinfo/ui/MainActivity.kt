@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.app.SearchManager
+import android.app.assist.AssistContent
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -49,6 +50,7 @@ import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
@@ -438,6 +440,10 @@ class MainActivity : BaseCodecInfoActivity() {
                 openCodecFromShortcut(intent)
                 intent.action = null
             }
+            ACTION_OPEN_DRM -> {
+                openDrmFromIntent(intent)
+                intent.action = null
+            }
             ACTION_SHARE_LIST,
             ACTION_SHARE_ALL,
             ACTION_SHARE_DETAILS -> {
@@ -490,6 +496,41 @@ class MainActivity : BaseCodecInfoActivity() {
                 mainViewModel.snackbarHostState.showSnackbar(message)
             }
         }
+    }
+
+    private fun openDrmFromIntent(intent: Intent) {
+        val drmUuid = parseUuidOrNull(intent.getStringExtra(EXTRA_DRM_UUID)) ?: return
+        val vendor = DrmVendor.getFromUuid(drmUuid)
+        val fallbackName =
+            when {
+                vendor == null -> drmUuid.toString()
+                vendor.properNameResId != -1 -> getString(vendor.properNameResId)
+                else -> vendor.name
+            }
+        val message = getString(R.string.drm_not_available, fallbackName)
+        mainViewModel.viewModelScope.launch {
+            val drm = itemsViewModel.findDrm(drmUuid)
+            mainViewModel.popToRoot()
+            if (drm != null) {
+                mainViewModel.pushBackstack(AppNavKey.Details(drm))
+            } else {
+                mainViewModel.snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
+
+    override fun onProvideAssistContent(outContent: AssistContent) {
+        super.onProvideAssistContent(outContent)
+        val screenContext =
+            resolveAppNavAssistContext(
+                openedUrl = externalLinksViewModel.urlOpened.value,
+                backstack = mainViewModel.backstack,
+                currentInfoType = mainViewModel.currentInfoType,
+                isSearchExpanded = searchViewModel.isSearchExpanded,
+                searchViewModel = searchViewModel,
+                itemsViewModel = itemsViewModel,
+            )
+        populateAssistContent(this, outContent, screenContext, MainActivity::class.java)
     }
 
     override fun onResume() {

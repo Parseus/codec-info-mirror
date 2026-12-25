@@ -47,13 +47,22 @@ fun WearHomePager(
         }
     }
 
-    LaunchedEffect(pagerState) {
+    LaunchedEffect(pagerState, viewModel) {
         snapshotFlow { pagerState.currentPage }
             .collect { page ->
+                viewModel.currentHomePage = page
                 if (page < InfoType.INFO_TYPE_COUNT) {
                     InfoType.currentInfoType = InfoType.fromInt(page)
                 }
             }
+    }
+
+    LaunchedEffect(viewModel, pagerState) {
+        viewModel.selectTabFlow.collect { position ->
+            if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+                pagerState.scrollToPage(position)
+            }
+        }
     }
 
     HorizontalPagerScaffold(

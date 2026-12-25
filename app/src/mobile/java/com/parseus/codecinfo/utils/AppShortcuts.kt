@@ -17,18 +17,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-// Must match the values in res/xml/shortcuts.xml (both mobile and mobileDebug).
-const val ACTION_OPEN_SEARCH = "com.parseus.codecinfo.ACTION_OPEN_SEARCH"
-const val ACTION_OPEN_DEVICE_INFO = "com.parseus.codecinfo.ACTION_OPEN_DEVICE_INFO"
-const val ACTION_OPEN_DEVICE_ISSUES = "com.parseus.codecinfo.ACTION_OPEN_DEVICE_ISSUES"
-const val ACTION_OPEN_TAB = "com.parseus.codecinfo.ACTION_OPEN_TAB"
-const val EXTRA_TAB_POSITION = "extra_tab_position"
-
-const val ACTION_OPEN_CODEC = "com.parseus.codecinfo.ACTION_OPEN_CODEC"
-private const val EXTRA_CODEC_ID = "extra_codec_id"
-private const val EXTRA_CODEC_NAME = "extra_codec_name"
-private const val EXTRA_CODEC_IS_AUDIO = "extra_codec_is_audio"
-
 // Launchers usually show up to 4 shortcuts, with at most 2 dynamic ones if there are more.
 private const val MAX_RECENT_CODECS = 2
 

@@ -51,7 +51,7 @@ fun MainTvScreen(
     val context = LocalContext.current
     val selectedInfoTypePosition by
         viewModel.selectTabFlow.collectAsStateWithLifecycle(
-            initialValue = InfoType.Audio.tabPosition
+            initialValue = viewModel.currentHomePage.coerceIn(0, InfoType.INFO_TYPE_COUNT - 1)
         )
 
     val infoType = remember(selectedInfoTypePosition) { InfoType.fromInt(selectedInfoTypePosition) }

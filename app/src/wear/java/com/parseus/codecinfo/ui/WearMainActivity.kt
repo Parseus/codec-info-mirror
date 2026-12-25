@@ -2,6 +2,7 @@ package com.parseus.codecinfo.ui
 
 import android.app.RemoteInput
 import android.app.SearchManager
+import android.app.assist.AssistContent
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -29,12 +30,28 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.widgets.updateWearSurfacesOnSettingsChange
+import com.parseus.codecinfo.utils.ACTION_OPEN_CODEC
+import com.parseus.codecinfo.utils.ACTION_OPEN_DEVICE_INFO
+import com.parseus.codecinfo.utils.ACTION_OPEN_DEVICE_ISSUES
+import com.parseus.codecinfo.utils.ACTION_OPEN_DRM
+import com.parseus.codecinfo.utils.ACTION_OPEN_SEARCH
+import com.parseus.codecinfo.utils.ACTION_OPEN_TAB
+import com.parseus.codecinfo.utils.AssistScreenContext
+import com.parseus.codecinfo.utils.EXTRA_CODEC_ID
+import com.parseus.codecinfo.utils.EXTRA_CODEC_IS_AUDIO
+import com.parseus.codecinfo.utils.EXTRA_CODEC_NAME
+import com.parseus.codecinfo.utils.EXTRA_DRM_UUID
+import com.parseus.codecinfo.utils.EXTRA_TAB_POSITION
 import com.parseus.codecinfo.utils.buildExportPayload
 import com.parseus.codecinfo.utils.buildShareIntent
+import com.parseus.codecinfo.utils.itemsForInfoType
 import com.parseus.codecinfo.utils.launchShareChooser
+import com.parseus.codecinfo.utils.parseUuidOrNull
+import com.parseus.codecinfo.utils.populateAssistContent
 import com.parseus.codecinfo.utils.sendExportToPhone
 import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
@@ -157,21 +174,90 @@ class WearMainActivity : BaseCodecInfoActivity() {
     }
 
     private fun handleIntent(intent: Intent, backstack: MutableList<WearNavKey>) {
-        if (intent.action == Intent.ACTION_APPLICATION_PREFERENCES) {
-            if (backstack.lastOrNull() != WearNavKey.Settings) {
-                backstack.add(WearNavKey.Settings)
+        when (intent.action) {
+            Intent.ACTION_APPLICATION_PREFERENCES -> {
+                if (backstack.lastOrNull() != WearNavKey.Settings) {
+                    backstack.add(WearNavKey.Settings)
+                }
+                intent.action = null
             }
-            intent.action = null
-            return
+            ACTION_OPEN_SEARCH -> {
+                if (backstack.lastOrNull() !is WearNavKey.Search) {
+                    backstack.add(WearNavKey.Search())
+                }
+                intent.action = null
+            }
+            ACTION_OPEN_DEVICE_INFO -> {
+                if (backstack.lastOrNull() != WearNavKey.DeviceInfo) {
+                    backstack.add(WearNavKey.DeviceInfo)
+                }
+                intent.action = null
+            }
+            ACTION_OPEN_DEVICE_ISSUES -> {
+                if (backstack.lastOrNull() != WearNavKey.DeviceIssues) {
+                    backstack.add(WearNavKey.DeviceIssues)
+                }
+                intent.action = null
+            }
+            ACTION_OPEN_TAB -> {
+                val position = intent.getIntExtra(EXTRA_TAB_POSITION, -1)
+                if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+                    while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
+                    InfoType.currentInfoType = InfoType.fromInt(position)
+                    viewModel.selectTab(position)
+                }
+                intent.action = null
+            }
+            ACTION_OPEN_CODEC,
+            ACTION_OPEN_DRM -> {
+                openItemFromIntent(intent)
+                intent.action = null
+            }
+            else -> handleLegacyExtras(intent, backstack)
         }
+    }
 
+    private fun openItemFromIntent(intent: Intent) {
+        when (intent.action) {
+            ACTION_OPEN_CODEC -> {
+                val codecId = intent.getStringExtra(EXTRA_CODEC_ID) ?: return
+                val codecName = intent.getStringExtra(EXTRA_CODEC_NAME) ?: return
+                val isAudio = intent.getBooleanExtra(EXTRA_CODEC_IS_AUDIO, false)
+                lifecycleScope.launch {
+                    val codec = viewModel.findCodec(codecId, codecName, isAudio) ?: return@launch
+                    val detailsKey = WearNavKey.Details.fromItem(codec)
+                    while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
+                    if (backstack.lastOrNull() != detailsKey) {
+                        backstack.add(detailsKey)
+                    }
+                }
+            }
+            ACTION_OPEN_DRM -> {
+                val drmUuid = parseUuidOrNull(intent.getStringExtra(EXTRA_DRM_UUID)) ?: return
+                lifecycleScope.launch {
+                    val drm = viewModel.findDrm(drmUuid) ?: return@launch
+                    val detailsKey = WearNavKey.Details.fromItem(drm)
+                    while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
+                    if (backstack.lastOrNull() != detailsKey) {
+                        backstack.add(detailsKey)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun handleLegacyExtras(intent: Intent, backstack: MutableList<WearNavKey>) {
         val codecId = intent.getStringExtra("codecId")
         val codecName = intent.getStringExtra("codecName")
         val drmName = intent.getStringExtra("drmName")
-        val drmUuid = IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
+        val drmUuid =
+            IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
+                ?: parseUuidOrNull(intent.getStringExtra("drmUuid"))
         val query = intent.getStringExtra(SearchManager.QUERY)
 
-        if ((codecId != null && codecName != null) || (drmName != null && drmUuid != null)) {
+        val hasCodec = codecId != null && codecName != null
+        val hasDrm = drmName != null && drmUuid != null
+        if (hasCodec || hasDrm) {
             val detailsKey = WearNavKey.Details(codecId, codecName, drmName, drmUuid)
             if (backstack.lastOrNull() != detailsKey) {
                 backstack.add(detailsKey)
@@ -192,6 +278,13 @@ class WearMainActivity : BaseCodecInfoActivity() {
             }
             intent.removeExtra(SearchManager.QUERY)
         }
+    }
+
+    override fun onProvideAssistContent(outContent: AssistContent) {
+        super.onProvideAssistContent(outContent)
+        if (viewModel.isAmbientMode.value) return
+        val screenContext = resolveWearAssistContext(backstack, viewModel, searchViewModel)
+        populateAssistContent(this, outContent, screenContext, WearMainActivity::class.java)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -263,5 +356,64 @@ class WearMainActivity : BaseCodecInfoActivity() {
     companion object {
         const val EXTRA_QUERY = "extra_query"
         private const val KEY_BACKSTACK = "backstack"
+    }
+}
+
+private fun resolveWearAssistContext(
+    backstack: List<WearNavKey>,
+    itemsViewModel: ItemsViewModel,
+    searchViewModel: SearchViewModel,
+): AssistScreenContext {
+    val destination = backstack.lastOrNull { it !is WearNavKey.Share } ?: WearNavKey.Home
+    return when (destination) {
+        WearNavKey.Home -> {
+            val page = itemsViewModel.currentHomePage
+            if (page in 0 until InfoType.INFO_TYPE_COUNT) {
+                val infoType = InfoType.fromInt(page)
+                AssistScreenContext.ItemList(infoType, itemsForInfoType(itemsViewModel, infoType))
+            } else {
+                AssistScreenContext.None
+            }
+        }
+        is WearNavKey.Details -> {
+            val codecId = destination.codecId
+            val codecName = destination.codecName
+            val drmName = destination.drmName
+            val drmUuid = destination.drmUuid
+            if (codecId != null && codecName != null) {
+                val codec =
+                    itemsViewModel.allAudioState.value?.asList()?.firstOrNull {
+                        it.codecId == codecId && it.codecName == codecName
+                    }
+                        ?: itemsViewModel.allVideoState.value?.asList()?.firstOrNull {
+                            it.codecId == codecId && it.codecName == codecName
+                        }
+                AssistScreenContext.CodecDetails(
+                    codecId = codecId,
+                    codecName = codecName,
+                    isAudio = codec?.isAudio,
+                    isEncoder = codec?.isEncoder,
+                    isHardwareAccelerated = codec?.isHardwareAccelereated,
+                )
+            } else if (drmName != null && drmUuid != null) {
+                AssistScreenContext.DrmDetails(drmName, drmUuid)
+            } else {
+                AssistScreenContext.None
+            }
+        }
+        is WearNavKey.Search -> {
+            val query =
+                searchViewModel.queryState.text.toString().ifBlank {
+                    destination.initialQuery.orEmpty()
+                }
+            AssistScreenContext.Search(query, searchViewModel.searchResultState.value)
+        }
+        WearNavKey.DeviceInfo -> AssistScreenContext.DeviceInfo
+        WearNavKey.DeviceIssues -> AssistScreenContext.DeviceIssues
+        WearNavKey.About,
+        WearNavKey.Changelog,
+        WearNavKey.Licenses -> AssistScreenContext.About
+        WearNavKey.Settings -> AssistScreenContext.Settings
+        is WearNavKey.Share -> AssistScreenContext.None
     }
 }

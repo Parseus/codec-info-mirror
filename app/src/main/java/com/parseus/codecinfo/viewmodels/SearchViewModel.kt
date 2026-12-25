@@ -57,6 +57,8 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private val _expandRequests = Channel<Unit>(Channel.CONFLATED)
     val expandRequests: Flow<Unit> = _expandRequests.receiveAsFlow()
 
+    var isSearchExpanded: Boolean = false
+
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
 

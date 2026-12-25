@@ -43,6 +43,7 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
+import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.TvFallbackWebBrowser
 import com.parseus.codecinfo.ui.settings.TvSettingsScreen
 import com.parseus.codecinfo.utils.*
@@ -61,6 +62,7 @@ fun TvCodecInfoApp() {
     val mainViewModel: MainViewModel = viewModel()
     val itemsViewModel: ItemsViewModel = viewModel()
     val searchViewModel: SearchViewModel = viewModel()
+    val externalLinksViewModel: ExternalLinksViewModel = viewModel()
     val backstack = mainViewModel.backstack
 
     TrackScreenState(backstack.last().toString())
@@ -198,13 +200,18 @@ fun TvCodecInfoApp() {
                         SearchRoute(mainViewModel, searchViewModel, coroutineScope)
                     }
                     entry<AppNavKey.About> {
-                        AboutRoute(onBackClick)
+                        AboutRoute(
+                            onBackClick = onBackClick,
+                            onFallbackUrlChanged = externalLinksViewModel::setUrlOpened,
+                        )
                     }
                     entry<AppNavKey.DeviceInfo> {
                         DeviceInfoRoute(mainViewModel)
                     }
                     entry<AppNavKey.DeviceIssues> {
-                        DeviceIssuesRoute()
+                        DeviceIssuesRoute(
+                            onFallbackUrlChanged = externalLinksViewModel::setUrlOpened
+                        )
                     }
                     entry<AppNavKey.Share> { key ->
                         TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
@@ -305,11 +312,17 @@ private fun SearchRoute(
 }
 
 @Composable
-private fun AboutRoute(onBackClick: () -> Unit) {
+private fun AboutRoute(
+    onBackClick: () -> Unit,
+    onFallbackUrlChanged: (Uri?) -> Unit,
+) {
     val context = LocalContext.current
     var currentSubScreen by rememberSaveable { mutableStateOf(AboutSubScreen.Main) }
     var previousSubScreen by rememberSaveable { mutableStateOf(AboutSubScreen.Main) }
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    LaunchedEffect(fallbackUrl) { onFallbackUrlChanged(fallbackUrl) }
+    DisposableEffect(Unit) { onDispose { onFallbackUrlChanged(null) } }
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -383,9 +396,12 @@ private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
 }
 
 @Composable
-private fun DeviceIssuesRoute() {
+private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
     val context = LocalContext.current
     var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    LaunchedEffect(fallbackUrl) { onFallbackUrlChanged(fallbackUrl) }
+    DisposableEffect(Unit) { onDispose { onFallbackUrlChanged(null) } }
     val deviceIssuesList by
         produceState<ObjectList<KnownProblem>>(
             initialValue = emptyObjectList(),

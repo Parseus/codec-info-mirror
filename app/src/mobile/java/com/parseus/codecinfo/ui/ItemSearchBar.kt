@@ -127,14 +127,20 @@ fun ItemSearchBar(
         }
     }
 
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.isSearchExpanded = false }
+    }
+
     // Lazily initialize search data once the search bar is expanded or receives a query.
     LaunchedEffect(searchBarState, queryState, viewModel, context) {
         snapshotFlow {
-            searchBarState.targetValue == SearchBarValue.Expanded || queryState.text.isNotEmpty()
+            val expanded = searchBarState.targetValue == SearchBarValue.Expanded
+            expanded to (expanded || queryState.text.isNotEmpty())
         }
             .distinctUntilChanged()
-            .collect { shouldInitialize ->
-                if (shouldInitialize) {
+            .collect { state ->
+                viewModel.isSearchExpanded = state.first
+                if (state.second) {
                     viewModel.initData(context)
                 }
             }
