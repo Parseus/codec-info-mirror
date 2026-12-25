@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.view.KeyEvent
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -49,12 +51,14 @@ import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickInd
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.input.WearableButtons
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.utils.PhysicalButtonShortcutInfo
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -72,6 +76,7 @@ fun WearSearchScreen(
     onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
     modifier: Modifier = Modifier,
+    searchButtonShortcut: PhysicalButtonShortcutInfo? = null,
 ) {
     val context = LocalContext.current
     LaunchedEffect(viewModel, context) {
@@ -100,6 +105,7 @@ fun WearSearchScreen(
         onRemoveHistory = onRemoveHistory,
         isAmbientMode = isAmbientMode,
         modifier = modifier,
+        searchButtonShortcut = searchButtonShortcut,
     )
 }
 
@@ -114,6 +120,7 @@ fun WearSearchScreenContent(
     onRemoveHistory: (String) -> Unit,
     isAmbientMode: Boolean,
     modifier: Modifier = Modifier,
+    searchButtonShortcut: PhysicalButtonShortcutInfo? = null,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -160,6 +167,20 @@ fun WearSearchScreenContent(
                                 Text(searchLabel)
                             }
                         },
+                        secondaryLabel =
+                            searchButtonShortcut?.let { shortcut ->
+                                {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                R.string.wear_button_shortcut_hint,
+                                                stringResource(shortcut.locationResId),
+                                            ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            },
                         icon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search),
@@ -475,6 +496,30 @@ private fun WearSearchScreenNoResultsPreview() {
             onHistoryClick = {},
             onRemoveHistory = {},
             isAmbientMode = false,
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun WearSearchScreenWithPhysicalButtonPreview() {
+    CodecInfoTheme {
+        WearSearchScreenContent(
+            searchResultState = SearchResultState(isQueryEmpty = true),
+            suggestionState = SearchSuggestionState(),
+            showHwIcon = true,
+            onSearchClick = {},
+            onItemClick = {},
+            onHistoryClick = {},
+            onRemoveHistory = {},
+            isAmbientMode = false,
+            searchButtonShortcut =
+                PhysicalButtonShortcutInfo(
+                    keyCode = KeyEvent.KEYCODE_STEM_1,
+                    actionResId = R.string.action_search,
+                    locationResId = R.string.wear_button_location_top_right,
+                    locationZone = WearableButtons.LOCATION_NE,
+                ),
         )
     }
 }

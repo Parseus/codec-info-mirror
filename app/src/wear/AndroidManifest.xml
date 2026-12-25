@@ -13,6 +13,10 @@
         tools:ignore="MissingApplicationIcon"
         tools:replace="android:theme">
 
+        <uses-library
+            android:name="com.google.android.wearable"
+            android:required="false" />
+
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="true"

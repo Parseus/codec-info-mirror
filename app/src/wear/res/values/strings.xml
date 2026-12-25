@@ -12,4 +12,20 @@
     <string name="wear_export_send_failed">Failed to send to phone</string>
     <string name="wear_export_format_button">Format: %1$s</string>
     <string name="wear_export_choose_action">Send or share</string>
+
+    <string name="wear_physical_buttons_header">Physical buttons</string>
+    <string name="wear_button_shortcut_hint">Shortcut: %1$s</string>
+    <string name="wear_button_location_top">Top button</string>
+    <string name="wear_button_location_bottom">Bottom button</string>
+    <string name="wear_button_location_top_right">Top right button</string>
+    <string name="wear_button_location_top_left">Top left button</string>
+    <string name="wear_button_location_bottom_right">Bottom right button</string>
+    <string name="wear_button_location_bottom_left">Bottom left button</string>
+    <string name="wear_button_location_center_right">Center right button</string>
+    <string name="wear_button_location_center_left">Center left button</string>
+    <string name="wear_button_location_left_top">Top-left side button</string>
+    <string name="wear_button_location_left_bottom">Bottom-left side button</string>
+    <string name="wear_button_location_right_top">Top-right side button</string>
+    <string name="wear_button_location_right_bottom">Bottom-right side button</string>
+    <string name="wear_button_location_side">Side button</string>
 </resources>

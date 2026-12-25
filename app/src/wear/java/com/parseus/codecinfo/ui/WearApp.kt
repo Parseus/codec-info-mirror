@@ -53,6 +53,7 @@ import com.parseus.codecinfo.utils.getDeviceInfoCapabilities
 import com.parseus.codecinfo.utils.isPhoneExportAvailable
 import com.parseus.codecinfo.utils.isShareIntentAvailable
 import com.parseus.codecinfo.utils.openUrlOnPhone
+import com.parseus.codecinfo.utils.rememberPhysicalButtonShortcut
 import com.parseus.codecinfo.viewmodels.AboutViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -78,6 +79,7 @@ fun WearApp(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+    val searchButtonShortcut = rememberPhysicalButtonShortcut()
     val hasDeviceIssues by
         produceState(initialValue = false, context) {
             value =
@@ -176,6 +178,7 @@ fun WearApp(
                                 searchViewModel.removeFromHistory(context, query)
                             },
                             isAmbientMode = isAmbientMode,
+                            searchButtonShortcut = searchButtonShortcut,
                         )
                     }
 
@@ -209,6 +212,7 @@ fun WearApp(
                             onBugReportClick = { onOpenUrl(ISSUE_PAGE) },
                             onCodebergClick = { onOpenUrl(REPOSITORY_PAGE) },
                             isAmbientMode = isAmbientMode,
+                            physicalButtonShortcut = searchButtonShortcut,
                         )
                     }
 
