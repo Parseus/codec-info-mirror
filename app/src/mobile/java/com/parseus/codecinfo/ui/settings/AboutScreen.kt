@@ -36,7 +36,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,6 +68,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.MOBILE_LIBRARIES
 import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
@@ -105,8 +105,8 @@ fun AboutScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
+    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
     val isExpandedWidth =
         currentWindowAdaptiveInfoV2()
             .windowSizeClass

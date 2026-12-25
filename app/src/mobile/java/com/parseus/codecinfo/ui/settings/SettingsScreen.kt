@@ -40,7 +40,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,6 +74,7 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
 import com.parseus.codecinfo.ui.rememberZippedOptions
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
@@ -174,8 +174,8 @@ private fun SettingsScreenContent(
     val onKeyboardShortcutsClick = remember { { showKeyboardShortcutsDialog = true } }
     val onKeyboardShortcutsDialogDismiss = remember { { showKeyboardShortcutsDialog = false } }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
+    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

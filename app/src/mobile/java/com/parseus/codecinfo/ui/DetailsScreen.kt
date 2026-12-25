@@ -79,11 +79,13 @@ fun DetailsScreen(
     val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val isExpandedWidth = screenWidth >= 840.dp
 
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyStaggeredGridState()
     val scrollBehavior =
         if (isTwoPane) {
             TopAppBarDefaults.pinnedScrollBehavior()
         } else {
-            TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+            exitUntilCollapsedIfScrollableBehavior(if (isExpandedWidth) gridState else listState)
         }
     var isKnownProblemsExpanded by remember { mutableStateOf(true) }
     val onExpandableHeaderClick = remember {
@@ -91,8 +93,6 @@ fun DetailsScreen(
     }
     val animateProperties = knownProblems.isNotEmpty()
 
-    val listState = rememberLazyListState()
-    val gridState = rememberLazyStaggeredGridState()
     var prevExpanded by rememberSaveable { mutableStateOf(isExpandedWidth) }
     LaunchedEffect(isExpandedWidth) {
         if (prevExpanded != isExpandedWidth) {
