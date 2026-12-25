@@ -57,7 +57,11 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private val _expandRequests = Channel<Unit>(Channel.CONFLATED)
     val expandRequests: Flow<Unit> = _expandRequests.receiveAsFlow()
 
-    var isSearchExpanded: Boolean = false
+    var isSearchExpanded: Boolean
+        get() = savedStateHandle[KEY_SEARCH_EXPANDED] ?: false
+        set(value) {
+            savedStateHandle[KEY_SEARCH_EXPANDED] = value
+        }
 
     private val _isAmbientMode = MutableStateFlow(false)
     val isAmbientMode: StateFlow<Boolean> = _isAmbientMode.asStateFlow()
@@ -169,6 +173,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     }
 
     fun requestExpand() {
+        isSearchExpanded = true
         _expandRequests.trySend(Unit)
     }
 
@@ -188,5 +193,9 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
         viewModelScope.launch {
             context.applicationContext.settingsRepository.removeSearchHistory(query)
         }
+    }
+
+    private companion object {
+        const val KEY_SEARCH_EXPANDED = "search_expanded"
     }
 }

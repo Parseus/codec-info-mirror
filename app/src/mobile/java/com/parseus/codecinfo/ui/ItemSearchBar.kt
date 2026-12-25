@@ -15,7 +15,6 @@ import androidx.compose.foundation.content.TransferableContent
 import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.content.hasMediaType
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.TextFieldState
@@ -115,20 +114,23 @@ fun ItemSearchBar(
                     remember(context) { context.settingsRepository.getSettingsSync().immersiveMode }
             )
 
-    val searchBarState = rememberSearchBarState()
+    val shouldStartExpanded = remember(viewModel) { viewModel.isSearchExpanded }
+    val searchBarState =
+        rememberSearchBarState(
+            initialValue =
+                if (shouldStartExpanded) SearchBarValue.Expanded else SearchBarValue.Collapsed
+        )
     val queryState = viewModel.queryState
 
     val focusManager = LocalFocusManager.current
     // Prevent the search bar from staying expanded if the system autofocuses it on fresh launch.
     LaunchedEffect(Unit) {
-        focusManager.clearFocus()
-        if (searchBarState.currentValue != SearchBarValue.Collapsed) {
-            searchBarState.animateToCollapsed()
+        if (!shouldStartExpanded) {
+            focusManager.clearFocus()
+            if (searchBarState.currentValue != SearchBarValue.Collapsed) {
+                searchBarState.animateToCollapsed()
+            }
         }
-    }
-
-    DisposableEffect(viewModel) {
-        onDispose { viewModel.isSearchExpanded = false }
     }
 
     // Lazily initialize search data once the search bar is expanded or receives a query.
@@ -210,6 +212,7 @@ fun ItemSearchBar(
         onClearQuery = { viewModel.clearSearchQuery() },
         onItemClick = { item ->
             viewModel.addToHistory(context, queryState.text.toString())
+            viewModel.isSearchExpanded = false
             coroutineScope.launch { searchBarState.animateToCollapsed() }
             onItemClick(item)
         },
@@ -328,7 +331,7 @@ fun ItemSearchBarContent(
             AppBarWithSearch(
                 state = searchBarState,
                 inputField = inputField,
-                modifier = modifier.focusable(),
+                modifier = modifier,
                 colors = appBarColors,
                 windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior,
@@ -339,7 +342,7 @@ fun ItemSearchBarContent(
         AppBarWithSearch(
             state = searchBarState,
             inputField = inputField,
-            modifier = modifier.focusable(),
+            modifier = modifier,
             colors = appBarColors,
             actions = searchBarActions,
         )
