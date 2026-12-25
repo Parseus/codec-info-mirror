@@ -14,11 +14,15 @@ enum class DrmVendor(
     ClearKey(
         UUID(0x1077EFECC0B24D02L, -0x531cc3e1ad1d04b5L),
         R.string.drm_clearkey_pssh_name,
-    ),
+    ) {
+        override fun getVendorStringProperties(): IntObjectMap<String> = CLEARKEY_STRING_PROPERTIES
+    },
     DashIfClearKey(
         UUID(-2129748144642739255L, 8654423357094679310L),
         R.string.drm_clearkey_dash_if,
-    ),
+    ) {
+        override fun getVendorStringProperties(): IntObjectMap<String> = CLEARKEY_STRING_PROPERTIES
+    },
     /**
      * Not listed on DASH IF as a known DRM system; used by Netflix. Apparently a CENC version of
      * Apple's FairPlay, although identifies itself as Widevine (?). See:
@@ -76,6 +80,11 @@ enum class DrmVendor(
         val STANDARD_BYTE_ARRAY_PROPERTIES: IntObjectMap<String> =
             mutableIntObjectMapOf<String>().apply {
                 put(R.string.drm_property_device_id, MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
+            }
+
+        val CLEARKEY_STRING_PROPERTIES: IntObjectMap<String> =
+            mutableIntObjectMapOf<String>().apply {
+                put(R.string.drm_property_aidl_version, "aidlVersion")
             }
 
         val WIDEVINE_STRING_PROPERTIES: IntObjectMap<String> =

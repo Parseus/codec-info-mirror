@@ -172,6 +172,7 @@
     <string name="drm_property_metrics_vendor">Metrics: %s</string>
     <string name="drm_property_analog_output_capabilities">Analog output capabilities</string>
     <string name="drm_property_can_disable_analog_output">Can disable analog output</string>
+    <string name="drm_property_aidl_version">AIDL version</string>
 
     <string name="drm_metric_open_session_ok">Session opens, successful</string>
     <string name="drm_metric_open_session_error">Session opens, failed</string>
