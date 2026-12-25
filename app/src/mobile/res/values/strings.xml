@@ -49,4 +49,12 @@
     <string name="settings_wear_export_notifications">Watch export notifications</string>
     <string name="settings_wear_export_notifications_enabled">Enabled — tap to manage in system settings</string>
     <string name="settings_wear_export_notifications_disabled">Disabled — tap to enable notifications for exports sent from your watch</string>
+
+    <string name="widget_description">Number of available codecs and DRMs</string>
+    <string name="widget_codecs_label">Codecs</string>
+    <string name="widget_drms_label">DRMs</string>
+    <string name="widget_hw_count">%1$d HW</string>
+    <string name="widget_error_message">Unable to load widget content</string>
+    <string name="settings_add_widget">Add home screen widget</string>
+    <string name="settings_add_widget_summary">Pin a summary of available codecs and DRMs to your home screen</string>
 </resources>

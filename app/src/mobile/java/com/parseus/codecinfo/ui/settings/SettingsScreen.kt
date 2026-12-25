@@ -78,6 +78,8 @@ import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
 import com.parseus.codecinfo.ui.rememberZippedOptions
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
+import com.parseus.codecinfo.ui.widgets.isPinWidgetSupported
+import com.parseus.codecinfo.ui.widgets.requestPinCodecInfoWidget
 import com.parseus.codecinfo.utils.areWearExportNotificationsEnabled
 import com.parseus.codecinfo.utils.getDefaultThemeOption
 import com.parseus.codecinfo.utils.handleWearNotificationPermissionResult
@@ -138,8 +140,12 @@ fun SettingsScreen(
             }
         }
 
+    val canPinWidget = remember(context) { isPinWidgetSupported(context) }
+
     SettingsScreenContent(
         settings = settings,
+        showAddWidget = canPinWidget,
+        onAddWidgetClick = { coroutineScope.launch { requestPinCodecInfoWidget(context) } },
         showWearNotifications = hasPairedWatch,
         wearNotificationsEnabled = wearNotificationsEnabled,
         onWearNotificationsClick = {
@@ -165,6 +171,8 @@ private fun SettingsScreenContent(
     onAboutClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onSettingUpdate: (String, Any, Boolean) -> Unit,
+    showAddWidget: Boolean = false,
+    onAddWidgetClick: () -> Unit = {},
     showWearNotifications: Boolean = false,
     wearNotificationsEnabled: Boolean = false,
     onWearNotificationsClick: () -> Unit = {},
@@ -207,7 +215,13 @@ private fun SettingsScreenContent(
                         .testTag("SettingsList"),
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                displayPreferences(context, settings, onSettingUpdate)
+                displayPreferences(
+                    context = context,
+                    settings = settings,
+                    onSettingUpdate = onSettingUpdate,
+                    showAddWidget = showAddWidget,
+                    onAddWidgetClick = onAddWidgetClick,
+                )
                 sortingFilteringPreferences(settings, onSettingUpdate)
                 if (showWearNotifications) {
                     wearPreferences(wearNotificationsEnabled, onWearNotificationsClick)
@@ -226,6 +240,8 @@ private fun LazyListScope.displayPreferences(
     context: Context,
     settings: Settings,
     onSettingUpdate: (String, Any, Boolean) -> Unit,
+    showAddWidget: Boolean = false,
+    onAddWidgetClick: () -> Unit = {},
 ) {
     item {
         PreferenceCategory(stringResource(R.string.settings_category_display))
@@ -235,7 +251,8 @@ private fun LazyListScope.displayPreferences(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             var itemIndex = 0
-            val itemCount = 8 + (if (isNativeMonetAvailable()) 1 else 0)
+            val itemCount =
+                8 + (if (isNativeMonetAvailable()) 1 else 0) + (if (showAddWidget) 1 else 0)
 
             val lightThemeString = stringResource(R.string.app_theme_light)
             val darkThemeString = stringResource(R.string.app_theme_dark)
@@ -381,7 +398,7 @@ private fun LazyListScope.displayPreferences(
                     R.array.settings_open_external_links_values,
                 )
             ListPreference(
-                index = itemIndex,
+                index = itemIndex++,
                 count = itemCount,
                 title = stringResource(R.string.settings_open_external_links),
                 value = settings.openExternalLinks,
@@ -390,6 +407,17 @@ private fun LazyListScope.displayPreferences(
                     onSettingUpdate("open_external_links", newValue, true)
                 },
             )
+
+            if (showAddWidget) {
+                Preference(
+                    index = itemIndex,
+                    count = itemCount,
+                    iconResId = R.drawable.ic_widgets,
+                    title = stringResource(R.string.settings_add_widget),
+                    subtitle = stringResource(R.string.settings_add_widget_summary),
+                    onClick = onAddWidgetClick,
+                )
+            }
         }
     }
 }

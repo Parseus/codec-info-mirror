@@ -222,6 +222,7 @@ mapOf(
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
 val nonFreeWearImplementation = configurations.create("nonFreeWearImplementation")
+val standardMobileDebugImplementation = configurations.create("standardMobileDebugImplementation")
 val standardWearDebugImplementation = configurations.create("standardWearDebugImplementation")
 
 dependencies {
@@ -263,6 +264,9 @@ dependencies {
     "mobileImplementation"(libs.androidx.compose.material3.adaptive)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.layout)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.navigation3)
+    "mobileImplementation"(libs.androidx.glance)
+    "mobileImplementation"(libs.androidx.glance.appwidget)
+    "mobileImplementation"(libs.androidx.glance.material3)
     "mobileImplementation"(libs.androidx.window)
     "mobileImplementation"(libs.materialkolor.material3)
 
@@ -302,6 +306,8 @@ dependencies {
     nonFreeWearImplementation(libs.androidx.wear.remote.interactions)
     nonFreeWearImplementation(libs.play.services.wearable)
 
+    standardMobileDebugImplementation(libs.androidx.glance.appwidget.preview)
+    standardMobileDebugImplementation(libs.androidx.glance.preview)
     standardWearDebugImplementation(libs.androidx.glance.wear.tooling.preview)
 
     "baselineProfile"(project(":baselineprofile"))

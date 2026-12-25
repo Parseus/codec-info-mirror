@@ -53,6 +53,8 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.widgets.ensureWidgetPreviewsPublished
+import com.parseus.codecinfo.ui.widgets.updateMobileWidgetOnSettingsChange
 import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
@@ -168,6 +170,10 @@ class MainActivity : BaseCodecInfoActivity() {
 
                     updateImmersiveMode()
                 }
+            }
+            lifecycleScope.launch { updateMobileWidgetOnSettingsChange(applicationContext) }
+            lifecycleScope.launch(Dispatchers.IO) {
+                ensureWidgetPreviewsPublished(applicationContext)
             }
 
             externalLinksHelper = ExternalLinksHelper(this, lifecycle)
@@ -413,6 +419,11 @@ class MainActivity : BaseCodecInfoActivity() {
             ACTION_OPEN_DEVICE_INFO -> {
                 mainViewModel.popToRoot()
                 mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
+                intent.action = null
+            }
+            ACTION_OPEN_DEVICE_ISSUES -> {
+                mainViewModel.popToRoot()
+                mainViewModel.pushBackstack(AppNavKey.DeviceIssues)
                 intent.action = null
             }
             ACTION_OPEN_TAB -> {
