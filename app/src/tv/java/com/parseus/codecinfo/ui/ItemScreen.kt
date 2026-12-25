@@ -62,14 +62,14 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ItemScreen(
-    modifier: Modifier = Modifier,
     infoType: InfoType,
-    codecList: ObjectList<CodecSimpleInfo>? = null,
-    drmList: ObjectList<DrmSimpleInfo>? = null,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
+    codecList: ObjectList<CodecSimpleInfo>? = null,
+    drmList: ObjectList<DrmSimpleInfo>? = null,
     onFilterChanged: () -> Unit = {},
     isLoading: Boolean = false,
     onScrollStateChanged: (Boolean) -> Unit = {},

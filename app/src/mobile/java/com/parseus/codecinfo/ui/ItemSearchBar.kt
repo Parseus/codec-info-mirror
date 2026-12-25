@@ -83,12 +83,6 @@ private const val DRAG_TARGET_SCRIM_ALPHA = 0.08f
 
 @Composable
 fun ItemSearchBar(
-    modifier: Modifier = Modifier,
-    viewModel: SearchViewModel = viewModel(),
-    isWideScreen: Boolean = false,
-    showWarning: Boolean = false,
-    selectedItem: SimpleInfo? = null,
-    scrollBehavior: SearchBarScrollBehavior? = null,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -98,6 +92,12 @@ fun ItemSearchBar(
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = viewModel(),
+    isWideScreen: Boolean = false,
+    showWarning: Boolean = false,
+    selectedItem: SimpleInfo? = null,
+    scrollBehavior: SearchBarScrollBehavior? = null,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -781,7 +781,7 @@ private fun CompactOverflowActionsMenu(
 }
 
 @Composable
-fun GlobalActions(
+private fun GlobalActions(
     showWarning: Boolean,
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,

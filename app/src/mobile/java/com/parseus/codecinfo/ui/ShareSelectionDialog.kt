@@ -49,7 +49,6 @@ private data class ShareScopeOption(
 
 @Composable
 fun ShareSelectionDialog(
-    initialScope: ExportScope? = null,
     isDrmTab: Boolean,
     selectedItem: SimpleInfo?,
     selectedFormat: ExportFormat,
@@ -58,6 +57,7 @@ fun ShareSelectionDialog(
     onFormatSelected: (ExportFormat) -> Unit,
     onActionSelected: (ExportRequest) -> Unit,
     onDismiss: () -> Unit,
+    initialScope: ExportScope? = null,
 ) {
     val context = LocalContext.current
     val options =

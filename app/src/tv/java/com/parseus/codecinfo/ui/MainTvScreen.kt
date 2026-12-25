@@ -34,9 +34,6 @@ private data class DrawerItemData(
 
 @Composable
 fun MainTvScreen(
-    modifier: Modifier = Modifier,
-    viewModel: ItemsViewModel = viewModel(),
-    hasDeviceIssues: Boolean = false,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
@@ -46,6 +43,9 @@ fun MainTvScreen(
     onDeviceIssuesClick: () -> Unit,
     onSearchClick: () -> Unit,
     onShareClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ItemsViewModel = viewModel(),
+    hasDeviceIssues: Boolean = false,
     onFilterChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -117,7 +117,6 @@ fun MainTvScreen(
 
 @Composable
 private fun MainTvScreenContent(
-    modifier: Modifier = Modifier,
     infoType: InfoType,
     hasDeviceIssues: Boolean,
     codecList: ObjectList<CodecSimpleInfo>?,
@@ -132,6 +131,7 @@ private fun MainTvScreenContent(
     onSearchClick: () -> Unit,
     onShareClick: () -> Unit,
     onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
     onFilterChanged: () -> Unit = {},

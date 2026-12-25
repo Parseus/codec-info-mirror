@@ -3,22 +3,17 @@
 <resources>
     <string name="app_name" translatable="false">&app_name;</string>
 
-    <string name="action_back">Back</string>
     <string name="action_share">Share</string>
     <string name="action_settings">Settings</string>
     <string name="about_app">About &app_name;…</string>
     <string name="app_version">Version %s</string>
-    <string name="copyright" translatable="false">\u00A9 2018-2026 Parseus</string>
     <string name="source_code_link" translatable="false">https://codeberg.org/Parseus/codecinfo</string>
 
-    <string name="action_filter_by_feature">Filter by feature</string>
     <string name="action_warning">Show device warnings</string>
-    <string name="action_voice_search">Voice search</string>
     <string name="action_search">Search</string>
     <string name="search_hint">Search codec/DRM info</string>
     <string name="search_settings_description">Codec/DRM info</string>
     <string name="search_history">Recent searches</string>
-    <string name="search_suggestions">Suggestions</string>
     <string name="action_clear">Clear query</string>
 
     <string name="codec_list">Codec list</string>
@@ -31,7 +26,6 @@
     <string name="category_audio">Audio</string>
     <string name="category_video">Video</string>
     <string name="category_drm">DRM</string>
-    <string name="category_other">Other</string>
 
     <string name="decoder">Decoder</string>
     <string name="encoder">Encoder</string>
@@ -133,7 +127,6 @@
 
     <string name="drm_list">DRM list</string>
     <string name="drm_details">DRM details</string>
-    <string name="drm_details_selected">Selected DRM details</string>
 
     <string name="drm_property_uuid">UUID</string>
     <string name="drm_property_description">Description</string>
@@ -155,8 +148,6 @@
     <string name="drm_property_play_allowed">Playback allowed</string>
     <string name="drm_property_persist_allowed">Persisting allowed</string>
     <string name="drm_property_renew_allowed">Renewal allowed</string>
-    <string name="drm_property_license_duration_rem">License duration remaining</string>
-    <string name="drm_property_playback_duration_rem">Playback duration remaining</string>
     <string name="drm_property_privacy_mode">Privacy mode</string>
     <string name="drm_property_renewal_server_url">Renewal server URL</string>
     <string name="drm_property_session_sharing">Session sharing</string>
@@ -237,10 +228,6 @@
     <string name="details_row_content_description">%1$s: %2$s</string>
 
     <string name="known_issue_warning">Known issue(s) detected:</string>
-    <string name="known_issue_detected">Known issue detected!</string>
-    <string name="known_issue_desc_header">Description:</string>
-    <string name="known_issue_sources_header">Sources:</string>
-    <string name="known_issue_content_description">Known issue %1$d: %2$s Sources: %3$s</string>
 
     <string name="keyboard_shortcuts">Keyboard shortcuts</string>
     <string name="keyboard_shortcut_audio_tab">Switch to Audio tab</string>
@@ -277,26 +264,14 @@
     <string name="email_subject">Feedback</string>
     <string name="choose_email">Send feedback via…</string>
     <string name="no_apps_for_action">No apps can perform this action.</string>
-    <string name="no_email_apps">No apps can perform this action. Unable to copy the email address to the clipboard.</string>
-    <string name="no_email_apps_clipboard">No apps can perform this action. Email address was copied to the clipboard.</string>
 
     <string name="about_licenses">Licenses</string>
-    <string name="about_license_notice_title">Notices for:</string>
     <string name="about_changelog">What\'s new</string>
     <string name="about_report_bugs">Report bugs</string>
-    <string name="about_send_feedback">Send feedback</string>
-    <string name="about_version_header">Version</string>
-    <string name="about_version_content_description">Version: %s</string>
     <string name="about_codeberg">Visit the app\'s Codeberg page</string>
-    <string name="about_support">Support</string>
-    <string name="about_rate_app">Rate application</string>
 
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
-    <string name="state_selected">Selected</string>
-
-    <string name="context_menu_copy_property_value">Copy property value</string>
-    <string name="context_menu_copy_property_full">Copy property name and value</string>
 
     <string name="device_info">Device info</string>
     <string name="general_info">General info</string>
@@ -379,7 +354,6 @@
     <string name="pcm_encoding_float">Float</string>
     <string name="latency">Latency (frames)</string>
 
-    <string name="loading_changelog_content_description">Loading changelog</string>
     <string name="changelog_loading_error">Error loading changelog</string>
 
     <string name="settings_category_display">Display</string>
@@ -396,17 +370,6 @@
     <string name="settings_show_aliases">Show aliases for underlying codecs</string>
     <string name="settings_show_hw_codecs_only">Show only hardware codecs</string>
 
-    <string name="settings_category_help_feedback">Help &amp; Feedback</string>
-    <string name="settings_feedback_title">Send feedback</string>
-    <string name="settings_feedback_summary">Report technical issues or suggest new features</string>
-    <string name="settings_about_title">About Codec Info…</string>
-
-    <string name="context_menu_copy_codec_name">Copy codec name</string>
-    <string name="context_menu_copy_codec_details">Copy codec details</string>
-    <string name="context_menu_copy_drm_name">Copy DRM name</string>
-    <string name="context_menu_copy_drm_details">Copy DRM details</string>
-
-    <string name="export_format_label">Format</string>
     <string name="export_device">Device</string>
     <string name="export_device_summary">%1$s %2$s (Android %3$s, API %4$s)</string>
     <string name="export_label_format">%1$s:</string>
@@ -415,9 +378,4 @@
     <string name="export_format_txt" translatable="false">TXT</string>
     <string name="export_format_json" translatable="false">JSON</string>
     <string name="export_format_markdown" translatable="false">Markdown</string>
-    <string name="action_save_to_file">Save to file</string>
-    <string name="export_saved_success">Export saved</string>
-    <string name="export_saved_error">Failed to save export</string>
-    <string name="export_no_options_available">No sharing or file manager apps are available on this device.</string>
-    <string name="codec_details_selected">Selected codec details</string>
 </resources>

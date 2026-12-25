@@ -16,7 +16,10 @@ internal fun createDataStoreMigrations(context: Context): List<DataMigration<Pre
 internal fun resolveDarkTheme(context: Context, storedValue: String?): Int {
     val defaultThemeValue = getDefaultThemeOption(context)
     val appTheme = storedValue?.toIntOrNull() ?: defaultThemeValue
-    val theme = AppTheme.fromValue(appTheme) ?: AppTheme.fromValue(defaultThemeValue)!!
+    val theme =
+        AppTheme.fromValue(appTheme)
+            ?: AppTheme.fromValue(defaultThemeValue)
+            ?: AppTheme.SystemDefault
     return theme.value
 }
 

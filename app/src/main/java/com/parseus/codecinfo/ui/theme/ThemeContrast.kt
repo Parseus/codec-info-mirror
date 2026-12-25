@@ -14,7 +14,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 @Composable
 fun rememberContrastLevel(): Double {
     // TODO: UiModeManager is not yet supported in preview
-    if (LocalInspectionMode.current || Build.VERSION.SDK_INT < 34) return 0.0
+    if (LocalInspectionMode.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        return 0.0
 
     val context = LocalContext.current
     val uiModeManager =

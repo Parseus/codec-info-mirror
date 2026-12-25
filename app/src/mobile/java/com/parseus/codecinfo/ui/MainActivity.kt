@@ -304,11 +304,7 @@ class MainActivity : BaseCodecInfoActivity() {
                                 searchViewModel.setSearchQuery(text)
                             }
                         },
-                        onToggleFullscreen = {
-                            if (Build.VERSION.SDK_INT >= 34) {
-                                toggleFullscreen()
-                            }
-                        },
+                        onToggleFullscreen = { toggleFullscreen() },
                     )
 
                     RateBottomSheet(onRateClick = { launchStoreIntent(this) })
@@ -355,7 +351,7 @@ class MainActivity : BaseCodecInfoActivity() {
             createKeyboardShortcutGroup(
                 includeEscape = true,
                 extraShortcuts =
-                    if (Build.VERSION.SDK_INT >= 34) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         listOf(NEW_WINDOW_KEYBOARD_SHORTCUT, FULLSCREEN_KEYBOARD_SHORTCUT)
                     } else {
                         listOf(NEW_WINDOW_KEYBOARD_SHORTCUT)
@@ -562,12 +558,14 @@ class MainActivity : BaseCodecInfoActivity() {
         }
     }
 
-    @RequiresApi(34)
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun toggleFullscreen() {
         // Exiting works only if full screen was entered this way, otherwise the system rejects it.
         val shouldEnter = isInMultiWindowMode
         requestFullscreenMode(
             if (shouldEnter) FULLSCREEN_MODE_REQUEST_ENTER else FULLSCREEN_MODE_REQUEST_EXIT,
+            // Activity.requestFullscreenMode is a Java API requiring java.lang.Void.
+            @Suppress("ForbiddenVoid")
             object : OutcomeReceiver<Void, Throwable> {
                 override fun onResult(result: Void?) = Unit
 
@@ -641,7 +639,10 @@ class MainActivity : BaseCodecInfoActivity() {
                     val payload =
                         buildExportPayload(this@MainActivity, request.scope, request.format)
                     val iconClipData =
-                        if (Build.VERSION.SDK_INT >= 29 && request.format == ExportFormat.TXT) {
+                        if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                                request.format == ExportFormat.TXT
+                        ) {
                             storeInfoIconForShare(shareIconColor)
                         } else {
                             null
@@ -649,7 +650,7 @@ class MainActivity : BaseCodecInfoActivity() {
                     val shareIntent = buildShareIntent(this@MainActivity, payload, iconClipData)
                     val launched =
                         launchShareChooser(shareIntent) { chooserIntent ->
-                            if (Build.VERSION.SDK_INT >= 34) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                                 val customActions = mutableListOf<ChooserAction>()
                                 if (request.scope !is ExportScope.CurrentList) {
                                     val listLabel =
@@ -725,7 +726,7 @@ class MainActivity : BaseCodecInfoActivity() {
         }
     }
 
-    @RequiresApi(29)
+    @RequiresApi(Build.VERSION_CODES.Q)
     private suspend fun storeInfoIconForShare(@ColorInt shareIconColor: Int): ClipData? =
         withContext(Dispatchers.IO) {
             try {

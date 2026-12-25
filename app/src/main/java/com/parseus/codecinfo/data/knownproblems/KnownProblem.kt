@@ -64,7 +64,8 @@ private val sdkVersion: Int = Build.VERSION.SDK_INT
 private val device: String = Build.DEVICE
 private val model: String = Build.MODEL
 private val hardware: String = Build.HARDWARE
-private val socModel: String? = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null
+private val socModel: String? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else null
 private val manufacturer: String = Build.MANUFACTURER
 
 @Immutable

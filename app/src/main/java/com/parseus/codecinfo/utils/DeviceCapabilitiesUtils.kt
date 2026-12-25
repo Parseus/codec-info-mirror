@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
+import java.util.Locale
 
 fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> =
     trace("getDeviceInfoCapabilities") {
@@ -67,7 +68,7 @@ private fun addSpatializerInfo(
     audioManager: AudioManager,
     propertyList: MutableObjectList<DetailsProperty>,
 ) {
-    if (Build.VERSION.SDK_INT >= 32) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
         val spatializer = audioManager.spatializer
 
         val isEnabled = spatializer.isEnabled
@@ -76,13 +77,13 @@ private fun addSpatializerInfo(
         val spatializerValue = buildString {
             append("${context.getString(R.string.spatializer_available)}: $isAvailable, ")
             append("${context.getString(R.string.spatializer_enabled)}: $isEnabled")
-            if (Build.VERSION.SDK_INT >= 33) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 append('\n')
                 append(
                     "${context.getString(R.string.spatializer_head_tracker_available)}: ${spatializer.isHeadTrackerAvailable}"
                 )
             }
-            if (Build.VERSION.SDK_INT >= 36) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
                 val channelMasks = spatializer.spatializedChannelMasks
                 if (channelMasks.isNotEmpty()) {
                     append('\n')
@@ -161,7 +162,7 @@ private fun addDirectPlaybackInfo(
     context: Context,
     propertyList: MutableObjectList<DetailsProperty>,
 ) {
-    if (Build.VERSION.SDK_INT >= 33) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         // Check support for common high-end formats
         val formatsToCheck =
             mutableScatterMapOf<String, Int>().apply {
@@ -228,7 +229,7 @@ private fun addDisplayModesInfo(
     if (modes.isNotEmpty()) {
         val modesString =
             modes.joinToString("\n") { mode ->
-                "${mode.physicalWidth}x${mode.physicalHeight} @ ${"%.2f".format(mode.refreshRate)} Hz"
+                "${mode.physicalWidth}x${mode.physicalHeight} @ ${"%.2f".format(Locale.US, mode.refreshRate)} Hz"
             }
         propertyList.add(
             DetailsProperty(
@@ -239,7 +240,7 @@ private fun addDisplayModesInfo(
         )
     }
 
-    if (Build.VERSION.SDK_INT >= 30) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         try {
             if (display.isMinimalPostProcessingSupported) {
                 propertyList.add(
@@ -297,7 +298,7 @@ private fun addDisplayHdrCapabilities(
     display.hdrCapabilities?.let { capabilities ->
         @Suppress("DEPRECATION")
         val hdrTypes =
-            if (Build.VERSION.SDK_INT >= 34) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 display.mode.supportedHdrTypes
             } else {
                 capabilities.supportedHdrTypes
@@ -329,11 +330,11 @@ private fun addWideColorGamutInfo(
     display: Display,
     propertyList: MutableObjectList<DetailsProperty>,
 ) {
-    if (Build.VERSION.SDK_INT >= 26) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val isWideColorGamut = display.isWideColorGamut
         var wcgValue = isWideColorGamut.toString()
 
-        if (Build.VERSION.SDK_INT >= 29 && isWideColorGamut) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isWideColorGamut) {
             display.preferredWideGamutColorSpace?.let { colorSpace ->
                 wcgValue +=
                     " (${context.getString(R.string.preferred_wide_color_gamut)}: ${colorSpace.name})"

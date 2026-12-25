@@ -126,16 +126,15 @@ fun CodecInfoApp(
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Unit,
     onToggleFullscreen: () -> Unit,
+    mainViewModel: MainViewModel = viewModel(),
+    itemsViewModel: ItemsViewModel = viewModel(),
+    searchViewModel: SearchViewModel = viewModel(),
+    inAppUpdateViewModel: InAppUpdateViewModel = viewModel(),
+    externalLinksViewModel: ExternalLinksViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
-
-    val mainViewModel: MainViewModel = viewModel()
-    val itemsViewModel: ItemsViewModel = viewModel()
-    val searchViewModel: SearchViewModel = viewModel()
-    val inAppUpdateViewModel: InAppUpdateViewModel = viewModel()
-    val externalLinksViewModel: ExternalLinksViewModel = viewModel()
 
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -298,7 +297,7 @@ fun CodecInfoApp(
                 .semantics { testTagsAsResourceId = true }
                 .onPreviewKeyEvent { event ->
                     if (
-                        Build.VERSION.SDK_INT >= 34 &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                             event.type == KeyEventType.KeyDown &&
                             event.key == Key.F11
                     ) {

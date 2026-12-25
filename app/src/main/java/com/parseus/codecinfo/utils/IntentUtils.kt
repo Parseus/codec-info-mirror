@@ -73,7 +73,7 @@ fun isStubPackage(packageName: String?): Boolean =
 fun Context.queryRealActivityHandlers(intent: Intent): List<ResolveInfo> {
     val flags = PackageManager.MATCH_DEFAULT_ONLY
     val resolved =
-        if (Build.VERSION.SDK_INT >= 33) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.queryIntentActivities(
                 intent,
                 PackageManager.ResolveInfoFlags.of(flags.toLong()),

@@ -184,6 +184,6 @@ private fun createLaunchPendingIntent(context: Context): PendingIntent =
     PendingIntent.getActivity(
         context,
         0,
-        Intent(context, WearMainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        Intent(context, WearMainActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

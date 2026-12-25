@@ -33,7 +33,7 @@ open class HardenedWebView : WebView {
             loadWithOverviewMode = true
             useWideViewPort = true
         }
-        if (Build.VERSION.SDK_INT >= 26) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
         }
         CookieManager.getInstance().setAcceptCookie(false)

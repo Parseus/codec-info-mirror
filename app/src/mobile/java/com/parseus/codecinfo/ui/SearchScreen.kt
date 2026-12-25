@@ -51,6 +51,7 @@ fun SearchScreen(
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
     selectedItem: SimpleInfo? = null,
     showHwIcon: Boolean = true,
 ) {
@@ -137,7 +138,7 @@ fun SearchScreen(
     val isDrmEmpty = drmResults.isEmpty()
     val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize()) {
         if (!state.isQueryEmpty && !state.isLoading && hasAnyRawResults) {
             Row(
                 modifier =

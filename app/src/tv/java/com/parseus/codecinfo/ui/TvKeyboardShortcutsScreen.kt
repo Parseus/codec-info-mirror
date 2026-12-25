@@ -27,12 +27,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
-fun TvKeyboardShortcutsScreen(onDismiss: () -> Unit) {
-    TvKeyboardShortcutsScreenContent(onDismiss = onDismiss)
-}
-
-@Composable
-private fun TvKeyboardShortcutsScreenContent(
+fun TvKeyboardShortcutsScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,7 +85,7 @@ private fun LazyListScope.shortcutItem(
 private fun TvKeyboardShortcutsScreenPreview() {
     CodecInfoTheme {
         Surface {
-            TvKeyboardShortcutsScreenContent(onDismiss = {})
+            TvKeyboardShortcutsScreen(onDismiss = {})
         }
     }
 }

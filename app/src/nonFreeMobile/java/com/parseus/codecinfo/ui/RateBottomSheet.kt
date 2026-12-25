@@ -36,8 +36,10 @@ import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.RateAppStep
 
 @Composable
-fun RateBottomSheet(onRateClick: () -> Unit) {
-    val viewModel: AppRatingViewModel = viewModel(factory = AppRatingViewModel.Factory)
+fun RateBottomSheet(
+    onRateClick: () -> Unit,
+    viewModel: AppRatingViewModel = viewModel(factory = AppRatingViewModel.Factory),
+) {
     val showBottomSheet by viewModel.showBottomSheet.collectAsStateWithLifecycle()
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
 

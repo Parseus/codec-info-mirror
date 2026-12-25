@@ -220,7 +220,7 @@ suspend fun getSimpleCodecInfoList(
                             return emptyObjectList()
                         }
 
-                    val isOppoR9 = SDK_INT <= 25 && Build.DEVICE == "R9"
+                    val isOppoR9 = SDK_INT <= Build.VERSION_CODES.N_MR1 && Build.DEVICE == "R9"
                     if (
                         isOppoR9 &&
                             mediaCodecInfos.none { it.name == GOOGLE_RAW_DECODER } &&
@@ -292,7 +292,7 @@ suspend fun getSimpleCodecInfoList(
                     continue
                 }
 
-                if (SDK_INT >= 29) {
+                if (SDK_INT >= Build.VERSION_CODES.Q) {
                     if (!showAliases && mediaCodecInfo.isAlias) {
                         continue
                     }
@@ -409,7 +409,9 @@ suspend fun getDetailedCodecInfo(
                 detailedCodecInfos[combinedCodecName]
             }
         if (existing != null) {
-            if (!includeVendorParams || existing.hasVendorDetails || SDK_INT < 31) {
+            if (
+                !includeVendorParams || existing.hasVendorDetails || SDK_INT < Build.VERSION_CODES.S
+            ) {
                 return@trace existing.properties.also {
                     if (logToLogcat) {
                         saveToLogcat(context, codecId, codecName, it)
@@ -451,11 +453,11 @@ suspend fun getDetailedCodecInfo(
 
         val isAudio = mediaCodecInfo.isAudioCodec()
         val isEncoder = mediaCodecInfo.isEncoder
-        val needsVendorQuery = SDK_INT >= 31 && isVendor(mediaCodecInfo)
+        val needsVendorQuery = SDK_INT >= Build.VERSION_CODES.S && isVendor(mediaCodecInfo)
 
         val propertyList = mutableObjectListOf<DetailsProperty>()
 
-        if (SDK_INT >= 29 && mediaCodecInfo.isAlias) {
+        if (SDK_INT >= Build.VERSION_CODES.Q && mediaCodecInfo.isAlias) {
             propertyList.add(
                 DetailsProperty(
                     propertyList.size.toLong(),
@@ -466,7 +468,7 @@ suspend fun getDetailedCodecInfo(
         }
 
         val isSoftwareOnly = isSoftwareOnly(mediaCodecInfo, isAudio)
-        if (SDK_INT >= 29) {
+        if (SDK_INT >= Build.VERSION_CODES.Q) {
             propertyList.add(
                 DetailsProperty(
                     propertyList.size.toLong(),
@@ -495,7 +497,7 @@ suspend fun getDetailedCodecInfo(
         var vendorParamsInsertIndex = -1
 
         try {
-            if (SDK_INT >= 30) {
+            if (SDK_INT >= Build.VERSION_CODES.R) {
                 if (!isEncoder && capabilities.isFeatureSupported(FEATURE_LowLatency)) {
                     propertyList.addFeature(
                         context,
@@ -527,7 +529,7 @@ suspend fun getDetailedCodecInfo(
                 )
             )
 
-            if (SDK_INT >= 37) {
+            if (SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                 // getSecurityModel() returns a hardcoded value on API 36,
                 // so there is no point in checking it on Android 16.
                 addSecurityModel(context, mediaCodecInfo, propertyList)
@@ -546,7 +548,7 @@ suspend fun getDetailedCodecInfo(
                         R.string.adaptive_playback,
                     )
 
-                    if (SDK_INT >= 26) {
+                    if (SDK_INT >= Build.VERSION_CODES.O) {
                         propertyList.addFeature(
                             context,
                             capabilities,
@@ -562,7 +564,7 @@ suspend fun getDetailedCodecInfo(
                         R.string.secure_playback,
                     )
 
-                    if (SDK_INT >= 35) {
+                    if (SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                         propertyList.addFeature(
                             context,
                             capabilities,
@@ -584,7 +586,7 @@ suspend fun getDetailedCodecInfo(
                         R.string.intra_refresh,
                     )
 
-                    if (SDK_INT >= 31) {
+                    if (SDK_INT >= Build.VERSION_CODES.S) {
                         propertyList.addFeature(
                             context,
                             capabilities,
@@ -592,7 +594,7 @@ suspend fun getDetailedCodecInfo(
                             R.string.qp_bounds,
                         )
                     }
-                    if (SDK_INT >= 33) {
+                    if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         propertyList.addFeature(
                             context,
                             capabilities,
@@ -606,7 +608,7 @@ suspend fun getDetailedCodecInfo(
                             R.string.hdr_editing,
                         )
                     }
-                    if (SDK_INT >= 35) {
+                    if (SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                         propertyList.addFeature(
                             context,
                             capabilities,
@@ -620,8 +622,9 @@ suspend fun getDetailedCodecInfo(
                             R.string.roi_encoding,
                         )
                     }
-                    if (SDK_INT >= 37) {
-                        val schemas = capabilities.encoderCapabilities!!.supportedLayeringSchemas
+                    if (SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        val schemas =
+                            capabilities.encoderCapabilities?.supportedLayeringSchemas.orEmpty()
                         val schemasString =
                             if (schemas.isNotEmpty()) {
                                 schemas.joinToString("\n")
@@ -639,7 +642,7 @@ suspend fun getDetailedCodecInfo(
                 }
             }
 
-            if (SDK_INT >= 29) {
+            if (SDK_INT >= Build.VERSION_CODES.Q) {
                 propertyList.addFeature(
                     context,
                     capabilities,
@@ -662,7 +665,7 @@ suspend fun getDetailedCodecInfo(
                     R.string.tunneled_playback,
                 )
 
-                if (SDK_INT >= 29) {
+                if (SDK_INT >= Build.VERSION_CODES.Q) {
                     propertyList.addFeature(
                         context,
                         capabilities,
@@ -674,8 +677,8 @@ suspend fun getDetailedCodecInfo(
 
             val defaultMediaFormat = capabilities.defaultFormat
 
-            if (isEncoder) {
-                val encoderCapabilities = capabilities.encoderCapabilities!!
+            val encoderCapabilities = if (isEncoder) capabilities.encoderCapabilities else null
+            if (encoderCapabilities != null) {
                 var bitrateModesString =
                     "${context.getString(R.string.cbr)}: " +
                         "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}" +
@@ -683,7 +686,7 @@ suspend fun getDetailedCodecInfo(
                         "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}" +
                         "\n${context.getString(R.string.vbr)}: " +
                         "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)}"
-                if (SDK_INT >= 31) {
+                if (SDK_INT >= Build.VERSION_CODES.S) {
                     bitrateModesString +=
                         "\n${context.getString(R.string.cbr_fd)}: " +
                             "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)}"
@@ -758,7 +761,7 @@ suspend fun getDetailedCodecInfo(
         }
     }
 
-@RequiresApi(31)
+@RequiresApi(Build.VERSION_CODES.S)
 private fun enrichCodecDetailsWithVendorParams(
     context: Context,
     codecName: String,
@@ -879,7 +882,7 @@ private fun addDefaultFormatMetadata(
         )
     }
 
-    if (SDK_INT >= 26 && format.containsKey(MediaFormat.KEY_LATENCY)) {
+    if (SDK_INT >= Build.VERSION_CODES.O && format.containsKey(MediaFormat.KEY_LATENCY)) {
         val latency = format.getInteger(MediaFormat.KEY_LATENCY)
         if (latency > 0) {
             propertyList.add(
@@ -1012,7 +1015,7 @@ private fun addDefaultFormatMetadata(
 }
 
 @SuppressLint("SwitchIntDef")
-@RequiresApi(37)
+@RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
 private fun addSecurityModel(
     context: Context,
     codecInfo: MediaCodecInfo,
@@ -1045,7 +1048,7 @@ private fun handleQualityRange(
 ) {
     @Suppress("UNCHECKED_CAST")
     val qualityRange =
-        if (SDK_INT >= 28) {
+        if (SDK_INT >= Build.VERSION_CODES.P) {
             encoderCapabilities.qualityRange
         } else {
             // Before P quality range was actually available, but hidden as a private API.
@@ -1130,7 +1133,10 @@ private fun getAudioCapabilities(
         )
 
     val channelsString =
-        if (SDK_INT >= 31 && audioCapabilities.inputChannelCountRanges.isNotEmpty()) {
+        if (
+            SDK_INT >= Build.VERSION_CODES.S &&
+                audioCapabilities.inputChannelCountRanges.isNotEmpty()
+        ) {
             audioCapabilities.inputChannelCountRanges.joinToString(", ") { range ->
                 if (range.lower == range.upper) {
                     range.lower.toString()
@@ -1139,7 +1145,7 @@ private fun getAudioCapabilities(
                 }
             }
         } else {
-            if (SDK_INT >= 31) {
+            if (SDK_INT >= Build.VERSION_CODES.S) {
                 minChannelCount = audioCapabilities.minInputChannelCount
             }
 
@@ -1318,7 +1324,9 @@ private fun adjustMaxInputChannelCount(
             val mediaFormat = capabilitiesInfo.get(capabilities) as MediaFormat
 
             if (mediaFormat.containsKey("max-channel-count")) {
-                return mediaFormat.getString("max-channel-count")!!.toInt()
+                mediaFormat.getString("max-channel-count")?.toIntOrNull()?.let {
+                    return it
+                }
             }
         } catch (_: Exception) {}
     }
@@ -1446,7 +1454,7 @@ private fun getVideoCapabilities(
         )
     }
 
-    if (SDK_INT >= 29) {
+    if (SDK_INT >= Build.VERSION_CODES.Q) {
         videoCapabilities.supportedPerformancePoints?.let {
             if (it.isNotEmpty()) {
                 propertyList.add(
@@ -1647,7 +1655,7 @@ private fun getFrameRatePerResolutions(
                             " " +
                                 context.getString(
                                     R.string.achievable_frame_rate_format,
-                                    "${"%.1f".format(achievableMax)} $fpsString",
+                                    "${"%.1f".format(Locale.US, achievableMax)} $fpsString",
                                 )
                     }
                 } catch (_: Throwable) {}
@@ -1665,7 +1673,7 @@ private fun getFrameRatePerResolutions(
                     }
 
                 capabilities.append(
-                    "$resolutionPrefix: ${"%.1f".format(maxFrameRate)} $fpsString$achievableString\n"
+                    "$resolutionPrefix: ${"%.1f".format(Locale.US, maxFrameRate)} $fpsString$achievableString\n"
                 )
             }
         } catch (_: Throwable) {}
@@ -1940,7 +1948,7 @@ private fun isVendor(codecInfo: MediaCodecInfo): Boolean {
 }
 
 private fun isSoftwareOnly(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean {
-    if (SDK_INT >= 29) {
+    if (SDK_INT >= Build.VERSION_CODES.Q) {
         return codecInfo.isSoftwareOnly
     }
 
@@ -1995,7 +2003,7 @@ private fun isSoftwareOnly(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean
 }
 
 private fun isHardwareAccelerated(codecInfo: MediaCodecInfo, isAudio: Boolean): Boolean {
-    return if (SDK_INT >= 29) {
+    return if (SDK_INT >= Build.VERSION_CODES.Q) {
         codecInfo.isHardwareAccelerated
     } else {
         !isSoftwareOnly(codecInfo, isAudio)

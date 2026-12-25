@@ -217,7 +217,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         onLaunchFallbackWebBrowserDialog: (Uri) -> Unit,
     ) {
         val nativeAppLaunched =
-            if (Build.VERSION.SDK_INT >= 30) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 launchNativeApi30(context, uri)
             } else {
                 launchNative(context, uri)
@@ -363,7 +363,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         }
     }
 
-    @RequiresApi(30)
+    @RequiresApi(Build.VERSION_CODES.R)
     private fun launchNativeApi30(context: Context, uri: Uri): Boolean {
         val nativeAppIntent =
             Intent(Intent.ACTION_VIEW, uri).apply {
@@ -418,7 +418,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
 
     @Suppress("DEPRECATION")
     private fun PackageManager.queryIntentActivities(intent: Intent): List<ResolveInfo> {
-        return if (Build.VERSION.SDK_INT >= 33) {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
         } else {
             queryIntentActivities(intent, 0)

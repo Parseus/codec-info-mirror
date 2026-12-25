@@ -61,7 +61,7 @@ suspend fun Context.hasPairedWearDevice(): Boolean =
 
 fun Context.areWearExportNotificationsEnabled(): Boolean =
     NotificationManagerCompat.from(this).areNotificationsEnabled() &&
-        (Build.VERSION.SDK_INT < 33 ||
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED)
 
@@ -69,7 +69,7 @@ fun showWearExportNotification(context: Context, export: ReceivedWearExport) {
     if (!context.areWearExportNotificationsEnabled()) return
     val notificationManager = NotificationManagerCompat.from(context)
 
-    if (Build.VERSION.SDK_INT >= 26) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val channel =
             NotificationChannel(
                     WEAR_EXPORT_CHANNEL_ID,
@@ -134,7 +134,7 @@ fun requestWearNotificationPermission(
     launcher: ActivityResultLauncher<String>,
 ) {
     if (
-        Build.VERSION.SDK_INT >= 33 &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
     ) {
@@ -153,7 +153,7 @@ fun handleWearNotificationPermissionResult(activity: Activity, granted: Boolean)
     val hadRationaleBefore = hadNotificationRationaleBeforeRequest
     hadNotificationRationaleBeforeRequest = false
 
-    if (!granted && Build.VERSION.SDK_INT >= 33) {
+    if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val hasRationaleAfter =
             ActivityCompat.shouldShowRequestPermissionRationale(
                 activity,
@@ -167,7 +167,7 @@ fun handleWearNotificationPermissionResult(activity: Activity, granted: Boolean)
 
 private fun openAppNotificationSettings(context: Context) {
     val intent =
-        if (Build.VERSION.SDK_INT >= 26) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             }

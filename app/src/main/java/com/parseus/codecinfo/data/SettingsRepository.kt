@@ -225,7 +225,7 @@ class SettingsRepository(private val context: Context) {
 
     fun putString(key: String, value: String?) {
         val prefKey = stringPreferencesKey(key)
-        val newValue = value ?: ""
+        val newValue = value.orEmpty()
         if (preferencesStateFlow.value[prefKey] == newValue) return
         scope.launch { dataStore.edit { it[prefKey] = newValue } }
     }

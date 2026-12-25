@@ -96,7 +96,7 @@ fun WearSettingsScreenContent(
                 }
             }
 
-            if (Build.VERSION.SDK_INT >= 35) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 item {
                     SwitchPreference(
                         title = stringResource(R.string.settings_dynamic_theme),
@@ -196,7 +196,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            if (Build.VERSION.SDK_INT >= 29) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 item {
                     SwitchPreference(
                         title = stringResource(R.string.settings_show_aliases),

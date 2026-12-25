@@ -36,9 +36,10 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 @Composable
 fun DeviceInfoScreen(
     properties: ObjectList<DetailsProperty>,
-    isSidePane: Boolean = false,
     onShareClick: () -> Unit,
     onCloseClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSidePane: Boolean = false,
     onCopyPropertyValue: ((DetailsProperty) -> Unit)? = null,
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
 ) {
@@ -47,9 +48,9 @@ fun DeviceInfoScreen(
     Surface(
         modifier =
             if (isSidePane) {
-                Modifier.fillMaxSize()
+                modifier.fillMaxSize()
             } else {
-                Modifier.fillMaxWidth().wrapContentHeight()
+                modifier.fillMaxWidth().wrapContentHeight()
             },
         color =
             if (isSidePane) {

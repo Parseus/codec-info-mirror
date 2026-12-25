@@ -15,7 +15,7 @@ import java.lang.reflect.Modifier
 class ToastCompat(context: Context) : Toast(context) {
 
     override fun show() {
-        if (Build.VERSION.SDK_INT == 25) {
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.N_MR1) {
             tryToHack()
         }
         super.show()

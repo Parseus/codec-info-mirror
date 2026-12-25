@@ -100,7 +100,7 @@ fun resolveAppNavAssistContext(
         backstack.lastOrNull { it !is AppNavKey.Share && it !is AppNavKey.KeyboardShortcuts }
             ?: AppNavKey.List
     return when {
-        isHttpWebUri(openedUrl) -> AssistScreenContext.WebPage(openedUrl!!)
+        openedUrl != null && isHttpWebUri(openedUrl) -> AssistScreenContext.WebPage(openedUrl)
         isSearchExpanded && (destination == AppNavKey.List || destination is AppNavKey.Details) ->
             AssistScreenContext.Search(
                 query = searchViewModel.queryState.text.toString(),

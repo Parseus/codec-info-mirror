@@ -10,11 +10,11 @@ fun disableApiBlacklistOnPie() {
     try {
         val signature = "Landroid/media/MediaCodecInfo\$CodecCapabilities"
 
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             // LSPass will be blocked if core platform API restriction is enabled,
             // so use HiddenApiBypass to be safe.
             HiddenApiBypass.setHiddenApiExemptions(signature)
-        } else if (Build.VERSION.SDK_INT >= 28) {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val result = LSPass.setHiddenApiExemptions(signature)
             if (!result) {
                 HiddenApiBypass.setHiddenApiExemptions(signature)

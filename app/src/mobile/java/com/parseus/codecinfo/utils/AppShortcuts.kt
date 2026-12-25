@@ -101,7 +101,7 @@ fun Context.createNewWindowPendingIntent(codec: CodecSimpleInfo): PendingIntent 
 }
 
 suspend fun addRecentCodecShortcut(context: Context, codec: CodecSimpleInfo) {
-    if (Build.VERSION.SDK_INT < 25) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
 
     val current = RecentCodec(codec.codecId, codec.codecName, codec.isAudio)
     withContext(Dispatchers.IO) {

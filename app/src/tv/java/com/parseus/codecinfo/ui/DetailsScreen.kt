@@ -66,13 +66,13 @@ import com.parseus.codecinfo.utils.shimmerEffect
 
 @Composable
 fun DetailsScreen(
-    modifier: Modifier = Modifier,
     itemName: String,
     propertyList: ObjectList<DetailsProperty>,
     knownProblems: ObjectList<KnownProblem>,
     onCopyValue: (DetailsProperty) -> Unit,
     onCopyFull: (DetailsProperty) -> Unit,
     onShare: () -> Unit,
+    modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     hasKnownProblems: Boolean = false,
 ) {

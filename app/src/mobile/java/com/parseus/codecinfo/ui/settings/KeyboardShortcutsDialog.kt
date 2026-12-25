@@ -61,7 +61,7 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
                     NEW_WINDOW_KEYBOARD_SHORTCUT.keyLabelResId,
                     NEW_WINDOW_KEYBOARD_SHORTCUT.descriptionResId,
                 )
-                if (Build.VERSION.SDK_INT >= 34) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     KeyboardShortcutRow(
                         FULLSCREEN_KEYBOARD_SHORTCUT.keyLabelResId,
                         FULLSCREEN_KEYBOARD_SHORTCUT.descriptionResId,

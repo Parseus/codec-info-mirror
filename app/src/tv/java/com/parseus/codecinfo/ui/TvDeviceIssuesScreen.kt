@@ -49,9 +49,9 @@ import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
 fun TvDeviceIssuesScreen(
-    modifier: Modifier = Modifier,
     deviceIssuesList: ObjectList<KnownProblem>,
     onOpenUrl: (Uri) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(

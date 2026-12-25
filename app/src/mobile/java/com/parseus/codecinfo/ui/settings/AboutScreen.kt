@@ -85,6 +85,7 @@ fun AboutScreen(
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
     onRateAppClick: () -> Unit,
+    modifier: Modifier = Modifier,
     externalLinksViewModel: ExternalLinksViewModel = viewModel(),
     aboutViewModel: AboutViewModel = viewModel(),
 ) {
@@ -135,7 +136,7 @@ fun AboutScreen(
         }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.about_app)) },
@@ -330,10 +331,10 @@ private fun AboutVersionItem(
 
 @Composable
 private fun AboutMainActionsGroup(
-    modifier: Modifier = Modifier,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
@@ -370,10 +371,10 @@ private fun AboutMainActionsGroup(
 
 @Composable
 private fun AboutSupportSection(
-    modifier: Modifier = Modifier,
     onRateAppClick: () -> Unit,
     onReportBugsClick: () -> Unit,
     onSendFeedbackClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         Text(

@@ -17,7 +17,7 @@ suspend fun Context.copyToClipboard(
 ) {
     copyPlainTextToClipboard(label, text)
 
-    if (Build.VERSION.SDK_INT < 33) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         snackbarHostState.showSnackbar(message = getString(R.string.copied_to_clipboard))
     }
 }

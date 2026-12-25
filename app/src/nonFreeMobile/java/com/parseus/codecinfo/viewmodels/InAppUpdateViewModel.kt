@@ -6,16 +6,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 @Immutable
-sealed class AppUpdateStatus {
-    data object Idle : AppUpdateStatus()
+sealed interface AppUpdateStatus {
+    data object Idle : AppUpdateStatus
 
-    data class Downloading(val progress: Int) : AppUpdateStatus()
+    data class Downloading(val progress: Int) : AppUpdateStatus
 
-    data object Downloaded : AppUpdateStatus()
+    data object Downloaded : AppUpdateStatus
 
-    data object Failed : AppUpdateStatus()
+    data object Failed : AppUpdateStatus
 
-    data object Canceled : AppUpdateStatus()
+    data object Canceled : AppUpdateStatus
 }
 
 class InAppUpdateViewModel : ViewModel() {

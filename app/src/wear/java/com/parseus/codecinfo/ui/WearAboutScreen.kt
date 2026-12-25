@@ -80,7 +80,7 @@ fun WearAboutScreen(
                     transformation = SurfaceTransformation(transformationSpec),
                 ) {
                     Text(
-                        text = stringResource(R.string.app_version, appVersion ?: ""),
+                        text = stringResource(R.string.app_version, appVersion.orEmpty()),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.semantics { heading() },

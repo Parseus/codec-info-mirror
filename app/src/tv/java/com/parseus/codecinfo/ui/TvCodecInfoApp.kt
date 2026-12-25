@@ -54,15 +54,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun TvCodecInfoApp() {
+fun TvCodecInfoApp(
+    mainViewModel: MainViewModel = viewModel(),
+    itemsViewModel: ItemsViewModel = viewModel(),
+    searchViewModel: SearchViewModel = viewModel(),
+    externalLinksViewModel: ExternalLinksViewModel = viewModel(),
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
 
-    val mainViewModel: MainViewModel = viewModel()
-    val itemsViewModel: ItemsViewModel = viewModel()
-    val searchViewModel: SearchViewModel = viewModel()
-    val externalLinksViewModel: ExternalLinksViewModel = viewModel()
     val backstack = mainViewModel.backstack
 
     TrackScreenState(backstack.last().toString())
@@ -337,8 +338,12 @@ private fun AboutRoute(
         },
     )
 
-    if (fallbackUrl != null) {
-        TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
+    val currentFallbackUrl = fallbackUrl
+    if (currentFallbackUrl != null) {
+        TvFallbackWebBrowser(
+            url = currentFallbackUrl,
+            onDismissRequest = { fallbackUrl = null },
+        )
     } else {
         when (currentSubScreen) {
             AboutSubScreen.Main ->
@@ -420,8 +425,12 @@ private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
         onBackCompleted = { fallbackUrl = null },
     )
 
-    if (fallbackUrl != null) {
-        TvFallbackWebBrowser(url = fallbackUrl!!, onDismissRequest = { fallbackUrl = null })
+    val currentFallbackUrl = fallbackUrl
+    if (currentFallbackUrl != null) {
+        TvFallbackWebBrowser(
+            url = currentFallbackUrl,
+            onDismissRequest = { fallbackUrl = null },
+        )
     } else {
         TvDeviceIssuesScreen(
             deviceIssuesList = deviceIssuesList,
@@ -431,11 +440,14 @@ private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
 }
 
 @Composable
-private fun TvDetailsScreenWrapper(item: SimpleInfo, mainViewModel: MainViewModel) {
+private fun TvDetailsScreenWrapper(
+    item: SimpleInfo,
+    mainViewModel: MainViewModel,
+    viewModel: DetailsViewModel = viewModel(),
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
 
-    val viewModel: DetailsViewModel = viewModel()
     val key = remember(item) { DetailsKey.from(item) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cachedDetails = remember(key) { DetailsViewModel.getCachedDetails(context, key) }

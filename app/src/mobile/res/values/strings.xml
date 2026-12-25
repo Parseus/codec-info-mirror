@@ -9,8 +9,6 @@
     <string name="codec_not_available">%1$s is not on the codec list.</string>
     <string name="drm_not_available">%1$s is not on the DRM list.</string>
 
-    <string name="close_details">Close details</string>
-
     <string name="choose_share">Choose info to share</string>
 
     <string name="app_theme_light">Light</string>
@@ -58,4 +56,15 @@
     <string name="widget_error_message">Unable to load widget content</string>
     <string name="settings_add_widget">Add home screen widget</string>
     <string name="settings_add_widget_summary">Pin a summary of available codecs and DRMs to your home screen</string>
+
+    <string name="about_license_notice_title">Notices for:</string>
+    <string name="about_support">Support</string>
+    <string name="about_version_header">Version</string>
+    <string name="codec_details_selected">Selected codec details</string>
+    <string name="drm_details_selected">Selected DRM details</string>
+    <string name="known_issue_detected">Known issue detected!</string>
+    <string name="loading_changelog_content_description">Loading changelog</string>
+    <string name="no_email_apps">No apps can perform this action. Unable to copy the email address to the clipboard.</string>
+    <string name="settings_feedback_title">Send feedback</string>
+    <string name="settings_feedback_summary">Report technical issues or suggest new features</string>
 </resources>

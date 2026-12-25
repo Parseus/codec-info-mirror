@@ -45,7 +45,7 @@ fun WearDetailsWrapper(
     }
 
     WearDetailsScreen(
-        itemName = (key.codecName ?: key.drmName) ?: "",
+        itemName = (key.codecName ?: key.drmName).orEmpty(),
         propertyList = propertyList,
         knownProblems = knownProblems,
         isLoading = isLoading,

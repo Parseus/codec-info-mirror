@@ -4,7 +4,6 @@ kotlin = "2.5.0"
 
 activity = "1.14.0-alpha03"
 app-update = "2.1.0"
-app-update-ktx = "2.1.0"
 baselineprofile = "1.6.0-alpha04"
 benchmark-macro-junit4 = "1.6.0-alpha04"
 browser = "1.10.0"
@@ -19,13 +18,13 @@ coroutines = "1.12.0-rc01"
 datastore = "1.4.0-alpha01"
 dependency-analysis = "3.21.0"
 detekt = "2.0.0-alpha.8"
-espresso-core = "3.8.0-alpha04"
 fragment = "1.9.2"
 glance = "1.3.0-alpha02"
 glance-wear = "1.0.0-alpha25"
 hiddenapibypass = "6.2"
 junit = "1.4.0-alpha04"
 ktfmt = "0.64"
+# 3.0-alpha-9+ requires minSdk 26.
 leakcanary = "3.0-alpha-8"
 lifecycle = "2.12.0-rc01"
 materialkolor = "6.1.0"
@@ -38,11 +37,11 @@ play-services-wearable = "20.0.1"
 profileinstaller = "1.4.1"
 qrcodegen = "1.8.0"
 review = "2.0.2"
-review-ktx = "2.0.2"
 serialization = "1.13.0"
 slack-compose-lints = "1.6.1"
 spotless = "8.12.0"
 startup = "1.2.0"
+test-runner = "1.8.0-alpha04"
 tracing = "2.1.0-alpha02"
 tv-material = "1.1.0"
 uiautomator = "2.4.1"
@@ -70,14 +69,14 @@ androidx-compose-material3-adaptive-navigation3 = { group = "androidx.compose.ma
 androidx-compose-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "compose-remote" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
-androidx-concurrent-futures-ktx = { group = "androidx.concurrent", name = "concurrent-futures-ktx", version.ref = "concurrent-futures" }
+androidx-concurrent-futures = { group = "androidx.concurrent", name = "concurrent-futures", version.ref = "concurrent-futures" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core" }
 androidx-core-performance = { group = "androidx.core", name = "core-performance", version.ref = "core-performance" }
 androidx-core-performance-play-services = { group = "androidx.core", name = "core-performance-play-services", version.ref = "core-performance" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "core-splashscreen" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-datastore-okio = { module = "androidx.datastore:datastore-core-okio", version.ref = "datastore" }
-androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso-core" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 androidx-glance = { group = "androidx.glance", name = "glance", version.ref = "glance" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
@@ -97,6 +96,7 @@ androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-
 androidx-navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "navigationevent" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-startup = { module = "androidx.startup:startup-runtime", version.ref = "startup" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "test-runner" }
 androidx-tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv-material" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
@@ -113,7 +113,6 @@ androidx-wear-remote-interactions = { group = "androidx.wear", name = "wear-remo
 androidx-wear-tiles = { group = "androidx.wear.tiles", name = "tiles", version.ref = "wear-tiles" }
 androidx-window = { module = "androidx.window:window", version.ref = "window" }
 app-update = { module = "com.google.android.play:app-update", version.ref = "app-update" }
-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "app-update-ktx" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
@@ -125,7 +124,6 @@ play-services-basement = { group = "com.google.android.gms", name = "play-servic
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "play-services-wearable" }
 plumber-android = { module = "com.squareup.leakcanary:plumber-android", version.ref = "leakcanary" }
 qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "review-ktx" }
 review = { module = "com.google.android.play:review", version.ref = "review" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 slack-compose-lints = { module = "com.slack.lint.compose:compose-lint-checks", version.ref = "slack-compose-lints" }

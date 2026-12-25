@@ -262,7 +262,7 @@ fun CharSequence.toAnnotatedString(
 
 fun Context.getInstallSourceFromPackageManager(): InstallSource? {
     val installSourcePackage =
-        if (Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             packageManager.getInstallSourceInfo(packageName).installingPackageName
         } else {
             @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
@@ -273,7 +273,7 @@ fun Context.getInstallSourceFromPackageManager(): InstallSource? {
 fun Context.getAppVersionString() =
     try {
         val packageInfo =
-            if (Build.VERSION.SDK_INT >= 33) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
             } else {
                 packageManager.getPackageInfo(packageName, 0)
@@ -405,7 +405,7 @@ private class ShimmerNode(
 ) : Modifier.Node(), DrawModifierNode {
 
     private var shimmerBrush = createShimmerBrush(baseColor, highlightColor)
-    private lateinit var context: Context
+    private var releaseClock: (() -> Unit)? = null
 
     fun update(baseColor: Color, highlightColor: Color) {
         this.baseColor = baseColor
@@ -413,16 +413,18 @@ private class ShimmerNode(
     }
 
     override fun onAttach() {
-        context = requireView().context
-        ShimmerClock.acquire(this, context)
+        val appContext = requireView().context.applicationContext
+        ShimmerClock.acquire(this, appContext)
+        releaseClock = { ShimmerClock.release(this, appContext) }
     }
 
     override fun onDetach() {
-        ShimmerClock.release(this, context)
+        releaseClock?.invoke()
+        releaseClock = null
     }
 
     override fun ContentDrawScope.draw() {
-        if (BatterySaverMonitor.isActive(context)) {
+        if (BatterySaverMonitor.isObservedActive) {
             drawRect(baseColor)
             drawContent()
             return

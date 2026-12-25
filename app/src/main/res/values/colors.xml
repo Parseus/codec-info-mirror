@@ -2,7 +2,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="colorPrimary">#7839EE</color>
     <color name="black" tools:override="true">#FF000000</color>
-    <color name="white" tools:override="true">#FFFFFFFF</color>
-    <color name="transparent">#00000000</color>     <!--  Never trust OEMs.  -->
-
 </resources>

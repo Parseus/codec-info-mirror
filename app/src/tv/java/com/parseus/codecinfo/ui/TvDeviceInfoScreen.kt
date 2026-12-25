@@ -48,11 +48,11 @@ import com.parseus.codecinfo.utils.overscanSafePadding
 
 @Composable
 fun TvDeviceInfoScreen(
-    modifier: Modifier = Modifier,
     properties: ObjectList<DetailsProperty>,
     onCopyValue: (DetailsProperty) -> Unit,
     onCopyFull: (DetailsProperty) -> Unit,
     onShareClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Row(

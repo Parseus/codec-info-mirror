@@ -24,6 +24,7 @@ fun ItemActionMenu(
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
     onShare: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenInNewWindow: (() -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
@@ -34,6 +35,7 @@ fun ItemActionMenu(
     DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
+        modifier = modifier,
     ) {
         DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
             DropdownMenuItem(
@@ -105,10 +107,12 @@ fun PropertyActionMenu(
     onDismissRequest: () -> Unit,
     onCopyValue: () -> Unit,
     onCopyFull: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
+        modifier = modifier,
     ) {
         DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
             DropdownMenuItem(

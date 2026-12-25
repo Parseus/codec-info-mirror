@@ -399,21 +399,21 @@ private class CodecInfoPrintDocumentAdapter(
         }
 
         val paginated = mutableListOf<List<PrintElement>>()
-        var currentPage = mutableListOf<PrintElement>()
+        val currentPage = mutableListOf<PrintElement>()
         var currentY = 0f
 
         for (element in elements) {
             val totalHeight = element.heightPx + element.spaceAfterPx
             if (currentPage.isNotEmpty() && currentY + element.heightPx > contentHeight) {
-                paginated.add(currentPage)
-                currentPage = mutableListOf()
+                paginated.add(currentPage.toList())
+                currentPage.clear()
                 currentY = 0f
             }
             currentPage.add(element)
             currentY += totalHeight
         }
         if (currentPage.isNotEmpty()) {
-            paginated.add(currentPage)
+            paginated.add(currentPage.toList())
         }
         pages = paginated
 

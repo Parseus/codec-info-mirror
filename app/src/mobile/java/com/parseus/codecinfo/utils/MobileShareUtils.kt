@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.chooser.ChooserAction
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
@@ -16,7 +17,7 @@ const val ACTION_SHARE_DETAILS = "com.parseus.codecinfo.ACTION_SHARE_DETAILS"
 const val EXTRA_EXPORT_FORMAT = "extra_export_format"
 const val EXTRA_EXPORT_SCOPE = "extra_export_scope"
 
-@RequiresApi(34)
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 fun Activity.createShareAction(
     targetActivity: Activity,
     title: String,

@@ -92,9 +92,9 @@ fun TvSettingsScreen(
 private fun TvSettingsScreenContent(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
+    modifier: Modifier = Modifier,
     onKeyboardShortcutsClick: () -> Unit = {},
     onAboutClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         Text(
@@ -219,7 +219,7 @@ private fun LazyListScope.sortingFilteringPreferences(
         )
     }
 
-    if (Build.VERSION.SDK_INT >= 29) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         item(key = "show_aliases", contentType = "switch_preference") {
             SwitchPreference(
                 title = stringResource(R.string.settings_show_aliases),

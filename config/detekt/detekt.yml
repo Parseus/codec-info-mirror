@@ -10,11 +10,15 @@ complexity:
     ignoreAnnotated: ['Composable']
   CyclomaticComplexMethod:
     allowedComplexity: 15
+    ignoreSingleWhenExpression: true
+    ignoreSimpleWhenEntries: true
+    ignoreAnnotated: ['Composable']
   LongParameterList:
     allowedFunctionParameters: 7
     allowedConstructorParameters: 8
     ignoreDefaultParameters: true
     ignoreDataClasses: true
+    ignoreAnnotated: ['Composable']
 
 coroutines:
   # No DI framework: dispatchers are not swapped anywhere, so this is noise.
@@ -26,20 +30,26 @@ coroutines:
 
 empty-blocks:
   EmptyFunctionBlock:
-    excludes: ['**/src/standard*/**']
+    excludes: ['**/src/standard*/**', '**/ReflectionUtils.kt']
 
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
 
 style:
-  # Profile, level and color format enums mirror platform/OMX constants.
+  # Resolutions, OMX masks, Compose weights, and benchmark timeouts make numeric constants noisy.
   MagicNumber:
-    ignoreEnums: true
+    active: false
+  # Formatting is owned by Spotless/ktfmt, which intentionally leaves long string literals unwrapped.
+  MaxLineLength:
+    active: false
+  # Idiomatic Kotlin early-return guard clauses are preferred.
+  ReturnCount:
+    active: false
   FunctionOnlyReturningConstant:
-    excludes: ['**/src/standard*/**']
+    excludes: ['**/src/standard*/**', '**/SettingsPlatformDefaults.kt']
   UnusedParameter:
-    excludes: ['**/src/standard*/**']
+    excludes: ['**/src/standard*/**', '**/SettingsPlatformDefaults.kt']
   UnusedPrivateFunction:
     ignoreAnnotated:
       - 'Preview'

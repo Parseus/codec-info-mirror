@@ -38,6 +38,9 @@ internal object BatterySaverMonitor {
     private var observers = 0
     private var receiver: BroadcastReceiver? = null
 
+    val isObservedActive: Boolean
+        get() = state?.value == true
+
     fun isActive(context: Context): Boolean {
         // The state is always read, so its changes are observed once the receiver is registered.
         val value = getState(context).value
@@ -56,8 +59,8 @@ internal object BatterySaverMonitor {
 
         receiver =
             object : BroadcastReceiver() {
-                    override fun onReceive(context: Context, intent: Intent?) {
-                        state.value = context.isBatterySaverActive()
+                    override fun onReceive(receiverContext: Context, intent: Intent?) {
+                        state.value = receiverContext.isBatterySaverActive()
                     }
                 }
                 .also {

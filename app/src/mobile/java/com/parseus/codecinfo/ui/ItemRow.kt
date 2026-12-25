@@ -88,10 +88,14 @@ private val DRAG_PILL_BORDER_WIDTH = 1.dp
 
 @Composable
 fun CodecItem(
-    modifier: Modifier = Modifier,
     codec: CodecSimpleInfo,
     showHwIcon: Boolean,
     isTwoPane: Boolean,
+    onClick: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
     isSelected: Boolean = false,
@@ -99,10 +103,6 @@ fun CodecItem(
     warningPainter: Painter? = null,
     hardwarePainter: Painter? = null,
     chevronPainter: Painter? = null,
-    onClick: () -> Unit,
-    onCopyName: () -> Unit,
-    onCopyDetails: () -> Unit,
-    onShare: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -321,18 +321,18 @@ fun CodecItem(
 
 @Composable
 fun DrmItem(
-    modifier: Modifier = Modifier,
     drm: DrmSimpleInfo,
     isTwoPane: Boolean,
+    onClick: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
     isSelected: Boolean = false,
     searchQuery: String = "",
     chevronPainter: Painter? = null,
-    onClick: () -> Unit,
-    onCopyName: () -> Unit,
-    onCopyDetails: () -> Unit,
-    onShare: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 

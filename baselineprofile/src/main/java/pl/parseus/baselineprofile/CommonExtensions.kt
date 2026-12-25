@@ -53,7 +53,7 @@ fun AccessibilityNodeInfo.isDrmRow(name: String = ""): Boolean =
     contentDescription?.startsWith("DRM: $name") == true
 
 fun UiAutomatorTestScope.waitForAsyncContent() {
-    check(onElementOrNull(10000L) { isCodecRow() } != null) { "Codec list wasn't loaded" }
+    checkNotNull(onElementOrNull(10000L) { isCodecRow() }) { "Codec list wasn't loaded" }
 }
 
 // The app doesn't send accessibility events to UiAutomator, so cached nodes may keep their outdated

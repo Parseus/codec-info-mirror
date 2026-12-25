@@ -4,4 +4,30 @@
     <string name="filter_decoders">Decoders</string>
     <string name="filter_encoders">Encoders</string>
     <string name="filter_hardware_only">Hardware</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_voice_search">Voice search</string>
+    <string name="action_save_to_file">Save to file</string>
+    <string name="copyright" translatable="false">\u00A9 2018-2026 Parseus</string>
+
+    <string name="known_issue_desc_header">Description:</string>
+    <string name="known_issue_sources_header">Sources:</string>
+
+    <string name="no_email_apps_clipboard">No apps can perform this action. Email address was copied to the clipboard.</string>
+    <string name="about_send_feedback">Send feedback</string>
+    <string name="about_rate_app">Rate application</string>
+
+    <string name="settings_category_help_feedback">Help &amp; Feedback</string>
+    <string name="settings_about_title">About Codec Info…</string>
+
+    <string name="context_menu_copy_codec_name">Copy codec name</string>
+    <string name="context_menu_copy_codec_details">Copy codec details</string>
+    <string name="context_menu_copy_drm_name">Copy DRM name</string>
+    <string name="context_menu_copy_drm_details">Copy DRM details</string>
+    <string name="context_menu_copy_property_value">Copy property value</string>
+    <string name="context_menu_copy_property_full">Copy property name and value</string>
+
+    <string name="export_format_label">Format</string>
+    <string name="export_saved_success">Export saved</string>
+    <string name="export_saved_error">Failed to save export</string>
 </resources>

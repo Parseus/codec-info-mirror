@@ -35,11 +35,12 @@ fun ItemActionMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     actions: List<MenuAction>,
+    modifier: Modifier = Modifier,
 ) {
     if (expanded) {
         Dialog(onDismissRequest = onDismissRequest) {
             Surface(
-                modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
+                modifier = modifier.widthIn(min = 280.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors =
                     SurfaceDefaults.colors(

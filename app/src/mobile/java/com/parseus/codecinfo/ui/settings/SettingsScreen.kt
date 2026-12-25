@@ -272,7 +272,7 @@ private fun LazyListScope.displayPreferences(
                         if (!isBatterySaverDisallowed(context)) {
                             add(batterySaverString to AppTheme.BatterySaver.value.toString())
                         }
-                        if (Build.VERSION.SDK_INT >= 28) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                             add(systemDefaultString to AppTheme.SystemDefault.value.toString())
                         }
                     }
@@ -433,7 +433,7 @@ private fun LazyListScope.sortingFilteringPreferences(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            val showAliasOption = Build.VERSION.SDK_INT >= 29
+            val showAliasOption = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             var itemIndex = 0
             val itemCount = 3 + (if (showAliasOption) 1 else 0)
 
@@ -572,12 +572,13 @@ private fun LazyListScope.helpAndFeedbackPreferences(
 @Composable
 fun PreferenceIcon(
     @DrawableRes iconResId: Int,
+    modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     Box(
         modifier =
-            Modifier.size(40.dp).background(containerColor, MaterialShapes.Cookie7Sided.toShape()),
+            modifier.size(40.dp).background(containerColor, MaterialShapes.Cookie7Sided.toShape()),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -604,8 +605,8 @@ private fun PreferenceCategory(title: String) {
 private fun Preference(
     index: Int,
     count: Int,
-    @DrawableRes iconResId: Int? = null,
     title: String,
+    @DrawableRes iconResId: Int? = null,
     subtitle: String? = null,
     onClick: () -> Unit,
 ) {
@@ -626,10 +627,10 @@ private fun Preference(
 private fun SwitchPreference(
     index: Int,
     count: Int,
-    modifier: Modifier = Modifier,
-    @DrawableRes iconResId: Int? = null,
     title: String,
     checked: Boolean,
+    modifier: Modifier = Modifier,
+    @DrawableRes iconResId: Int? = null,
     subtitle: String? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {

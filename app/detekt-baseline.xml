@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:BaseCodecInfoActivity.kt:BaseCodecInfoActivity$BaseCodecInfoActivity</ID>
-    <ID>AbstractClassCanBeInterface:InAppUpdateViewModel.kt:AppUpdateStatus$AppUpdateStatus</ID>
     <ID>ComplexCondition:CodecUtils.kt:(filteringOption == 0 &amp;&amp; mediaCodecInfo.isEncoder) || (filteringOption == 1 &amp;&amp; !mediaCodecInfo.isEncoder)</ID>
     <ID>ComplexCondition:CodecUtils.kt:(maxHeight == 2144 || (maxHeight == 2112 &amp;&amp; Build.MODEL == "mha-l29")) &amp;&amp; CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_2160P)</ID>
     <ID>ComplexCondition:DetailsViewModel.kt:DetailsViewModel$!forceRefresh &amp;&amp; currentState.key == key &amp;&amp; (currentState.propertyList.isNotEmpty() || currentState.isLoading)</ID>
@@ -12,44 +11,21 @@
     <ID>ComplexCondition:WearExportStore.kt:WearExportStore$!preferredFileName.isNullOrBlank() &amp;&amp; !preferredFileName.contains("..") &amp;&amp; !preferredFileName.contains('/') &amp;&amp; !preferredFileName.contains('\\')</ID>
     <ID>ComplexCondition:WearItemRow.kt:!isAmbientMode &amp;&amp; (showHwIcon &amp;&amp; codec.isHardwareAccelereated || codec.hasKnownProblem)</ID>
     <ID>ComplexCondition:WearItemScreen.kt:!isActivePage || isAmbientMode || activeList == null || activeList.isEmpty()</ID>
-    <ID>ComplexCondition:WearMainActivity.kt:WearMainActivity$(codecId != null &amp;&amp; codecName != null) || (drmName != null &amp;&amp; drmUuid != null)</ID>
-    <ID>CyclomaticComplexMethod:CodecInfoApp.kt:@Composable fun CodecInfoApp</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:@SuppressLint("NewApi") private fun getProfileLevels: String?</ID>
-    <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun addColorFormats</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun addDefaultFormatMetadata</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun adjustMaxInputChannelCount: Int</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun getAudioCapabilities</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:private fun isSoftwareOnly: Boolean</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:suspend fun getDetailedCodecInfo: ObjectList&lt;DetailsProperty&gt;</ID>
     <ID>CyclomaticComplexMethod:CodecUtils.kt:suspend fun getSimpleCodecInfoList: ObjectList&lt;CodecSimpleInfo&gt;</ID>
-    <ID>CyclomaticComplexMethod:DetailsScreen.kt:@Composable fun DetailsScreen</ID>
     <ID>CyclomaticComplexMethod:DetailsViewModel.kt:DetailsViewModel$fun loadDetails</ID>
-    <ID>CyclomaticComplexMethod:DeviceCapabilitiesUtils.kt:@Suppress("DEPRECATION") private fun getReadableOutputChannelMask</ID>
     <ID>CyclomaticComplexMethod:DrmUtils.kt:fun getDetailedDrmInfo: ObjectList&lt;DetailsProperty&gt;</ID>
     <ID>CyclomaticComplexMethod:ExportFormatter.kt:private suspend fun buildMarkdownContent: String</ID>
-    <ID>CyclomaticComplexMethod:ItemRow.kt:@Composable fun CodecItem</ID>
-    <ID>CyclomaticComplexMethod:ItemScreen.kt:@Composable fun ItemScreen</ID>
     <ID>CyclomaticComplexMethod:KnownProblem.kt:KnownProblem$fun isAffected: Boolean</ID>
-    <ID>CyclomaticComplexMethod:MainActivity.kt:MainActivity$private fun launchExport</ID>
-    <ID>CyclomaticComplexMethod:SearchScreen.kt:@Composable fun SearchScreen</ID>
     <ID>CyclomaticComplexMethod:ThirdPartyUtils.kt:fun checkForUpdate</ID>
-    <ID>CyclomaticComplexMethod:TvCodecInfoApp.kt:@Composable fun TvCodecInfoApp</ID>
-    <ID>CyclomaticComplexMethod:TvSearchScreen.kt:@Composable private fun TvSearchResults</ID>
-    <ID>CyclomaticComplexMethod:WearApp.kt:@Composable fun WearApp</ID>
-    <ID>CyclomaticComplexMethod:WearItemRow.kt:@Composable fun TransformingLazyColumnItemScope.CodecItemRow</ID>
-    <ID>CyclomaticComplexMethod:WearItemScreen.kt:@Composable fun WearItemScreenContent</ID>
-    <ID>CyclomaticComplexMethod:WearSearchScreen.kt:@Composable fun WearSearchScreenContent</ID>
-    <ID>DoubleMutabilityForCollection:FallbackHardenedWebView.kt:FallbackHardenedWebView$var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")</ID>
-    <ID>DoubleMutabilityForCollection:FallbackHardenedWebView.kt:FallbackHardenedWebView.SavedState$var allowedHosts = arrayListOf("developer.android.com", "github.com", "codeberg.org")</ID>
-    <ID>DoubleMutabilityForCollection:PrintUtils.kt:CodecInfoPrintDocumentAdapter$var currentPage = mutableListOf&lt;PrintElement&gt;()</ID>
-    <ID>EmptyFunctionBlock:ReflectionUtils.kt:{}</ID>
     <ID>ForbiddenComment:ThemeContrast.kt:// TODO: UiModeManager is not yet supported in preview</ID>
-    <ID>FunctionOnlyReturningConstant:SettingsPlatformDefaults.kt:internal fun defaultDarkThemeString: String?</ID>
-    <ID>FunctionOnlyReturningConstant:SettingsPlatformDefaults.kt:internal fun resolveDarkTheme: Int</ID>
-    <ID>ImplicitDefaultLocale:CodecUtils.kt:"%.1f".format(achievableMax)</ID>
-    <ID>ImplicitDefaultLocale:CodecUtils.kt:"%.1f".format(maxFrameRate)</ID>
-    <ID>ImplicitDefaultLocale:DeviceCapabilitiesUtils.kt:"%.2f".format(mode.refreshRate)</ID>
-    <ID>LongMethod:CodecUtils.kt:@RequiresApi(31) private fun enrichCodecDetailsWithVendorParams: CachedCodecDetails</ID>
+    <ID>LargeClass:MainActivity.kt:MainActivity : BaseCodecInfoActivity</ID>
+    <ID>LongMethod:CodecUtils.kt:@RequiresApi(Build.VERSION_CODES.S) private fun enrichCodecDetailsWithVendorParams: CachedCodecDetails</ID>
     <ID>LongMethod:CodecUtils.kt:@SuppressLint("NewApi") private fun getProfileLevels: String?</ID>
     <ID>LongMethod:CodecUtils.kt:private fun addDefaultFormatMetadata</ID>
     <ID>LongMethod:CodecUtils.kt:private fun getAudioCapabilities</ID>
@@ -62,6 +38,7 @@
     <ID>LongMethod:ExportFormatter.kt:private suspend fun buildMarkdownContent: String</ID>
     <ID>LongMethod:ExternalLinksHelper.kt:ExternalLinksHelper$@SuppressLint("WrongConstant") private fun launchInCustomTabs: Boolean</ID>
     <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
+    <ID>LongMethod:MainActivity.kt:MainActivity$private fun handleIntent</ID>
     <ID>LongMethod:MainActivity.kt:MainActivity$private fun launchExport</ID>
     <ID>LongMethod:PrintUtils.kt:CodecInfoPrintDocumentAdapter$override fun onLayout</ID>
     <ID>LongMethod:PrintUtils.kt:CodecInfoPrintDocumentAdapter$override fun onWrite</ID>
@@ -69,150 +46,13 @@
     <ID>LongMethod:SettingsScreen.kt:private fun LazyListScope.displayPreferences</ID>
     <ID>LongMethod:SettingsScreen.kt:private fun LazyListScope.sortingFilteringPreferences</ID>
     <ID>LongMethod:ThirdPartyUtils.kt:fun checkForUpdate</ID>
-    <ID>LongParameterList:CodecInfoApp.kt:@Composable private fun DetailsScreenWrapper</ID>
-    <ID>LongParameterList:ItemRow.kt:@Composable private fun SelectableSegmentedRow</ID>
-    <ID>LongParameterList:ItemSearchBar.kt:@Composable fun ItemSearchBar</ID>
-    <ID>LongParameterList:ItemSearchBar.kt:@Composable fun ItemSearchBarContent</ID>
-    <ID>LongParameterList:ItemSearchBar.kt:@Composable private fun SearchBarResults</ID>
-    <ID>LongParameterList:MainScreen.kt:@Composable fun MainScreen</ID>
-    <ID>LongParameterList:MainScreen.kt:@Composable private fun MainPagerContent</ID>
-    <ID>LongParameterList:MainTvScreen.kt:@Composable fun MainTvScreen</ID>
-    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun MainTvContent</ID>
-    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun MainTvScreenContent</ID>
-    <ID>LongParameterList:MainTvScreen.kt:@Composable private fun NavigationDrawerScope.MainTvDrawerContent</ID>
-    <ID>LongParameterList:ShareSelectionDialog.kt:@Composable fun ShareSelectionDialog</ID>
-    <ID>LongParameterList:TvAboutScreen.kt:@Composable private fun AboutActionSection</ID>
-    <ID>LongParameterList:TvSearchScreen.kt:@Composable private fun TvSearchScreenContent</ID>
-    <ID>LongParameterList:WearSearchScreen.kt:@Composable fun WearSearchScreenContent</ID>
-    <ID>LongParameterList:WearShareScreen.kt:@Composable fun WearShareScreen</ID>
     <ID>LoopWithTooManyJumpStatements:CodecUtils.kt:for</ID>
     <ID>LoopWithTooManyJumpStatements:ItemsViewModel.kt:ItemsViewModel$for</ID>
-    <ID>MagicNumber:AboutScreen.kt:0.4f</ID>
-    <ID>MagicNumber:AboutScreen.kt:0.6f</ID>
-    <ID>MagicNumber:CodecUtils.kt:1072</ID>
-    <ID>MagicNumber:CodecUtils.kt:1080</ID>
-    <ID>MagicNumber:CodecUtils.kt:1280</ID>
-    <ID>MagicNumber:CodecUtils.kt:16</ID>
-    <ID>MagicNumber:CodecUtils.kt:1920</ID>
-    <ID>MagicNumber:CodecUtils.kt:2112</ID>
-    <ID>MagicNumber:CodecUtils.kt:2144</ID>
-    <ID>MagicNumber:CodecUtils.kt:2160</ID>
-    <ID>MagicNumber:CodecUtils.kt:24</ID>
-    <ID>MagicNumber:CodecUtils.kt:26</ID>
-    <ID>MagicNumber:CodecUtils.kt:29</ID>
-    <ID>MagicNumber:CodecUtils.kt:30</ID>
-    <ID>MagicNumber:CodecUtils.kt:31</ID>
-    <ID>MagicNumber:CodecUtils.kt:33</ID>
-    <ID>MagicNumber:CodecUtils.kt:35</ID>
-    <ID>MagicNumber:CodecUtils.kt:37</ID>
-    <ID>MagicNumber:CodecUtils.kt:3840</ID>
-    <ID>MagicNumber:CodecUtils.kt:6</ID>
-    <ID>MagicNumber:CodecUtils.kt:720</ID>
-    <ID>MagicNumber:CodecUtils.kt:8</ID>
-    <ID>MagicNumber:ComposeHelpers.kt:36</ID>
-    <ID>MagicNumber:DetailsScreen.kt:0.25f</ID>
-    <ID>MagicNumber:DetailsScreen.kt:0.4f</ID>
-    <ID>MagicNumber:DetailsScreen.kt:0.5f</ID>
-    <ID>MagicNumber:DetailsScreen.kt:0.7f</ID>
-    <ID>MagicNumber:DetailsScreen.kt:3</ID>
-    <ID>MagicNumber:DetailsScreen.kt:4</ID>
-    <ID>MagicNumber:DetailsScreen.kt:5</ID>
-    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:26</ID>
-    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:29</ID>
-    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:30</ID>
-    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:32</ID>
-    <ID>MagicNumber:DeviceCapabilitiesUtils.kt:33</ID>
-    <ID>MagicNumber:DeviceInfoScreen.kt:3</ID>
-    <ID>MagicNumber:DrmUtils.kt:28</ID>
-    <ID>MagicNumber:DrmUtils.kt:30</ID>
-    <ID>MagicNumber:Extensions.kt:1000000000</ID>
-    <ID>MagicNumber:Extensions.kt:1000000</ID>
-    <ID>MagicNumber:Extensions.kt:1000</ID>
-    <ID>MagicNumber:Extensions.kt:1000f</ID>
-    <ID>MagicNumber:Extensions.kt:16</ID>
-    <ID>MagicNumber:Extensions.kt:ShimmerNode$500f</ID>
-    <ID>MagicNumber:ExternalLinksHelper.kt:ExternalLinksHelper$30</ID>
-    <ID>MagicNumber:ExternalLinksHelper.kt:ExternalLinksHelper$33</ID>
-    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$200</ID>
-    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$299</ID>
-    <ID>MagicNumber:FallbackHardenedWebView.kt:FallbackHardenedWebView$403</ID>
-    <ID>MagicNumber:HardenedWebView.kt:HardenedWebView$26</ID>
-    <ID>MagicNumber:ItemScreen.kt:0.25f</ID>
-    <ID>MagicNumber:ItemScreen.kt:0.2f</ID>
-    <ID>MagicNumber:ItemScreen.kt:0.3f</ID>
-    <ID>MagicNumber:ItemScreen.kt:0.65f</ID>
-    <ID>MagicNumber:ItemScreen.kt:0.6f</ID>
-    <ID>MagicNumber:ItemScreen.kt:6</ID>
-    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.Companion$0x7F000000</ID>
-    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Levels.Companion$0x7FFFFFFF</ID>
-    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.Companion$0x7F000000</ID>
-    <ID>MagicNumber:MPEG2ProfileLevels.kt:MPEG2Profiles.Companion$0x7FFFFFFF</ID>
-    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.Companion$0x7F000000</ID>
-    <ID>MagicNumber:MPEG4ProfileLevels.kt:MPEG4Levels.Companion$0x7FFFFFFF</ID>
-    <ID>MagicNumber:MainActivity.kt:MainActivity$100</ID>
-    <ID>MagicNumber:MainActivity.kt:MainActivity$29</ID>
-    <ID>MagicNumber:MainScreen.kt:3</ID>
-    <ID>MagicNumber:MobileExtensions.kt:33</ID>
-    <ID>MagicNumber:MobileShareUtils.kt:34</ID>
-    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$1000</ID>
-    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$144</ID>
-    <ID>MagicNumber:PrintUtils.kt:CodecInfoPrintDocumentAdapter$72</ID>
-    <ID>MagicNumber:ProcessTextActivity.kt:4</ID>
-    <ID>MagicNumber:ReflectionUtils.kt:28</ID>
-    <ID>MagicNumber:ReflectionUtils.kt:36</ID>
-    <ID>MagicNumber:TextUtils.kt:10f</ID>
-    <ID>MagicNumber:TextUtils.kt:ProportionalTextAutoSize$0.95f</ID>
-    <ID>MagicNumber:ThemeContrast.kt:34</ID>
-    <ID>MagicNumber:ToastCompat.kt:ToastCompat$25</ID>
-    <ID>MagicNumber:TvAboutScreen.kt:0.4f</ID>
-    <ID>MagicNumber:TvAboutScreen.kt:0.6f</ID>
-    <ID>MagicNumber:TvDeviceInfoScreen.kt:3</ID>
-    <ID>MagicNumber:TvFallbackWebBrowser.kt:&lt;no name provided&gt;$100</ID>
-    <ID>MagicNumber:TvFallbackWebBrowser.kt:&lt;no name provided&gt;$100f</ID>
-    <ID>MagicNumber:TvFallbackWebBrowser.kt:150</ID>
-    <ID>MagicNumber:TvSettingsScreen.kt:29</ID>
-    <ID>MagicNumber:Utils.kt:28</ID>
-    <ID>MagicNumber:WearDetailsScreen.kt:0.55f</ID>
-    <ID>MagicNumber:WearDetailsScreen.kt:0.6f</ID>
-    <ID>MagicNumber:WearDetailsScreen.kt:0.85f</ID>
-    <ID>MagicNumber:WearDetailsScreen.kt:3</ID>
-    <ID>MagicNumber:WearExportMobileHook.kt:26</ID>
-    <ID>MagicNumber:WearExportMobileHook.kt:33</ID>
-    <ID>MagicNumber:WearExtensions.kt:33</ID>
-    <ID>MagicNumber:WearItemScreen.kt:0.55f</ID>
-    <ID>MagicNumber:WearItemScreen.kt:0.85f</ID>
-    <ID>MagicNumber:WearMoreScreen.kt:3</ID>
-    <ID>MagicNumber:WearSettingsScreen.kt:29</ID>
-    <ID>MagicNumber:WearSettingsScreen.kt:35</ID>
     <ID>MatchingDeclarationName:CollectionUtils.kt:ObjectListSerializer&lt;T&gt; : KSerializer</ID>
     <ID>MatchingDeclarationName:ItemActionMenu.kt:MenuAction</ID>
     <ID>MatchingDeclarationName:KeyboardShortcuts.kt:AppKeyboardShortcut</ID>
     <ID>MatchingDeclarationName:VP6ProfileLevels.kt:VP6Profiles</ID>
     <ID>MatchingDeclarationName:WearNavKeys.kt:WearNavKey : Parcelable</ID>
-    <ID>MaxLineLength:CodecUtils.kt:"${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}"</ID>
-    <ID>MaxLineLength:CodecUtils.kt:"${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}"</ID>
-    <ID>MaxLineLength:DetailsScreen.kt:"This is a known issue with this codec on certain devices and a &lt;a href=\"https://google.com\"&gt;link&lt;/a&gt;."</ID>
-    <ID>MaxLineLength:DeviceCapabilitiesUtils.kt:"${context.getString(R.string.spatializer_head_tracker_available)}: ${spatializer.isHeadTrackerAvailable}"</ID>
-    <ID>MaxLineLength:DeviceIssuesScreen.kt:"This is a &lt;u&gt;sample&lt;/u&gt; description with &lt;b&gt;HTML&lt;/b&gt; support and a &lt;a href=\"https://google.com\"&gt;link&lt;/a&gt;."</ID>
-    <ID>NoNameShadowing:PowerUtils.kt:BatterySaverMonitor.&lt;no name provided&gt;$context</ID>
-    <ID>ReturnCount:AppRatingViewModel.kt:AppRatingViewModel$suspend fun shouldShow: Boolean</ID>
-    <ID>ReturnCount:CodecUtils.kt:@RequiresApi(31) private fun enrichCodecDetailsWithVendorParams: CachedCodecDetails</ID>
-    <ID>ReturnCount:CodecUtils.kt:private fun adjustMaxInputChannelCount: Int</ID>
-    <ID>ReturnCount:CodecUtils.kt:private fun getMaxResolution: IntArray</ID>
-    <ID>ReturnCount:CodecUtils.kt:private fun isSizeSupported: Boolean</ID>
-    <ID>ReturnCount:CodecUtils.kt:private fun isSoftwareOnly: Boolean</ID>
-    <ID>ReturnCount:CodecUtils.kt:suspend fun getSimpleCodecInfoList: ObjectList&lt;CodecSimpleInfo&gt;</ID>
-    <ID>ReturnCount:ExternalLinksHelper.kt:ExternalLinksHelper$private fun ensureBound</ID>
-    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView$private fun fetchWithHardenedHeaders: WebResourceResponse?</ID>
-    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView$private fun isAllowed: Boolean</ID>
-    <ID>ReturnCount:FallbackHardenedWebView.kt:FallbackHardenedWebView.HardenedUrlLoadingWebClient$override fun shouldInterceptRequest: WebResourceResponse?</ID>
-    <ID>ReturnCount:ItemsViewModel.kt:ItemsViewModel$private fun isBetterHotCandidate: Boolean</ID>
-    <ID>ReturnCount:KnownProblem.kt:KnownProblem$fun isAffected: Boolean</ID>
-    <ID>ReturnCount:SettingsRepository.kt:SettingsRepository$fun getString: String?</ID>
-    <ID>ReturnCount:ThemeContrast.kt:@Composable fun rememberContrastLevel: Double</ID>
-    <ID>ReturnCount:TvMainActivity.kt:TvMainActivity$override fun onKeyDown: Boolean</ID>
-    <ID>ReturnCount:WearExportContract.kt:fun sanitizeWearExportFileName: String?</ID>
-    <ID>ReturnCount:WearExportListenerService.kt:WearExportListenerService$override fun onInputClosed</ID>
     <ID>TooManyFunctions:CodecUtils.kt:com.parseus.codecinfo.data.codecinfo.CodecUtils.kt</ID>
     <ID>TooManyFunctions:DrmUtils.kt:com.parseus.codecinfo.data.drm.DrmUtils.kt</ID>
     <ID>TooManyFunctions:ExportFormatter.kt:com.parseus.codecinfo.utils.ExportFormatter.kt</ID>
@@ -226,14 +66,6 @@
     <ID>TooManyFunctions:SettingsScreen.kt:com.parseus.codecinfo.ui.settings.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:ShareUtils.kt:com.parseus.codecinfo.utils.ShareUtils.kt</ID>
     <ID>TooManyFunctions:TvSettingsScreen.kt:com.parseus.codecinfo.ui.settings.TvSettingsScreen.kt</ID>
-    <ID>UnsafeCallOnNullableType:CodecUtils.kt:capabilities.encoderCapabilities!!</ID>
-    <ID>UnsafeCallOnNullableType:CodecUtils.kt:mediaFormat.getString("max-channel-count")!!</ID>
-    <ID>UnsafeCallOnNullableType:SettingsPlatformDefaults.kt:AppTheme.fromValue(defaultThemeValue)!!</ID>
-    <ID>UnsafeCallOnNullableType:TvCodecInfoApp.kt:fallbackUrl!!</ID>
-    <ID>UnusedParameter:SettingsPlatformDefaults.kt:context: Context</ID>
-    <ID>UnusedParameter:SettingsPlatformDefaults.kt:storedValue: String?</ID>
-    <ID>UseOrEmpty:SettingsRepository.kt:SettingsRepository$value ?: ""</ID>
-    <ID>UseOrEmpty:WearAboutScreen.kt:appVersion ?: ""</ID>
-    <ID>UseOrEmpty:WearDetailsWrapper.kt:(key.codecName ?: key.drmName) ?: ""</ID>
+    <ID>UseOrEmpty:FallbackHardenedWebView.kt:FallbackHardenedWebView.SavedState$source.createStringArrayList() ?: emptyList()</ID>
   </CurrentIssues>
 </SmellBaseline>

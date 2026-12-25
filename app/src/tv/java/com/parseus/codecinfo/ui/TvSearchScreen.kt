@@ -67,14 +67,14 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun TvSearchScreen(
-    modifier: Modifier = Modifier,
-    viewModel: SearchViewModel = viewModel(),
-    initialQuery: String? = null,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
     onVoiceSearchClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = viewModel(),
+    initialQuery: String? = null,
 ) {
     val context = LocalContext.current
     val resultState by viewModel.searchResultState.collectAsStateWithLifecycle()
@@ -118,7 +118,6 @@ fun TvSearchScreen(
 
 @Composable
 private fun TvSearchScreenContent(
-    modifier: Modifier = Modifier,
     queryState: TextFieldState,
     resultState: SearchResultState,
     suggestionState: SearchSuggestionState,
@@ -131,6 +130,7 @@ private fun TvSearchScreenContent(
     onSearch: (String) -> Unit,
     onClearQuery: () -> Unit,
     onRemoveHistory: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().overscanSafePadding()) {
         TvSearchInput(

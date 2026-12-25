@@ -28,9 +28,6 @@ import com.parseus.codecinfo.viewmodels.AboutViewModel
 
 @Composable
 fun TvAboutScreen(
-    modifier: Modifier = Modifier,
-    viewModel: AboutViewModel = viewModel(),
-    returnedFrom: AboutSubScreen = AboutSubScreen.Main,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onFeedbackClick: () -> Unit,
@@ -38,6 +35,9 @@ fun TvAboutScreen(
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
     onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AboutViewModel = viewModel(),
+    returnedFrom: AboutSubScreen = AboutSubScreen.Main,
 ) {
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val appVersion by viewModel.appVersion.collectAsStateWithLifecycle()
@@ -97,9 +97,9 @@ private fun TvAboutListItem(
 
 @Composable
 private fun AboutInfoSection(
-    modifier: Modifier = Modifier,
     appIcon: ImageBitmap?,
     appVersion: String?,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
@@ -139,7 +139,6 @@ private fun AboutInfoSection(
 
 @Composable
 private fun AboutActionSection(
-    modifier: Modifier = Modifier,
     returnedFrom: AboutSubScreen,
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
@@ -148,6 +147,7 @@ private fun AboutActionSection(
     onFeedbackClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.testTag("AboutList"),

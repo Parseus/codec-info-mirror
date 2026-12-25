@@ -74,7 +74,7 @@ private fun UiAutomatorTestScope.moveFocusTo(
 private fun UiAutomatorTestScope.openDrawerItem(label: String) {
     check(isMainScreenShown()) { "Main screen not shown" }
 
-    for (i in 0 until 3) {
+    for (@Suppress("UnusedVariable") i in 0 until 3) {
         clearAccessibilityCache()
         if (hasElement { isDrawerItem() && isFocused }) break
         device.pressDPadLeft()
@@ -105,13 +105,13 @@ private fun UiAutomatorTestScope.isItemListFocused(): Boolean {
 private fun UiAutomatorTestScope.focusItemList() {
     requireObjectByTag("ItemList", 10000L)
 
-    for (i in 0 until 3) {
+    repeat(3) {
         if (isItemListFocused()) return
         device.pressDPadRight()
         device.waitForIdle()
     }
     // Moving right from the drawer can land on the filter chip row above ItemList.
-    for (i in 0 until 2) {
+    repeat(2) {
         if (isItemListFocused()) return
         device.pressDPadDown()
         device.waitForIdle()

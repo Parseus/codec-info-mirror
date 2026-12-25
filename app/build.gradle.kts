@@ -189,6 +189,11 @@ androidComponents {
         val resDir = "src/mobileDebug/res"
         variant.sources.res?.addStaticSourceDirectory(resDir)
     }
+
+    onVariants(selector().withFlavor("platform" to "tv").withBuildType("debug")) { variant ->
+        val resDir = "src/tvDebug/res"
+        variant.sources.res?.addStaticSourceDirectory(resDir)
+    }
 }
 
 kotlin {
@@ -249,16 +254,16 @@ dependencies {
     implementation(libs.androidx.metrics.performance)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
-    implementation(libs.androidx.profileinstaller)
-    implementation(libs.androidx.startup)
+    runtimeOnly(libs.androidx.profileinstaller)
+    runtimeOnly(libs.androidx.startup)
     implementation(libs.androidx.tracing)
 
     implementation(libs.materialkolor.core)
-    implementation(libs.plumber.android)
+    runtimeOnly(libs.plumber.android)
     implementation(libs.okio)
     implementation(libs.serialization.json)
 
-    debugImplementation(libs.leakcanary.android)
+    debugRuntimeOnly(libs.leakcanary.android)
 
     "mobileImplementation"(libs.androidx.browser)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive)
@@ -294,15 +299,12 @@ dependencies {
     "nonFreeImplementation"(libs.play.services.basement)
 
     nonFreeMobileImplementation(libs.app.update)
-    nonFreeMobileImplementation(libs.app.update.ktx)
     nonFreeMobileImplementation(libs.play.services.wearable)
     nonFreeMobileImplementation(libs.review)
-    nonFreeMobileImplementation(libs.review.ktx)
 
     nonFreeTvImplementation(libs.review)
-    nonFreeTvImplementation(libs.review.ktx)
 
-    nonFreeWearImplementation(libs.androidx.concurrent.futures.ktx)
+    nonFreeWearImplementation(libs.androidx.concurrent.futures)
     nonFreeWearImplementation(libs.androidx.wear.remote.interactions)
     nonFreeWearImplementation(libs.play.services.wearable)
 
@@ -315,6 +317,11 @@ dependencies {
     lintChecks(libs.slack.compose.lints)
 
     constraints {
+        implementation(libs.androidx.core.ktx) {
+            because(
+                "core 1.20.0 merged core-ktx; align transitive core-ktx to avoid duplicate classes on the classpath"
+            )
+        }
         "nonFreeImplementation"(libs.androidx.fragment) {
             because(
                 "play-services-basement transitively requests fragment 1.1.0, which fails ActivityResult lint checks"

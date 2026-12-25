@@ -24,6 +24,7 @@ private val detailedDrmInfo = mutableScatterMapOf<UUID, ObjectList<DetailsProper
 private val drmListLock = Any()
 
 private val METRIC_INDEX_REGEX = Regex("""\[(\d+)]""")
+private const val MICROS_PER_MILLI = 1000.0
 
 // From MediaErrors.h in AOSP. Codes start at DRM_ERROR_BASE and decrease by 1.
 private const val DRM_ERROR_BASE = -2000L
@@ -89,7 +90,7 @@ fun getSimpleDrmInfoList(context: Context): ObjectList<DrmSimpleInfo> =
         }
 
         val list = mutableObjectListOf<DrmSimpleInfo>()
-        if (Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             var unknownIndex = 0L
             val supported = MediaDrm.getSupportedCryptoSchemes()
             for (uuid in supported) {
@@ -223,7 +224,7 @@ fun getDetailedDrmInfo(
             }
 
             // These can crash in native code if something goes wrong while querying it.
-            if (Build.VERSION.SDK_INT >= 28) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val connectedHdcpLevel =
                     try {
                         mediaDrm.connectedHdcpLevel
@@ -388,7 +389,7 @@ private fun MutableObjectList<DetailsProperty>.addByteArrayProperties(
 }
 
 // In display order.
-@RequiresApi(28)
+@RequiresApi(Build.VERSION_CODES.P)
 private fun getFrameworkMetricLabels() =
     listOf(
         MetricsConstants.OPEN_SESSION_OK_COUNT to R.string.drm_metric_open_session_ok,
@@ -446,7 +447,7 @@ private fun getFrameworkMetricLabels() =
             R.string.drm_metric_event_session_reclaimed,
     )
 
-@RequiresApi(28)
+@RequiresApi(Build.VERSION_CODES.P)
 private fun MutableObjectList<DetailsProperty>.addMetrics(
     context: Context,
     metrics: PersistableBundle,
@@ -496,13 +497,13 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
     }
 }
 
-@RequiresApi(28)
+@RequiresApi(Build.VERSION_CODES.P)
 private fun getFrameworkMetricValue(context: Context, key: String, value: Any?): String =
     when (key) {
         MetricsConstants.GET_KEY_REQUEST_OK_TIME_MICROS,
         MetricsConstants.PROVIDE_KEY_RESPONSE_OK_TIME_MICROS ->
             if (value is Long) {
-                context.getString(R.string.drm_metric_time_ms, value / 1000.0)
+                context.getString(R.string.drm_metric_time_ms, value / MICROS_PER_MILLI)
             } else {
                 value.toMetricString()
             }
@@ -632,7 +633,7 @@ private fun getHashFunctionDescriptionForWidevine(context: Context, value: Strin
 }
 
 private fun MediaDrm.closeDrmInstance() {
-    if (Build.VERSION.SDK_INT >= 28) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         close()
     } else {
         @Suppress("DEPRECATION") release()

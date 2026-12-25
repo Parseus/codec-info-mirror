@@ -60,10 +60,10 @@ import com.parseus.codecinfo.utils.shimmerEffect
 
 @Composable
 fun DetailsScreen(
-    modifier: Modifier = Modifier,
     itemName: String,
     propertyList: ObjectList<DetailsProperty>,
     knownProblems: ObjectList<KnownProblem>,
+    modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     hasKnownProblems: Boolean = false,
     isTwoPane: Boolean = false,
@@ -552,8 +552,8 @@ private fun DetailsActionsSplitButton(
 
 @Composable
 private fun KnownProblemItem(
-    modifier: Modifier = Modifier,
     problem: KnownProblem,
+    modifier: Modifier = Modifier,
     onLinkClicked: ((String) -> Unit)? = null,
 ) {
     Card(
@@ -593,8 +593,8 @@ private fun KnownProblemItem(
 
 @Composable
 private fun DetailsPropertyItem(
-    modifier: Modifier = Modifier,
     property: DetailsProperty,
+    modifier: Modifier = Modifier,
     onCopyValue: (() -> Unit)? = null,
     onCopyFull: (() -> Unit)? = null,
 ) {

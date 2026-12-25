@@ -45,17 +45,17 @@ import java.util.UUID
 
 @Composable
 fun TvCodecItem(
-    modifier: Modifier = Modifier,
     codec: CodecSimpleInfo,
     showHwIcon: Boolean,
-    highlightedId: AnnotatedString? = null,
-    highlightedName: AnnotatedString? = null,
-    warningPainter: Painter? = null,
-    hardwarePainter: Painter? = null,
     onClick: (CodecSimpleInfo) -> Unit,
     onCopyName: (CodecSimpleInfo) -> Unit,
     onCopyDetails: (CodecSimpleInfo) -> Unit,
     onShare: (CodecSimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightedId: AnnotatedString? = null,
+    highlightedName: AnnotatedString? = null,
+    warningPainter: Painter? = null,
+    hardwarePainter: Painter? = null,
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -217,13 +217,13 @@ fun TvCodecItem(
 
 @Composable
 fun TvDrmItem(
-    modifier: Modifier = Modifier,
     drm: DrmSimpleInfo,
-    highlightedName: AnnotatedString? = null,
     onClick: (DrmSimpleInfo) -> Unit,
     onCopyName: (DrmSimpleInfo) -> Unit,
     onCopyDetails: (DrmSimpleInfo) -> Unit,
     onShare: (DrmSimpleInfo) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightedName: AnnotatedString? = null,
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }

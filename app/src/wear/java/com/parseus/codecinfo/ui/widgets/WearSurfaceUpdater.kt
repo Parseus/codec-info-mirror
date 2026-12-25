@@ -33,6 +33,9 @@ suspend fun updateWearSurfacesOnSettingsChange(context: Context) {
 private suspend fun updateWearSurfaces(context: Context) {
     TileService.getUpdater(context).requestUpdate(CodecInfoTileService::class.java)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        // Widget updates can fail across Glance/Binder boundaries; CancellationException is
+        // rethrown.
+        @Suppress("TooGenericExceptionCaught")
         try {
             CodecInfoWidget().triggerUpdateAll(context)
         } catch (e: CancellationException) {

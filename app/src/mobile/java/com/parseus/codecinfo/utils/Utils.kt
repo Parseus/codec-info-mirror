@@ -29,7 +29,7 @@ private fun isChromebook(context: Context) =
     context.packageManager.hasSystemFeature("org.chromium.arc")
 
 fun isBatterySaverDisallowed(context: Context): Boolean {
-    return Build.VERSION.SDK_INT > 28 ||
+    return Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
         isLgUx ||
         isMiUi ||
         isEmUi ||
@@ -39,7 +39,7 @@ fun isBatterySaverDisallowed(context: Context): Boolean {
 
 fun getDefaultThemeOption(context: Context) =
     when {
-        Build.VERSION.SDK_INT >= 28 -> AppTheme.SystemDefault.value
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> AppTheme.SystemDefault.value
         !isBatterySaverDisallowed(context) -> AppTheme.BatterySaver.value
         else -> AppTheme.Light.value
     }

@@ -35,6 +35,7 @@ import com.parseus.codecinfo.R
 fun TvFallbackWebBrowser(
     url: Uri,
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -46,7 +47,7 @@ fun TvFallbackWebBrowser(
         onBackCompleted = onDismissRequest,
     )
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 58.dp, vertical = 24.dp),

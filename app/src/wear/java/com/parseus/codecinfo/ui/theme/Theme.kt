@@ -41,7 +41,9 @@ private fun rememberCodecInfoColorScheme(): ColorScheme {
 /** Color scheme for surfaces rendered outside of the app's composition, e.g. widgets. */
 internal fun getCodecInfoColorScheme(context: Context, dynamicColor: Boolean): ColorScheme {
     val dynamicScheme =
-        if (Build.VERSION.SDK_INT >= 35 && dynamicColor) dynamicColorScheme(context) else null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && dynamicColor)
+            dynamicColorScheme(context)
+        else null
     return dynamicScheme
         ?: DynamicScheme(
                 seedColor = SeedColor,
@@ -113,7 +115,7 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
 
     val colorScheme =
         when {
-            Build.VERSION.SDK_INT >= 35 && dynamicColor -> {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && dynamicColor -> {
                 val configuration = LocalConfiguration.current
                 remember(context, configuration) { dynamicColorScheme(context) }
                     ?: rememberCodecInfoColorScheme()
