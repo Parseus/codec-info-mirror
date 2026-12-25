@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +52,7 @@ fun ItemScreen(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
     codecList: ObjectList<CodecSimpleInfo>? = null,
     drmList: ObjectList<DrmSimpleInfo>? = null,
     onFilterChanged: () -> Unit = {},
@@ -184,7 +186,6 @@ fun ItemScreen(
                     }
                 }
             } else {
-                val listState = rememberLazyListState()
                 val cacheWindow = remember {
                     LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
                 }

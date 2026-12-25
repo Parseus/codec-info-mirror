@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -25,6 +27,7 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +80,13 @@ fun MainScreen(
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
+    val audioListState = rememberLazyListState()
+    val videoListState = rememberLazyListState()
+    val drmListState = rememberLazyListState()
+    val listStates =
+        remember(audioListState, videoListState, drmListState) {
+            listOf(audioListState, videoListState, drmListState)
+        }
     TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
     val searchScrollBehavior =
@@ -118,6 +128,7 @@ fun MainScreen(
             MainPagerContent(
                 page = page,
                 isActivePage = pagerState.settledPage == page,
+                listState = listStates[page],
                 viewModel = viewModel,
                 selectedItem = selectedItem,
                 onFilterChanged = onFilterChanged,
@@ -173,6 +184,19 @@ private fun MainScreenContent(
             windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
 
     val coroutineScope = rememberCoroutineScope()
+    val currentPagerContent by rememberUpdatedState(pagerContent)
+    val pager =
+        remember(pagerState) {
+            movableContentOf { pagerModifier: Modifier, userScrollEnabled: Boolean ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = pagerModifier,
+                    userScrollEnabled = userScrollEnabled,
+                ) { page ->
+                    currentPagerContent(page)
+                }
+            }
+        }
 
     if (showNavigationRail) {
         val railState =
@@ -245,13 +269,7 @@ private fun MainScreenContent(
                 }
             }
 
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.weight(1f),
-                userScrollEnabled = false,
-            ) { page ->
-                pagerContent(page)
-            }
+            pager(Modifier.weight(1f), false)
         }
     } else {
         Column(
@@ -266,13 +284,7 @@ private fun MainScreenContent(
                     )
         ) {
             topContent()
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.weight(1f).testTag("MainPager"),
-                userScrollEnabled = true,
-            ) { page ->
-                pagerContent(page)
-            }
+            pager(Modifier.weight(1f).testTag("MainPager"), true)
             ShortNavigationBar {
                 InfoType.entries.forEach { infoType ->
                     val isSelected = pagerState.currentPage == infoType.tabPosition
@@ -306,6 +318,7 @@ private fun MainScreenContent(
 private fun MainPagerContent(
     page: Int,
     isActivePage: Boolean,
+    listState: LazyListState,
     viewModel: ItemsViewModel,
     selectedItem: SimpleInfo?,
     onFilterChanged: () -> Unit,
@@ -354,6 +367,7 @@ private fun MainPagerContent(
 
     ItemScreen(
         infoType = infoType,
+        listState = listState,
         codecList = codecList,
         drmList = drmList,
         selectedItem = selectedItem,
