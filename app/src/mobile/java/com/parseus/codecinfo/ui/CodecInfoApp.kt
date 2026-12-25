@@ -43,12 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -187,8 +186,6 @@ fun CodecInfoApp(
         }
     }
 
-    val searchFocusRequester = remember { FocusRequester() }
-
     val updateStatus by inAppUpdateViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
 
     val showWarning by
@@ -308,7 +305,22 @@ fun CodecInfoApp(
                     } else if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
                         when (event.key) {
                             Key.F -> {
-                                searchFocusRequester.requestFocus()
+                                if (!showOuterTopBar && underlyingScreen != AppNavKey.List) {
+                                    if (
+                                        needsRefresh && backstack.any { it == AppNavKey.Settings }
+                                    ) {
+                                        itemsViewModel.refreshData(context)
+                                        searchViewModel.refreshIfInitialized(context)
+                                        needsRefresh = false
+                                    }
+                                    mainViewModel.popToRoot()
+                                } else if (
+                                    currentDestination?.isDialogDestination == true &&
+                                        !showExtraAsSidePane
+                                ) {
+                                    mainViewModel.popBackstack()
+                                }
+                                searchViewModel.requestExpand()
                                 true
                             }
 
@@ -333,11 +345,6 @@ fun CodecInfoApp(
 
                             Key.Comma -> {
                                 onSettingsClick()
-                                true
-                            }
-
-                            Key.C -> {
-                                onCopyCurrentItem()
                                 true
                             }
 
@@ -373,6 +380,19 @@ fun CodecInfoApp(
                             else -> false
                         }
                     } else false
+                }
+                .onKeyEvent { event ->
+                    if (
+                        event.type == KeyEventType.KeyDown &&
+                            event.isCtrlPressed &&
+                            event.key == Key.C &&
+                            mainViewModel.currentDetailItem != null
+                    ) {
+                        onCopyCurrentItem()
+                        true
+                    } else {
+                        false
+                    }
                 },
         contentWindowInsets =
             when {
@@ -387,7 +407,6 @@ fun CodecInfoApp(
             if (showOuterTopBar) {
                 Column {
                     ItemSearchBar(
-                        modifier = Modifier.focusRequester(searchFocusRequester),
                         viewModel = searchViewModel,
                         isWideScreen = true,
                         showWarning = showWarning,
@@ -485,9 +504,6 @@ fun CodecInfoApp(
                             ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
                     ) {
                         MainScreen(
-                            modifier =
-                                if (!isTwoPane) Modifier.focusRequester(searchFocusRequester)
-                                else Modifier,
                             viewModel = itemsViewModel,
                             searchViewModel = searchViewModel,
                             isWideScreen = isTwoPane,
