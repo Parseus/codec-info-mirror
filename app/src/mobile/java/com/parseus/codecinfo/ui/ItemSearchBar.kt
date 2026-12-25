@@ -1,11 +1,20 @@
 package com.parseus.codecinfo.ui
 
+import android.content.ClipData
+import android.content.ClipDescription
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.content.MediaType
+import androidx.compose.foundation.content.ReceiveContentListener
+import androidx.compose.foundation.content.TransferableContent
+import androidx.compose.foundation.content.contentReceiver
+import androidx.compose.foundation.content.hasMediaType
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,8 +27,15 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.mimeTypes
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +77,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private val DRAG_TARGET_BORDER_WIDTH = 2.dp
+private const val DRAG_TARGET_SCRIM_ALPHA = 0.08f
 
 @Composable
 fun ItemSearchBar(
@@ -177,6 +196,11 @@ fun ItemSearchBar(
         resultState = resultState,
         suggestionState = suggestionState,
         onSearch = { viewModel.addToHistory(context, it) },
+        onDropQuery = { query ->
+            viewModel.setSearchQuery(query)
+            viewModel.addToHistory(context, query)
+            viewModel.requestExpand()
+        },
         onClearQuery = { viewModel.clearSearchQuery() },
         onItemClick = { item ->
             viewModel.addToHistory(context, queryState.text.toString())
@@ -197,11 +221,6 @@ fun ItemSearchBar(
 
 @Composable
 fun ItemSearchBarContent(
-    modifier: Modifier = Modifier,
-    isWideScreen: Boolean = false,
-    showWarning: Boolean = false,
-    selectedItem: SimpleInfo? = null,
-    scrollBehavior: SearchBarScrollBehavior? = null,
     queryState: TextFieldState,
     searchBarState: SearchBarState,
     resultState: SearchResultState,
@@ -218,6 +237,12 @@ fun ItemSearchBarContent(
     onDeviceIssuesClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isWideScreen: Boolean = false,
+    showWarning: Boolean = false,
+    selectedItem: SimpleInfo? = null,
+    scrollBehavior: SearchBarScrollBehavior? = null,
+    onDropQuery: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -233,6 +258,7 @@ fun ItemSearchBarContent(
             onCollapse = { coroutineScope.launch { searchBarState.animateToCollapsed() } },
             closePainter = closePainter,
             onVoiceSearchClick = onVoiceSearchClick,
+            onDropQuery = onDropQuery,
         )
     }
 
@@ -252,6 +278,7 @@ fun ItemSearchBarContent(
                 queryState.setTextAndPlaceCursorAtEnd(historyItem)
                 onSearch(historyItem)
             },
+            onDropQuery = onDropQuery,
         )
     }
 
@@ -376,12 +403,63 @@ private fun SearchBarResults(
     historyPainter: Painter,
     onRemoveHistory: (String) -> Unit,
     onSelectHistory: (String) -> Unit,
+    onDropQuery: (String) -> Unit = {},
 ) {
     val isQueryEmpty = query.isEmpty()
+    var isDragHovered by remember { mutableStateOf(false) }
+    val currentOnDropQuery by rememberUpdatedState(onDropQuery)
+    val resultsDropTarget = remember {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) {
+                isDragHovered = true
+            }
+
+            override fun onExited(event: DragAndDropEvent) {
+                isDragHovered = false
+            }
+
+            override fun onEnded(event: DragAndDropEvent) {
+                isDragHovered = false
+            }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                isDragHovered = false
+                val droppedQuery =
+                    extractDroppedSearchQuery(event.toAndroidDragEvent().clipData) ?: return false
+                currentOnDropQuery(droppedQuery)
+                return true
+            }
+        }
+    }
+    val dragOverlayColor =
+        animateColorAsState(
+            targetValue =
+                if (isDragHovered) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = DRAG_TARGET_SCRIM_ALPHA)
+                } else {
+                    Color.Transparent
+                },
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "searchResultsDragOverlayColor",
+        )
 
     AnimatedContent(
         targetState = isQueryEmpty,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                .dragAndDropTarget(
+                    shouldStartDragAndDrop = { event ->
+                        ClipDescription.MIMETYPE_TEXT_PLAIN in event.mimeTypes()
+                    },
+                    target = resultsDropTarget,
+                )
+                .drawWithContent {
+                    drawContent()
+                    val color = dragOverlayColor.value
+                    if (color.alpha > 0f) {
+                        drawRect(color)
+                    }
+                },
         label = "SearchContent",
     ) { empty ->
         if (empty && suggestionState.historySuggestions.isEmpty()) {
@@ -429,6 +507,7 @@ private fun SearchBarResults(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchInputField(
     queryState: TextFieldState,
@@ -438,11 +517,67 @@ private fun SearchInputField(
     onCollapse: () -> Unit,
     closePainter: Painter,
     onVoiceSearchClick: () -> Unit,
+    onDropQuery: (String) -> Unit = {},
 ) {
     // Resolve inside SearchInputField so they bind to the Dialog/Popup window when expanded.
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isExpanded = searchBarState.targetValue == SearchBarValue.Expanded
+
+    var isPlainTextDragActive by remember { mutableStateOf(false) }
+    var isDragEntered by remember { mutableStateOf(false) }
+    val currentOnDropQuery by rememberUpdatedState(onDropQuery)
+    val plainTextDragTracker = remember {
+        object : DragAndDropTarget {
+            override fun onStarted(event: DragAndDropEvent) {
+                isPlainTextDragActive = true
+            }
+
+            override fun onEnded(event: DragAndDropEvent) {
+                isPlainTextDragActive = false
+            }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean = false
+        }
+    }
+    val receiveContentListener = remember {
+        object : ReceiveContentListener {
+            override fun onDragEnter() {
+                isDragEntered = true
+            }
+
+            override fun onDragExit() {
+                isDragEntered = false
+            }
+
+            override fun onDragEnd() {
+                isDragEntered = false
+            }
+
+            override fun onReceive(transferableContent: TransferableContent): TransferableContent? {
+                isDragEntered = false
+                val isPlainTextDrop =
+                    transferableContent.source == TransferableContent.Source.DragAndDrop &&
+                        transferableContent.hasMediaType(MediaType.PlainText)
+                return if (isPlainTextDrop) {
+                    extractDroppedSearchQuery(transferableContent.clipEntry.clipData)
+                        ?.let(currentOnDropQuery)
+                    null
+                } else {
+                    transferableContent
+                }
+            }
+        }
+    }
+    val isDragHovered = isPlainTextDragActive && isDragEntered
+    val dragBorderColor =
+        animateColorAsState(
+            targetValue =
+                if (isDragHovered) MaterialTheme.colorScheme.primary else Color.Transparent,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "searchInputDragBorderColor",
+        )
+    val inputFieldShape = SearchBarDefaults.inputFieldShape
 
     SearchBarDefaults.InputField(
         textFieldState = queryState,
@@ -452,7 +587,30 @@ private fun SearchInputField(
             focusManager.clearFocus()
             keyboardController?.hide()
         },
-        modifier = Modifier.fillMaxWidth().testTag("SearchField"),
+        modifier =
+            Modifier.fillMaxWidth()
+                // Placed before contentReceiver so MIME-type filtering controls the hover border
+                // while contentReceiver intercepts drops before BasicTextField inserts raw text.
+                .dragAndDropTarget(
+                    shouldStartDragAndDrop = { event ->
+                        ClipDescription.MIMETYPE_TEXT_PLAIN in event.mimeTypes()
+                    },
+                    target = plainTextDragTracker,
+                )
+                .contentReceiver(receiveContentListener)
+                .drawWithContent {
+                    drawContent()
+                    val color = dragBorderColor.value
+                    if (color.alpha > 0f) {
+                        val outline = inputFieldShape.createOutline(size, layoutDirection, this)
+                        drawOutline(
+                            outline = outline,
+                            color = color,
+                            style = Stroke(width = DRAG_TARGET_BORDER_WIDTH.toPx()),
+                        )
+                    }
+                }
+                .testTag("SearchField"),
         placeholder = {
             Text(
                 text = stringResource(R.string.search_hint),
@@ -744,6 +902,28 @@ fun TooltipIconButton(
             Icon(painter = painter, contentDescription = contentDescription)
         }
     }
+}
+
+private fun extractDroppedSearchQuery(clipData: ClipData?): String? {
+    val rawText =
+        if (clipData == null) {
+            null
+        } else {
+            try {
+                buildString {
+                    for (i in 0 until clipData.itemCount) {
+                        val text = clipData.getItemAt(i)?.text
+                        if (!text.isNullOrBlank()) {
+                            if (isNotEmpty()) append(' ')
+                            append(text)
+                        }
+                    }
+                }
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
+    return sanitizeProcessTextQuery(rawText)
 }
 
 @Preview(name = "Inactive state")

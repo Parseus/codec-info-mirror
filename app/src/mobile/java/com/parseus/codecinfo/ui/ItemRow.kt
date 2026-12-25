@@ -1,7 +1,13 @@
 package com.parseus.codecinfo.ui
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipDescription
+import android.os.Build
+import android.view.View
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropTransferData
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -47,9 +59,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
@@ -58,9 +75,16 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.canShowMultipleWindows
+import com.parseus.codecinfo.utils.createNewWindowPendingIntent
 import com.parseus.codecinfo.utils.getHighlightedText
 import com.parseus.codecinfo.utils.openNewWindow
 import java.util.UUID
+
+private val DRAG_PILL_MAX_WIDTH = 280.dp
+private val DRAG_PILL_HORIZONTAL_PADDING = 16.dp
+private val DRAG_PILL_VERTICAL_PADDING = 10.dp
+private val DRAG_PILL_CORNER_RADIUS = 16.dp
+private val DRAG_PILL_BORDER_WIDTH = 1.dp
 
 @Composable
 fun CodecItem(
@@ -114,6 +138,11 @@ fun CodecItem(
         } else {
             null
         }
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    val dragContainerColor = MaterialTheme.colorScheme.secondaryContainer
+    val dragContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val dragBorderColor = MaterialTheme.colorScheme.outlineVariant
+    val dragTextStyle = MaterialTheme.typography.titleMedium
 
     val rowModifier =
         modifier
@@ -147,6 +176,19 @@ fun CodecItem(
             }
             .onSecondaryClick { showMenu = true }
             .pointerHoverIcon(PointerIcon.Hand)
+            .dragAndDropSource(
+                drawDragDecoration = {
+                    drawItemDragDecoration(
+                        label = codec.codecName,
+                        textMeasurer = textMeasurer,
+                        textStyle = dragTextStyle,
+                        containerColor = dragContainerColor,
+                        contentColor = dragContentColor,
+                        borderColor = dragBorderColor,
+                    )
+                },
+                transferData = { _ -> createCodecDragTransferData(codec, activity) },
+            )
 
     val trailingChevron: (@Composable () -> Unit)? =
         if (!isTwoPane) {
@@ -312,6 +354,12 @@ fun DrmItem(
     val copyNameLabel = stringResource(R.string.context_menu_copy_drm_name)
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
     val shareLabel = stringResource(R.string.action_share)
+    val drmCategoryLabel = stringResource(R.string.category_drm)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    val dragContainerColor = MaterialTheme.colorScheme.secondaryContainer
+    val dragContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val dragBorderColor = MaterialTheme.colorScheme.outlineVariant
+    val dragTextStyle = MaterialTheme.typography.titleMedium
 
     val rowModifier =
         modifier
@@ -340,6 +388,25 @@ fun DrmItem(
             }
             .onSecondaryClick { showMenu = true }
             .pointerHoverIcon(PointerIcon.Hand)
+            .dragAndDropSource(
+                drawDragDecoration = {
+                    drawItemDragDecoration(
+                        label = drm.drmName,
+                        textMeasurer = textMeasurer,
+                        textStyle = dragTextStyle,
+                        containerColor = dragContainerColor,
+                        contentColor = dragContentColor,
+                        borderColor = dragBorderColor,
+                    )
+                },
+                transferData = { _ ->
+                    DragAndDropTransferData(
+                        clipData = ClipData.newPlainText(drmCategoryLabel, drm.drmName),
+                        localState = drm,
+                        flags = View.DRAG_FLAG_GLOBAL,
+                    )
+                },
+            )
 
     val trailingChevron: (@Composable () -> Unit)? =
         if (!isTwoPane) {
@@ -566,6 +633,98 @@ internal fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier =
             }
         }
     }
+
+private fun DrawScope.drawItemDragDecoration(
+    label: String,
+    textMeasurer: TextMeasurer,
+    textStyle: TextStyle,
+    containerColor: Color,
+    contentColor: Color,
+    borderColor: Color,
+) {
+    if (size.width <= 0f || size.height <= 0f) return
+
+    val horizontalPaddingPx = DRAG_PILL_HORIZONTAL_PADDING.toPx()
+    val verticalPaddingPx = DRAG_PILL_VERTICAL_PADDING.toPx()
+    val maxPillWidthPx = minOf(size.width, DRAG_PILL_MAX_WIDTH.toPx())
+    val maxTextWidthPx = (maxPillWidthPx - horizontalPaddingPx * 2).toInt().coerceAtLeast(1)
+    val textLayout =
+        textMeasurer.measure(
+            text = label,
+            style = textStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            constraints = Constraints(maxWidth = maxTextWidthPx),
+        )
+    val pillWidth = (textLayout.size.width + horizontalPaddingPx * 2).coerceAtMost(size.width)
+    val pillHeight = (textLayout.size.height + verticalPaddingPx * 2).coerceAtMost(size.height)
+    val pillTopLeft = Offset((size.width - pillWidth) / 2, (size.height - pillHeight) / 2)
+    val pillSize = Size(pillWidth, pillHeight)
+    val cornerRadius = CornerRadius(DRAG_PILL_CORNER_RADIUS.toPx())
+    val strokeWidthPx = DRAG_PILL_BORDER_WIDTH.toPx()
+    val halfStroke = strokeWidthPx / 2
+
+    drawRoundRect(
+        color = containerColor,
+        topLeft = pillTopLeft,
+        size = pillSize,
+        cornerRadius = cornerRadius,
+    )
+    drawRoundRect(
+        color = borderColor,
+        topLeft = Offset(pillTopLeft.x + halfStroke, pillTopLeft.y + halfStroke),
+        size =
+            Size(
+                (pillWidth - strokeWidthPx).coerceAtLeast(0f),
+                (pillHeight - strokeWidthPx).coerceAtLeast(0f),
+            ),
+        cornerRadius = cornerRadius,
+        style = Stroke(width = strokeWidthPx),
+    )
+    drawText(
+        textLayoutResult = textLayout,
+        color = contentColor,
+        topLeft =
+            Offset(
+                pillTopLeft.x + (pillWidth - textLayout.size.width) / 2,
+                pillTopLeft.y + (pillHeight - textLayout.size.height) / 2,
+            ),
+    )
+}
+
+private fun createCodecDragTransferData(
+    codec: CodecSimpleInfo,
+    activity: Activity?,
+): DragAndDropTransferData {
+    if (
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            activity?.canShowMultipleWindows() == true
+    ) {
+        val pendingIntent = activity.createNewWindowPendingIntent(codec)
+        val item =
+            ClipData.Item.Builder()
+                .setText(codec.codecName)
+                .setIntentSender(pendingIntent.intentSender)
+                .build()
+        val clipData =
+            ClipData(
+                codec.codecId,
+                arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_INTENT),
+                item,
+            )
+        return DragAndDropTransferData(
+            clipData = clipData,
+            localState = codec,
+            flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG,
+        )
+    }
+
+    return DragAndDropTransferData(
+        clipData = ClipData.newPlainText(codec.codecId, codec.codecName),
+        localState = codec,
+        flags = View.DRAG_FLAG_GLOBAL,
+    )
+}
 
 @PreviewLightDark
 @PreviewFontScale

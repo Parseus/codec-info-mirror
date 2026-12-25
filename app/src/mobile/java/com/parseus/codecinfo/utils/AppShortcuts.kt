@@ -1,9 +1,11 @@
 package com.parseus.codecinfo.utils
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -75,20 +77,37 @@ fun Activity.canShowMultipleWindows(): Boolean =
     isInMultiWindowMode ||
         resources.configuration.smallestScreenWidthDp >= MIN_LARGE_SCREEN_WIDTH_DP
 
-/** Opens a new window, showing details of [codec] if it's provided. */
-fun Activity.openNewWindow(codec: CodecSimpleInfo?) {
+private fun Context.createNewWindowIntent(codec: CodecSimpleInfo?): Intent {
     val intent =
         if (codec != null) {
             RecentCodec(codec.codecId, codec.codecName, codec.isAudio).toIntent(this)
         } else {
             Intent(this, MainActivity::class.java)
         }
-    startActivity(
-        intent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-        )
+    return intent.addFlags(
+        Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+            Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+    )
+}
+
+/** Opens a new window, showing details of [codec] if it's provided. */
+fun Activity.openNewWindow(codec: CodecSimpleInfo?) {
+    startActivity(createNewWindowIntent(codec))
+}
+
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+fun Context.createNewWindowPendingIntent(codec: CodecSimpleInfo): PendingIntent {
+    val intent =
+        createNewWindowIntent(codec).apply {
+            // Keeps pending intents for different codecs distinct in PendingIntent matching.
+            identifier = RecentCodec(codec.codecId, codec.codecName, codec.isAudio).shortcutId
+        }
+    return PendingIntent.getActivity(
+        this,
+        0,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 }
 
