@@ -96,6 +96,7 @@ fun ItemSearchBar(
     onShareDialogClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = viewModel(),
+    searchListState: SearchListState = rememberSearchListState(),
     isWideScreen: Boolean = false,
     showWarning: Boolean = false,
     selectedItem: SimpleInfo? = null,
@@ -200,6 +201,7 @@ fun ItemSearchBar(
     }
 
     ItemSearchBarContent(
+        searchListState = searchListState,
         modifier = modifier,
         isWideScreen = isWideScreen,
         showWarning = showWarning,
@@ -256,6 +258,7 @@ fun ItemSearchBarContent(
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit,
     modifier: Modifier = Modifier,
+    searchListState: SearchListState = rememberSearchListState(),
     isWideScreen: Boolean = false,
     showWarning: Boolean = false,
     selectedItem: SimpleInfo? = null,
@@ -285,6 +288,7 @@ fun ItemSearchBarContent(
 
     val resultsContent: @Composable ColumnScope.() -> Unit = {
         SearchBarResults(
+            searchListState = searchListState,
             query = queryState.text.toString(),
             suggestionState = suggestionState,
             resultState = resultState,
@@ -419,6 +423,7 @@ private fun SearchBarTopInsetSpacer(
 
 @Composable
 private fun SearchBarResults(
+    searchListState: SearchListState,
     query: String,
     suggestionState: SearchSuggestionState,
     resultState: SearchResultState,
@@ -499,6 +504,7 @@ private fun SearchBarResults(
             }
         } else if (!empty && resultState.query == query) {
             SearchScreen(
+                searchListState = searchListState,
                 state = resultState,
                 selectedItem = selectedItem,
                 onItemClick = onItemClick,

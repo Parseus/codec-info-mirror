@@ -118,6 +118,7 @@ import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -164,6 +165,13 @@ fun CodecInfoApp(
         )
     val shouldExpandRail =
         !isCompactHeight && (isThreePane || (isPrecisePointer && isExpandedWidth))
+
+    val searchListState = rememberSearchListState()
+    LaunchedEffect(searchViewModel, searchListState) {
+        snapshotFlow { searchViewModel.queryState.text.toString() }
+            .drop(1)
+            .collect { searchListState.listState.requestScrollToItem(0) }
+    }
 
     val pagerState =
         rememberPagerState(initialPage = mainViewModel.currentInfoType.tabPosition) {
@@ -505,6 +513,7 @@ fun CodecInfoApp(
                     Column {
                         ItemSearchBar(
                             viewModel = searchViewModel,
+                            searchListState = searchListState,
                             isWideScreen = true,
                             showWarning = showWarning,
                             selectedItem = selectedItem,
@@ -599,6 +608,7 @@ fun CodecInfoApp(
                             MainScreen(
                                 viewModel = itemsViewModel,
                                 searchViewModel = searchViewModel,
+                                searchListState = searchListState,
                                 pagerState = pagerState,
                                 isWideScreen = isTwoPane,
                                 showWarning = showWarning,

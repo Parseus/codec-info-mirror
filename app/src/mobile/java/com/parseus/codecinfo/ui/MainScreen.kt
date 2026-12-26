@@ -74,6 +74,7 @@ fun MainScreen(
     pagerState: PagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT },
     viewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
+    searchListState: SearchListState = rememberSearchListState(),
     showWarning: Boolean = false,
     updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
     selectedItem: SimpleInfo? = null,
@@ -109,6 +110,7 @@ fun MainScreen(
             if (!isWideScreen) {
                 ItemSearchBar(
                     viewModel = searchViewModel,
+                    searchListState = searchListState,
                     modifier = modifier,
                     isWideScreen = false,
                     showWarning = showWarning,

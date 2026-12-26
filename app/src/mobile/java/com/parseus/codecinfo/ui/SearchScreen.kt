@@ -7,13 +7,14 @@ import androidx.collection.objectListOf
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,26 @@ import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+class SearchListState internal constructor(
+    val listState: LazyListState,
+    val filterAudio: MutableState<Boolean>,
+    val filterVideo: MutableState<Boolean>,
+    val filterDrm: MutableState<Boolean>,
+    val filterHwOnly: MutableState<Boolean>,
+)
+
+@Composable
+fun rememberSearchListState(): SearchListState {
+    val listState = rememberLazyListState()
+    val filterAudio = rememberSaveable { mutableStateOf(false) }
+    val filterVideo = rememberSaveable { mutableStateOf(false) }
+    val filterDrm = rememberSaveable { mutableStateOf(false) }
+    val filterHwOnly = rememberSaveable { mutableStateOf(false) }
+    return remember(listState, filterAudio, filterVideo, filterDrm, filterHwOnly) {
+        SearchListState(listState, filterAudio, filterVideo, filterDrm, filterHwOnly)
+    }
+}
+
 @Composable
 fun SearchScreen(
     state: SearchResultState,
@@ -56,6 +77,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     selectedItem: SimpleInfo? = null,
     showHwIcon: Boolean = true,
+    searchListState: SearchListState = rememberSearchListState(),
 ) {
     val context = LocalContext.current
     val resolvedShowHwIcon by
@@ -77,20 +99,14 @@ fun SearchScreen(
     val windowSize = currentWindowAdaptiveInfoV2()
     val isTwoPane =
         windowSize.windowSizeClass.isWidthAtLeastBreakpoint(
-            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
         )
 
-    val listState = rememberLazyListState()
-    LaunchedEffect(state.query) {
-        if (!state.isQueryEmpty) {
-            listState.scrollToItem(0)
-        }
-    }
-
-    var filterAudio by rememberSaveable { mutableStateOf(false) }
-    var filterVideo by rememberSaveable { mutableStateOf(false) }
-    var filterDrm by rememberSaveable { mutableStateOf(false) }
-    var filterHwOnly by rememberSaveable { mutableStateOf(false) }
+    val listState = searchListState.listState
+    var filterAudio by searchListState.filterAudio
+    var filterVideo by searchListState.filterVideo
+    var filterDrm by searchListState.filterDrm
+    var filterHwOnly by searchListState.filterHwOnly
 
     val hasAnyRawResults =
         state.audioResults.isNotEmpty() ||
