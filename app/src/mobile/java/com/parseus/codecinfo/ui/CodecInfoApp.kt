@@ -69,7 +69,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,6 +93,7 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.settings.AboutScreen
 import com.parseus.codecinfo.ui.settings.SettingsScreen
+import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 import com.parseus.codecinfo.utils.TrackScreenState
 import com.parseus.codecinfo.utils.copyDetails
 import com.parseus.codecinfo.utils.copyName
@@ -146,17 +146,23 @@ fun CodecInfoApp(
 
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isPrecisePointer = LocalIsPrecisePointer.current
     val paneDirective =
         remember(adaptiveInfo) {
             calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
         }
     val isTwoPane = paneDirective.maxHorizontalPartitions >= 2
     val isThreePane = paneDirective.maxHorizontalPartitions >= 3
+    val isExpandedWidth =
+        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
+        )
     val isCompactHeight =
         !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
             WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
         )
-    val shouldExpandRail = !isCompactHeight && isThreePane
+    val shouldExpandRail =
+        !isCompactHeight && (isThreePane || (isPrecisePointer && isExpandedWidth))
 
     val pagerState =
         rememberPagerState(initialPage = mainViewModel.currentInfoType.tabPosition) {
@@ -614,9 +620,7 @@ fun CodecInfoApp(
                                     }
                                 },
                                 onSettingChanged = { keyChanged ->
-                                    if (keyChanged == "immersive_mode") {
-                                        activity?.let { ActivityCompat.recreate(it) }
-                                    } else {
+                                    if (keyChanged != "immersive_mode") {
                                         needsRefresh = true
                                     }
                                 },

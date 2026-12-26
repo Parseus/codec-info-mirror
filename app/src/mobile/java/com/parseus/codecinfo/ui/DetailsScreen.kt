@@ -45,11 +45,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.shimmerEffect
@@ -176,9 +178,10 @@ fun DetailsScreen(
                 hasKnownProblems = hasKnownProblems,
             )
         } else {
+            val minColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
             val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
+                columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
                 state = gridState,
                 modifier =
                     Modifier.weight(1f)
@@ -611,7 +614,7 @@ private fun DetailsPropertyItem(
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
-@Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240", name = "Tablet")
+@PreviewScreenSizes
 @Composable
 private fun DetailsScreenPreview() {
     CodecInfoTheme {
@@ -698,8 +701,9 @@ private fun DetailsScreenSkeleton(
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
     hasKnownProblems: Boolean = false,
 ) {
+    val minColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
+        columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
         modifier = modifier.fillMaxSize(),
         contentPadding =
             PaddingValues(

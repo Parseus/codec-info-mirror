@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -42,6 +43,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
+import androidx.window.layout.WindowEngagementInfo
+import androidx.window.layout.WindowInfoTracker
 import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
@@ -67,7 +70,9 @@ import com.parseus.codecinfo.viewmodels.SearchViewModel
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -86,6 +91,8 @@ class MainActivity : BaseCodecInfoActivity() {
     private lateinit var externalLinksHelper: ExternalLinksHelper
 
     private var notificationPermissionTick by mutableIntStateOf(0)
+    private var isInMultiWindow by mutableStateOf(false)
+    private var isPrecisePointer by mutableStateOf(false)
 
     private val useImmersiveMode: Boolean
         get() = settingsRepository.getSettingsSync().immersiveMode
@@ -162,20 +169,10 @@ class MainActivity : BaseCodecInfoActivity() {
             }
 
             createInAppUpdateResultLauncher(this, mainViewModel.snackbarHostState)
+            observeWindowState()
 
             splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
 
-            lifecycleScope.launch {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    launch(Dispatchers.IO) {
-                        applicationContext.isVoiceSearchAvailable()
-                    }
-                    settingsRepository.isLoaded.first { it }
-                    mainViewModel.isSettingsLoaded = true
-
-                    updateImmersiveMode()
-                }
-            }
             lifecycleScope.launch { updateMobileWidgetOnSettingsChange(applicationContext) }
             lifecycleScope.launch(Dispatchers.IO) {
                 ensureWidgetPreviewsPublished(applicationContext)
@@ -184,7 +181,7 @@ class MainActivity : BaseCodecInfoActivity() {
             externalLinksHelper = ExternalLinksHelper(this, lifecycle)
 
             setContent {
-                CodecInfoTheme {
+                CodecInfoTheme(isPrecisePointer = isPrecisePointer) {
                     val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
                     val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
 
@@ -577,7 +574,43 @@ class MainActivity : BaseCodecInfoActivity() {
         )
     }
 
-    private fun updateImmersiveMode() {
+    private fun observeWindowState() {
+        isInMultiWindow = isInMultiWindowMode
+        addOnMultiWindowModeChangedListener { info ->
+            isInMultiWindow = info.isInMultiWindowMode
+            if (info.isInMultiWindowMode) {
+                mainViewModel.updateRequestedFullscreen(false)
+            }
+        }
+
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WindowInfoTracker.getOrCreate(this@MainActivity)
+                    .windowEngagementInfo(this@MainActivity)
+                    .collect { engagementInfo ->
+                        isPrecisePointer =
+                            engagementInfo.hasEngagementMode(
+                                WindowEngagementInfo.EngagementMode.PRECISE_POINTER
+                            )
+                    }
+            }
+        }
+
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                launch(Dispatchers.IO) {
+                    applicationContext.isVoiceSearchAvailable()
+                }
+                settingsRepository.isLoaded.first { it }
+                mainViewModel.isSettingsLoaded = true
+
+                settingsRepository.settingsStateFlow
+                    .map { it.immersiveMode }
+                    .distinctUntilChanged()
+                    .collect { updateImmersiveMode(it) }
+            }
+        }
+    }
 
     private fun shareWearExport(export: ReceivedWearExport) {
         val shareIntent =
@@ -597,8 +630,9 @@ class MainActivity : BaseCodecInfoActivity() {
         }
     }
 
+    private fun updateImmersiveMode(enabled: Boolean = useImmersiveMode) {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        if (useImmersiveMode) {
+        if (enabled) {
             insetsController.hide(systemBars())
             insetsController.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

@@ -65,6 +65,7 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 import com.parseus.codecinfo.utils.getCachedVoiceSearchAvailable
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
 import com.parseus.codecinfo.viewmodels.SearchResultState
@@ -694,6 +695,7 @@ private fun CompactOverflowActionsMenu(
     val hasPhysicalKeyboard =
         (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
             (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
+    val showKeyboardShortcuts = hasPhysicalKeyboard || LocalIsPrecisePointer.current
 
     Box {
         TooltipBox(
@@ -768,7 +770,7 @@ private fun CompactOverflowActionsMenu(
                     shape = MenuDefaults.leadingItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_device_info), null) },
                     trailingContent =
-                        if (hasPhysicalKeyboard) {
+                        if (showKeyboardShortcuts) {
                             { Text(stringResource(R.string.keyboard_key_ctrl_i)) }
                         } else null,
                 )
@@ -781,7 +783,7 @@ private fun CompactOverflowActionsMenu(
                     shape = MenuDefaults.trailingItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
                     trailingContent =
-                        if (hasPhysicalKeyboard) {
+                        if (showKeyboardShortcuts) {
                             { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
                         } else null,
                 )

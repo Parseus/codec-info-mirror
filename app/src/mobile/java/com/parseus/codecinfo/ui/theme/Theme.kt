@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.ui.theme
 
 import android.annotation.SuppressLint
+import android.os.Build
+import android.view.WindowInsetsController
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -11,6 +13,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,10 +31,14 @@ import com.parseus.codecinfo.utils.shouldUseDarkTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+@SuppressLint("ComposeCompositionLocalUsage")
+val LocalIsPrecisePointer = compositionLocalOf { false }
+
 @SuppressLint("NewApi")
 @Composable
 fun CodecInfoTheme(
     darkTheme: Boolean = shouldUseDarkTheme(),
+    isPrecisePointer: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -55,7 +62,8 @@ fun CodecInfoTheme(
     val dynamicColor = isInspectionMode || dynamicThemeSetting
 
     CompositionLocalProvider(
-        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
+        LocalIsPrecisePointer provides isPrecisePointer,
     ) {
         if (isNativeMonetAvailable() && dynamicColor) {
             val configuration = LocalConfiguration.current
@@ -92,10 +100,22 @@ fun CodecInfoTheme(
         DisposableEffect(darkTheme, view, activity) {
             val window = activity?.window
             window?.let {
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
-                    !darkTheme
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars =
-                    !darkTheme
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightStatusBars = !darkTheme
+                insetsController.isAppearanceLightNavigationBars = !darkTheme
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    val captionMask =
+                        WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND or
+                            WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
+                    val captionAppearance =
+                        WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND or
+                            if (!darkTheme) WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
+                            else 0
+                    window.insetsController?.setSystemBarsAppearance(
+                        captionAppearance,
+                        captionMask,
+                    )
+                }
             }
             onDispose {}
         }

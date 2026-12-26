@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 
 @Composable
 fun ItemActionMenu(
@@ -36,6 +37,7 @@ fun ItemActionMenu(
     val hasPhysicalKeyboard =
         (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
             (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
+    val showKeyboardShortcuts = hasPhysicalKeyboard || LocalIsPrecisePointer.current
 
     DropdownMenuPopup(
         expanded = expanded,
@@ -56,7 +58,7 @@ fun ItemActionMenu(
                 shape = MenuDefaults.leadingItemShape,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
                 trailingContent =
-                    if (hasPhysicalKeyboard) {
+                    if (showKeyboardShortcuts) {
                         { Text(stringResource(R.string.keyboard_key_ctrl_c)) }
                     } else null,
             )
@@ -86,7 +88,7 @@ fun ItemActionMenu(
                     else MenuDefaults.standaloneItemShape,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
                 trailingContent =
-                    if (hasPhysicalKeyboard) {
+                    if (showKeyboardShortcuts) {
                         { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
                     } else null,
             )
@@ -97,7 +99,7 @@ fun ItemActionMenu(
                     shape = MenuDefaults.trailingItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), null) },
                     trailingContent =
-                        if (hasPhysicalKeyboard) {
+                        if (showKeyboardShortcuts) {
                             { Text(stringResource(R.string.keyboard_key_ctrl_n)) }
                         } else null,
                 )
