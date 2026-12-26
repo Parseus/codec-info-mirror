@@ -302,6 +302,9 @@ class MainActivity : BaseCodecInfoActivity() {
                             val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
                             if (!text.isNullOrEmpty()) {
                                 searchViewModel.setSearchQuery(text)
+                                true
+                            } else {
+                                false
                             }
                         },
                         onToggleFullscreen = { toggleFullscreen() },

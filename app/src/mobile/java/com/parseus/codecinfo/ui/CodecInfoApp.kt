@@ -7,15 +7,18 @@ import androidx.collection.emptyObjectList
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -25,10 +28,13 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDragHandle
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -45,7 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -123,7 +132,7 @@ fun CodecInfoApp(
     onExportRequest: (ExportRequest) -> Unit,
     onDetailItemChanged: (SimpleInfo?) -> Unit,
     onCopyCurrentItem: () -> Unit,
-    onPasteIntoSearch: () -> Unit,
+    onPasteIntoSearch: () -> Boolean,
     onToggleFullscreen: () -> Unit,
     mainViewModel: MainViewModel = viewModel(),
     itemsViewModel: ItemsViewModel = viewModel(),
@@ -137,24 +146,35 @@ fun CodecInfoApp(
 
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
-    val isTwoPane =
-        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
-        )
-    val isThreePane =
-        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-            WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND
-        )
     val paneDirective =
-        remember(adaptiveInfo, isTwoPane, isThreePane) {
-            calculatePaneScaffoldDirective(adaptiveInfo).let {
-                when {
-                    isThreePane -> it.copy(maxHorizontalPartitions = 3)
-                    isTwoPane -> it.copy(maxHorizontalPartitions = 2)
-                    else -> it
-                }
-            }
+        remember(adaptiveInfo) {
+            calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
         }
+    val isTwoPane = paneDirective.maxHorizontalPartitions >= 2
+    val isThreePane = paneDirective.maxHorizontalPartitions >= 3
+    val isCompactHeight =
+        !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
+            WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
+        )
+    val shouldExpandRail = !isCompactHeight && isThreePane
+
+    val pagerState =
+        rememberPagerState(initialPage = mainViewModel.currentInfoType.tabPosition) {
+            InfoType.INFO_TYPE_COUNT
+        }
+    val railState =
+        rememberWideNavigationRailState(
+            initialValue =
+                if (shouldExpandRail) WideNavigationRailValue.Expanded
+                else WideNavigationRailValue.Collapsed
+        )
+    LaunchedEffect(shouldExpandRail) {
+        if (shouldExpandRail) {
+            railState.expand()
+        } else {
+            railState.collapse()
+        }
+    }
 
     val backstack = mainViewModel.backstack
     val dialogStrategy = remember { DialogSceneStrategy<AppNavKey>() }
@@ -283,11 +303,47 @@ fun CodecInfoApp(
 
     val showOuterTopBar =
         isTwoPane && underlyingScreen != AppNavKey.Settings && underlyingScreen != AppNavKey.About
+    val showOuterNavRail = showOuterTopBar
     val isCompactListScreen = !showOuterTopBar && underlyingScreen == AppNavKey.List
     val showExtraAsSidePane =
         isThreePane && (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
 
-    Scaffold(
+    val navigateBack: () -> Unit = {
+        val poppedScreen = mainViewModel.popBackstack()
+        if (poppedScreen == AppNavKey.Settings && needsRefresh) {
+            itemsViewModel.refreshData(context)
+            searchViewModel.refreshIfInitialized(context)
+            needsRefresh = false
+        }
+    }
+
+    val returnToListOrListDetail: () -> Unit = {
+        var poppedSettings = false
+        while (backstack.size > 1) {
+            val top = backstack.last()
+            val topUnderlying = backstack.lastOrNull { !it.isDialogDestination }
+            val isSidePaneDialog =
+                isThreePane &&
+                    (top is AppNavKey.DeviceInfo || top is AppNavKey.DeviceIssues) &&
+                    (topUnderlying == AppNavKey.List || topUnderlying is AppNavKey.Details)
+            val shouldPop =
+                top == AppNavKey.Settings ||
+                    top == AppNavKey.About ||
+                    (top.isDialogDestination && !isSidePaneDialog) ||
+                    (!isTwoPane && top is AppNavKey.Details)
+            if (!shouldPop) break
+            if (mainViewModel.popBackstack() == AppNavKey.Settings) {
+                poppedSettings = true
+            }
+        }
+        if (poppedSettings && needsRefresh) {
+            itemsViewModel.refreshData(context)
+            searchViewModel.refreshIfInitialized(context)
+            needsRefresh = false
+        }
+    }
+
+    Row(
         modifier =
             Modifier.fillMaxSize()
                 // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
@@ -305,21 +361,7 @@ fun CodecInfoApp(
                     } else if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
                         when (event.key) {
                             Key.F -> {
-                                if (!showOuterTopBar && underlyingScreen != AppNavKey.List) {
-                                    if (
-                                        needsRefresh && backstack.any { it == AppNavKey.Settings }
-                                    ) {
-                                        itemsViewModel.refreshData(context)
-                                        searchViewModel.refreshIfInitialized(context)
-                                        needsRefresh = false
-                                    }
-                                    mainViewModel.popToRoot()
-                                } else if (
-                                    currentDestination?.isDialogDestination == true &&
-                                        !showExtraAsSidePane
-                                ) {
-                                    mainViewModel.popBackstack()
-                                }
+                                returnToListOrListDetail()
                                 searchViewModel.requestExpand()
                                 true
                             }
@@ -348,11 +390,6 @@ fun CodecInfoApp(
                                 true
                             }
 
-                            Key.V -> {
-                                onPasteIntoSearch()
-                                true
-                            }
-
                             Key.N -> {
                                 if (event.nativeKeyEvent.repeatCount == 0) {
                                     activity?.openNewWindow(
@@ -363,16 +400,19 @@ fun CodecInfoApp(
                             }
 
                             Key.One -> {
+                                returnToListOrListDetail()
                                 itemsViewModel.selectTab(InfoType.Audio.tabPosition)
                                 true
                             }
 
                             Key.Two -> {
+                                returnToListOrListDetail()
                                 itemsViewModel.selectTab(InfoType.Video.tabPosition)
                                 true
                             }
 
                             Key.Three -> {
+                                returnToListOrListDetail()
                                 itemsViewModel.selectTab(InfoType.DRM.tabPosition)
                                 true
                             }
@@ -382,135 +422,84 @@ fun CodecInfoApp(
                     } else false
                 }
                 .onKeyEvent { event ->
-                    if (
-                        event.type == KeyEventType.KeyDown &&
-                            event.isCtrlPressed &&
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when {
+                        event.isCtrlPressed &&
                             event.key == Key.C &&
-                            mainViewModel.currentDetailItem != null
-                    ) {
-                        onCopyCurrentItem()
-                        true
-                    } else {
-                        false
-                    }
-                },
-        contentWindowInsets =
-            when {
-                showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
-                isCompactListScreen -> WindowInsets(0)
-                else ->
-                    ScaffoldDefaults.contentWindowInsets.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                    )
-            },
-        topBar = {
-            if (showOuterTopBar) {
-                Column {
-                    ItemSearchBar(
-                        viewModel = searchViewModel,
-                        isWideScreen = true,
-                        showWarning = showWarning,
-                        selectedItem = selectedItem,
-                        onItemClick = onItemClick,
-                        onCopyName = onCopyName,
-                        onCopyDetails = onCopyDetails,
-                        onShare = onShare,
-                        onSettingsClick = onSettingsClick,
-                        onDeviceInfoClick = onDeviceInfoClick,
-                        onDeviceIssuesClick = onDeviceIssuesClick,
-                        onVoiceSearchClick = onVoiceSearchClick,
-                        onShareDialogClick = onShareDetailed,
-                    )
-                    UpdateDownloadProgress(updateStatus)
-                }
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier =
-                    if (isCompactListScreen) {
-                        Modifier.navigationBarsPadding().padding(bottom = 64.dp)
-                    } else {
-                        Modifier
-                    },
-            )
-        },
-    ) { innerPadding ->
-        val density = LocalDensity.current
-        val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
-        val sharedAxisMetadata =
-            remember(density, scrimColor) {
-                NavDisplay.transitionSpec {
-                    HorizontalSharedAxisNavigationTransitions.forwardTransform()
-                } +
-                    NavDisplay.popTransitionSpec {
-                        HorizontalSharedAxisNavigationTransitions.backwardTransform()
-                    } +
-                    NavDisplay.predictivePopTransformSpec { backEvent ->
-                        HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
-                            backEvent = backEvent,
-                            density = density,
-                            scrimColor = scrimColor,
-                        )
-                    }
-            }
-        val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
-        val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<AppNavKey>()
-        val entryDecorators =
-            remember(saveableStateDecorator, viewModelStoreDecorator) {
-                listOf(saveableStateDecorator, viewModelStoreDecorator)
-            }
-        val sceneStrategies =
-            remember(dialogStrategy, listDetailStrategy) {
-                listOf(dialogStrategy, listDetailStrategy)
-            }
+                            mainViewModel.currentDetailItem != null -> {
+                            onCopyCurrentItem()
+                            true
+                        }
 
-        NavDisplay(
-            modifier =
-                Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-            backStack = backstack,
-            entryDecorators = entryDecorators,
-            sceneStrategies = sceneStrategies,
-            transitionSpec = { FadeThroughNavigationTransitions.transform() },
-            popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
-            predictivePopTransformSpec = { backEvent ->
-                FadeThroughNavigationTransitions.predictiveBackTransform(
-                    backEvent = backEvent,
-                    density = density,
-                )
-            },
-            onBack = {
-                val poppedScreen = mainViewModel.popBackstack()
-                if (poppedScreen == AppNavKey.Settings && needsRefresh) {
-                    itemsViewModel.refreshData(context)
-                    searchViewModel.refreshIfInitialized(context)
-                    needsRefresh = false
+                        event.isCtrlPressed && event.key == Key.V -> {
+                            if (onPasteIntoSearch()) {
+                                returnToListOrListDetail()
+                                searchViewModel.requestExpand()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        event.key == Key.Escape &&
+                            !event.isCtrlPressed &&
+                            !event.isAltPressed &&
+                            !event.isMetaPressed &&
+                            !event.isShiftPressed &&
+                            event.nativeKeyEvent.repeatCount == 0 &&
+                            backstack.size > 1 -> {
+                            navigateBack()
+                            true
+                        }
+
+                        else -> false
+                    }
                 }
-            },
-            entryProvider =
-                entryProvider {
-                    entry<AppNavKey.List>(
-                        metadata =
-                            ListDetailSceneStrategy.listPane(
-                                detailPlaceholder = {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(stringResource(R.string.no_item_selected))
-                                    }
-                                }
-                            ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
-                    ) {
-                        MainScreen(
-                            viewModel = itemsViewModel,
-                            searchViewModel = searchViewModel,
-                            isWideScreen = isTwoPane,
+    ) {
+        if (showOuterNavRail) {
+            CodecInfoNavigationRail(
+                pagerState = pagerState,
+                railState = railState,
+                isCompactHeight = isCompactHeight,
+            )
+        }
+
+        Scaffold(
+            modifier =
+                Modifier.weight(1f)
+                    .fillMaxHeight()
+                    .then(
+                        if (showOuterNavRail) {
+                            Modifier.consumeWindowInsets(
+                                WideNavigationRailDefaults.windowInsets.only(
+                                    WindowInsetsSides.Start
+                                )
+                            )
+                        } else {
+                            Modifier
+                        }
+                    ),
+            contentWindowInsets =
+                when {
+                    showOuterNavRail ->
+                        ScaffoldDefaults.contentWindowInsets.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom
+                        )
+                    showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
+                    isCompactListScreen -> WindowInsets(0)
+                    else ->
+                        ScaffoldDefaults.contentWindowInsets.only(
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                        )
+                },
+            topBar = {
+                if (showOuterTopBar) {
+                    Column {
+                        ItemSearchBar(
+                            viewModel = searchViewModel,
+                            isWideScreen = true,
                             showWarning = showWarning,
-                            updateStatus = updateStatus,
                             selectedItem = selectedItem,
-                            onTabChanged = mainViewModel::updateCurrentInfoType,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -521,98 +510,169 @@ fun CodecInfoApp(
                             onVoiceSearchClick = onVoiceSearchClick,
                             onShareDialogClick = onShareDetailed,
                         )
+                        UpdateDownloadProgress(updateStatus)
                     }
+                }
+            },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier =
+                        if (isCompactListScreen) {
+                            Modifier.navigationBarsPadding().padding(bottom = 64.dp)
+                        } else {
+                            Modifier
+                        },
+                )
+            },
+        ) { innerPadding ->
+            val density = LocalDensity.current
+            val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
+            val sharedAxisMetadata =
+                remember(density, scrimColor) {
+                    NavDisplay.transitionSpec {
+                        HorizontalSharedAxisNavigationTransitions.forwardTransform()
+                    } +
+                        NavDisplay.popTransitionSpec {
+                            HorizontalSharedAxisNavigationTransitions.backwardTransform()
+                        } +
+                        NavDisplay.predictivePopTransformSpec { backEvent ->
+                            HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
+                                backEvent = backEvent,
+                                density = density,
+                                scrimColor = scrimColor,
+                            )
+                        }
+                }
+            val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<AppNavKey>()
+            val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<AppNavKey>()
+            val entryDecorators =
+                remember(saveableStateDecorator, viewModelStoreDecorator) {
+                    listOf(saveableStateDecorator, viewModelStoreDecorator)
+                }
+            val sceneStrategies =
+                remember(dialogStrategy, listDetailStrategy) {
+                    listOf(dialogStrategy, listDetailStrategy)
+                }
 
-                    entry<AppNavKey.Settings>(metadata = sharedAxisMetadata) {
-                        SettingsScreen(
-                            onBackClick = {
-                                mainViewModel.popBackstack()
-                                if (needsRefresh) {
-                                    itemsViewModel.refreshData(context)
-                                    searchViewModel.refreshIfInitialized(context)
-                                    needsRefresh = false
-                                }
-                            },
-                            onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
-                            onFeedbackClick = {
-                                coroutineScope.launch {
-                                    context.sendFeedbackEmail(snackbarHostState)
-                                }
-                            },
-                            onSettingChanged = { keyChanged ->
-                                if (keyChanged == "immersive_mode") {
-                                    activity?.let { ActivityCompat.recreate(it) }
-                                } else {
-                                    needsRefresh = true
-                                }
-                            },
-                        )
-                    }
-
-                    entry<AppNavKey.About>(metadata = sharedAxisMetadata) {
-                        AboutScreen(
-                            snackbarHostState = snackbarHostState,
-                            onBackClick = { mainViewModel.popBackstack() },
-                            onRateAppClick = { launchStoreIntent(context) },
-                            externalLinksViewModel = externalLinksViewModel,
-                        )
-                    }
-
-                    entry<AppNavKey.Details>(
-                        metadata = ListDetailSceneStrategy.detailPane() + sharedAxisMetadata
-                    ) { key ->
-                        DetailsScreenWrapper(
-                            item = key.item,
-                            itemsViewModel = itemsViewModel,
-                            isTwoPane = isTwoPane,
-                            onBackClick = { mainViewModel.popBackstack() },
-                            onShareClick = { onShare(key.item) },
-                            onCopyName = { onCopyName(key.item) },
-                            onCopyDetails = { onCopyDetails(key.item) },
-                            onCopyPropertyValue = onCopyPropertyValue,
-                            onCopyPropertyFull = onCopyPropertyFull,
-                            onLinkClicked = onExternalLinkClicked,
-                        )
-                    }
-
-                    entry<AppNavKey.DeviceInfo>(
-                        metadata =
-                            if (showExtraAsSidePane) {
-                                ListDetailSceneStrategy.extraPane()
-                            } else {
-                                DialogSceneStrategy.dialog(dialogProperties)
-                            }
-                    ) {
-                        val properties by
-                            produceState(
-                                initialValue = emptyObjectList(),
-                                context,
-                            ) {
-                                value =
-                                    withContext(Dispatchers.IO) {
-                                        getDeviceInfoCapabilities(context)
+            NavDisplay(
+                modifier =
+                    Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+                backStack = backstack,
+                entryDecorators = entryDecorators,
+                sceneStrategies = sceneStrategies,
+                transitionSpec = { FadeThroughNavigationTransitions.transform() },
+                popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
+                predictivePopTransformSpec = { backEvent ->
+                    FadeThroughNavigationTransitions.predictiveBackTransform(
+                        backEvent = backEvent,
+                        density = density,
+                    )
+                },
+                onBack = navigateBack,
+                entryProvider =
+                    entryProvider {
+                        entry<AppNavKey.List>(
+                            metadata =
+                                ListDetailSceneStrategy.listPane(
+                                    detailPlaceholder = {
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(stringResource(R.string.no_item_selected))
+                                        }
                                     }
-                            }
-                        if (showExtraAsSidePane) {
-                            DeviceInfoScreen(
-                                properties = properties,
-                                isSidePane = true,
-                                onShareClick = {
-                                    mainViewModel.pushBackstack(
-                                        AppNavKey.Share(ExportScope.DeviceInfo)
-                                    )
+                                ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
+                        ) {
+                            MainScreen(
+                                viewModel = itemsViewModel,
+                                searchViewModel = searchViewModel,
+                                pagerState = pagerState,
+                                isWideScreen = isTwoPane,
+                                showWarning = showWarning,
+                                updateStatus = updateStatus,
+                                selectedItem = selectedItem,
+                                onTabChanged = mainViewModel::updateCurrentInfoType,
+                                onItemClick = onItemClick,
+                                onCopyName = onCopyName,
+                                onCopyDetails = onCopyDetails,
+                                onShare = onShare,
+                                onSettingsClick = onSettingsClick,
+                                onDeviceInfoClick = onDeviceInfoClick,
+                                onDeviceIssuesClick = onDeviceIssuesClick,
+                                onVoiceSearchClick = onVoiceSearchClick,
+                                onShareDialogClick = onShareDetailed,
+                            )
+                        }
+
+                        entry<AppNavKey.Settings>(metadata = sharedAxisMetadata) {
+                            SettingsScreen(
+                                onBackClick = navigateBack,
+                                onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
+                                onFeedbackClick = {
+                                    coroutineScope.launch {
+                                        context.sendFeedbackEmail(snackbarHostState)
+                                    }
                                 },
-                                onCloseClick = { mainViewModel.popBackstack() },
+                                onSettingChanged = { keyChanged ->
+                                    if (keyChanged == "immersive_mode") {
+                                        activity?.let { ActivityCompat.recreate(it) }
+                                    } else {
+                                        needsRefresh = true
+                                    }
+                                },
+                            )
+                        }
+
+                        entry<AppNavKey.About>(metadata = sharedAxisMetadata) {
+                            AboutScreen(
+                                snackbarHostState = snackbarHostState,
+                                onBackClick = { mainViewModel.popBackstack() },
+                                onRateAppClick = { launchStoreIntent(context) },
+                                externalLinksViewModel = externalLinksViewModel,
+                            )
+                        }
+
+                        entry<AppNavKey.Details>(
+                            metadata = ListDetailSceneStrategy.detailPane() + sharedAxisMetadata
+                        ) { key ->
+                            DetailsScreenWrapper(
+                                item = key.item,
+                                itemsViewModel = itemsViewModel,
+                                isTwoPane = isTwoPane,
+                                onBackClick = { mainViewModel.popBackstack() },
+                                onShareClick = { onShare(key.item) },
+                                onCopyName = { onCopyName(key.item) },
+                                onCopyDetails = { onCopyDetails(key.item) },
                                 onCopyPropertyValue = onCopyPropertyValue,
                                 onCopyPropertyFull = onCopyPropertyFull,
+                                onLinkClicked = onExternalLinkClicked,
                             )
-                        } else {
-                            Box(
-                                modifier =
-                                    Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
-                            ) {
+                        }
+
+                        entry<AppNavKey.DeviceInfo>(
+                            metadata =
+                                if (showExtraAsSidePane) {
+                                    ListDetailSceneStrategy.extraPane()
+                                } else {
+                                    DialogSceneStrategy.dialog(dialogProperties)
+                                }
+                        ) {
+                            val properties by
+                                produceState(
+                                    initialValue = emptyObjectList(),
+                                    context,
+                                ) {
+                                    value =
+                                        withContext(Dispatchers.IO) {
+                                            getDeviceInfoCapabilities(context)
+                                        }
+                                }
+                            if (showExtraAsSidePane) {
                                 DeviceInfoScreen(
                                     properties = properties,
+                                    isSidePane = true,
                                     onShareClick = {
                                         mainViewModel.pushBackstack(
                                             AppNavKey.Share(ExportScope.DeviceInfo)
@@ -622,76 +682,94 @@ fun CodecInfoApp(
                                     onCopyPropertyValue = onCopyPropertyValue,
                                     onCopyPropertyFull = onCopyPropertyFull,
                                 )
+                            } else {
+                                Box(
+                                    modifier =
+                                        Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
+                                ) {
+                                    DeviceInfoScreen(
+                                        properties = properties,
+                                        onShareClick = {
+                                            mainViewModel.pushBackstack(
+                                                AppNavKey.Share(ExportScope.DeviceInfo)
+                                            )
+                                        },
+                                        onCloseClick = { mainViewModel.popBackstack() },
+                                        onCopyPropertyValue = onCopyPropertyValue,
+                                        onCopyPropertyFull = onCopyPropertyFull,
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    entry<AppNavKey.DeviceIssues>(
-                        metadata =
-                            if (showExtraAsSidePane) {
-                                ListDetailSceneStrategy.extraPane()
-                            } else {
-                                DialogSceneStrategy.dialog(dialogProperties)
-                            }
-                    ) {
-                        val deviceIssuesList by
-                            produceState(
-                                initialValue = emptyObjectList(),
-                                context,
-                            ) {
-                                value =
-                                    withContext(Dispatchers.IO) {
-                                        loadDatabases(context)
-                                        DEVICE_PROBLEMS_DB.fastFilter {
-                                            it.isAffected(context, null)
+                        entry<AppNavKey.DeviceIssues>(
+                            metadata =
+                                if (showExtraAsSidePane) {
+                                    ListDetailSceneStrategy.extraPane()
+                                } else {
+                                    DialogSceneStrategy.dialog(dialogProperties)
+                                }
+                        ) {
+                            val deviceIssuesList by
+                                produceState(
+                                    initialValue = emptyObjectList(),
+                                    context,
+                                ) {
+                                    value =
+                                        withContext(Dispatchers.IO) {
+                                            loadDatabases(context)
+                                            DEVICE_PROBLEMS_DB.fastFilter {
+                                                it.isAffected(context, null)
+                                            }
                                         }
-                                    }
-                            }
-                        if (showExtraAsSidePane) {
-                            DeviceIssuesScreen(
-                                deviceIssuesList = deviceIssuesList,
-                                isSidePane = true,
-                                onCloseClick = { mainViewModel.popBackstack() },
-                                onLinkClicked = onExternalLinkClicked,
-                            )
-                        } else {
-                            Box(
-                                modifier =
-                                    Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
-                            ) {
+                                }
+                            if (showExtraAsSidePane) {
                                 DeviceIssuesScreen(
                                     deviceIssuesList = deviceIssuesList,
+                                    isSidePane = true,
                                     onCloseClick = { mainViewModel.popBackstack() },
                                     onLinkClicked = onExternalLinkClicked,
                                 )
+                            } else {
+                                Box(
+                                    modifier =
+                                        Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
+                                ) {
+                                    DeviceIssuesScreen(
+                                        deviceIssuesList = deviceIssuesList,
+                                        onCloseClick = { mainViewModel.popBackstack() },
+                                        onLinkClicked = onExternalLinkClicked,
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    entry<AppNavKey.Share>(
-                        metadata = DialogSceneStrategy.dialog(dialogProperties)
-                    ) { key ->
-                        val currentDetail =
-                            (backstack.lastOrNull { it is AppNavKey.Details } as? AppNavKey.Details)
-                                ?.item
-                        ShareSelectionDialog(
-                            initialScope = key.scope,
-                            isDrmTab = mainViewModel.currentInfoType == InfoType.DRM,
-                            selectedItem = currentDetail,
-                            selectedFormat = selectedExportFormat,
-                            isSafAvailable = isSafAvailable,
-                            isPrintAvailable = isPrintAvailable,
-                            onFormatSelected = { format ->
-                                coroutineScope.launch {
-                                    context.settingsRepository.setExportFormat(format.prefValue)
-                                }
-                            },
-                            onActionSelected = onExportRequest,
-                            onDismiss = { mainViewModel.popBackstack() },
-                        )
-                    }
-                },
-        )
+                        entry<AppNavKey.Share>(
+                            metadata = DialogSceneStrategy.dialog(dialogProperties)
+                        ) { key ->
+                            val currentDetail =
+                                (backstack.lastOrNull { it is AppNavKey.Details }
+                                        as? AppNavKey.Details)
+                                    ?.item
+                            ShareSelectionDialog(
+                                initialScope = key.scope,
+                                isDrmTab = mainViewModel.currentInfoType == InfoType.DRM,
+                                selectedItem = currentDetail,
+                                selectedFormat = selectedExportFormat,
+                                isSafAvailable = isSafAvailable,
+                                isPrintAvailable = isPrintAvailable,
+                                onFormatSelected = { format ->
+                                    coroutineScope.launch {
+                                        context.settingsRepository.setExportFormat(format.prefValue)
+                                    }
+                                },
+                                onActionSelected = onExportRequest,
+                                onDismiss = { mainViewModel.popBackstack() },
+                            )
+                        }
+                    },
+            )
+        }
     }
 }
 

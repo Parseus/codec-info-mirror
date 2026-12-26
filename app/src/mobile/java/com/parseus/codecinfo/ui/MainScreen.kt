@@ -21,8 +21,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailState
 import androidx.compose.material3.WideNavigationRailValue
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +43,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -72,6 +71,7 @@ fun MainScreen(
     onVoiceSearchClick: () -> Unit,
     onShareDialogClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pagerState: PagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT },
     viewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
     showWarning: Boolean = false,
@@ -79,7 +79,6 @@ fun MainScreen(
     selectedItem: SimpleInfo? = null,
 ) {
     val context = LocalContext.current
-    val pagerState = rememberPagerState { InfoType.INFO_TYPE_COUNT }
     val audioListState = rememberLazyListState()
     val videoListState = rememberLazyListState()
     val drmListState = rememberLazyListState()
@@ -101,6 +100,7 @@ fun MainScreen(
 
     MainScreenContent(
         pagerState = pagerState,
+        isWideScreen = isWideScreen,
         scrollBehavior = searchScrollBehavior,
         topContent = {
             if (!isWideScreen) {
@@ -168,21 +168,77 @@ fun MainScreen(
 }
 
 @Composable
+internal fun CodecInfoNavigationRail(
+    pagerState: PagerState,
+    railState: WideNavigationRailState,
+    isCompactHeight: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+
+    WideNavigationRail(
+        modifier = modifier,
+        state = railState,
+        contentPadding = PaddingValues(top = if (isCompactHeight) 8.dp else 12.dp),
+        header =
+            if (!isCompactHeight) {
+                {
+                    TooltipIconButton(
+                        painter =
+                            painterResource(
+                                if (railExpanded) R.drawable.ic_menu_open else R.drawable.ic_menu
+                            ),
+                        contentDescription =
+                            stringResource(
+                                if (railExpanded) R.string.action_collapse_nav_rail
+                                else R.string.action_expand_nav_rail
+                            ),
+                        modifier = Modifier.padding(start = 24.dp),
+                        onClick = {
+                            coroutineScope.launch {
+                                if (railExpanded) railState.collapse() else railState.expand()
+                            }
+                        },
+                    )
+                }
+            } else {
+                null
+            },
+    ) {
+        InfoType.entries.forEach { infoType ->
+            val isSelected = pagerState.currentPage == infoType.tabPosition
+            WideNavigationRailItem(
+                selected = isSelected,
+                onClick = {
+                    coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
+                },
+                icon = {
+                    Icon(
+                        painter =
+                            painterResource(
+                                if (isSelected) infoType.tabIconResId
+                                else infoType.unselectedTabIconResId
+                            ),
+                        contentDescription = null,
+                    )
+                },
+                label = { Text(stringResource(infoType.tabTextResId)) },
+                railExpanded = railExpanded,
+                modifier = Modifier.testTag("Tab_${infoType.name}"),
+            )
+        }
+    }
+}
+
+@Composable
 private fun MainScreenContent(
     pagerState: PagerState,
+    isWideScreen: Boolean,
     scrollBehavior: SearchBarScrollBehavior? = null,
     topContent: @Composable () -> Unit = {},
     pagerContent: @Composable (Int) -> Unit,
 ) {
-    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val showNavigationRail =
-        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val isCompactHeight =
-        !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val shouldExpandRail =
-        !isCompactHeight &&
-            windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
-
     val coroutineScope = rememberCoroutineScope()
     val currentPagerContent by rememberUpdatedState(pagerContent)
     val pager =
@@ -198,79 +254,8 @@ private fun MainScreenContent(
             }
         }
 
-    if (showNavigationRail) {
-        val railState =
-            rememberWideNavigationRailState(
-                initialValue =
-                    if (shouldExpandRail) WideNavigationRailValue.Expanded
-                    else WideNavigationRailValue.Collapsed
-            )
-        LaunchedEffect(shouldExpandRail) {
-            if (shouldExpandRail) {
-                railState.expand()
-            } else {
-                railState.collapse()
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
-            WideNavigationRail(
-                state = railState,
-                contentPadding = PaddingValues(top = 8.dp),
-                header =
-                    if (!isCompactHeight) {
-                        {
-                            TooltipIconButton(
-                                painter =
-                                    painterResource(
-                                        if (railExpanded) R.drawable.ic_menu_open
-                                        else R.drawable.ic_menu
-                                    ),
-                                contentDescription =
-                                    stringResource(
-                                        if (railExpanded) R.string.action_collapse_nav_rail
-                                        else R.string.action_expand_nav_rail
-                                    ),
-                                modifier = Modifier.padding(start = 24.dp),
-                                onClick = {
-                                    coroutineScope.launch {
-                                        if (railExpanded) railState.collapse()
-                                        else railState.expand()
-                                    }
-                                },
-                            )
-                        }
-                    } else {
-                        null
-                    },
-            ) {
-                InfoType.entries.forEach { infoType ->
-                    val isSelected = pagerState.currentPage == infoType.tabPosition
-                    WideNavigationRailItem(
-                        selected = isSelected,
-                        onClick = {
-                            coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
-                        },
-                        icon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        if (isSelected) infoType.tabIconResId
-                                        else infoType.unselectedTabIconResId
-                                    ),
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(stringResource(infoType.tabTextResId)) },
-                        railExpanded = railExpanded,
-                        modifier = Modifier.testTag("Tab_${infoType.name}"),
-                    )
-                }
-            }
-
-            pager(Modifier.weight(1f), false)
-        }
+    if (isWideScreen) {
+        pager(Modifier.fillMaxSize(), false)
     } else {
         Column(
             modifier =
@@ -403,6 +388,7 @@ private fun MainScreenPhonePreview() {
         Surface {
             MainScreenContent(
                 pagerState = rememberPagerState { 3 },
+                isWideScreen = false,
                 pagerContent = { page -> MainPagerContentPreviewItem(page) },
             )
         }
@@ -418,10 +404,20 @@ private fun MainScreenPhonePreview() {
 private fun MainScreenWideTabletPreview() {
     CodecInfoTheme {
         Surface {
-            MainScreenContent(
-                pagerState = rememberPagerState { 3 },
-                pagerContent = { page -> MainPagerContentPreviewItem(page) },
-            )
+            val pagerState = rememberPagerState { 3 }
+            val railState = rememberWideNavigationRailState(WideNavigationRailValue.Expanded)
+            Row(modifier = Modifier.fillMaxSize()) {
+                CodecInfoNavigationRail(
+                    pagerState = pagerState,
+                    railState = railState,
+                    isCompactHeight = false,
+                )
+                MainScreenContent(
+                    pagerState = pagerState,
+                    isWideScreen = true,
+                    pagerContent = { page -> MainPagerContentPreviewItem(page) },
+                )
+            }
         }
     }
 }
