@@ -13,6 +13,23 @@ object WearExportStore {
     private val _pendingExport = MutableStateFlow<ReceivedWearExport?>(null)
     val pendingExport: StateFlow<ReceivedWearExport?> = _pendingExport.asStateFlow()
 
+    private val activeWindows = ArrayList<String>()
+    private val _activeWindowId = MutableStateFlow<String?>(null)
+    val activeWindowId: StateFlow<String?> = _activeWindowId.asStateFlow()
+
+    @Synchronized
+    fun markWindowActive(windowId: String) {
+        activeWindows.remove(windowId)
+        activeWindows.add(windowId)
+        _activeWindowId.value = windowId
+    }
+
+    @Synchronized
+    fun unregisterWindow(windowId: String) {
+        activeWindows.remove(windowId)
+        _activeWindowId.value = activeWindows.lastOrNull()
+    }
+
     fun getExportDir(context: Context): File =
         File(context.cacheDir, WEAR_EXPORTS_DIR).apply { mkdirs() }
 

@@ -50,6 +50,7 @@ import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
+import com.parseus.codecinfo.data.ReceivedWearExport
 import com.parseus.codecinfo.data.drm.DrmVendor
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
@@ -64,6 +65,7 @@ import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -74,6 +76,7 @@ private const val SHARE_DIR = "share"
 
 class MainActivity : BaseCodecInfoActivity() {
 
+    private val windowId = UUID.randomUUID().toString()
     private val appRatingViewModel: AppRatingViewModel by viewModels { AppRatingViewModel.Factory }
     private val inAppUpdateViewModel: InAppUpdateViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
@@ -221,56 +224,41 @@ class MainActivity : BaseCodecInfoActivity() {
                         }
                     }
 
+                    val activeWindowId by
+                        WearExportStore.activeWindowId.collectAsStateWithLifecycle()
                     val pendingWearExport by
                         WearExportStore.pendingExport.collectAsStateWithLifecycle()
                     val isSafAvailable by
                         produceState(initialValue = false) {
                             value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
                         }
-                    pendingWearExport?.let { export ->
-                        val showEnableNotifications =
-                            notificationPermissionTick >= 0 &&
-                                shouldOfferWearNotificationPermission()
-                        IncomingWearExportDialog(
-                            export = export,
-                            isSafAvailable = isSafAvailable,
-                            showEnableNotifications = showEnableNotifications,
-                            onShare = {
-                                val shareIntent =
-                                    buildFileShareIntent(
+                    if (activeWindowId == windowId) {
+                        pendingWearExport?.let { export ->
+                            val showEnableNotifications =
+                                notificationPermissionTick >= 0 &&
+                                    shouldOfferWearNotificationPermission()
+                            IncomingWearExportDialog(
+                                export = export,
+                                isSafAvailable = isSafAvailable,
+                                showEnableNotifications = showEnableNotifications,
+                                onShare = { shareWearExport(export) },
+                                onSaveToFile = {
+                                    mainViewModel.pendingSafRequest = null
+                                    mainViewModel.pendingSafWearFilePath = export.filePath
+                                    launchSafPicker(export.fileName, export.mimeType)
+                                },
+                                onEnableNotifications = {
+                                    requestWearNotificationPermission(
                                         this@MainActivity,
-                                        File(export.filePath),
-                                        export.mimeType,
-                                        export.fileName,
+                                        notificationPermissionLauncher,
                                     )
-                                val launched = launchShareChooser(shareIntent)
-                                if (!launched) {
-                                    lifecycleScope.launch {
-                                        mainViewModel.snackbarHostState.showSnackbar(
-                                            getString(R.string.no_apps_for_action)
-                                        )
-                                    }
-                                } else {
+                                },
+                                onDismiss = {
                                     WearExportStore.clearPendingExport(this@MainActivity)
                                     cancelWearExportNotification(this@MainActivity)
-                                }
-                            },
-                            onSaveToFile = {
-                                mainViewModel.pendingSafRequest = null
-                                mainViewModel.pendingSafWearFilePath = export.filePath
-                                launchSafPicker(export.fileName, export.mimeType)
-                            },
-                            onEnableNotifications = {
-                                requestWearNotificationPermission(
-                                    this@MainActivity,
-                                    notificationPermissionLauncher,
-                                )
-                            },
-                            onDismiss = {
-                                WearExportStore.clearPendingExport(this@MainActivity)
-                                cancelWearExportNotification(this@MainActivity)
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
 
                     CodecInfoApp(
@@ -456,6 +444,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 intent.action = null
             }
             ACTION_HANDLE_WEAR_EXPORT -> {
+                WearExportStore.markWindowActive(windowId)
                 val fileName = intent.getStringExtra(EXTRA_WEAR_EXPORT_FILE)
                 WearExportStore.loadPendingFromDisk(this, fileName)
                 cancelWearExportNotification(this)
@@ -534,6 +523,7 @@ class MainActivity : BaseCodecInfoActivity() {
 
     override fun onResume() {
         super.onResume()
+        WearExportStore.markWindowActive(windowId)
         notificationPermissionTick++
         WearExportStore.loadPendingFromDisk(this)
 
@@ -550,6 +540,7 @@ class MainActivity : BaseCodecInfoActivity() {
 
     @Suppress("USELESS_CAST")
     override fun onDestroy() {
+        WearExportStore.unregisterWindow(windowId)
         cleanInAppUpdateReferences(this)
         super.onDestroy()
     }
@@ -557,6 +548,7 @@ class MainActivity : BaseCodecInfoActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
+            WearExportStore.markWindowActive(windowId)
             updateImmersiveMode()
         }
     }
@@ -586,6 +578,25 @@ class MainActivity : BaseCodecInfoActivity() {
     }
 
     private fun updateImmersiveMode() {
+
+    private fun shareWearExport(export: ReceivedWearExport) {
+        val shareIntent =
+            buildFileShareIntent(
+                this,
+                File(export.filePath),
+                export.mimeType,
+                export.fileName,
+            )
+        if (!launchShareChooser(shareIntent)) {
+            lifecycleScope.launch {
+                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+            }
+        } else {
+            WearExportStore.clearPendingExport(this)
+            cancelWearExportNotification(this)
+        }
+    }
+
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         if (useImmersiveMode) {
             insetsController.hide(systemBars())
