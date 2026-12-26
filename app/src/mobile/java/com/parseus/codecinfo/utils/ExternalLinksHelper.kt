@@ -253,6 +253,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
                             CustomTabsIntent.setAlwaysUseBrowserUI(Intent(Intent.ACTION_VIEW, uri))
                                 .apply {
                                     addFlags(externalAppIntentFlags)
+                                    applyAdjacentIfMultiWindow(context, includeNewTask = true)
                                 }
                         context.startActivity(intent)
                     } catch (_: ActivityNotFoundException) {
@@ -369,6 +370,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
             Intent(Intent.ACTION_VIEW, uri).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+                applyAdjacentIfMultiWindow(context)
             }
 
         return try {
@@ -411,9 +413,25 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
 
         // We found native handlers. Launch the Intent.
         specializedActivityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        specializedActivityIntent.applyAdjacentIfMultiWindow(context)
         context.startActivity(specializedActivityIntent)
 
         return true
+    }
+
+    private fun Intent.applyAdjacentIfMultiWindow(
+        context: Context,
+        includeNewTask: Boolean = false,
+    ) {
+        if (context.getActivity()?.isInMultiWindowMode == true) {
+            addFlags(
+                if (includeNewTask) {
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                } else {
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                }
+            )
+        }
     }
 
     @Suppress("DEPRECATION")
