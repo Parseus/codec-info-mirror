@@ -9,12 +9,9 @@ import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -33,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,40 +72,18 @@ fun DetailsScreen(
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
     onLinkClicked: ((String) -> Unit)? = null,
 ) {
-    val screenWidth = LocalWindowInfo.current.containerDpSize.width
-    val isExpandedWidth = screenWidth >= 840.dp
-
-    val listState = rememberLazyListState()
     val gridState = rememberLazyStaggeredGridState()
     val scrollBehavior =
         if (isTwoPane) {
             TopAppBarDefaults.pinnedScrollBehavior()
         } else {
-            exitUntilCollapsedIfScrollableBehavior(if (isExpandedWidth) gridState else listState)
+            exitUntilCollapsedIfScrollableBehavior(gridState)
         }
     var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
     val onExpandableHeaderClick = remember {
         { isKnownProblemsExpanded = !isKnownProblemsExpanded }
     }
     val animateProperties = knownProblems.isNotEmpty()
-
-    var prevExpanded by rememberSaveable { mutableStateOf(isExpandedWidth) }
-    LaunchedEffect(isExpandedWidth) {
-        if (prevExpanded != isExpandedWidth) {
-            if (isExpandedWidth) {
-                gridState.scrollToItem(
-                    listState.firstVisibleItemIndex,
-                    listState.firstVisibleItemScrollOffset,
-                )
-            } else {
-                listState.scrollToItem(
-                    gridState.firstVisibleItemIndex,
-                    gridState.firstVisibleItemScrollOffset,
-                )
-            }
-            prevExpanded = isExpandedWidth
-        }
-    }
 
     val appName = stringResource(R.string.app_name)
     Column(
@@ -201,7 +175,8 @@ fun DetailsScreen(
                 knownProblemsList = knownProblems,
                 hasKnownProblems = hasKnownProblems,
             )
-        } else if (isExpandedWidth) {
+        } else {
+            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
                 state = gridState,
@@ -220,6 +195,7 @@ fun DetailsScreen(
                     ),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalItemSpacing = 12.dp,
+                cacheWindow = cacheWindow,
             ) {
                 if (knownProblems.isNotEmpty()) {
                     item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
@@ -235,62 +211,6 @@ fun DetailsScreen(
                             key = { index -> "problem_${knownProblems[index].id}" },
                             contentType = { "problem" },
                             span = { StaggeredGridItemSpan.FullLine },
-                        ) { index ->
-                            KnownProblemItem(
-                                modifier = Modifier.animateItem(),
-                                problem = knownProblems[index],
-                                onLinkClicked = onLinkClicked,
-                            )
-                        }
-                    }
-                }
-                items(
-                    count = propertyList.size,
-                    key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" },
-                ) { index ->
-                    val property = propertyList[index]
-                    DetailsPropertyItem(
-                        modifier = if (animateProperties) Modifier.animateItem() else Modifier,
-                        property = property,
-                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
-                    )
-                }
-            }
-        } else {
-            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier.weight(1f)
-                        .fillMaxWidth()
-                        .verticalInteractiveScrollbar(listState)
-                        .focusRestorer()
-                        .testTag("DetailsList"),
-                contentPadding =
-                    PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 0.dp,
-                        bottom = 16.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                cacheWindow = cacheWindow,
-            ) {
-                if (knownProblems.isNotEmpty()) {
-                    item(contentType = "header") {
-                        ExpandableHeader(
-                            text = stringResource(R.string.known_issue_warning),
-                            isExpanded = isKnownProblemsExpanded,
-                            onClick = onExpandableHeaderClick,
-                        )
-                    }
-                    if (isKnownProblemsExpanded) {
-                        items(
-                            count = knownProblems.size,
-                            key = { index -> "problem_${knownProblems[index].id}" },
-                            contentType = { "problem" },
                         ) { index ->
                             KnownProblemItem(
                                 modifier = Modifier.animateItem(),
@@ -334,19 +254,21 @@ private fun ExpandableHeader(
         stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
 
     Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        color = Color.Transparent,
         modifier =
             Modifier.fillMaxWidth()
-                .clickable(onClick = onClick)
                 .semantics(mergeDescendants = true) {
                     heading()
                     role = Role.Button
                     stateDescription = expandedStateDescription
                 }
                 .pointerHoverIcon(PointerIcon.Hand),
-        color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            modifier =
+                Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -581,13 +503,18 @@ private fun KnownProblemItem(
                 if (problem.urls.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-                    problem.urls.forEach { url ->
-                        val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
-                        Text(
-                            text = bulletedUrl,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
+                    Column(
+                        modifier = Modifier.padding(start = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        problem.urls.forEach { url ->
+                            val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
+                            Text(
+                                text = bulletedUrl,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -771,11 +698,8 @@ private fun DetailsScreenSkeleton(
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
     hasKnownProblems: Boolean = false,
 ) {
-    val screenWidth = LocalWindowInfo.current.containerDpSize.width
-    val isExpandedWidth = screenWidth >= 840.dp
-
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(if (isExpandedWidth) 2 else 1),
+        columns = StaggeredGridCells.Adaptive(minSize = 320.dp),
         modifier = modifier.fillMaxSize(),
         contentPadding =
             PaddingValues(

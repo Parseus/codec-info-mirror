@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui
 import android.content.res.Configuration
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -165,12 +166,19 @@ private fun DeviceIssueItem(
             )
 
             val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-            val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles, onLinkClicked)
-            Text(
-                text = bulletedUrls,
-                style = MaterialTheme.typography.bodyMedium,
+            Column(
                 modifier = Modifier.padding(top = 4.dp),
-            )
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                knownProblem.urls.forEach { url ->
+                    val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
+                    Text(
+                        text = bulletedUrl,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+            }
         }
     }
 }

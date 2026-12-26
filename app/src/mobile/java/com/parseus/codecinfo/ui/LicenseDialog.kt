@@ -115,7 +115,10 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
                     )
                 }
 
-            Column(modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
+            Column(
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 group.libraries.forEach { library ->
                     val libraryName =
                         remember(library, linkStyles) {
@@ -133,7 +136,7 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
                     Text(
                         text = libraryName,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = 6.dp),
                     )
                 }
             }
