@@ -10,8 +10,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
@@ -67,10 +70,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
 import com.parseus.codecinfo.utils.AutoResizeText
@@ -105,6 +111,7 @@ fun CodecItem(
     chevronPainter: Painter? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
     val isRowSelected = isTwoPane && isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -174,7 +181,10 @@ fun CodecItem(
                         },
                     )
             }
-            .onSecondaryClick { showMenu = true }
+            .onSecondaryClick { offset ->
+                menuAnchorOffset = offset.round()
+                showMenu = true
+            }
             .pointerHoverIcon(PointerIcon.Hand)
             .dragAndDropSource(
                 drawDragDecoration = {
@@ -187,7 +197,7 @@ fun CodecItem(
                         borderColor = dragBorderColor,
                     )
                 },
-                transferData = { _ -> createCodecDragTransferData(codec, activity) },
+                transferData = { _ -> createItemDragTransferData(codec, codec.codecId, activity) },
             )
 
     val trailingChevron: (@Composable () -> Unit)? =
@@ -210,7 +220,10 @@ fun CodecItem(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = itemRowColors(),
             onClick = onClick,
-            onLongClick = { showMenu = true },
+            onLongClick = {
+                menuAnchorOffset = null
+                showMenu = true
+            },
             onLongClickLabel = showActionsLabel,
             trailingContent = trailingChevron,
         ) {
@@ -291,8 +304,8 @@ fun CodecItem(
         }
 
         if (showMenu) {
-            ItemActionMenu(
-                expanded = true,
+            AnchoredItemActionMenu(
+                anchorOffset = menuAnchorOffset,
                 isDrm = false,
                 onDismissRequest = { showMenu = false },
                 onCopyName = {
@@ -335,6 +348,7 @@ fun DrmItem(
     chevronPainter: Painter? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
     val isRowSelected = isTwoPane && isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -354,7 +368,16 @@ fun DrmItem(
     val copyNameLabel = stringResource(R.string.context_menu_copy_drm_name)
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
     val shareLabel = stringResource(R.string.action_share)
+    val openInNewWindowLabel = stringResource(R.string.context_menu_open_in_new_window)
     val drmCategoryLabel = stringResource(R.string.category_drm)
+
+    val activity = LocalActivity.current
+    val onOpenInNewWindow: (() -> Unit)? =
+        if (activity?.canShowMultipleWindows() == true) {
+            { activity.openNewWindow(drm) }
+        } else {
+            null
+        }
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val dragContainerColor = MaterialTheme.colorScheme.secondaryContainer
     val dragContentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -371,7 +394,7 @@ fun DrmItem(
                     role = Role.Button
                 }
                 customActions =
-                    listOf(
+                    listOfNotNull(
                         CustomAccessibilityAction(copyNameLabel) {
                             onCopyName()
                             true
@@ -384,9 +407,18 @@ fun DrmItem(
                             onShare()
                             true
                         },
+                        onOpenInNewWindow?.let { openInNewWindow ->
+                            CustomAccessibilityAction(openInNewWindowLabel) {
+                                openInNewWindow()
+                                true
+                            }
+                        },
                     )
             }
-            .onSecondaryClick { showMenu = true }
+            .onSecondaryClick { offset ->
+                menuAnchorOffset = offset.round()
+                showMenu = true
+            }
             .pointerHoverIcon(PointerIcon.Hand)
             .dragAndDropSource(
                 drawDragDecoration = {
@@ -400,11 +432,7 @@ fun DrmItem(
                     )
                 },
                 transferData = { _ ->
-                    DragAndDropTransferData(
-                        clipData = ClipData.newPlainText(drmCategoryLabel, drm.drmName),
-                        localState = drm,
-                        flags = View.DRAG_FLAG_GLOBAL,
-                    )
+                    createItemDragTransferData(drm, drmCategoryLabel, activity)
                 },
             )
 
@@ -425,7 +453,10 @@ fun DrmItem(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = itemRowColors(),
             onClick = onClick,
-            onLongClick = { showMenu = true },
+            onLongClick = {
+                menuAnchorOffset = null
+                showMenu = true
+            },
             onLongClickLabel = showActionsLabel,
             overlineContent = {
                 Text(
@@ -445,8 +476,8 @@ fun DrmItem(
         }
 
         if (showMenu) {
-            ItemActionMenu(
-                expanded = true,
+            AnchoredItemActionMenu(
+                anchorOffset = menuAnchorOffset,
                 isDrm = true,
                 onDismissRequest = { showMenu = false },
                 onCopyName = {
@@ -461,6 +492,13 @@ fun DrmItem(
                     onShare()
                     showMenu = false
                 },
+                onOpenInNewWindow =
+                    onOpenInNewWindow?.let { openInNewWindow ->
+                        {
+                            openInNewWindow()
+                            showMenu = false
+                        }
+                    },
             )
         }
     }
@@ -621,14 +659,50 @@ private fun RowChevron(chevronPainter: Painter?) {
     )
 }
 
-internal fun Modifier.onSecondaryClick(onClick: () -> Unit): Modifier =
+@Composable
+private fun BoxScope.AnchoredItemActionMenu(
+    anchorOffset: IntOffset?,
+    isDrm: Boolean,
+    onDismissRequest: () -> Unit,
+    onCopyName: () -> Unit,
+    onCopyDetails: () -> Unit,
+    onShare: () -> Unit,
+    onOpenInNewWindow: (() -> Unit)? = null,
+) {
+    if (anchorOffset != null) {
+        Box(modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { anchorOffset }) {
+            ItemActionMenu(
+                expanded = true,
+                isDrm = isDrm,
+                onDismissRequest = onDismissRequest,
+                onCopyName = onCopyName,
+                onCopyDetails = onCopyDetails,
+                onShare = onShare,
+                onOpenInNewWindow = onOpenInNewWindow,
+            )
+        }
+    } else {
+        ItemActionMenu(
+            expanded = true,
+            isDrm = isDrm,
+            onDismissRequest = onDismissRequest,
+            onCopyName = onCopyName,
+            onCopyDetails = onCopyDetails,
+            onShare = onShare,
+            onOpenInNewWindow = onOpenInNewWindow,
+        )
+    }
+}
+
+internal fun Modifier.onSecondaryClick(onClick: (Offset) -> Unit): Modifier =
     pointerInput(onClick) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
                 if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    val position = event.changes.firstOrNull()?.position ?: Offset.Zero
                     event.changes.forEach { it.consume() }
-                    onClick()
+                    onClick(position)
                 }
             }
         }
@@ -692,36 +766,37 @@ private fun DrawScope.drawItemDragDecoration(
     )
 }
 
-private fun createCodecDragTransferData(
-    codec: CodecSimpleInfo,
+private fun createItemDragTransferData(
+    item: SimpleInfo,
+    label: String,
     activity: Activity?,
 ): DragAndDropTransferData {
     if (
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
             activity?.canShowMultipleWindows() == true
     ) {
-        val pendingIntent = activity.createNewWindowPendingIntent(codec)
-        val item =
+        val pendingIntent = activity.createNewWindowPendingIntent(item)
+        val clipItem =
             ClipData.Item.Builder()
-                .setText(codec.codecName)
+                .setText(item.displayName)
                 .setIntentSender(pendingIntent.intentSender)
                 .build()
         val clipData =
             ClipData(
-                codec.codecId,
+                label,
                 arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_INTENT),
-                item,
+                clipItem,
             )
         return DragAndDropTransferData(
             clipData = clipData,
-            localState = codec,
+            localState = item,
             flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG,
         )
     }
 
     return DragAndDropTransferData(
-        clipData = ClipData.newPlainText(codec.codecId, codec.codecName),
-        localState = codec,
+        clipData = ClipData.newPlainText(label, item.displayName),
+        localState = item,
         flags = View.DRAG_FLAG_GLOBAL,
     )
 }

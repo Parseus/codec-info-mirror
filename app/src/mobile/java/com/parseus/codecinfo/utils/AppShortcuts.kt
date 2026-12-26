@@ -11,6 +11,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
+import com.parseus.codecinfo.data.DrmSimpleInfo
+import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -66,12 +68,13 @@ fun Activity.canShowMultipleWindows(): Boolean =
     isInMultiWindowMode ||
         resources.configuration.smallestScreenWidthDp >= MIN_LARGE_SCREEN_WIDTH_DP
 
-private fun Context.createNewWindowIntent(codec: CodecSimpleInfo?): Intent {
+private fun Context.createNewWindowIntent(item: SimpleInfo?): Intent {
     val intent =
-        if (codec != null) {
-            RecentCodec(codec.codecId, codec.codecName, codec.isAudio).toIntent(this)
-        } else {
-            Intent(this, MainActivity::class.java)
+        when (item) {
+            is CodecSimpleInfo ->
+                RecentCodec(item.codecId, item.codecName, item.isAudio).toIntent(this)
+            is DrmSimpleInfo -> createOpenDrmIntent(this, MainActivity::class.java, item.drmUuid)
+            null -> Intent(this, MainActivity::class.java)
         }
     return intent.addFlags(
         Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -80,17 +83,22 @@ private fun Context.createNewWindowIntent(codec: CodecSimpleInfo?): Intent {
     )
 }
 
-/** Opens a new window, showing details of [codec] if it's provided. */
-fun Activity.openNewWindow(codec: CodecSimpleInfo?) {
-    startActivity(createNewWindowIntent(codec))
+/** Opens a new window, showing details of [item] if it's provided. */
+fun Activity.openNewWindow(item: SimpleInfo?) {
+    startActivity(createNewWindowIntent(item))
 }
 
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-fun Context.createNewWindowPendingIntent(codec: CodecSimpleInfo): PendingIntent {
+fun Context.createNewWindowPendingIntent(item: SimpleInfo): PendingIntent {
     val intent =
-        createNewWindowIntent(codec).apply {
-            // Keeps pending intents for different codecs distinct in PendingIntent matching.
-            identifier = RecentCodec(codec.codecId, codec.codecName, codec.isAudio).shortcutId
+        createNewWindowIntent(item).apply {
+            // Keeps pending intents for different items distinct in PendingIntent matching.
+            identifier =
+                when (item) {
+                    is CodecSimpleInfo ->
+                        RecentCodec(item.codecId, item.codecName, item.isAudio).shortcutId
+                    is DrmSimpleInfo -> "drm:${item.drmUuid}"
+                }
         }
     return PendingIntent.getActivity(
         this,

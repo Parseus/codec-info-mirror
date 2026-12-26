@@ -392,9 +392,7 @@ fun CodecInfoApp(
 
                             Key.N -> {
                                 if (event.nativeKeyEvent.repeatCount == 0) {
-                                    activity?.openNewWindow(
-                                        mainViewModel.currentDetailItem as? CodecSimpleInfo
-                                    )
+                                    activity?.openNewWindow(mainViewModel.currentDetailItem)
                                 }
                                 true
                             }
