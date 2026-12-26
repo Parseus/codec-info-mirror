@@ -110,13 +110,19 @@ fun ShareSelectionDialog(
             )
         }
 
+    val scrollState = rememberScrollState()
+
     Surface(
         modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
         shape = AlertDialogDefaults.shape,
         color = AlertDialogDefaults.containerColor,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalInteractiveScrollbar(scrollState)
+                    .verticalScroll(scrollState)
+                    .padding(24.dp)
         ) {
             Text(
                 text =

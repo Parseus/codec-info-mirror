@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +66,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -213,7 +215,10 @@ fun AboutScreen(
                 LazyColumn(
                     state = listState,
                     modifier =
-                        Modifier.weight(1f).fillMaxHeight().verticalInteractiveScrollbar(listState),
+                        Modifier.weight(1f)
+                            .fillMaxHeight()
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer(),
                     contentPadding =
                         PaddingValues(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
                 ) {
@@ -265,7 +270,8 @@ fun AboutScreen(
                         modifier =
                             Modifier.weight(0.6f)
                                 .fillMaxHeight()
-                                .verticalInteractiveScrollbar(listState),
+                                .verticalInteractiveScrollbar(listState)
+                                .focusRestorer(),
                         contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                     ) {
                         item {
@@ -295,7 +301,8 @@ fun AboutScreen(
                     modifier =
                         Modifier.widthIn(max = 840.dp)
                             .fillMaxSize()
-                            .verticalInteractiveScrollbar(listState),
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer(),
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     item {
@@ -613,6 +620,7 @@ private fun ChangelogBottomSheet(
     name = "Dark Mode",
     apiLevel = 36,
 )
+@PreviewScreenSizes
 @Composable
 private fun AboutScreenPreview() {
     CodecInfoTheme {

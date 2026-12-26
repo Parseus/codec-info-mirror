@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -701,12 +702,16 @@ private fun ListPreference(
     )
 
     if (showDialog) {
+        val dialogScrollState = rememberScrollState()
         AlertDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(title) },
             text = {
                 Column(
-                    modifier = Modifier.selectableGroup().verticalScroll(rememberScrollState())
+                    modifier =
+                        Modifier.selectableGroup()
+                            .verticalInteractiveScrollbar(dialogScrollState)
+                            .verticalScroll(dialogScrollState)
                 ) {
                     options.forEach { [label, optionValue] ->
                         val isSelected = optionValue == value
@@ -749,6 +754,7 @@ private fun ListPreference(
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@PreviewScreenSizes
 @Composable
 private fun SettingsScreenPreview() {
     val mockSettings =

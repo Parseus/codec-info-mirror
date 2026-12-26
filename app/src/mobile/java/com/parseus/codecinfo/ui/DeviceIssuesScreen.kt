@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
@@ -101,7 +103,8 @@ fun DeviceIssuesScreen(
                     modifier
                         .fillMaxWidth()
                         .weight(1f, fill = isSidePane)
-                        .verticalInteractiveScrollbar(listState),
+                        .verticalInteractiveScrollbar(listState)
+                        .focusRestorer(),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 items(
@@ -185,7 +188,7 @@ private fun DeviceIssueItem(
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
-@Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240", name = "Tablet")
+@PreviewScreenSizes
 @Composable
 private fun DeviceIssuesScreenPreview() {
     CodecInfoTheme {
