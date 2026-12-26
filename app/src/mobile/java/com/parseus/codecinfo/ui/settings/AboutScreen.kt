@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +65,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,11 +115,17 @@ fun AboutScreen(
     }
 
     val listState = rememberLazyListState()
+    val headerScrollState = rememberScrollState()
     val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpandedWidth =
-        currentWindowAdaptiveInfoV2()
-            .windowSizeClass
-            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
+        )
+    val verticalHinge = adaptiveInfo.windowPosture.separatingVerticalHingeBounds.firstOrNull()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
 
     val onChangelogClick = remember { { isChangelogVisible = true } }
     val onLicensesClick = remember { { showLicensesDialog = true } }
@@ -153,13 +165,39 @@ fun AboutScreen(
             )
         },
     ) { padding ->
-        if (isExpandedWidth) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
+        val startInsetPx = with(density) { padding.calculateStartPadding(layoutDirection).toPx() }
+        val endInsetPx = with(density) { padding.calculateEndPadding(layoutDirection).toPx() }
+        val startPaneWidthPx =
+            verticalHinge?.let { hinge ->
+                if (layoutDirection == LayoutDirection.Rtl) {
+                    windowWidthPx - startInsetPx - hinge.right
+                } else {
+                    hinge.left - startInsetPx
+                }
+            } ?: 0f
+        val endPaneWidthPx =
+            verticalHinge?.let { hinge ->
+                if (layoutDirection == LayoutDirection.Rtl) {
+                    hinge.left - endInsetPx
+                } else {
+                    windowWidthPx - endInsetPx - hinge.right
+                }
+            } ?: 0f
+        val startPaneWidth = with(density) { startPaneWidthPx.coerceAtLeast(0f).toDp() }
+        val endPaneWidth = with(density) { endPaneWidthPx.coerceAtLeast(0f).toDp() }
+        val hingeGapWidth = with(density) { (verticalHinge?.width ?: 0f).coerceAtLeast(0f).toDp() }
+        val useHingeSplit =
+            verticalHinge != null && startPaneWidth >= 200.dp && endPaneWidth >= 200.dp
+
+        if (useHingeSplit) {
+            Row(modifier = Modifier.fillMaxSize().padding(padding)) {
                 Column(
-                    modifier = Modifier.weight(0.4f).fillMaxHeight().padding(top = 8.dp),
+                    modifier =
+                        Modifier.width(startPaneWidth)
+                            .fillMaxHeight()
+                            .verticalInteractiveScrollbar(headerScrollState)
+                            .verticalScroll(headerScrollState)
+                            .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -170,13 +208,14 @@ fun AboutScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.width(hingeGapWidth))
+
                 LazyColumn(
                     state = listState,
                     modifier =
-                        Modifier.weight(0.6f)
-                            .fillMaxHeight()
-                            .verticalInteractiveScrollbar(listState),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                        Modifier.weight(1f).fillMaxHeight().verticalInteractiveScrollbar(listState),
+                    contentPadding =
+                        PaddingValues(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
                 ) {
                     item {
                         AboutMainActionsGroup(
@@ -191,6 +230,58 @@ fun AboutScreen(
                             onReportBugsClick = onReportBugsClick,
                             onSendFeedbackClick = onSendFeedbackClick,
                         )
+                    }
+                }
+            }
+        } else if (isExpandedWidth) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Row(
+                    modifier =
+                        Modifier.widthIn(max = 1200.dp).fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier.weight(0.4f)
+                                .fillMaxHeight()
+                                .verticalInteractiveScrollbar(headerScrollState)
+                                .verticalScroll(headerScrollState)
+                                .padding(top = 8.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            AppInfoHeader(appIcon)
+                        }
+                        appVersion?.let {
+                            AboutVersionItem(it)
+                        }
+                    }
+
+                    LazyColumn(
+                        state = listState,
+                        modifier =
+                            Modifier.weight(0.6f)
+                                .fillMaxHeight()
+                                .verticalInteractiveScrollbar(listState),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    ) {
+                        item {
+                            AboutMainActionsGroup(
+                                onChangelogClick = onChangelogClick,
+                                onLicensesClick = onLicensesClick,
+                                onCodebergClick = onCodebergClick,
+                            )
+                        }
+                        item {
+                            AboutSupportSection(
+                                onRateAppClick = onRateAppClick,
+                                onReportBugsClick = onReportBugsClick,
+                                onSendFeedbackClick = onSendFeedbackClick,
+                            )
+                        }
                     }
                 }
             }
@@ -458,7 +549,6 @@ private fun ChangelogBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets.navigationBars },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)

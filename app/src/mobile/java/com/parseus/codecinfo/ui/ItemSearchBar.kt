@@ -489,26 +489,31 @@ private fun SearchBarResults(
                 onShare = onShare,
             )
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                if (suggestionState.historySuggestions.isNotEmpty() && empty) {
-                    item(key = "history_header", contentType = "header") {
-                        SuggestionHeader(stringResource(R.string.search_history))
-                    }
-                    items(
-                        count = suggestionState.historySuggestions.size,
-                        key = { "history_${suggestionState.historySuggestions[it]}" },
-                        contentType = { "history" },
-                    ) { index ->
-                        val historyItem = suggestionState.historySuggestions[index]
-                        SuggestionItem(
-                            text = historyItem,
-                            painter = historyPainter,
-                            onRemove = { onRemoveHistory(historyItem) },
-                            onClick = { onSelectHistory(historyItem) },
-                        )
-                    }
-                    item(key = "history_divider", contentType = "divider") {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                LazyColumn(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                    if (suggestionState.historySuggestions.isNotEmpty() && empty) {
+                        item(key = "history_header", contentType = "header") {
+                            SuggestionHeader(stringResource(R.string.search_history))
+                        }
+                        items(
+                            count = suggestionState.historySuggestions.size,
+                            key = { "history_${suggestionState.historySuggestions[it]}" },
+                            contentType = { "history" },
+                        ) { index ->
+                            val historyItem = suggestionState.historySuggestions[index]
+                            SuggestionItem(
+                                text = historyItem,
+                                painter = historyPainter,
+                                onRemove = { onRemoveHistory(historyItem) },
+                                onClick = { onSelectHistory(historyItem) },
+                            )
+                        }
+                        item(key = "history_divider", contentType = "divider") {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
                     }
                 }
             }

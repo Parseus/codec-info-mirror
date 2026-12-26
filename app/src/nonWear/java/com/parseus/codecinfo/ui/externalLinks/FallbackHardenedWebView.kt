@@ -43,7 +43,7 @@ class FallbackHardenedWebView : HardenedWebView {
             javaScriptEnabled = true
 
             builtInZoomControls = true
-            displayZoomControls = true
+            displayZoomControls = false
         }
         userAgent = settings.userAgentString
         webViewClient = HardenedUrlLoadingWebClient()

@@ -138,161 +138,169 @@ fun SearchScreen(
     val isDrmEmpty = drmResults.isEmpty()
     val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
 
-    Column(modifier = modifier.fillMaxSize()) {
-        if (!state.isQueryEmpty && !state.isLoading && hasAnyRawResults) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ExpressiveFilterChip(
-                    selected = filterAudio,
-                    label = stringResource(R.string.category_audio),
-                    onClick = { filterAudio = !filterAudio },
-                )
-                ExpressiveFilterChip(
-                    selected = filterVideo,
-                    label = stringResource(R.string.category_video),
-                    onClick = { filterVideo = !filterVideo },
-                )
-                ExpressiveFilterChip(
-                    selected = filterDrm,
-                    label = stringResource(R.string.category_drm),
-                    onClick = { filterDrm = !filterDrm },
-                )
-                ExpressiveFilterChip(
-                    selected = filterHwOnly,
-                    label = stringResource(R.string.filter_hardware_only),
-                    onClick = { filterHwOnly = !filterHwOnly },
-                )
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+            if (!state.isQueryEmpty && !state.isLoading && hasAnyRawResults) {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ExpressiveFilterChip(
+                        selected = filterAudio,
+                        label = stringResource(R.string.category_audio),
+                        onClick = { filterAudio = !filterAudio },
+                    )
+                    ExpressiveFilterChip(
+                        selected = filterVideo,
+                        label = stringResource(R.string.category_video),
+                        onClick = { filterVideo = !filterVideo },
+                    )
+                    ExpressiveFilterChip(
+                        selected = filterDrm,
+                        label = stringResource(R.string.category_drm),
+                        onClick = { filterDrm = !filterDrm },
+                    )
+                    ExpressiveFilterChip(
+                        selected = filterHwOnly,
+                        label = stringResource(R.string.filter_hardware_only),
+                        onClick = { filterHwOnly = !filterHwOnly },
+                    )
+                }
             }
-        }
 
-        if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Text(
-                    text = stringResource(R.string.no_search_results, state.query),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        } else {
-            val warningPainter =
-                if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
-            val hardwarePainter =
-                if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
-                    painterResource(R.drawable.ic_hardware)
-                else null
-            val chevronPainter =
-                if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
-            val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
-            LazyColumn(
-                modifier =
-                    Modifier.weight(1f)
-                        .fillMaxWidth()
-                        .verticalInteractiveScrollbar(listState)
-                        .testTag("SearchList"),
-                state = listState,
-                contentPadding =
-                    PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 0.dp,
-                        bottom = 16.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                cacheWindow = cacheWindow,
-            ) {
-                if (!isAudioEmpty) {
-                    item(key = "header_audio", contentType = "header") {
-                        SearchHeader(stringResource(R.string.category_audio))
-                    }
-                    items(
-                        count = audioResults.size,
-                        key = { index -> "audio_${audioResults[index].id}" },
-                        contentType = { "codec" },
-                    ) { index ->
-                        val item = audioResults[index]
-                        CodecItem(
-                            modifier = Modifier.animateItem(),
-                            codec = item,
-                            showHwIcon = resolvedShowHwIcon,
-                            isTwoPane = isTwoPane,
-                            index = index,
+            if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Text(
+                        text = stringResource(R.string.no_search_results, state.query),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            } else {
+                val warningPainter =
+                    if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning)
+                    else null
+                val hardwarePainter =
+                    if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
+                        painterResource(R.drawable.ic_hardware)
+                    else null
+                val chevronPainter =
+                    if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+                val cacheWindow = remember {
+                    LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
+                }
+                LazyColumn(
+                    modifier =
+                        Modifier.weight(1f)
+                            .fillMaxWidth()
+                            .verticalInteractiveScrollbar(listState)
+                            .testTag("SearchList"),
+                    state = listState,
+                    contentPadding =
+                        PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 0.dp,
+                            bottom = 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    cacheWindow = cacheWindow,
+                ) {
+                    if (!isAudioEmpty) {
+                        item(key = "header_audio", contentType = "header") {
+                            SearchHeader(stringResource(R.string.category_audio))
+                        }
+                        items(
                             count = audioResults.size,
-                            isSelected = isTwoPane && selectedItem == item,
-                            searchQuery = state.query,
-                            warningPainter = warningPainter,
-                            hardwarePainter = hardwarePainter,
-                            chevronPainter = chevronPainter,
-                            onClick = { onItemClick(item) },
-                            onCopyName = { onCopyName(item) },
-                            onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) },
-                        )
+                            key = { index -> "audio_${audioResults[index].id}" },
+                            contentType = { "codec" },
+                        ) { index ->
+                            val item = audioResults[index]
+                            CodecItem(
+                                modifier = Modifier.animateItem(),
+                                codec = item,
+                                showHwIcon = resolvedShowHwIcon,
+                                isTwoPane = isTwoPane,
+                                index = index,
+                                count = audioResults.size,
+                                isSelected = isTwoPane && selectedItem == item,
+                                searchQuery = state.query,
+                                warningPainter = warningPainter,
+                                hardwarePainter = hardwarePainter,
+                                chevronPainter = chevronPainter,
+                                onClick = { onItemClick(item) },
+                                onCopyName = { onCopyName(item) },
+                                onCopyDetails = { onCopyDetails(item) },
+                                onShare = { onShare(item) },
+                            )
+                        }
                     }
-                }
 
-                if (!isVideoEmpty) {
-                    item(key = "header_video", contentType = "header") {
-                        SearchHeader(stringResource(R.string.category_video))
-                    }
-                    items(
-                        count = videoResults.size,
-                        key = { index -> "video_${videoResults[index].id}" },
-                        contentType = { "codec" },
-                    ) { index ->
-                        val item = videoResults[index]
-                        CodecItem(
-                            modifier = Modifier.animateItem(),
-                            codec = item,
-                            showHwIcon = resolvedShowHwIcon,
-                            isTwoPane = isTwoPane,
-                            index = index,
+                    if (!isVideoEmpty) {
+                        item(key = "header_video", contentType = "header") {
+                            SearchHeader(stringResource(R.string.category_video))
+                        }
+                        items(
                             count = videoResults.size,
-                            isSelected = isTwoPane && selectedItem == item,
-                            searchQuery = state.query,
-                            warningPainter = warningPainter,
-                            hardwarePainter = hardwarePainter,
-                            chevronPainter = chevronPainter,
-                            onClick = { onItemClick(item) },
-                            onCopyName = { onCopyName(item) },
-                            onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) },
-                        )
+                            key = { index -> "video_${videoResults[index].id}" },
+                            contentType = { "codec" },
+                        ) { index ->
+                            val item = videoResults[index]
+                            CodecItem(
+                                modifier = Modifier.animateItem(),
+                                codec = item,
+                                showHwIcon = resolvedShowHwIcon,
+                                isTwoPane = isTwoPane,
+                                index = index,
+                                count = videoResults.size,
+                                isSelected = isTwoPane && selectedItem == item,
+                                searchQuery = state.query,
+                                warningPainter = warningPainter,
+                                hardwarePainter = hardwarePainter,
+                                chevronPainter = chevronPainter,
+                                onClick = { onItemClick(item) },
+                                onCopyName = { onCopyName(item) },
+                                onCopyDetails = { onCopyDetails(item) },
+                                onShare = { onShare(item) },
+                            )
+                        }
                     }
-                }
 
-                if (!isDrmEmpty) {
-                    item(key = "header_drm", contentType = "header") {
-                        SearchHeader(stringResource(R.string.category_drm))
-                    }
-                    items(
-                        count = drmResults.size,
-                        key = { index -> "drm_${drmResults[index].id}" },
-                        contentType = { "drm" },
-                    ) { index ->
-                        val item = drmResults[index]
-                        DrmItem(
-                            modifier = Modifier.animateItem(),
-                            drm = item,
-                            isTwoPane = isTwoPane,
-                            index = index,
+                    if (!isDrmEmpty) {
+                        item(key = "header_drm", contentType = "header") {
+                            SearchHeader(stringResource(R.string.category_drm))
+                        }
+                        items(
                             count = drmResults.size,
-                            isSelected = isTwoPane && selectedItem == item,
-                            searchQuery = state.query,
-                            chevronPainter = chevronPainter,
-                            onClick = { onItemClick(item) },
-                            onCopyName = { onCopyName(item) },
-                            onCopyDetails = { onCopyDetails(item) },
-                            onShare = { onShare(item) },
-                        )
+                            key = { index -> "drm_${drmResults[index].id}" },
+                            contentType = { "drm" },
+                        ) { index ->
+                            val item = drmResults[index]
+                            DrmItem(
+                                modifier = Modifier.animateItem(),
+                                drm = item,
+                                isTwoPane = isTwoPane,
+                                index = index,
+                                count = drmResults.size,
+                                isSelected = isTwoPane && selectedItem == item,
+                                searchQuery = state.query,
+                                chevronPainter = chevronPainter,
+                                onClick = { onItemClick(item) },
+                                onCopyName = { onCopyName(item) },
+                                onCopyDetails = { onCopyDetails(item) },
+                                onShare = { onShare(item) },
+                            )
+                        }
                     }
                 }
             }
