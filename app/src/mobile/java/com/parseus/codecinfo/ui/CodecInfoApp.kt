@@ -192,10 +192,13 @@ fun CodecInfoApp(
                 VerticalDragHandle(
                     modifier =
                         Modifier.paneExpansionDraggable(
-                            state = state,
-                            minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
-                            interactionSource = interactionSource,
-                        ),
+                                state = state,
+                                minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
+                                interactionSource = interactionSource,
+                            )
+                            .pointerHoverIcon(
+                                PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+                            ),
                     interactionSource = interactionSource,
                 )
             },
