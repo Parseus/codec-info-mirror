@@ -31,7 +31,7 @@ import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.rememberWideNavigationRailState
@@ -151,10 +151,7 @@ fun CodecInfoApp(
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPrecisePointer = LocalIsPrecisePointer.current
-    val paneDirective =
-        remember(adaptiveInfo) {
-            calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
-        }
+    val paneDirective = remember(adaptiveInfo) { calculatePaneScaffoldDirective(adaptiveInfo) }
     val isTwoPane = paneDirective.maxHorizontalPartitions >= 2
     val isThreePane = paneDirective.maxHorizontalPartitions >= 3
     val isExpandedWidth =
