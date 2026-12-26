@@ -121,13 +121,17 @@ private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Uni
             ) {
                 group.libraries.forEach { library ->
                     val libraryName =
-                        remember(library, linkStyles) {
+                        remember(library, linkStyles, onLinkClicked) {
                             buildAnnotatedString {
                                 withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
                                     append("\u2022 ")
                                 }
                                 withLink(
-                                    LinkAnnotation.Url(url = library.url, styles = linkStyles)
+                                    LinkAnnotation.Url(
+                                        url = library.url,
+                                        styles = linkStyles,
+                                        linkInteractionListener = { onLinkClicked(library.url) },
+                                    )
                                 ) {
                                     append(library.name)
                                 }
