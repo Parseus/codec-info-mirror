@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,14 +47,16 @@ fun DeviceIssuesScreen(
     onLinkClicked: ((String) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
+    val appName = stringResource(R.string.app_name)
 
     Surface(
         modifier =
             if (isSidePane) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier.fillMaxWidth().wrapContentHeight()
-            },
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.fillMaxWidth().wrapContentHeight()
+                }
+                .filterOwnProcessTextContextMenu(appName),
         color =
             if (isSidePane) {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -138,35 +141,37 @@ private fun DeviceIssueItem(
     modifier: Modifier = Modifier,
     onLinkClicked: ((String) -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(
-            text = stringResource(R.string.known_issue_desc_header),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
+    SelectionContainer(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text(
+                text = stringResource(R.string.known_issue_desc_header),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
 
-        val annotatedDescription =
-            remember(knownProblem.description) {
-                AnnotatedString.fromHtml(knownProblem.description)
-            }
-        Text(
-            text = annotatedDescription,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+            val annotatedDescription =
+                remember(knownProblem.description) {
+                    AnnotatedString.fromHtml(knownProblem.description)
+                }
+            Text(
+                text = annotatedDescription,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
 
-        Text(
-            text = stringResource(R.string.known_issue_sources_header),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+            Text(
+                text = stringResource(R.string.known_issue_sources_header),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                modifier = Modifier.padding(top = 8.dp),
+            )
 
-        val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-        val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles, onLinkClicked)
-        Text(
-            text = bulletedUrls,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+            val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+            val bulletedUrls = rememberBulletedUrls(knownProblem.urls, linkStyles, onLinkClicked)
+            Text(
+                text = bulletedUrls,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
     }
 }
 

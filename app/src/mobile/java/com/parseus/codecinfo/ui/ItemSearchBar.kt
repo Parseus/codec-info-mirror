@@ -587,6 +587,7 @@ private fun SearchInputField(
             label = "searchInputDragBorderColor",
         )
     val inputFieldShape = SearchBarDefaults.inputFieldShape
+    val appName = stringResource(R.string.app_name)
 
     SearchBarDefaults.InputField(
         textFieldState = queryState,
@@ -598,6 +599,7 @@ private fun SearchInputField(
         },
         modifier =
             Modifier.fillMaxWidth()
+                .filterOwnProcessTextContextMenu(appName)
                 // Placed before contentReceiver so MIME-type filtering controls the hover border
                 // while contentReceiver intercepts drops before BasicTextField inserts raw text.
                 .dragAndDropTarget(

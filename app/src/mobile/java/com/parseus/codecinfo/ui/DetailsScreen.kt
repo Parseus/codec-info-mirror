@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +19,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -87,7 +87,7 @@ fun DetailsScreen(
         } else {
             exitUntilCollapsedIfScrollableBehavior(if (isExpandedWidth) gridState else listState)
         }
-    var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+    var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
     val onExpandableHeaderClick = remember {
         { isKnownProblemsExpanded = !isKnownProblemsExpanded }
     }
@@ -111,10 +111,12 @@ fun DetailsScreen(
         }
     }
 
+    val appName = stringResource(R.string.app_name)
     Column(
         modifier =
             modifier
                 .fillMaxSize()
+                .filterOwnProcessTextContextMenu(appName)
                 .background(MaterialTheme.colorScheme.surface)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
@@ -565,26 +567,28 @@ private fun KnownProblemItem(
             ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            val description =
-                remember(problem.description) {
-                    AnnotatedString.fromHtml(problem.description)
-                }
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        SelectionContainer {
+            Column(modifier = Modifier.padding(16.dp)) {
+                val description =
+                    remember(problem.description) {
+                        AnnotatedString.fromHtml(problem.description)
+                    }
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
 
-            if (problem.urls.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-                problem.urls.forEach { url ->
-                    val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
-                    Text(
-                        text = bulletedUrl,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                if (problem.urls.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+                    problem.urls.forEach { url ->
+                        val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClicked)
+                        Text(
+                            text = bulletedUrl,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
                 }
             }
         }
@@ -598,7 +602,6 @@ private fun DetailsPropertyItem(
     onCopyValue: (() -> Unit)? = null,
     onCopyFull: (() -> Unit)? = null,
 ) {
-    var showMenu by remember { mutableStateOf(false) }
     val hasCopyActions = onCopyValue != null && onCopyFull != null
     val fullText = remember(property) { property.toString() }
     val valueStyle = MaterialTheme.typography.bodyMedium
@@ -608,11 +611,32 @@ private fun DetailsPropertyItem(
         } else {
             rememberFormattedDetailsValue(property.value, valueStyle)
         }
-    val showActionsLabel = stringResource(R.string.action_show_actions)
     val copyValueLabel = stringResource(R.string.context_menu_copy_property_value)
     val copyFullLabel = stringResource(R.string.context_menu_copy_property_full)
 
-    Box(modifier = modifier) {
+    SelectionContainer(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (hasCopyActions) {
+                        Modifier.appendPropertyCopyContextMenu(
+                            copyValueLabel = copyValueLabel,
+                            copyFullLabel = copyFullLabel,
+                            onCopyValue = onCopyValue,
+                            onCopyFull = onCopyFull,
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .dragAndDropSource { _ ->
+                    DragAndDropTransferData(
+                        clipData = ClipData.newPlainText(property.name, fullText),
+                        flags = View.DRAG_FLAG_GLOBAL,
+                    )
+                }
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -631,26 +655,7 @@ private fun DetailsPropertyItem(
                                 )
                         }
                     }
-                    .then(
-                        if (hasCopyActions) {
-                            Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { showMenu = true },
-                                    onLongClickLabel = showActionsLabel,
-                                )
-                                .onSecondaryClick { showMenu = true }
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .pointerHoverIcon(PointerIcon.Hand)
                     .padding(vertical = 4.dp)
-                    .dragAndDropSource { _ ->
-                        DragAndDropTransferData(
-                            clipData = ClipData.newPlainText(property.name, fullText),
-                            flags = View.DRAG_FLAG_GLOBAL,
-                        )
-                    }
         ) {
             if (property.name.isNotEmpty()) {
                 Text(
@@ -673,21 +678,6 @@ private fun DetailsPropertyItem(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-        }
-
-        if (showMenu && hasCopyActions) {
-            PropertyActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                onCopyValue = {
-                    onCopyValue()
-                    showMenu = false
-                },
-                onCopyFull = {
-                    onCopyFull()
-                    showMenu = false
-                },
-            )
         }
     }
 }

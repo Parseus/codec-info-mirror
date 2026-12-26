@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -44,6 +45,7 @@ fun LicenseDialog(
         }
 
     val listState = rememberLazyListState()
+    val appName = stringResource(R.string.app_name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -56,7 +58,10 @@ fun LicenseDialog(
         text = {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxWidth().verticalInteractiveScrollbar(listState),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .filterOwnProcessTextContextMenu(appName)
+                        .verticalInteractiveScrollbar(listState),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -91,67 +96,71 @@ fun LicenseDialog(
 
 @Composable
 private fun LicenseGroupItem(group: LicenseGroup, onLinkClicked: (String) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.about_license_notice_title),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
+    SelectionContainer {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.about_license_notice_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
 
-        val colorPrimary = MaterialTheme.colorScheme.primary
-        val linkStyles =
-            remember(colorPrimary) {
-                TextLinkStyles(
-                    style =
-                        SpanStyle(
-                            color = colorPrimary,
-                            textDecoration = TextDecoration.Underline,
-                        )
-                )
-            }
+            val colorPrimary = MaterialTheme.colorScheme.primary
+            val linkStyles =
+                remember(colorPrimary) {
+                    TextLinkStyles(
+                        style =
+                            SpanStyle(
+                                color = colorPrimary,
+                                textDecoration = TextDecoration.Underline,
+                            )
+                    )
+                }
 
-        Column(modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
-            group.libraries.forEach { library ->
-                val libraryName =
-                    remember(library, linkStyles) {
-                        buildAnnotatedString {
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("\u2022 ")
-                            }
-                            withLink(LinkAnnotation.Url(url = library.url, styles = linkStyles)) {
-                                append(library.name)
+            Column(modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
+                group.libraries.forEach { library ->
+                    val libraryName =
+                        remember(library, linkStyles) {
+                            buildAnnotatedString {
+                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append("\u2022 ")
+                                }
+                                withLink(
+                                    LinkAnnotation.Url(url = library.url, styles = linkStyles)
+                                ) {
+                                    append(library.name)
+                                }
                             }
                         }
-                    }
-                Text(
-                    text = libraryName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
+                    Text(
+                        text = libraryName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
             }
-        }
 
-        val licenseText =
-            remember(group.licenseType) {
-                group.licenseType.getSpannable().toAnnotatedString(linkStyles, onLinkClicked)
-            }
-        val licenseBlockShape = MaterialTheme.shapes.medium
-        Text(
-            text = licenseText,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = licenseBlockShape,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = licenseBlockShape,
-                    )
-                    .padding(12.dp),
-            style = MaterialTheme.typography.bodySmall.withCodecInfoMono(),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+            val licenseText =
+                remember(group.licenseType) {
+                    group.licenseType.getSpannable().toAnnotatedString(linkStyles, onLinkClicked)
+                }
+            val licenseBlockShape = MaterialTheme.shapes.medium
+            Text(
+                text = licenseText,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = licenseBlockShape,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            shape = licenseBlockShape,
+                        )
+                        .padding(12.dp),
+                style = MaterialTheme.typography.bodySmall.withCodecInfoMono(),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

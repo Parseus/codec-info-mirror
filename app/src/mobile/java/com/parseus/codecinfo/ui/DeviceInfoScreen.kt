@@ -4,23 +4,18 @@ import android.content.ClipData
 import android.view.View
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -44,14 +39,16 @@ fun DeviceInfoScreen(
     onCopyPropertyFull: ((DetailsProperty) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
+    val appName = stringResource(R.string.app_name)
 
     Surface(
         modifier =
             if (isSidePane) {
-                modifier.fillMaxSize()
-            } else {
-                modifier.fillMaxWidth().wrapContentHeight()
-            },
+                    modifier.fillMaxSize()
+                } else {
+                    modifier.fillMaxWidth().wrapContentHeight()
+                }
+                .filterOwnProcessTextContextMenu(appName),
         color =
             if (isSidePane) {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -142,15 +139,35 @@ private fun DeviceInfoItem(
     onCopyValue: (() -> Unit)? = null,
     onCopyFull: (() -> Unit)? = null,
 ) {
-    var showMenu by remember { mutableStateOf(false) }
     val hasCopyActions = onCopyValue != null && onCopyFull != null
     val fullText = remember(property) { property.toString() }
     val valueText = property.value
-    val showActionsLabel = stringResource(R.string.action_show_actions)
     val copyValueLabel = stringResource(R.string.context_menu_copy_property_value)
     val copyFullLabel = stringResource(R.string.context_menu_copy_property_full)
 
-    Box(modifier = modifier) {
+    SelectionContainer(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (hasCopyActions) {
+                        Modifier.appendPropertyCopyContextMenu(
+                            copyValueLabel = copyValueLabel,
+                            copyFullLabel = copyFullLabel,
+                            onCopyValue = onCopyValue,
+                            onCopyFull = onCopyFull,
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .dragAndDropSource { _ ->
+                    DragAndDropTransferData(
+                        clipData = ClipData.newPlainText(property.name, fullText),
+                        flags = View.DRAG_FLAG_GLOBAL,
+                    )
+                }
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -169,26 +186,7 @@ private fun DeviceInfoItem(
                                 )
                         }
                     }
-                    .then(
-                        if (hasCopyActions) {
-                            Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { showMenu = true },
-                                    onLongClickLabel = showActionsLabel,
-                                )
-                                .onSecondaryClick { showMenu = true }
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .pointerHoverIcon(PointerIcon.Hand)
                     .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .dragAndDropSource { _ ->
-                        DragAndDropTransferData(
-                            clipData = ClipData.newPlainText(property.name, fullText),
-                            flags = View.DRAG_FLAG_GLOBAL,
-                        )
-                    }
         ) {
             if (property.name.isNotEmpty()) {
                 Text(
@@ -200,21 +198,6 @@ private fun DeviceInfoItem(
             Text(
                 text = valueText,
                 style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-
-        if (showMenu && hasCopyActions) {
-            PropertyActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                onCopyValue = {
-                    onCopyValue()
-                    showMenu = false
-                },
-                onCopyFull = {
-                    onCopyFull()
-                    showMenu = false
-                },
             )
         }
     }

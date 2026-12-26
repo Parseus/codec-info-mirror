@@ -3,6 +3,11 @@ package com.parseus.codecinfo.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.contextmenu.builder.item
+import androidx.compose.foundation.text.contextmenu.data.ProcessTextKey
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuItem
+import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -101,32 +106,39 @@ fun ItemActionMenu(
     }
 }
 
-@Composable
-fun PropertyActionMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
+private enum class PropertyContextMenuKey {
+    CopyValue,
+    CopyFull,
+}
+
+fun Modifier.appendPropertyCopyContextMenu(
+    copyValueLabel: String,
+    copyFullLabel: String,
     onCopyValue: () -> Unit,
     onCopyFull: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DropdownMenuPopup(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
+): Modifier = appendTextContextMenuComponents {
+    separator()
+    item(
+        key = PropertyContextMenuKey.CopyValue,
+        label = copyValueLabel,
+        leadingIcon = R.drawable.ic_copy,
     ) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-            DropdownMenuItem(
-                onClick = onCopyValue,
-                text = { Text(stringResource(R.string.context_menu_copy_property_value)) },
-                shape = MenuDefaults.leadingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
-            )
-            DropdownMenuItem(
-                onClick = onCopyFull,
-                text = { Text(stringResource(R.string.context_menu_copy_property_full)) },
-                shape = MenuDefaults.trailingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_copy_all), null) },
-            )
-        }
+        onCopyValue()
+        close()
+    }
+    item(
+        key = PropertyContextMenuKey.CopyFull,
+        label = copyFullLabel,
+        leadingIcon = R.drawable.ic_copy_all,
+    ) {
+        onCopyFull()
+        close()
     }
 }
+
+fun Modifier.filterOwnProcessTextContextMenu(appName: String): Modifier =
+    filterTextContextMenuComponents { component ->
+        !(component.key is ProcessTextKey &&
+            component is TextContextMenuItem &&
+            component.label == appName)
+    }

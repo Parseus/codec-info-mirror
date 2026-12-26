@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,6 +71,7 @@ import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
+import com.parseus.codecinfo.ui.filterOwnProcessTextContextMenu
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 import com.parseus.codecinfo.utils.SHOW_RATE_APP
@@ -474,10 +476,15 @@ private fun ChangelogBottomSheet(
                         .verticalScroll(changelogScrollState)
             ) {
                 changelogText?.let { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    val appName = stringResource(R.string.app_name)
+                    SelectionContainer(
+                        modifier = Modifier.filterOwnProcessTextContextMenu(appName)
+                    ) {
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
                     ?: run {
                         val progressContentDescription =
