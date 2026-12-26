@@ -77,6 +77,9 @@ fun MainScreen(
     showWarning: Boolean = false,
     updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
     selectedItem: SimpleInfo? = null,
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
+    onToggleFullscreen: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val audioListState = rememberLazyListState()
@@ -111,6 +114,8 @@ fun MainScreen(
                     showWarning = showWarning,
                     selectedItem = selectedItem,
                     scrollBehavior = searchScrollBehavior,
+                    showFullscreenAction = showFullscreenAction,
+                    isFullscreenMode = isFullscreenMode,
                     onItemClick = onItemClick,
                     onCopyName = onCopyName,
                     onCopyDetails = onCopyDetails,
@@ -120,6 +125,7 @@ fun MainScreen(
                     onDeviceIssuesClick = onDeviceIssuesClick,
                     onVoiceSearchClick = onVoiceSearchClick,
                     onShareDialogClick = onShareDialogClick,
+                    onToggleFullscreen = onToggleFullscreen,
                 )
                 UpdateDownloadProgress(updateStatus)
             }

@@ -51,7 +51,16 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
         mutableStateOf(savedStateHandle.get<Boolean>("checks_performed") ?: false)
         private set
 
+    var isRequestedFullscreen by
+        mutableStateOf(savedStateHandle.get<Boolean>("requested_fullscreen") ?: false)
+        private set
+
     var isSettingsLoaded by mutableStateOf(false)
+
+    fun updateRequestedFullscreen(requested: Boolean) {
+        isRequestedFullscreen = requested
+        savedStateHandle["requested_fullscreen"] = requested
+    }
 
     fun requestExport(request: ExportRequest) {
         _exportEvents.trySend(request)

@@ -293,6 +293,8 @@ class MainActivity : BaseCodecInfoActivity() {
                             }
                         },
                         onToggleFullscreen = { toggleFullscreen() },
+                        showFullscreenAction = shouldShowFullscreenAction(),
+                        isFullscreenMode = isRequestedFullscreenActive(),
                     )
 
                     RateBottomSheet(onRateClick = { launchStoreIntent(this) })
@@ -559,7 +561,11 @@ class MainActivity : BaseCodecInfoActivity() {
             // Activity.requestFullscreenMode is a Java API requiring java.lang.Void.
             @Suppress("ForbiddenVoid")
             object : OutcomeReceiver<Void, Throwable> {
-                override fun onResult(result: Void?) = Unit
+                override fun onResult(result: Void?) {
+                    lifecycleScope.launch {
+                        mainViewModel.updateRequestedFullscreen(shouldEnter)
+                    }
+                }
 
                 override fun onError(error: Throwable) {
                     if (!shouldEnter) return
@@ -611,6 +617,13 @@ class MainActivity : BaseCodecInfoActivity() {
             }
         }
     }
+
+    private fun shouldShowFullscreenAction(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            (isInMultiWindow || mainViewModel.isRequestedFullscreen)
+
+    private fun isRequestedFullscreenActive(): Boolean =
+        !isInMultiWindow && mainViewModel.isRequestedFullscreen
 
     private fun shareWearExport(export: ReceivedWearExport) {
         val shareIntent =

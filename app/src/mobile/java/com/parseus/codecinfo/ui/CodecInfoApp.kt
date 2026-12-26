@@ -59,6 +59,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -134,6 +136,8 @@ fun CodecInfoApp(
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Boolean,
     onToggleFullscreen: () -> Unit,
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
     mainViewModel: MainViewModel = viewModel(),
     itemsViewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
@@ -507,6 +511,8 @@ fun CodecInfoApp(
                             isWideScreen = true,
                             showWarning = showWarning,
                             selectedItem = selectedItem,
+                            showFullscreenAction = showFullscreenAction,
+                            isFullscreenMode = isFullscreenMode,
                             onItemClick = onItemClick,
                             onCopyName = onCopyName,
                             onCopyDetails = onCopyDetails,
@@ -516,6 +522,7 @@ fun CodecInfoApp(
                             onDeviceIssuesClick = onDeviceIssuesClick,
                             onVoiceSearchClick = onVoiceSearchClick,
                             onShareDialogClick = onShareDetailed,
+                            onToggleFullscreen = onToggleFullscreen,
                         )
                         UpdateDownloadProgress(updateStatus)
                     }
@@ -600,6 +607,9 @@ fun CodecInfoApp(
                                 showWarning = showWarning,
                                 updateStatus = updateStatus,
                                 selectedItem = selectedItem,
+                                showFullscreenAction = showFullscreenAction,
+                                isFullscreenMode = isFullscreenMode,
+                                onToggleFullscreen = onToggleFullscreen,
                                 onTabChanged = mainViewModel::updateCurrentInfoType,
                                 onItemClick = onItemClick,
                                 onCopyName = onCopyName,

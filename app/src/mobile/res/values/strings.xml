@@ -35,6 +35,8 @@
     <string name="print_job_name">Codec Info – %1$s</string>
     <string name="print_page_footer">Codec Info — Page %1$d / %2$d</string>
     <string name="context_menu_open_in_new_window">Open in new window</string>
+    <string name="action_enter_fullscreen">Enter full screen</string>
+    <string name="action_exit_fullscreen">Exit full screen</string>
     <string name="fullscreen_error">Unable to enter full screen.</string>
 
     <string name="print_error">Unable to start printing.</string>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.content.hasMediaType
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -32,6 +33,7 @@ import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -98,6 +100,9 @@ fun ItemSearchBar(
     showWarning: Boolean = false,
     selectedItem: SimpleInfo? = null,
     scrollBehavior: SearchBarScrollBehavior? = null,
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
+    onToggleFullscreen: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -226,6 +231,9 @@ fun ItemSearchBar(
         onDeviceIssuesClick = onDeviceIssuesClick,
         onVoiceSearchClick = onVoiceSearchClick,
         onShareDialogClick = onShareDialogClick,
+        showFullscreenAction = showFullscreenAction,
+        isFullscreenMode = isFullscreenMode,
+        onToggleFullscreen = onToggleFullscreen,
     )
 }
 
@@ -253,6 +261,9 @@ fun ItemSearchBarContent(
     selectedItem: SimpleInfo? = null,
     scrollBehavior: SearchBarScrollBehavior? = null,
     onDropQuery: (String) -> Unit = {},
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
+    onToggleFullscreen: (() -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -306,6 +317,9 @@ fun ItemSearchBarContent(
                 onDeviceInfoClick = onDeviceInfoClick,
                 onSettingsClick = onSettingsClick,
                 onShareDialogClick = onShareDialogClick,
+                showFullscreenAction = showFullscreenAction,
+                isFullscreenMode = isFullscreenMode,
+                onToggleFullscreen = onToggleFullscreen,
             )
         } else {
             TooltipIconButton(
@@ -319,6 +333,9 @@ fun ItemSearchBarContent(
                 onDeviceIssuesClick = onDeviceIssuesClick,
                 onDeviceInfoClick = onDeviceInfoClick,
                 onShareDialogClick = onShareDialogClick,
+                showFullscreenAction = showFullscreenAction,
+                isFullscreenMode = isFullscreenMode,
+                onToggleFullscreen = onToggleFullscreen,
             )
         }
     }
@@ -490,11 +507,19 @@ private fun SearchBarResults(
                 onShare = onShare,
             )
         } else {
+            val historyListState = rememberLazyListState()
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                LazyColumn(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                LazyColumn(
+                    state = historyListState,
+                    modifier =
+                        Modifier.widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            .verticalInteractiveScrollbar(historyListState)
+                            .focusRestorer(),
+                ) {
                     if (suggestionState.historySuggestions.isNotEmpty() && empty) {
                         item(key = "history_header", contentType = "header") {
                             SuggestionHeader(stringResource(R.string.search_history))
@@ -688,6 +713,9 @@ private fun CompactOverflowActionsMenu(
     onDeviceIssuesClick: () -> Unit,
     onDeviceInfoClick: () -> Unit,
     onShareDialogClick: () -> Unit,
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
+    onToggleFullscreen: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val moreLabel = stringResource(R.string.action_more_options)
@@ -696,11 +724,12 @@ private fun CompactOverflowActionsMenu(
         (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
             (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
     val showKeyboardShortcuts = hasPhysicalKeyboard || LocalIsPrecisePointer.current
+    val hasFullscreenItem = showFullscreenAction && onToggleFullscreen != null
 
     Box {
         TooltipBox(
             positionProvider =
-                TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
             tooltip = {
                 PlainTooltip {
                     Text(text = moreLabel)
@@ -780,13 +809,45 @@ private fun CompactOverflowActionsMenu(
                         onShareDialogClick()
                     },
                     text = { Text(stringResource(R.string.action_share)) },
-                    shape = MenuDefaults.trailingItemShape,
+                    shape =
+                        if (hasFullscreenItem) MenuDefaults.middleItemShape
+                        else MenuDefaults.trailingItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
                     trailingContent =
                         if (showKeyboardShortcuts) {
                             { Text(stringResource(R.string.keyboard_key_ctrl_s)) }
                         } else null,
                 )
+                if (hasFullscreenItem) {
+                    DropdownMenuItem(
+                        onClick = {
+                            expanded = false
+                            onToggleFullscreen()
+                        },
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (isFullscreenMode) R.string.action_exit_fullscreen
+                                    else R.string.action_enter_fullscreen
+                                )
+                            )
+                        },
+                        shape = MenuDefaults.trailingItemShape,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(
+                                    if (isFullscreenMode) R.drawable.ic_fullscreen_exit
+                                    else R.drawable.ic_fullscreen
+                                ),
+                                null,
+                            )
+                        },
+                        trailingContent =
+                            if (showKeyboardShortcuts) {
+                                { Text(stringResource(R.string.keyboard_key_f11)) }
+                            } else null,
+                    )
+                }
             }
         }
     }
@@ -799,6 +860,9 @@ private fun GlobalActions(
     onDeviceInfoClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onShareDialogClick: (() -> Unit)? = null,
+    showFullscreenAction: Boolean = false,
+    isFullscreenMode: Boolean = false,
+    onToggleFullscreen: (() -> Unit)? = null,
 ) {
     if (showWarning) {
         TooltipIconButton(
@@ -817,6 +881,21 @@ private fun GlobalActions(
             painter = painterResource(R.drawable.ic_share),
             contentDescription = stringResource(R.string.action_share),
             onClick = it,
+        )
+    }
+    if (showFullscreenAction && onToggleFullscreen != null) {
+        TooltipIconButton(
+            painter =
+                painterResource(
+                    if (isFullscreenMode) R.drawable.ic_fullscreen_exit
+                    else R.drawable.ic_fullscreen
+                ),
+            contentDescription =
+                stringResource(
+                    if (isFullscreenMode) R.string.action_exit_fullscreen
+                    else R.string.action_enter_fullscreen
+                ),
+            onClick = onToggleFullscreen,
         )
     }
     TooltipIconButton(
@@ -856,9 +935,11 @@ private fun SuggestionItem(
         trailingContent =
             onRemove?.let {
                 {
-                    IconButton(onClick = it) {
-                        Icon(painterResource(R.drawable.ic_close), contentDescription = removeLabel)
-                    }
+                    TooltipIconButton(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = removeLabel,
+                        onClick = it,
+                    )
                 }
             },
         modifier =
@@ -889,12 +970,12 @@ fun TooltipIconButton(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tooltipText: String? = contentDescription,
+    anchorPosition: TooltipAnchorPosition = TooltipAnchorPosition.Below,
     onClick: () -> Unit,
 ) {
     if (tooltipText != null) {
         TooltipBox(
-            positionProvider =
-                TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(anchorPosition),
             tooltip = {
                 PlainTooltip {
                     Text(text = tooltipText)
