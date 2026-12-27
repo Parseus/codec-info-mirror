@@ -141,13 +141,15 @@ fun ItemSearchBar(
     }
 
     // Lazily initialize search data once the search bar is expanded or receives a query.
-    LaunchedEffect(searchBarState, queryState, viewModel, context) {
+    val selection = LocalExportSelection.current
+    LaunchedEffect(searchBarState, queryState, viewModel, context, selection) {
         snapshotFlow {
             val expanded = searchBarState.targetValue == SearchBarValue.Expanded
             expanded to (expanded || queryState.text.isNotEmpty())
         }
             .distinctUntilChanged()
             .collect { state ->
+                selection?.setSearchExpanded(state.first)
                 viewModel.isSearchExpanded = state.first
                 if (state.second) {
                     viewModel.initData(context)

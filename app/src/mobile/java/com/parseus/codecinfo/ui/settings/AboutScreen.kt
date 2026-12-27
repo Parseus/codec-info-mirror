@@ -75,6 +75,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.MOBILE_LIBRARIES
+import com.parseus.codecinfo.ui.ZoomableContent
 import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
@@ -566,33 +567,35 @@ private fun ChangelogBottomSheet(
                 modifier = Modifier.padding(vertical = 16.dp),
             )
 
-            Box(
-                modifier =
-                    Modifier.weight(1f, fill = false)
-                        .verticalInteractiveScrollbar(changelogScrollState)
-                        .verticalScroll(changelogScrollState)
-            ) {
-                changelogText?.let { text ->
-                    val appName = stringResource(R.string.app_name)
-                    SelectionContainer(
-                        modifier = Modifier.filterOwnProcessTextContextMenu(appName)
-                    ) {
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+            ZoomableContent { zoomModifier ->
+                Box(
+                    modifier =
+                        zoomModifier.weight(1f, fill = false)
+                            .verticalInteractiveScrollbar(changelogScrollState)
+                            .verticalScroll(changelogScrollState)
+                ) {
+                    changelogText?.let { text ->
+                        val appName = stringResource(R.string.app_name)
+                        SelectionContainer(
+                            modifier = Modifier.filterOwnProcessTextContextMenu(appName)
+                        ) {
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
+                        ?: run {
+                            val progressContentDescription =
+                                stringResource(R.string.loading_changelog_content_description)
+                            LoadingIndicator(
+                                modifier =
+                                    Modifier.align(Alignment.Center).padding(32.dp).semantics {
+                                        contentDescription = progressContentDescription
+                                    }
+                            )
+                        }
                 }
-                    ?: run {
-                        val progressContentDescription =
-                            stringResource(R.string.loading_changelog_content_description)
-                        LoadingIndicator(
-                            modifier =
-                                Modifier.align(Alignment.Center).padding(32.dp).semantics {
-                                    contentDescription = progressContentDescription
-                                }
-                        )
-                    }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

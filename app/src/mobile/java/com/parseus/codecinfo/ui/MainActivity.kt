@@ -340,12 +340,7 @@ class MainActivity : BaseCodecInfoActivity() {
         data.add(
             createKeyboardShortcutGroup(
                 includeEscape = true,
-                extraShortcuts =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                        listOf(NEW_WINDOW_KEYBOARD_SHORTCUT, FULLSCREEN_KEYBOARD_SHORTCUT)
-                    } else {
-                        listOf(NEW_WINDOW_KEYBOARD_SHORTCUT)
-                    },
+                extraShortcuts = MOBILE_KEYBOARD_SHORTCUTS,
             )
         )
     }

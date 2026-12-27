@@ -56,24 +56,26 @@ fun LicenseDialog(
             )
         },
         text = {
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .filterOwnProcessTextContextMenu(appName)
-                        .verticalInteractiveScrollbar(listState),
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(
-                    items = groupedLibraries,
-                    key = { it.licenseType.name },
-                    contentType = { "license_group" },
-                ) { group ->
-                    LicenseGroupItem(
-                        group = group,
-                        onLinkClicked = onLinkClicked,
-                    )
+            ZoomableContent { zoomModifier ->
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        zoomModifier.fillMaxWidth()
+                            .filterOwnProcessTextContextMenu(appName)
+                            .verticalInteractiveScrollbar(listState),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(
+                        items = groupedLibraries,
+                        key = { it.licenseType.name },
+                        contentType = { "license_group" },
+                    ) { group ->
+                        LicenseGroupItem(
+                            group = group,
+                            onLinkClicked = onLinkClicked,
+                        )
+                    }
                 }
             }
         },

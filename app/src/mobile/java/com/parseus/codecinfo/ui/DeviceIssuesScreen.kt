@@ -97,25 +97,27 @@ fun DeviceIssuesScreen(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            LazyColumn(
-                state = listState,
-                modifier =
-                    modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = isSidePane)
-                        .verticalInteractiveScrollbar(listState)
-                        .focusRestorer(),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            ) {
-                items(
-                    count = deviceIssuesList.size,
-                    key = { index -> deviceIssuesList[index].id },
-                    contentType = { "device_issue" },
-                ) { index ->
-                    DeviceIssueItem(
-                        knownProblem = deviceIssuesList[index],
-                        onLinkClicked = onLinkClicked,
-                    )
+            ZoomableContent { zoomModifier ->
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        modifier.then(zoomModifier)
+                            .fillMaxWidth()
+                            .weight(1f, fill = isSidePane)
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer(),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                ) {
+                    items(
+                        count = deviceIssuesList.size,
+                        key = { index -> deviceIssuesList[index].id },
+                        contentType = { "device_issue" },
+                    ) { index ->
+                        DeviceIssueItem(
+                            knownProblem = deviceIssuesList[index],
+                            onLinkClicked = onLinkClicked,
+                        )
+                    }
                 }
             }
 

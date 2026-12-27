@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +95,7 @@ fun SearchScreen(
                         }
                 )
         }
-    val isTwoPane = currentPaneDirective().maxHorizontalPartitions >= 2
+    val isTwoPane = currentPaneDirective().hasTwoPanes
 
     val listState = searchListState.listState
     var filterAudio by searchListState.filterAudio
@@ -149,9 +150,17 @@ fun SearchScreen(
     val isVideoEmpty = videoResults.isEmpty()
     val isDrmEmpty = drmResults.isEmpty()
     val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
+    val exportItems = remember(filteredResults) {
+        audioResults.asList() + videoResults.asList() + drmResults.asList()
+    }
+    val selection = LocalExportSelection.current?.takeIf { it.searching }
+    if (selection != null && !state.isLoading) {
+        val key = "search:$filterAudio:$filterVideo:$filterDrm:$filterHwOnly:${state.query}"
+        SideEffect { selection.bind(key, exportItems) }
+    }
 
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().selectAllForExport(selection),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
@@ -210,10 +219,6 @@ fun SearchScreen(
                     if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
                 val cacheWindow = remember {
                     LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
-                }
-                val selection = LocalExportSelection.current
-                val exportItems = remember(filteredResults) {
-                    audioResults.asList() + videoResults.asList() + drmResults.asList()
                 }
                 ExportSelectionActions(selection, exportItems)
                 val selected = selection?.items.orEmpty()

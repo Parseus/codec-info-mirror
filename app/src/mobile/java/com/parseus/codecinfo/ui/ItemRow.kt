@@ -132,6 +132,7 @@ fun CodecItem(
         }
 
     val resources = LocalResources.current
+    val selection = LocalExportSelection.current
     val showActionsLabel = stringResource(R.string.action_show_actions)
     val copyNameLabel = stringResource(R.string.context_menu_copy_codec_name)
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
@@ -189,7 +190,10 @@ fun CodecItem(
             .dragAndDropSource(
                 drawDragDecoration = {
                     drawItemDragDecoration(
-                        label = codec.codecName,
+                        label =
+                            selection?.dragGroup(codec)?.let {
+                                resources.getQuantityString(R.plurals.export_selection, it.size, it.size)
+                            } ?: codec.codecName,
                         textMeasurer = textMeasurer,
                         textStyle = dragTextStyle,
                         containerColor = dragContainerColor,
@@ -197,7 +201,9 @@ fun CodecItem(
                         borderColor = dragBorderColor,
                     )
                 },
-                transferData = { _ -> createItemDragTransferData(codec, codec.codecId, activity) },
+                transferData = { _ ->
+                    createItemDragTransferData(codec, codec.codecId, activity, selection)
+                },
             )
 
     val trailingChevron: (@Composable () -> Unit)? =
@@ -363,6 +369,7 @@ fun DrmItem(
         }
 
     val resources = LocalResources.current
+    val selection = LocalExportSelection.current
     val showActionsLabel = stringResource(R.string.action_show_actions)
     val copyNameLabel = stringResource(R.string.context_menu_copy_drm_name)
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
@@ -422,7 +429,10 @@ fun DrmItem(
             .dragAndDropSource(
                 drawDragDecoration = {
                     drawItemDragDecoration(
-                        label = drm.drmName,
+                        label =
+                            selection?.dragGroup(drm)?.let {
+                                resources.getQuantityString(R.plurals.export_selection, it.size, it.size)
+                            } ?: drm.drmName,
                         textMeasurer = textMeasurer,
                         textStyle = dragTextStyle,
                         containerColor = dragContainerColor,
@@ -431,7 +441,7 @@ fun DrmItem(
                     )
                 },
                 transferData = { _ ->
-                    createItemDragTransferData(drm, drmCategoryLabel, activity)
+                    createItemDragTransferData(drm, drmCategoryLabel, activity, selection)
                 },
             )
 
@@ -765,11 +775,28 @@ private fun DrawScope.drawItemDragDecoration(
     )
 }
 
-private fun createItemDragTransferData(
+private fun ExportSelection.dragGroup(item: SimpleInfo): Set<SimpleInfo>? =
+    items.takeIf { it.size > 1 && item in it }
+
+internal fun createItemDragTransferData(
     item: SimpleInfo,
     label: String,
     activity: Activity?,
+    selection: ExportSelection?,
 ): DragAndDropTransferData {
+    selection?.dragGroup(item)?.let { group ->
+        val entries = group.iterator()
+        val clip = ClipData.newPlainText(label, entries.next().displayName)
+        for (entry in entries) {
+            clip.addItem(ClipData.Item(entry.displayName))
+        }
+        return DragAndDropTransferData(
+            clipData = clip,
+            localState = group.toList(),
+            flags = View.DRAG_FLAG_GLOBAL,
+        )
+    }
+
     if (
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
             activity?.canShowMultipleWindows() == true

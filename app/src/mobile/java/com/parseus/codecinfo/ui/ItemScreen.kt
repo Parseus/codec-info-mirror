@@ -109,13 +109,23 @@ fun ItemScreen(
                         }
                 )
         }
-    val isTwoPane = currentPaneDirective().maxHorizontalPartitions >= 2
+    val isTwoPane = currentPaneDirective().hasTwoPanes
 
     if (isLoading) {
         ItemScreenSkeleton(modifier)
     } else {
-        val itemsCount = if (infoType == InfoType.DRM) drmList?.size ?: 0 else codecList?.size ?: 0
-        Column(modifier = modifier.fillMaxSize()) {
+        val activeList: ObjectList<out SimpleInfo>? =
+            if (infoType == InfoType.DRM) drmList else codecList
+        val itemsCount = activeList?.size ?: 0
+        val exportItems = remember(activeList) { activeList?.asList().orEmpty() }
+        val selection = LocalExportSelection.current?.takeIf { isActivePage && !it.searching }
+        if (selection != null) {
+            val key =
+                if (infoType == InfoType.DRM) infoType.name
+                else "${infoType.name}:$filterType:$showHwCodecsOnly"
+            SideEffect { selection.bind(key, exportItems) }
+        }
+        Column(modifier = modifier.fillMaxSize().selectAllForExport(selection)) {
             if (infoType != InfoType.DRM) {
                 CodecFilterChipRow(
                     filterType = filterType,
@@ -195,8 +205,6 @@ fun ItemScreen(
                         currentOnScrollStateChanged(false)
                     }
                 }
-                val activeList: ObjectList<out SimpleInfo>? =
-                    if (infoType == InfoType.DRM) drmList else codecList
                 LaunchedEffect(listState, isActivePage, activeList) {
                     if (!isActivePage || activeList == null || activeList.isEmpty())
                         return@LaunchedEffect
@@ -234,8 +242,6 @@ fun ItemScreen(
                     else null
                 val chevronPainter =
                     if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
-                val selection = if (isActivePage) LocalExportSelection.current else null
-                val exportItems = remember(activeList) { activeList?.asList().orEmpty() }
                 ExportSelectionActions(selection, exportItems)
                 val selected = selection?.items.orEmpty()
                 val selecting = selected.isNotEmpty() && selection?.source === exportItems

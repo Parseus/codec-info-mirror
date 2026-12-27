@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.FadeThroughNavigationTransitions
@@ -30,11 +31,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.AdaptStrategy
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldDefaults
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.separatingHorizontalHingeBounds
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -121,6 +128,7 @@ import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -133,27 +141,64 @@ private val AppNavKey.isDialogDestination: Boolean
     get() =
         this is AppNavKey.DeviceInfo || this is AppNavKey.DeviceIssues || this is AppNavKey.Share
 
+internal val PaneScaffoldDirective.hasTwoPanes: Boolean
+    get() = maxHorizontalPartitions >= 2 || maxVerticalPartitions >= 2
+
 @Composable
-internal fun currentPaneDirective(): PaneScaffoldDirective {
-    val info = currentWindowAdaptiveInfoV2()
-    val width = LocalWindowInfo.current.containerDpSize.width
+internal fun currentPaneDirective(
+    info: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
+): PaneScaffoldDirective {
+    val size = LocalWindowInfo.current.containerDpSize
+    val density = LocalDensity.current
     // Use the effective text size so nonlinear font scaling is respected.
-    val textScale = with(LocalDensity.current) { (16.sp.toDp() / 16.dp).coerceAtLeast(1f) }
-    return remember(info, width, textScale) {
+    val textScale = with(density) { (16.sp.toDp() / 16.dp).coerceAtLeast(1f) }
+    return remember(info, size, density, textScale) {
         val directive = calculatePaneScaffoldDirective(info)
-        val availableWidth = width / textScale
-        val panes =
+        val availableWidth = size.width / textScale
+        val book = directive.excludedBounds.firstOrNull()
+        val tabletop = info.windowPosture.separatingHorizontalHingeBounds.firstOrNull()
+        with(density) {
             when {
-                availableWidth < WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND.dp -> 1
-                availableWidth < WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND.dp -> 2
-                else -> 3
+                tabletop != null &&
+                    minOf(tabletop.top.toDp(), size.height - tabletop.bottom.toDp()) >=
+                        320.dp * textScale ->
+                    directive.copy(
+                        maxHorizontalPartitions = 1,
+                        maxVerticalPartitions = 2,
+                        verticalPartitionSpacerSize = tabletop.height.toDp() + 24.dp,
+                    )
+                book != null &&
+                    minOf(book.left.toDp(), size.width - book.right.toDp()) >= 320.dp * textScale ->
+                    directive.copy(maxHorizontalPartitions = 2, maxVerticalPartitions = 1)
+                else -> {
+                    val panes =
+                        when {
+                            book != null -> 1
+                            availableWidth < WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND.dp -> 1
+                            availableWidth < WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND.dp -> 2
+                            else -> 3
+                        }
+                    directive.copy(
+                        maxHorizontalPartitions = minOf(panes, directive.maxHorizontalPartitions),
+                        maxVerticalPartitions = 1,
+                    )
+                }
             }
-        if (panes < directive.maxHorizontalPartitions) {
-            directive.copy(maxHorizontalPartitions = panes)
-        } else {
-            directive
         }
     }
+}
+
+@Composable
+private fun tabletopInsets(hinge: Rect): WindowInsets {
+    val insets = ScaffoldDefaults.contentWindowInsets
+    val density = LocalDensity.current
+    val height = LocalWindowInfo.current.containerSize.height
+    val above = hinge.top.roundToInt()
+    val below = height - hinge.bottom.roundToInt()
+    // Reflow divides the available height in half. Center that area on the actual fold.
+    val extent = minOf(above - insets.getTop(density), below - insets.getBottom(density))
+    return WindowInsets(top = above - extent, bottom = below - extent)
+        .union(insets.only(WindowInsetsSides.Horizontal))
 }
 
 @Composable
@@ -180,8 +225,10 @@ fun CodecInfoApp(
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPrecisePointer = LocalIsPrecisePointer.current
-    val paneDirective = currentPaneDirective()
-    val isTwoPane = paneDirective.maxHorizontalPartitions >= 2
+    val paneDirective = currentPaneDirective(adaptiveInfo)
+    val isTwoPane = paneDirective.hasTwoPanes
+    val tabletop = paneDirective.maxVerticalPartitions == 2
+    val splitAtHinge = tabletop || (isTwoPane && paneDirective.excludedBounds.isNotEmpty())
     val isThreePane = paneDirective.maxHorizontalPartitions >= 3
     val isExpandedWidth =
         adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
@@ -194,11 +241,17 @@ fun CodecInfoApp(
     val shouldExpandRail =
         !isCompactHeight && (isThreePane || (isPrecisePointer && isExpandedWidth))
 
+    val selection = rememberExportSelection(searchViewModel.isSearchExpanded) { items ->
+        mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
+    }
     val searchListState = rememberSearchListState()
     LaunchedEffect(searchViewModel, searchListState) {
         snapshotFlow { searchViewModel.queryState.text.toString() }
             .drop(1)
-            .collect { searchListState.listState.requestScrollToItem(0) }
+            .collect {
+                if (selection.searching) selection.clear()
+                searchListState.listState.requestScrollToItem(0)
+            }
     }
 
     val pagerState =
@@ -224,21 +277,29 @@ fun CodecInfoApp(
     val listDetailStrategy =
         rememberListDetailSceneStrategy<AppNavKey>(
             directive = paneDirective,
-            paneExpansionDragHandle = { state ->
-                val interactionSource = remember { MutableInteractionSource() }
-                VerticalDragHandle(
-                    modifier =
-                        Modifier.paneExpansionDraggable(
-                                state = state,
-                                minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
-                                interactionSource = interactionSource,
-                            )
-                            .pointerHoverIcon(
-                                PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
-                            ),
-                    interactionSource = interactionSource,
-                )
-            },
+            adaptStrategies =
+                ListDetailPaneScaffoldDefaults.adaptStrategies(
+                    listPaneAdaptStrategy =
+                        if (tabletop) AdaptStrategy.Reflow(ListDetailPaneScaffoldRole.Detail)
+                        else AdaptStrategy.Hide,
+                ),
+            paneExpansionDragHandle =
+                if (splitAtHinge) null
+                else { state ->
+                    val interactionSource = remember { MutableInteractionSource() }
+                    VerticalDragHandle(
+                        modifier =
+                            Modifier.paneExpansionDraggable(
+                                    state = state,
+                                    minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
+                                    interactionSource = interactionSource,
+                                )
+                                .pointerHoverIcon(
+                                    PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+                                ),
+                        interactionSource = interactionSource,
+                    )
+                },
         )
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
@@ -287,11 +348,6 @@ fun CodecInfoApp(
     }
     val onDeviceIssuesClick = {
         mainViewModel.pushBackstack(AppNavKey.DeviceIssues, isTwoPane, isThreePane)
-    }
-    val selection = remember(mainViewModel) {
-        ExportSelection { items ->
-            mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
-        }
     }
     val onShareDetailed = {
         if (selection.items.isEmpty()) mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
@@ -355,8 +411,11 @@ fun CodecInfoApp(
     }
 
     val showOuterTopBar =
-        isTwoPane && underlyingScreen != AppNavKey.Settings && underlyingScreen != AppNavKey.About
+        isTwoPane && !splitAtHinge && underlyingScreen != AppNavKey.Settings &&
+            underlyingScreen != AppNavKey.About
     val showOuterNavRail = showOuterTopBar
+    val showFoldLayout =
+        splitAtHinge && (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
     val isCompactListScreen = !showOuterTopBar && underlyingScreen == AppNavKey.List
     val showExtraAsSidePane =
         isThreePane && (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
@@ -540,7 +599,9 @@ fun CodecInfoApp(
                         ScaffoldDefaults.contentWindowInsets.only(
                             WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom
                         )
-                    showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
+                    showFoldLayout && tabletop ->
+                        tabletopInsets(adaptiveInfo.windowPosture.separatingHorizontalHingeBounds.first())
+                    showFoldLayout || showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
                     isCompactListScreen -> WindowInsets(0)
                     else ->
                         ScaffoldDefaults.contentWindowInsets.only(
@@ -631,14 +692,14 @@ fun CodecInfoApp(
                                             Text(stringResource(R.string.no_item_selected))
                                         }
                                     }
-                                ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f)
+                                ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f, height = 0.5f)
                         ) {
                             MainScreen(
                                 viewModel = itemsViewModel,
                                 searchViewModel = searchViewModel,
                                 searchListState = searchListState,
                                 pagerState = pagerState,
-                                isWideScreen = isTwoPane,
+                                isWideScreen = isTwoPane && !splitAtHinge,
                                 showWarning = showWarning,
                                 updateStatus = updateStatus,
                                 selectedItem = selectedItem,

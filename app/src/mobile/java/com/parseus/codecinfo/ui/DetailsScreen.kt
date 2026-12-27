@@ -182,61 +182,63 @@ fun DetailsScreen(
         } else {
             val minColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
             val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
-            LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
-                state = gridState,
-                modifier =
-                    Modifier.weight(1f)
-                        .fillMaxWidth()
-                        .verticalInteractiveScrollbar(gridState)
-                        .focusRestorer()
-                        .testTag("DetailsList"),
-                contentPadding =
-                    PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 0.dp,
-                        bottom = 16.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalItemSpacing = 12.dp,
-                cacheWindow = cacheWindow,
-            ) {
-                if (knownProblems.isNotEmpty()) {
-                    item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
-                        ExpandableHeader(
-                            text = stringResource(R.string.known_issue_warning),
-                            isExpanded = isKnownProblemsExpanded,
-                            onClick = onExpandableHeaderClick,
-                        )
-                    }
-                    if (isKnownProblemsExpanded) {
-                        items(
-                            count = knownProblems.size,
-                            key = { index -> "problem_${knownProblems[index].id}" },
-                            contentType = { "problem" },
-                            span = { StaggeredGridItemSpan.FullLine },
-                        ) { index ->
-                            KnownProblemItem(
-                                modifier = Modifier.animateItem(),
-                                problem = knownProblems[index],
-                                onLinkClicked = onLinkClicked,
+            ZoomableContent { zoomModifier ->
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
+                    state = gridState,
+                    modifier =
+                        zoomModifier.weight(1f)
+                            .fillMaxWidth()
+                            .verticalInteractiveScrollbar(gridState)
+                            .focusRestorer()
+                            .testTag("DetailsList"),
+                    contentPadding =
+                        PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 0.dp,
+                            bottom = 16.dp,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalItemSpacing = 12.dp,
+                    cacheWindow = cacheWindow,
+                ) {
+                    if (knownProblems.isNotEmpty()) {
+                        item(contentType = "header", span = StaggeredGridItemSpan.FullLine) {
+                            ExpandableHeader(
+                                text = stringResource(R.string.known_issue_warning),
+                                isExpanded = isKnownProblemsExpanded,
+                                onClick = onExpandableHeaderClick,
                             )
                         }
+                        if (isKnownProblemsExpanded) {
+                            items(
+                                count = knownProblems.size,
+                                key = { index -> "problem_${knownProblems[index].id}" },
+                                contentType = { "problem" },
+                                span = { StaggeredGridItemSpan.FullLine },
+                            ) { index ->
+                                KnownProblemItem(
+                                    modifier = Modifier.animateItem(),
+                                    problem = knownProblems[index],
+                                    onLinkClicked = onLinkClicked,
+                                )
+                            }
+                        }
                     }
-                }
-                items(
-                    count = propertyList.size,
-                    key = { index -> "property_${propertyList[index].id}" },
-                    contentType = { "property" },
-                ) { index ->
-                    val property = propertyList[index]
-                    DetailsPropertyItem(
-                        modifier = if (animateProperties) Modifier.animateItem() else Modifier,
-                        property = property,
-                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
-                    )
+                    items(
+                        count = propertyList.size,
+                        key = { index -> "property_${propertyList[index].id}" },
+                        contentType = { "property" },
+                    ) { index ->
+                        val property = propertyList[index]
+                        DetailsPropertyItem(
+                            modifier = if (animateProperties) Modifier.animateItem() else Modifier,
+                            property = property,
+                            onCopyValue = onCopyPropertyValue?.let { { it(property) } },
+                            onCopyFull = onCopyPropertyFull?.let { { it(property) } },
+                        )
+                    }
                 }
             }
         }

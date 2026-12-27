@@ -88,30 +88,32 @@ fun DeviceInfoScreen(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .weight(1f, fill = isSidePane)
-                        .verticalInteractiveScrollbar(listState)
-                        .focusRestorer(),
-                contentPadding =
-                    PaddingValues(
-                        top = 8.dp,
-                        bottom = if (isSidePane) 16.dp else 8.dp,
-                    ),
-            ) {
-                items(
-                    count = properties.size,
-                    key = { index -> properties[index].id },
-                    contentType = { "device_info" },
-                ) { index ->
-                    val property = properties[index]
-                    DeviceInfoItem(
-                        property = property,
-                        onCopyValue = onCopyPropertyValue?.let { { it(property) } },
-                        onCopyFull = onCopyPropertyFull?.let { { it(property) } },
-                    )
+            ZoomableContent { zoomModifier ->
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        zoomModifier.fillMaxWidth()
+                            .weight(1f, fill = isSidePane)
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer(),
+                    contentPadding =
+                        PaddingValues(
+                            top = 8.dp,
+                            bottom = if (isSidePane) 16.dp else 8.dp,
+                        ),
+                ) {
+                    items(
+                        count = properties.size,
+                        key = { index -> properties[index].id },
+                        contentType = { "device_info" },
+                    ) { index ->
+                        val property = properties[index]
+                        DeviceInfoItem(
+                            property = property,
+                            onCopyValue = onCopyPropertyValue?.let { { it(property) } },
+                            onCopyFull = onCopyPropertyFull?.let { { it(property) } },
+                        )
+                    }
                 }
             }
 
