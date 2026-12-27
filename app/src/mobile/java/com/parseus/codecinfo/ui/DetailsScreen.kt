@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
@@ -180,9 +182,12 @@ fun DetailsScreen(
                 hasKnownProblems = hasKnownProblems,
             )
         } else {
-            val minColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
+            val baseColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
             val cacheWindow = remember { LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp) }
             ZoomableContent { zoomModifier ->
+                val density = LocalDensity.current
+                val textScale = with(density) { (16.sp.toDp() / 16.dp).coerceAtLeast(0.75f) }
+                val minColumnWidth = baseColumnWidth * textScale
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
                     state = gridState,
@@ -705,7 +710,9 @@ private fun DetailsScreenSkeleton(
     knownProblemsList: ObjectList<KnownProblem> = emptyObjectList(),
     hasKnownProblems: Boolean = false,
 ) {
-    val minColumnWidth = if (LocalIsPrecisePointer.current) 280.dp else 320.dp
+    val density = LocalDensity.current
+    val textScale = with(density) { (16.sp.toDp() / 16.dp).coerceAtLeast(0.75f) }
+    val minColumnWidth = (if (LocalIsPrecisePointer.current) 280.dp else 320.dp) * textScale
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
         modifier = modifier.fillMaxSize(),
