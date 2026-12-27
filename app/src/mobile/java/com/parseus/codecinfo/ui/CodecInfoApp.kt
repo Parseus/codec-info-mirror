@@ -26,6 +26,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDragHandle
@@ -48,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -58,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -73,6 +76,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -230,6 +234,10 @@ fun CodecInfoApp(
     val tabletop = paneDirective.maxVerticalPartitions == 2
     val splitAtHinge = tabletop || (isTwoPane && paneDirective.excludedBounds.isNotEmpty())
     val isThreePane = paneDirective.maxHorizontalPartitions >= 3
+    val isMediumOrLargerWidth =
+        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+        )
     val isExpandedWidth =
         adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
             WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
@@ -240,6 +248,10 @@ fun CodecInfoApp(
         )
     val shouldExpandRail =
         !isCompactHeight && (isThreePane || (isPrecisePointer && isExpandedWidth))
+
+    val zoomState = rememberZoomState()
+    val focusManager = LocalFocusManager.current
+    var hasChildFocus by remember { mutableStateOf(false) }
 
     val selection = rememberExportSelection(searchViewModel.isSearchExpanded) { items ->
         mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
@@ -264,11 +276,15 @@ fun CodecInfoApp(
                 if (shouldExpandRail) WideNavigationRailValue.Expanded
                 else WideNavigationRailValue.Collapsed
         )
+    var lastAutoExpandRail by rememberSaveable { mutableStateOf(shouldExpandRail) }
     LaunchedEffect(shouldExpandRail) {
-        if (shouldExpandRail) {
-            railState.expand()
-        } else {
-            railState.collapse()
+        if (shouldExpandRail != lastAutoExpandRail) {
+            lastAutoExpandRail = shouldExpandRail
+            if (shouldExpandRail) {
+                railState.expand()
+            } else {
+                railState.collapse()
+            }
         }
     }
 
@@ -410,15 +426,55 @@ fun CodecInfoApp(
         )
     }
 
-    val showOuterTopBar =
-        isTwoPane && !splitAtHinge && underlyingScreen != AppNavKey.Settings &&
-            underlyingScreen != AppNavKey.About
-    val showOuterNavRail = showOuterTopBar
-    val showFoldLayout =
-        splitAtHinge && (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
-    val isCompactListScreen = !showOuterTopBar && underlyingScreen == AppNavKey.List
-    val showExtraAsSidePane =
-        isThreePane && (underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details)
+    val isListOrDetails =
+        underlyingScreen == AppNavKey.List || underlyingScreen is AppNavKey.Details
+    val showOuterTopBar = isTwoPane && !splitAtHinge && isListOrDetails
+    val showOuterNavRail =
+        (isTwoPane || isMediumOrLargerWidth || isCompactHeight) && !splitAtHinge && isListOrDetails
+    val isWideSearchBar = !splitAtHinge && (isTwoPane || isMediumOrLargerWidth)
+    val showFoldLayout = splitAtHinge && isListOrDetails
+    val isCompactListScreen =
+        !showOuterTopBar && !showOuterNavRail && underlyingScreen == AppNavKey.List
+    val showExtraAsSidePane = isThreePane && isListOrDetails
+    val hasZoomableContent =
+        underlyingScreen is AppNavKey.Details ||
+            currentDestination is AppNavKey.DeviceInfo ||
+            currentDestination is AppNavKey.DeviceIssues
+
+    val currentSearchBarHost =
+        rememberUpdatedState<@Composable (SearchBarScrollBehavior?, Modifier) -> Unit> {
+            scrollBehavior,
+            searchModifier ->
+            CompositionLocalProvider(LocalExportSelection provides selection) {
+                ItemSearchBar(
+                    viewModel = searchViewModel,
+                    searchListState = searchListState,
+                    modifier = searchModifier,
+                    isWideScreen = isWideSearchBar,
+                    showWarning = showWarning,
+                    selectedItem = selectedItem,
+                    scrollBehavior = scrollBehavior,
+                    showFullscreenAction = showFullscreenAction,
+                    isFullscreenMode = isFullscreenMode,
+                    onItemClick = onItemClick,
+                    onCopyName = onCopyName,
+                    onCopyDetails = onCopyDetails,
+                    onShare = onShare,
+                    onSettingsClick = onSettingsClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onShareDialogClick = onShareDetailed,
+                    onToggleFullscreen = onToggleFullscreen,
+                )
+            }
+        }
+    val movableSearchBar =
+        remember(searchViewModel, searchListState) {
+            movableContentOf { scrollBehavior: SearchBarScrollBehavior?, searchModifier: Modifier ->
+                currentSearchBarHost.value(scrollBehavior, searchModifier)
+            }
+        }
 
     val navigateBack: () -> Unit = {
         val poppedScreen = mainViewModel.popBackstack()
@@ -460,8 +516,11 @@ fun CodecInfoApp(
             Modifier.fillMaxSize()
                 // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
                 .semantics { testTagsAsResourceId = true }
+                .onFocusChanged { hasChildFocus = it.hasFocus }
                 .onPreviewKeyEvent { event ->
-                    if (
+                    if (hasZoomableContent && zoomState.handleKeyEvent(event)) {
+                        true
+                    } else if (
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                             event.type == KeyEventType.KeyDown &&
                             event.key == Key.F11
@@ -557,11 +616,16 @@ fun CodecInfoApp(
                             !event.isMetaPressed &&
                             !event.isShiftPressed &&
                             event.nativeKeyEvent.repeatCount == 0 &&
-                            (selection.items.isNotEmpty() || backstack.size > 1) -> {
-                            if (selection.items.isNotEmpty() && currentDestination !is AppNavKey.Share) {
-                                selection.clear()
-                            } else {
-                                navigateBack()
+                            (selection.items.isNotEmpty() ||
+                                backstack.size > 1 ||
+                                isFullscreenMode ||
+                                hasChildFocus) -> {
+                            when {
+                                selection.items.isNotEmpty() &&
+                                    currentDestination !is AppNavKey.Share -> selection.clear()
+                                backstack.size > 1 -> navigateBack()
+                                isFullscreenMode -> onToggleFullscreen()
+                                else -> focusManager.clearFocus()
                             }
                             true
                         }
@@ -575,6 +639,7 @@ fun CodecInfoApp(
                 pagerState = pagerState,
                 railState = railState,
                 isCompactHeight = isCompactHeight,
+                onTabClick = returnToListOrListDetail,
             )
         }
 
@@ -595,9 +660,13 @@ fun CodecInfoApp(
                     ),
             contentWindowInsets =
                 when {
-                    showOuterNavRail ->
+                    showOuterNavRail && showOuterTopBar ->
                         ScaffoldDefaults.contentWindowInsets.only(
                             WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom
+                        )
+                    showOuterNavRail ->
+                        ScaffoldDefaults.contentWindowInsets.only(
+                            WindowInsetsSides.End + WindowInsetsSides.Bottom
                         )
                     showFoldLayout && tabletop ->
                         tabletopInsets(adaptiveInfo.windowPosture.separatingHorizontalHingeBounds.first())
@@ -611,27 +680,7 @@ fun CodecInfoApp(
             topBar = {
                 if (showOuterTopBar) {
                     Column {
-                        CompositionLocalProvider(LocalExportSelection provides selection) {
-                            ItemSearchBar(
-                                viewModel = searchViewModel,
-                                searchListState = searchListState,
-                                isWideScreen = true,
-                                showWarning = showWarning,
-                                selectedItem = selectedItem,
-                                showFullscreenAction = showFullscreenAction,
-                                isFullscreenMode = isFullscreenMode,
-                                onItemClick = onItemClick,
-                                onCopyName = onCopyName,
-                                onCopyDetails = onCopyDetails,
-                                onShare = onShare,
-                                onSettingsClick = onSettingsClick,
-                                onDeviceInfoClick = onDeviceInfoClick,
-                                onDeviceIssuesClick = onDeviceIssuesClick,
-                                onVoiceSearchClick = onVoiceSearchClick,
-                                onShareDialogClick = onShareDetailed,
-                                onToggleFullscreen = onToggleFullscreen,
-                            )
-                        }
+                        movableSearchBar(null, Modifier)
                         UpdateDownloadProgress(updateStatus)
                     }
                 }
@@ -640,10 +689,11 @@ fun CodecInfoApp(
                 SnackbarHost(
                     hostState = snackbarHostState,
                     modifier =
-                        if (isCompactListScreen) {
-                            Modifier.navigationBarsPadding().padding(bottom = 64.dp)
-                        } else {
-                            Modifier
+                        when {
+                            isCompactListScreen ->
+                                Modifier.navigationBarsPadding().padding(bottom = 64.dp)
+                            showFoldLayout -> Modifier.padding(bottom = 64.dp)
+                            else -> Modifier
                         },
                 )
             },
@@ -699,7 +749,9 @@ fun CodecInfoApp(
                                 searchViewModel = searchViewModel,
                                 searchListState = searchListState,
                                 pagerState = pagerState,
-                                isWideScreen = isTwoPane && !splitAtHinge,
+                                showTopBar = !showOuterTopBar,
+                                showBottomBar = !showOuterNavRail,
+                                searchBarContent = movableSearchBar,
                                 showWarning = showWarning,
                                 updateStatus = updateStatus,
                                 selectedItem = selectedItem,
@@ -881,7 +933,10 @@ fun CodecInfoApp(
                     }
                 )
 
-            CompositionLocalProvider(LocalExportSelection provides selection) {
+            CompositionLocalProvider(
+                LocalExportSelection provides selection,
+                LocalZoomState provides zoomState,
+            ) {
                 NavDisplay(
                     modifier =
                         Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),

@@ -59,7 +59,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
-    isWideScreen: Boolean,
+    showTopBar: Boolean,
+    showBottomBar: Boolean,
     onTabChanged: (InfoType) -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onCopyName: (SimpleInfo) -> Unit,
@@ -75,6 +76,7 @@ fun MainScreen(
     viewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
     searchListState: SearchListState = rememberSearchListState(),
+    searchBarContent: (@Composable (SearchBarScrollBehavior?, Modifier) -> Unit)? = null,
     showWarning: Boolean = false,
     updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
     selectedItem: SimpleInfo? = null,
@@ -93,7 +95,7 @@ fun MainScreen(
     TrackScrollState(pagerState, "MainPager")
     val coroutineScope = rememberCoroutineScope()
     val searchScrollBehavior =
-        if (!isWideScreen) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
+        if (showTopBar) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
     val onFilterChanged =
         remember(viewModel, searchViewModel, context) {
             {
@@ -104,31 +106,36 @@ fun MainScreen(
 
     MainScreenContent(
         pagerState = pagerState,
-        isWideScreen = isWideScreen,
+        showTopBar = showTopBar,
+        showBottomBar = showBottomBar,
         scrollBehavior = searchScrollBehavior,
         topContent = {
-            if (!isWideScreen) {
-                ItemSearchBar(
-                    viewModel = searchViewModel,
-                    searchListState = searchListState,
-                    modifier = modifier,
-                    isWideScreen = false,
-                    showWarning = showWarning,
-                    selectedItem = selectedItem,
-                    scrollBehavior = searchScrollBehavior,
-                    showFullscreenAction = showFullscreenAction,
-                    isFullscreenMode = isFullscreenMode,
-                    onItemClick = onItemClick,
-                    onCopyName = onCopyName,
-                    onCopyDetails = onCopyDetails,
-                    onShare = onShare,
-                    onSettingsClick = onSettingsClick,
-                    onDeviceInfoClick = onDeviceInfoClick,
-                    onDeviceIssuesClick = onDeviceIssuesClick,
-                    onVoiceSearchClick = onVoiceSearchClick,
-                    onShareDialogClick = onShareDialogClick,
-                    onToggleFullscreen = onToggleFullscreen,
-                )
+            if (showTopBar) {
+                if (searchBarContent != null) {
+                    searchBarContent(searchScrollBehavior, modifier)
+                } else {
+                    ItemSearchBar(
+                        viewModel = searchViewModel,
+                        searchListState = searchListState,
+                        modifier = modifier,
+                        isWideScreen = !showBottomBar,
+                        showWarning = showWarning,
+                        selectedItem = selectedItem,
+                        scrollBehavior = searchScrollBehavior,
+                        showFullscreenAction = showFullscreenAction,
+                        isFullscreenMode = isFullscreenMode,
+                        onItemClick = onItemClick,
+                        onCopyName = onCopyName,
+                        onCopyDetails = onCopyDetails,
+                        onShare = onShare,
+                        onSettingsClick = onSettingsClick,
+                        onDeviceInfoClick = onDeviceInfoClick,
+                        onDeviceIssuesClick = onDeviceIssuesClick,
+                        onVoiceSearchClick = onVoiceSearchClick,
+                        onShareDialogClick = onShareDialogClick,
+                        onToggleFullscreen = onToggleFullscreen,
+                    )
+                }
                 UpdateDownloadProgress(updateStatus)
             }
         },
@@ -181,6 +188,7 @@ internal fun CodecInfoNavigationRail(
     railState: WideNavigationRailState,
     isCompactHeight: Boolean,
     modifier: Modifier = Modifier,
+    onTabClick: (() -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
@@ -219,6 +227,7 @@ internal fun CodecInfoNavigationRail(
             WideNavigationRailItem(
                 selected = isSelected,
                 onClick = {
+                    onTabClick?.invoke()
                     coroutineScope.launch { pagerState.scrollToPage(infoType.tabPosition) }
                 },
                 icon = {
@@ -242,7 +251,8 @@ internal fun CodecInfoNavigationRail(
 @Composable
 private fun MainScreenContent(
     pagerState: PagerState,
-    isWideScreen: Boolean,
+    showTopBar: Boolean,
+    showBottomBar: Boolean,
     scrollBehavior: SearchBarScrollBehavior? = null,
     topContent: @Composable () -> Unit = {},
     pagerContent: @Composable (Int) -> Unit,
@@ -262,7 +272,7 @@ private fun MainScreenContent(
             }
         }
 
-    if (isWideScreen) {
+    if (!showTopBar && !showBottomBar) {
         pager(Modifier.fillMaxSize(), false)
     } else {
         Column(
@@ -276,31 +286,35 @@ private fun MainScreenContent(
                         }
                     )
         ) {
-            topContent()
-            pager(Modifier.weight(1f).testTag("MainPager"), true)
-            ShortNavigationBar {
-                InfoType.entries.forEach { infoType ->
-                    val isSelected = pagerState.currentPage == infoType.tabPosition
-                    ShortNavigationBarItem(
-                        selected = isSelected,
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(infoType.tabPosition)
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        if (isSelected) infoType.tabIconResId
-                                        else infoType.unselectedTabIconResId
-                                    ),
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(stringResource(infoType.tabTextResId)) },
-                        modifier = Modifier.testTag("Tab_${infoType.name}"),
-                    )
+            if (showTopBar) {
+                topContent()
+            }
+            pager(Modifier.weight(1f).testTag("MainPager"), showBottomBar)
+            if (showBottomBar) {
+                ShortNavigationBar {
+                    InfoType.entries.forEach { infoType ->
+                        val isSelected = pagerState.currentPage == infoType.tabPosition
+                        ShortNavigationBarItem(
+                            selected = isSelected,
+                            onClick = {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(infoType.tabPosition)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (isSelected) infoType.tabIconResId
+                                            else infoType.unselectedTabIconResId
+                                        ),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(infoType.tabTextResId)) },
+                            modifier = Modifier.testTag("Tab_${infoType.name}"),
+                        )
+                    }
                 }
             }
         }
@@ -396,7 +410,8 @@ private fun MainScreenPhonePreview() {
         Surface {
             MainScreenContent(
                 pagerState = rememberPagerState { 3 },
-                isWideScreen = false,
+                showTopBar = true,
+                showBottomBar = true,
                 pagerContent = { page -> MainPagerContentPreviewItem(page) },
             )
         }
@@ -422,7 +437,8 @@ private fun MainScreenWideTabletPreview() {
                 )
                 MainScreenContent(
                     pagerState = pagerState,
-                    isWideScreen = true,
+                    showTopBar = false,
+                    showBottomBar = false,
                     pagerContent = { page -> MainPagerContentPreviewItem(page) },
                 )
             }

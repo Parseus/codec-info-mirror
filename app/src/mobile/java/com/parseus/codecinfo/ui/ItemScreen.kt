@@ -125,39 +125,45 @@ fun ItemScreen(
                 else "${infoType.name}:$filterType:$showHwCodecsOnly"
             SideEffect { selection.bind(key, exportItems) }
         }
-        Column(modifier = modifier.fillMaxSize().selectAllForExport(selection)) {
-            if (infoType != InfoType.DRM) {
-                CodecFilterChipRow(
-                    filterType = filterType,
-                    showHwCodecsOnly = showHwCodecsOnly,
-                    modifier = Modifier.windowInsetsPadding(horizontalInsets),
-                    onFilterTypeSelected = { newValue ->
-                        if (newValue != filterType) {
+        Box(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(horizontalInsets)
+                    .selectAllForExport(selection),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                if (infoType != InfoType.DRM) {
+                    CodecFilterChipRow(
+                        filterType = filterType,
+                        showHwCodecsOnly = showHwCodecsOnly,
+                        onFilterTypeSelected = { newValue ->
+                            if (newValue != filterType) {
+                                coroutineScope.launch {
+                                    context.settingsRepository.setFilterType(newValue)
+                                    onFilterChanged()
+                                }
+                            }
+                        },
+                        onToggleHwOnly = {
                             coroutineScope.launch {
-                                context.settingsRepository.setFilterType(newValue)
+                                context.settingsRepository.setShowHwCodecsOnly(!showHwCodecsOnly)
                                 onFilterChanged()
                             }
-                        }
-                    },
-                    onToggleHwOnly = {
-                        coroutineScope.launch {
-                            context.settingsRepository.setShowHwCodecsOnly(!showHwCodecsOnly)
-                            onFilterChanged()
-                        }
-                    },
-                )
-            }
+                        },
+                    )
+                }
 
-            if (itemsCount == 0) {
-                Box(
-                    modifier =
-                        Modifier.weight(1f)
-                            .fillMaxWidth()
-                            .windowInsetsPadding(horizontalInsets)
-                            .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom))
-                            .padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+                if (itemsCount == 0) {
+                    Box(
+                        modifier =
+                            Modifier.weight(1f)
+                                .fillMaxWidth()
+                                .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom))
+                                .padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -249,7 +255,6 @@ fun ItemScreen(
                     modifier =
                         Modifier.weight(1f)
                             .fillMaxWidth()
-                            .windowInsetsPadding(horizontalInsets)
                             .verticalInteractiveScrollbar(listState)
                             .focusRestorer()
                             .testTag("ItemList"),
@@ -318,6 +323,7 @@ fun ItemScreen(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -499,15 +505,19 @@ private fun ItemScreenDrmPreview() {
 @Composable
 private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
     val skeletonCount = 10
-    LazyColumn(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        userScrollEnabled = false,
+        contentAlignment = Alignment.TopCenter,
     ) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            userScrollEnabled = false,
+        ) {
         items(skeletonCount) { index ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = skeletonCount),
@@ -550,5 +560,6 @@ private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
     }
 }
