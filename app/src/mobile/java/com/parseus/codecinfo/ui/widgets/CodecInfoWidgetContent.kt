@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -47,9 +48,9 @@ import com.parseus.codecinfo.utils.ACTION_OPEN_SEARCH
 import com.parseus.codecinfo.utils.ACTION_OPEN_TAB
 import com.parseus.codecinfo.utils.EXTRA_TAB_POSITION
 
-private val COMPACT_HEIGHT_THRESHOLD = 100.dp
+private val MIN_TOUCH_TARGET = 48.dp
+private val COMPACT_HEIGHT_THRESHOLD = 140.dp
 private val COMPACT_WIDTH_THRESHOLD = 220.dp
-private val NARROW_STRIP_WIDTH_THRESHOLD = 180.dp
 private val EXPANDED_HEIGHT_THRESHOLD = 230.dp
 
 private val SCAFFOLD_HORIZONTAL_PADDING = 12.dp
@@ -70,7 +71,8 @@ private val ICON_SIZE = 18.dp
 private val SMALL_ICON_SIZE = 16.dp
 private val ICON_LABEL_SPACING = 6.dp
 private val COUNT_TOP_SPACING = 2.dp
-private val COMPACT_HEADER_HEIGHT = 36.dp
+private val COMPACT_SQUARE_HEIGHT =
+    MIN_TOUCH_TARGET * 4 + COMPACT_ROW_SPACING * 2 + COMPACT_VERTICAL_PADDING
 
 private val COUNT_TEXT_SIZE_LARGE = 22.sp
 private val COUNT_TEXT_SIZE_COMPACT = 18.sp
@@ -81,12 +83,24 @@ private val SUBLABEL_TEXT_SIZE = 11.sp
 
 private const val WIDGET_URI_BASE = "codecinfo://widget"
 
+internal fun counterColumns(size: DpSize): Int {
+    val width = size.width - COMPACT_HORIZONTAL_PADDING * 2
+    return when {
+        size.height < MIN_TOUCH_TARGET + COMPACT_VERTICAL_PADDING * 2 -> 1
+        width >= MIN_TOUCH_TARGET * 3 + CARD_SPACING * 2 -> 3
+        width >= MIN_TOUCH_TARGET * 2 + CARD_SPACING -> 2
+        else -> 1
+    }
+}
+
 @Composable
 internal fun CodecInfoWidgetContent(summary: WidgetSummary) {
     val size = LocalSize.current
     when {
-        size.height < COMPACT_HEIGHT_THRESHOLD -> CompactStripContent(summary, size.width)
-        size.width < COMPACT_WIDTH_THRESHOLD -> CompactSquareContent(summary)
+        size.width < COMPACT_WIDTH_THRESHOLD && size.height >= COMPACT_SQUARE_HEIGHT ->
+            CompactSquareContent(summary)
+        size.height < COMPACT_HEIGHT_THRESHOLD || size.width < COMPACT_WIDTH_THRESHOLD ->
+            CompactStripContent(summary, counterColumns(size))
         size.height < EXPANDED_HEIGHT_THRESHOLD ->
             StandardOrExpandedContent(summary, showBottomActions = false)
         else -> StandardOrExpandedContent(summary, showBottomActions = true)
@@ -94,15 +108,38 @@ internal fun CodecInfoWidgetContent(summary: WidgetSummary) {
 }
 
 @Composable
-private fun CompactStripContent(summary: WidgetSummary, width: androidx.compose.ui.unit.Dp) {
+private fun CompactStripContent(summary: WidgetSummary, columns: Int) {
     val context = LocalContext.current
-    val showTwoCards = width < NARROW_STRIP_WIDTH_THRESHOLD
+    if (columns == 1) {
+        Box(
+            modifier =
+                GlanceModifier.fillMaxSize()
+                    .background(GlanceTheme.colors.surface)
+                    .cornerRadius(CARD_CORNER_RADIUS)
+                    .clickable(
+                        createLaunchAction(
+                            context,
+                            ACTION_OPEN_TAB,
+                            "tab/${InfoType.Audio.tabPosition}",
+                            InfoType.Audio.tabPosition,
+                        )
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "${context.getString(R.string.widget_codecs_label)} ${summary.totalCodecs}",
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = LABEL_TEXT_SIZE),
+                maxLines = 1,
+            )
+        }
+        return
+    }
     Scaffold(horizontalPadding = COMPACT_HORIZONTAL_PADDING) {
         Row(
             modifier = GlanceModifier.fillMaxSize().padding(vertical = COMPACT_VERTICAL_PADDING),
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
-            if (showTwoCards) {
+            if (columns == 2) {
                 CounterCard(
                     iconResId = R.drawable.ic_hardware,
                     count = summary.totalCodecs,
@@ -145,7 +182,7 @@ private fun CompactSquareContent(summary: WidgetSummary) {
     Scaffold(horizontalPadding = COMPACT_HORIZONTAL_PADDING) {
         Column(modifier = GlanceModifier.fillMaxSize().padding(bottom = COMPACT_VERTICAL_PADDING)) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().height(COMPACT_HEADER_HEIGHT),
+                modifier = GlanceModifier.fillMaxWidth().height(MIN_TOUCH_TARGET),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
             ) {
                 Text(
@@ -380,7 +417,7 @@ private fun RowScope.CounterCard(
                 .background(GlanceTheme.colors.surface)
                 .cornerRadius(CARD_CORNER_RADIUS)
                 .clickable(onClick)
-                .padding(CARD_PADDING),
+                .padding(if (isCompact) COMPACT_ROW_SPACING else CARD_PADDING),
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
@@ -436,6 +473,7 @@ private fun CompactSquareRow(
     Row(
         modifier =
             GlanceModifier.fillMaxWidth()
+                .height(MIN_TOUCH_TARGET)
                 .background(GlanceTheme.colors.surface)
                 .cornerRadius(CARD_CORNER_RADIUS)
                 .clickable(onClick)
@@ -490,6 +528,7 @@ private fun RowScope.ActionPill(
     Box(
         modifier =
             GlanceModifier.defaultWeight()
+                .height(MIN_TOUCH_TARGET)
                 .background(backgroundColor)
                 .cornerRadius(PILL_CORNER_RADIUS)
                 .clickable(onClick)

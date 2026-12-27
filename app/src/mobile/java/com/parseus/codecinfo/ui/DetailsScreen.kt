@@ -10,12 +10,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,7 +55,6 @@ import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
-import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.shimmerEffect
 
 @Composable
@@ -109,11 +110,11 @@ fun DetailsScreen(
                 )
             CenterAlignedTopAppBar(
                 title = {
-                    AutoResizeText(
+                    Text(
                         text = itemName,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                 },
                 actions = {
@@ -141,9 +142,10 @@ fun DetailsScreen(
         } else {
             MediumFlexibleTopAppBar(
                 title = {
-                    AutoResizeText(
+                    Text(
                         text = itemName,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
                         style = LocalTextStyle.current,
                     )
                 },

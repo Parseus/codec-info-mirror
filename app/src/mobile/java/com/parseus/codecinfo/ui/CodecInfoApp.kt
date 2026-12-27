@@ -31,6 +31,7 @@ import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -44,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -63,6 +65,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -70,6 +73,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,6 +133,29 @@ private val AppNavKey.isDialogDestination: Boolean
         this is AppNavKey.DeviceInfo || this is AppNavKey.DeviceIssues || this is AppNavKey.Share
 
 @Composable
+internal fun currentPaneDirective(): PaneScaffoldDirective {
+    val info = currentWindowAdaptiveInfoV2()
+    val width = LocalWindowInfo.current.containerDpSize.width
+    // Use the effective text size so nonlinear font scaling is respected.
+    val textScale = with(LocalDensity.current) { (16.sp.toDp() / 16.dp).coerceAtLeast(1f) }
+    return remember(info, width, textScale) {
+        val directive = calculatePaneScaffoldDirective(info)
+        val availableWidth = width / textScale
+        val panes =
+            when {
+                availableWidth < WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND.dp -> 1
+                availableWidth < WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND.dp -> 2
+                else -> 3
+            }
+        if (panes < directive.maxHorizontalPartitions) {
+            directive.copy(maxHorizontalPartitions = panes)
+        } else {
+            directive
+        }
+    }
+}
+
+@Composable
 fun CodecInfoApp(
     onSettingsClick: () -> Unit,
     onVoiceSearchClick: () -> Unit,
@@ -152,7 +179,7 @@ fun CodecInfoApp(
     val snackbarHostState = mainViewModel.snackbarHostState
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPrecisePointer = LocalIsPrecisePointer.current
-    val paneDirective = remember(adaptiveInfo) { calculatePaneScaffoldDirective(adaptiveInfo) }
+    val paneDirective = currentPaneDirective()
     val isTwoPane = paneDirective.maxHorizontalPartitions >= 2
     val isThreePane = paneDirective.maxHorizontalPartitions >= 3
     val isExpandedWidth =
@@ -575,23 +602,10 @@ fun CodecInfoApp(
                     listOf(dialogStrategy, listDetailStrategy)
                 }
 
-            NavDisplay(
-                modifier =
-                    Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-                backStack = backstack,
-                entryDecorators = entryDecorators,
-                sceneStrategies = sceneStrategies,
-                transitionSpec = { FadeThroughNavigationTransitions.transform() },
-                popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
-                predictivePopTransformSpec = { backEvent ->
-                    FadeThroughNavigationTransitions.predictiveBackTransform(
-                        backEvent = backEvent,
-                        density = density,
-                    )
-                },
-                onBack = navigateBack,
-                entryProvider =
-                    entryProvider {
+            // Navigation 3 remembers entries by back stack even when pane metadata changes.
+            val currentEntryProvider by
+                rememberUpdatedState(
+                    entryProvider<AppNavKey> {
                         entry<AppNavKey.List>(
                             metadata =
                                 ListDetailSceneStrategy.listPane(
@@ -789,7 +803,25 @@ fun CodecInfoApp(
                                 onDismiss = { mainViewModel.popBackstack() },
                             )
                         }
-                    },
+                    }
+                )
+
+            NavDisplay(
+                modifier =
+                    Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+                backStack = backstack,
+                entryDecorators = entryDecorators,
+                sceneStrategies = sceneStrategies,
+                transitionSpec = { FadeThroughNavigationTransitions.transform() },
+                popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
+                predictivePopTransformSpec = { backEvent ->
+                    FadeThroughNavigationTransitions.predictiveBackTransform(
+                        backEvent = backEvent,
+                        density = density,
+                    )
+                },
+                onBack = navigateBack,
+                entryProvider = { currentEntryProvider(it) },
             )
         }
     }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +80,6 @@ import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
-import com.parseus.codecinfo.utils.AutoResizeText
 import com.parseus.codecinfo.utils.canShowMultipleWindows
 import com.parseus.codecinfo.utils.createNewWindowPendingIntent
 import com.parseus.codecinfo.utils.getHighlightedText
@@ -231,17 +231,16 @@ fun CodecItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HighlightableAutoResizeText(
+                    HighlightableText(
                         text = codec.codecId,
                         highlightedText = highlightedId,
                         color = overlineColor,
                         style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                        modifier = Modifier.weight(1f),
                     )
                     CodecTypeBadge(
                         isEncoder = codec.isEncoder,
@@ -254,7 +253,7 @@ fun CodecItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HighlightableAutoResizeText(
+                    HighlightableText(
                         text = codec.codecName,
                         highlightedText = highlightedName,
                         color = LocalContentColor.current,
@@ -467,7 +466,7 @@ fun DrmItem(
             },
             trailingContent = trailingChevron,
         ) {
-            HighlightableAutoResizeText(
+            HighlightableText(
                 text = drm.drmName,
                 highlightedText = highlightedName,
                 color = LocalContentColor.current,
@@ -556,7 +555,7 @@ private fun itemRowColors(): ListItemColors =
     )
 
 @Composable
-private fun HighlightableAutoResizeText(
+private fun HighlightableText(
     text: String,
     highlightedText: AnnotatedString?,
     color: Color,
@@ -564,14 +563,14 @@ private fun HighlightableAutoResizeText(
     modifier: Modifier = Modifier,
 ) {
     if (highlightedText != null) {
-        AutoResizeText(
+        Text(
             text = highlightedText,
             color = color,
             style = style,
             modifier = modifier,
         )
     } else {
-        AutoResizeText(
+        Text(
             text = text,
             color = color,
             style = style,
