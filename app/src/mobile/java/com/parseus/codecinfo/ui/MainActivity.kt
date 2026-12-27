@@ -292,7 +292,11 @@ class MainActivity : BaseCodecInfoActivity() {
                                 false
                             }
                         },
-                        onToggleFullscreen = { toggleFullscreen() },
+                        onToggleFullscreen = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                toggleFullscreen()
+                            }
+                        },
                         showFullscreenAction = shouldShowFullscreenAction(),
                         isFullscreenMode = isRequestedFullscreenActive(),
                     )

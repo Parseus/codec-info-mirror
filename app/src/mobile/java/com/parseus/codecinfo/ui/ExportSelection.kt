@@ -157,9 +157,16 @@ internal fun Modifier.selectForExport(
         awaitEachGesture {
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
             val keys = currentEvent.keyboardModifiers
-            if (down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed ||
-                (!keys.isCtrlPressed && !keys.isShiftPressed)
-            ) return@awaitEachGesture
+            val isAllowedPointer =
+                when (down.type) {
+                    PointerType.Mouse -> currentEvent.buttons.isPrimaryPressed
+                    PointerType.Touch,
+                    PointerType.Stylus -> true
+                    else -> false
+                }
+            if (!isAllowedPointer || (!keys.isCtrlPressed && !keys.isShiftPressed)) {
+                return@awaitEachGesture
+            }
             down.consume()
             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
             up.consume()
