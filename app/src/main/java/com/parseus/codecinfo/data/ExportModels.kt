@@ -52,6 +52,8 @@ sealed interface ExportScope : Parcelable {
 
     @Parcelize data object CodecAndDrmList : ExportScope
 
+    @Parcelize data class Selection(val items: List<SimpleInfo>) : ExportScope
+
     @Parcelize data object AllInfo : ExportScope
 
     @Parcelize data class CodecDetails(val codecId: String, val codecName: String) : ExportScope

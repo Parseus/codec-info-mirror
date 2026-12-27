@@ -37,6 +37,7 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -287,10 +288,17 @@ fun CodecInfoApp(
     val onDeviceIssuesClick = {
         mainViewModel.pushBackstack(AppNavKey.DeviceIssues, isTwoPane, isThreePane)
     }
+    val selection = remember(mainViewModel) {
+        ExportSelection { items ->
+            mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
+        }
+    }
     val onShareDetailed = {
-        mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
+        if (selection.items.isEmpty()) mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
+        else selection.export()
     }
     val onItemClick = { item: SimpleInfo ->
+        selection.clear()
         mainViewModel.pushBackstack(AppNavKey.Details(item), isTwoPane, isThreePane)
     }
 
@@ -490,8 +498,12 @@ fun CodecInfoApp(
                             !event.isMetaPressed &&
                             !event.isShiftPressed &&
                             event.nativeKeyEvent.repeatCount == 0 &&
-                            backstack.size > 1 -> {
-                            navigateBack()
+                            (selection.items.isNotEmpty() || backstack.size > 1) -> {
+                            if (selection.items.isNotEmpty() && currentDestination !is AppNavKey.Share) {
+                                selection.clear()
+                            } else {
+                                navigateBack()
+                            }
                             true
                         }
 
@@ -538,25 +550,27 @@ fun CodecInfoApp(
             topBar = {
                 if (showOuterTopBar) {
                     Column {
-                        ItemSearchBar(
-                            viewModel = searchViewModel,
-                            searchListState = searchListState,
-                            isWideScreen = true,
-                            showWarning = showWarning,
-                            selectedItem = selectedItem,
-                            showFullscreenAction = showFullscreenAction,
-                            isFullscreenMode = isFullscreenMode,
-                            onItemClick = onItemClick,
-                            onCopyName = onCopyName,
-                            onCopyDetails = onCopyDetails,
-                            onShare = onShare,
-                            onSettingsClick = onSettingsClick,
-                            onDeviceInfoClick = onDeviceInfoClick,
-                            onDeviceIssuesClick = onDeviceIssuesClick,
-                            onVoiceSearchClick = onVoiceSearchClick,
-                            onShareDialogClick = onShareDetailed,
-                            onToggleFullscreen = onToggleFullscreen,
-                        )
+                        CompositionLocalProvider(LocalExportSelection provides selection) {
+                            ItemSearchBar(
+                                viewModel = searchViewModel,
+                                searchListState = searchListState,
+                                isWideScreen = true,
+                                showWarning = showWarning,
+                                selectedItem = selectedItem,
+                                showFullscreenAction = showFullscreenAction,
+                                isFullscreenMode = isFullscreenMode,
+                                onItemClick = onItemClick,
+                                onCopyName = onCopyName,
+                                onCopyDetails = onCopyDetails,
+                                onShare = onShare,
+                                onSettingsClick = onSettingsClick,
+                                onDeviceInfoClick = onDeviceInfoClick,
+                                onDeviceIssuesClick = onDeviceIssuesClick,
+                                onVoiceSearchClick = onVoiceSearchClick,
+                                onShareDialogClick = onShareDetailed,
+                                onToggleFullscreen = onToggleFullscreen,
+                            )
+                        }
                         UpdateDownloadProgress(updateStatus)
                     }
                 }
@@ -806,23 +820,25 @@ fun CodecInfoApp(
                     }
                 )
 
-            NavDisplay(
-                modifier =
-                    Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-                backStack = backstack,
-                entryDecorators = entryDecorators,
-                sceneStrategies = sceneStrategies,
-                transitionSpec = { FadeThroughNavigationTransitions.transform() },
-                popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
-                predictivePopTransformSpec = { backEvent ->
-                    FadeThroughNavigationTransitions.predictiveBackTransform(
-                        backEvent = backEvent,
-                        density = density,
-                    )
-                },
-                onBack = navigateBack,
-                entryProvider = { currentEntryProvider(it) },
-            )
+            CompositionLocalProvider(LocalExportSelection provides selection) {
+                NavDisplay(
+                    modifier =
+                        Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+                    backStack = backstack,
+                    entryDecorators = entryDecorators,
+                    sceneStrategies = sceneStrategies,
+                    transitionSpec = { FadeThroughNavigationTransitions.transform() },
+                    popTransitionSpec = { FadeThroughNavigationTransitions.transform() },
+                    predictivePopTransformSpec = { backEvent ->
+                        FadeThroughNavigationTransitions.predictiveBackTransform(
+                            backEvent = backEvent,
+                            density = density,
+                        )
+                    },
+                    onBack = navigateBack,
+                    entryProvider = { currentEntryProvider(it) },
+                )
+            }
         }
     }
 }

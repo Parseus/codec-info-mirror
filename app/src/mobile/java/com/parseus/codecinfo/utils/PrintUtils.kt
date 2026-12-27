@@ -127,11 +127,9 @@ suspend fun buildPrintableReport(
                     )
                 )
             }
-            ExportScope.AllInfo -> {
-                title = context.getString(R.string.codec_drm_all_info)
-                val codecs =
-                    getSimpleCodecInfoList(context, true).asList() +
-                        getSimpleCodecInfoList(context, false).asList()
+            ExportScope.AllInfo, is ExportScope.Selection -> {
+                title = getScopeShortLabel(context, scope)
+                val codecs = scope.reportCodecs(context)
                 for (codec in codecs) {
                     val props =
                         getDetailedCodecInfo(
@@ -147,7 +145,7 @@ suspend fun buildPrintableReport(
                         )
                     )
                 }
-                getSimpleDrmInfoList(context).forEach { drm ->
+                scope.reportDrms(context).forEach { drm ->
                     val vendor = DrmVendor.getFromUuid(drm.drmUuid)
                     val props =
                         getDetailedDrmInfo(context, drm.drmUuid, vendor, logToLogcat = false)

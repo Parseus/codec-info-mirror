@@ -100,11 +100,26 @@ private fun deviceMetadata(): DeviceMetadataDto =
         sdkInt = Build.VERSION.SDK_INT,
     )
 
+internal suspend fun ExportScope.reportCodecs(context: Context): List<CodecSimpleInfo> =
+    if (this is ExportScope.Selection) items.filterIsInstance<CodecSimpleInfo>()
+    else getSimpleCodecInfoList(context, true).asList() +
+        getSimpleCodecInfoList(context, false).asList()
+
+internal suspend fun ExportScope.reportDrms(context: Context): List<DrmSimpleInfo> =
+    if (this is ExportScope.Selection) items.filterIsInstance<DrmSimpleInfo>()
+    else getSimpleDrmInfoList(context).asList()
+
 private fun getScopeTitle(context: Context, scope: ExportScope): String =
     when (scope) {
         is ExportScope.CurrentList ->
             context.getString(if (scope.isDrm) R.string.drm_list else R.string.codec_list)
         ExportScope.CodecAndDrmList -> context.getString(R.string.codec_drm_all_info)
+        is ExportScope.Selection ->
+            context.resources.getQuantityString(
+                R.plurals.export_selection,
+                scope.items.size,
+                scope.items.size,
+            )
         ExportScope.AllInfo -> context.getString(R.string.codec_drm_all_info)
         is ExportScope.CodecDetails ->
             context.getString(
@@ -126,6 +141,12 @@ fun getScopeShortLabel(context: Context, scope: ExportScope): String =
         is ExportScope.CurrentList ->
             context.getString(if (scope.isDrm) R.string.drm_list else R.string.codec_list)
         ExportScope.CodecAndDrmList -> getCodecAndDrmListTitle(context)
+        is ExportScope.Selection ->
+            context.resources.getQuantityString(
+                R.plurals.export_selection,
+                scope.items.size,
+                scope.items.size,
+            )
         ExportScope.AllInfo -> context.getString(R.string.codec_drm_all_info)
         is ExportScope.CodecDetails -> scope.codecName
         is ExportScope.DrmDetails -> scope.drmName
@@ -145,6 +166,7 @@ fun buildExportFileName(scope: ExportScope, format: ExportFormat): String {
         when (scope) {
             is ExportScope.CurrentList -> if (scope.isDrm) "drms_$model" else "codecs_$model"
             ExportScope.CodecAndDrmList -> "list_$model"
+            is ExportScope.Selection -> "selection_$model"
             ExportScope.AllInfo -> "all_$model"
             is ExportScope.CodecDetails -> sanitizeSegment(scope.codecName)
             is ExportScope.DrmDetails -> sanitizeSegment(scope.drmName)
@@ -204,6 +226,8 @@ private suspend fun buildTxtContent(
     when (scope) {
         is ExportScope.CurrentList -> getItemListString(context, scope.isDrm)
         ExportScope.CodecAndDrmList -> getCodecAndDrmItemListString(context)
+        is ExportScope.Selection ->
+            scope.items.map { getSelectedItemInfoString(context, it) }.joinToString("\n\n")
         ExportScope.AllInfo -> getAllInfoString(context)
         is ExportScope.CodecDetails ->
             getSelectedCodecInfoString(context, scope.codecId, scope.codecName, cachedProperties)
@@ -275,10 +299,8 @@ private suspend fun buildJsonContent(
                     drms = drms,
                 )
             }
-            ExportScope.AllInfo -> {
-                val simpleCodecs =
-                    getSimpleCodecInfoList(context, true).asList() +
-                        getSimpleCodecInfoList(context, false).asList()
+            ExportScope.AllInfo, is ExportScope.Selection -> {
+                val simpleCodecs = scope.reportCodecs(context)
                 val codecs = simpleCodecs.map { info ->
                     val props =
                         getDetailedCodecInfo(
@@ -290,7 +312,7 @@ private suspend fun buildJsonContent(
                     info.toDto(props.toExportProperties())
                 }
                 val drms =
-                    getSimpleDrmInfoList(context).asList().map { info ->
+                    scope.reportDrms(context).map { info ->
                         val vendor = DrmVendor.getFromUuid(info.drmUuid)
                         val props =
                             getDetailedDrmInfo(context, info.drmUuid, vendor, logToLogcat = false)
@@ -298,7 +320,7 @@ private suspend fun buildJsonContent(
                     }
                 ExportReportDto(
                     appVersion = appVersion,
-                    exportType = "all_info",
+                    exportType = if (scope is ExportScope.Selection) "selection" else "all_info",
                     device = device,
                     codecs = codecs,
                     drms = drms,
@@ -431,15 +453,13 @@ private suspend fun buildMarkdownContent(
                 appendLine("- **${drm.drmName}** (`${drm.drmUuid}`)")
             }
         }
-        ExportScope.AllInfo -> {
-            appendLine("# ${context.getString(R.string.codec_drm_all_info)}")
+        ExportScope.AllInfo, is ExportScope.Selection -> {
+            appendLine("# ${getScopeShortLabel(context, scope)}")
             appendLine()
             appendLine(deviceLine)
             appendLine()
             appendLine("## ${context.getString(R.string.codec_list)}")
-            val codecs =
-                getSimpleCodecInfoList(context, true).asList() +
-                    getSimpleCodecInfoList(context, false).asList()
+            val codecs = scope.reportCodecs(context)
             for (codec in codecs) {
                 appendLine()
                 appendLine("### `${codec.codecId}` (${codec.codecName})")
@@ -449,7 +469,7 @@ private suspend fun buildMarkdownContent(
             }
             appendLine()
             appendLine("## ${context.getString(R.string.drm_list)}")
-            getSimpleDrmInfoList(context).forEach { drm ->
+            scope.reportDrms(context).forEach { drm ->
                 appendLine()
                 appendLine("### ${drm.drmName} (`${drm.drmUuid}`)")
                 appendLine()

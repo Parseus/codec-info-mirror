@@ -234,6 +234,11 @@ fun ItemScreen(
                     else null
                 val chevronPainter =
                     if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+                val selection = if (isActivePage) LocalExportSelection.current else null
+                val exportItems = remember(activeList) { activeList?.asList().orEmpty() }
+                ExportSelectionActions(selection, exportItems)
+                val selected = selection?.items.orEmpty()
+                val selecting = selected.isNotEmpty() && selection?.source === exportItems
                 LazyColumn(
                     modifier =
                         Modifier.weight(1f)
@@ -262,11 +267,13 @@ fun ItemScreen(
                             ) { index ->
                                 val item = list[index]
                                 DrmItem(
+                                    modifier =
+                                        Modifier.selectForExport(selection, exportItems, item),
                                     drm = item,
                                     isTwoPane = isTwoPane,
                                     index = index,
                                     count = list.size,
-                                    isSelected = isTwoPane && selectedItem == item,
+                                    isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
                                     chevronPainter = chevronPainter,
                                     onClick = { onItemClick(item) },
                                     onCopyName = { onCopyName(item) },
@@ -284,13 +291,14 @@ fun ItemScreen(
                             ) { index ->
                                 val item = list[index]
                                 CodecItem(
-                                    modifier = Modifier.animateItem(),
+                                    modifier =
+                                        Modifier.animateItem().selectForExport(selection, exportItems, item),
                                     codec = item,
                                     showHwIcon = showHwIcon,
                                     isTwoPane = isTwoPane,
                                     index = index,
                                     count = list.size,
-                                    isSelected = isTwoPane && selectedItem == item,
+                                    isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
                                     warningPainter = warningPainter,
                                     hardwarePainter = hardwarePainter,
                                     chevronPainter = chevronPainter,

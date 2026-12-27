@@ -211,6 +211,13 @@ fun SearchScreen(
                 val cacheWindow = remember {
                     LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
                 }
+                val selection = LocalExportSelection.current
+                val exportItems = remember(filteredResults) {
+                    audioResults.asList() + videoResults.asList() + drmResults.asList()
+                }
+                ExportSelectionActions(selection, exportItems)
+                val selected = selection?.items.orEmpty()
+                val selecting = selected.isNotEmpty() && selection?.source === exportItems
                 LazyColumn(
                     modifier =
                         Modifier.weight(1f)
@@ -240,13 +247,14 @@ fun SearchScreen(
                         ) { index ->
                             val item = audioResults[index]
                             CodecItem(
-                                modifier = Modifier.animateItem(),
+                                modifier =
+                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
                                 codec = item,
                                 showHwIcon = resolvedShowHwIcon,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = audioResults.size,
-                                isSelected = isTwoPane && selectedItem == item,
+                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -270,13 +278,14 @@ fun SearchScreen(
                         ) { index ->
                             val item = videoResults[index]
                             CodecItem(
-                                modifier = Modifier.animateItem(),
+                                modifier =
+                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
                                 codec = item,
                                 showHwIcon = resolvedShowHwIcon,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = videoResults.size,
-                                isSelected = isTwoPane && selectedItem == item,
+                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -300,12 +309,13 @@ fun SearchScreen(
                         ) { index ->
                             val item = drmResults[index]
                             DrmItem(
-                                modifier = Modifier.animateItem(),
+                                modifier =
+                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
                                 drm = item,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = drmResults.size,
-                                isSelected = isTwoPane && selectedItem == item,
+                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 chevronPainter = chevronPainter,
                                 onClick = { onItemClick(item) },

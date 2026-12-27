@@ -113,7 +113,7 @@ fun CodecItem(
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
-    val isRowSelected = isTwoPane && isSelected
+    val isRowSelected = isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
     val overlineColor =
         if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
@@ -349,7 +349,7 @@ fun DrmItem(
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
-    val isRowSelected = isTwoPane && isSelected
+    val isRowSelected = isSelected
     val primaryColor = MaterialTheme.colorScheme.primary
     val overlineColor =
         if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
@@ -517,7 +517,7 @@ private fun SelectableSegmentedRow(
     trailingContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (isTwoPane) {
+    if (isTwoPane || isSelected) {
         SegmentedListItem(
             selected = isSelected,
             onClick = onClick,
