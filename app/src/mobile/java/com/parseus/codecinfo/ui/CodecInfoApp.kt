@@ -37,8 +37,10 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AdaptStrategy
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldDefaults
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.separatingHorizontalHingeBounds
@@ -78,6 +80,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -290,6 +293,14 @@ fun CodecInfoApp(
 
     val backstack = mainViewModel.backstack
     val dialogStrategy = remember { DialogSceneStrategy<AppNavKey>() }
+    val paneExpansionAnchors = remember {
+        listOf(
+            PaneExpansionAnchor.Proportion(0.35f),
+            PaneExpansionAnchor.Proportion(0.45f),
+            PaneExpansionAnchor.Proportion(0.55f),
+        )
+    }
+    val paneExpansionState = rememberPaneExpansionState(anchors = paneExpansionAnchors)
     val listDetailStrategy =
         rememberListDetailSceneStrategy<AppNavKey>(
             directive = paneDirective,
@@ -299,6 +310,7 @@ fun CodecInfoApp(
                         if (tabletop) AdaptStrategy.Reflow(ListDetailPaneScaffoldRole.Detail)
                         else AdaptStrategy.Hide,
                 ),
+            paneExpansionState = paneExpansionState,
             paneExpansionDragHandle =
                 if (splitAtHinge) null
                 else { state ->
@@ -312,7 +324,8 @@ fun CodecInfoApp(
                                 )
                                 .pointerHoverIcon(
                                     PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
-                                ),
+                                )
+                                .testTag("PaneDragHandle"),
                         interactionSource = interactionSource,
                     )
                 },
