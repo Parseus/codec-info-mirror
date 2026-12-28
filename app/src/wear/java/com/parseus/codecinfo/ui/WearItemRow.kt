@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
     searchQuery: String = "",
     warningPainter: Painter? = null,
     hardwarePainter: Painter? = null,
+    resources: Resources = LocalResources.current,
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
     val hasSearchQuery = searchQuery.isNotBlank()
@@ -59,8 +61,6 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
             if (hasSearchQuery) getHighlightedText(codec.codecName, searchQuery, highlightColor)
             else null
         }
-
-    val resources = LocalResources.current
 
     TitleCard(
         onClick = onClick,
@@ -149,8 +149,8 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
     searchQuery: String = "",
+    resources: Resources = LocalResources.current,
 ) {
-    val resources = LocalResources.current
     val highlightColor = MaterialTheme.colorScheme.primary
 
     val highlightedName =

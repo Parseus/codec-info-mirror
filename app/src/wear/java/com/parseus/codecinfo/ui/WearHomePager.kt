@@ -21,6 +21,7 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 @Composable
 fun WearHomePager(
@@ -38,29 +39,29 @@ fun WearHomePager(
     TrackScrollState(pagerState, "WearHomePager")
 
     LaunchedEffect(pagerState, viewModel) {
-        try {
-            snapshotFlow { pagerState.isScrollInProgress }
-                .distinctUntilChanged()
-                .collect { viewModel.setScrolling("WearHomePager", it) }
-        } finally {
-            viewModel.setScrolling("WearHomePager", false)
-        }
-    }
-
-    LaunchedEffect(pagerState, viewModel) {
-        snapshotFlow { pagerState.currentPage }
-            .collect { page ->
-                viewModel.currentHomePage = page
-                if (page < InfoType.INFO_TYPE_COUNT) {
-                    InfoType.currentInfoType = InfoType.fromInt(page)
-                }
+        launch {
+            try {
+                snapshotFlow { pagerState.isScrollInProgress }
+                    .distinctUntilChanged()
+                    .collect { viewModel.setScrolling("WearHomePager", it) }
+            } finally {
+                viewModel.setScrolling("WearHomePager", false)
             }
-    }
-
-    LaunchedEffect(viewModel, pagerState) {
-        viewModel.selectTabFlow.collect { position ->
-            if (position in 0 until InfoType.INFO_TYPE_COUNT) {
-                pagerState.scrollToPage(position)
+        }
+        launch {
+            snapshotFlow { pagerState.currentPage }
+                .collect { page ->
+                    viewModel.currentHomePage = page
+                    if (page < InfoType.INFO_TYPE_COUNT) {
+                        InfoType.currentInfoType = InfoType.fromInt(page)
+                    }
+                }
+        }
+        launch {
+            viewModel.selectTabFlow.collect { position ->
+                if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+                    pagerState.scrollToPage(position)
+                }
             }
         }
     }

@@ -42,7 +42,7 @@ fun WearMoreScreen(
             contentPadding = paddingValues,
             modifier = Modifier.fillMaxSize().testTag("MoreList"),
         ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 ListHeader(
                     modifier =
                         Modifier.transformedHeight(this, transformationSpec)
@@ -64,6 +64,7 @@ fun WearMoreScreen(
             items(
                 count = actions.size,
                 key = { actions[it].id },
+                contentType = { "action" },
             ) { index ->
                 val action = actions[index]
                 MoreActionButton(

@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipDescription
+import android.content.res.Resources
 import android.os.Build
 import android.view.View
 import androidx.activity.compose.LocalActivity
@@ -33,6 +34,8 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +95,74 @@ private val DRAG_PILL_VERTICAL_PADDING = 10.dp
 private val DRAG_PILL_CORNER_RADIUS = 16.dp
 private val DRAG_PILL_BORDER_WIDTH = 1.dp
 
+@Immutable
+data class CodecRowResources(
+    val showActionsLabel: String,
+    val copyNameLabel: String,
+    val copyDetailsLabel: String,
+    val shareLabel: String,
+    val openInNewWindowLabel: String,
+    val warningTooltipTitle: String,
+    val warningTooltipDescription: String,
+    val hwTooltipTitle: String,
+    val hwTooltipDescription: String,
+    val canShowMultipleWindows: Boolean,
+)
+
+@Composable
+fun rememberCodecRowResources(
+    resources: Resources = LocalResources.current,
+    activity: Activity? = LocalActivity.current,
+): CodecRowResources {
+    val canShowMultipleWindows = activity?.canShowMultipleWindows() == true
+    return remember(resources, canShowMultipleWindows) {
+        CodecRowResources(
+            showActionsLabel = resources.getString(R.string.action_show_actions),
+            copyNameLabel = resources.getString(R.string.context_menu_copy_codec_name),
+            copyDetailsLabel = resources.getString(R.string.context_menu_copy_codec_details),
+            shareLabel = resources.getString(R.string.action_share),
+            openInNewWindowLabel = resources.getString(R.string.context_menu_open_in_new_window),
+            warningTooltipTitle = resources.getString(R.string.known_issue_detected),
+            warningTooltipDescription =
+                resources.getString(R.string.tooltip_known_issue_description),
+            hwTooltipTitle = resources.getString(R.string.hardware_acceleration),
+            hwTooltipDescription =
+                resources.getString(R.string.tooltip_hw_acceleration_description),
+            canShowMultipleWindows = canShowMultipleWindows,
+        )
+    }
+}
+
+@Immutable
+data class DrmRowResources(
+    val showActionsLabel: String,
+    val copyNameLabel: String,
+    val copyDetailsLabel: String,
+    val shareLabel: String,
+    val openInNewWindowLabel: String,
+    val drmCategoryLabel: String,
+    val canShowMultipleWindows: Boolean,
+)
+
+@Composable
+fun rememberDrmRowResources(
+    resources: Resources = LocalResources.current,
+    activity: Activity? = LocalActivity.current,
+): DrmRowResources {
+    val canShowMultipleWindows = activity?.canShowMultipleWindows() == true
+    return remember(resources, canShowMultipleWindows) {
+        DrmRowResources(
+            showActionsLabel = resources.getString(R.string.action_show_actions),
+            copyNameLabel = resources.getString(R.string.context_menu_copy_drm_name),
+            copyDetailsLabel = resources.getString(R.string.context_menu_copy_drm_details),
+            shareLabel = resources.getString(R.string.action_share),
+            openInNewWindowLabel = resources.getString(R.string.context_menu_open_in_new_window),
+            drmCategoryLabel = resources.getString(R.string.category_drm),
+            canShowMultipleWindows = canShowMultipleWindows,
+        )
+    }
+}
+
 @Composable
 fun CodecItem(
     codec: CodecSimpleInfo,
@@ -105,15 +176,26 @@ fun CodecItem(
     index: Int = 0,
     count: Int = 1,
     isSelected: Boolean = false,
+    isSelectedProvider: (() -> Boolean)? = null,
     searchQuery: String = "",
     warningPainter: Painter? = null,
     hardwarePainter: Painter? = null,
     chevronPainter: Painter? = null,
+    textMeasurer: TextMeasurer = rememberTextMeasurer(cacheSize = 0),
+    resources: Resources = LocalResources.current,
+    activity: Activity? = LocalActivity.current,
+    rowResources: CodecRowResources = rememberCodecRowResources(resources, activity),
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
-    val isRowSelected = isSelected
+    val isRowSelected =
+        if (isSelectedProvider != null) {
+            val selected by remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
+            selected
+        } else {
+            isSelected
+        }
     val primaryColor = MaterialTheme.colorScheme.primary
     val overlineColor =
         if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
@@ -131,22 +213,13 @@ fun CodecItem(
             else null
         }
 
-    val resources = LocalResources.current
     val selection = LocalExportSelection.current
-    val showActionsLabel = stringResource(R.string.action_show_actions)
-    val copyNameLabel = stringResource(R.string.context_menu_copy_codec_name)
-    val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
-    val shareLabel = stringResource(R.string.action_share)
-    val openInNewWindowLabel = stringResource(R.string.context_menu_open_in_new_window)
-
-    val activity = LocalActivity.current
     val onOpenInNewWindow: (() -> Unit)? =
-        if (activity?.canShowMultipleWindows() == true) {
+        if (rowResources.canShowMultipleWindows && activity != null) {
             { activity.openNewWindow(codec) }
         } else {
             null
         }
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val dragContainerColor = MaterialTheme.colorScheme.secondaryContainer
     val dragContentColor = MaterialTheme.colorScheme.onSecondaryContainer
     val dragBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -162,20 +235,20 @@ fun CodecItem(
                 }
                 customActions =
                     listOfNotNull(
-                        CustomAccessibilityAction(copyNameLabel) {
+                        CustomAccessibilityAction(rowResources.copyNameLabel) {
                             onCopyName()
                             true
                         },
-                        CustomAccessibilityAction(copyDetailsLabel) {
+                        CustomAccessibilityAction(rowResources.copyDetailsLabel) {
                             onCopyDetails()
                             true
                         },
-                        CustomAccessibilityAction(shareLabel) {
+                        CustomAccessibilityAction(rowResources.shareLabel) {
                             onShare()
                             true
                         },
                         onOpenInNewWindow?.let { openInNewWindow ->
-                            CustomAccessibilityAction(openInNewWindowLabel) {
+                            CustomAccessibilityAction(rowResources.openInNewWindowLabel) {
                                 openInNewWindow()
                                 true
                             }
@@ -222,7 +295,7 @@ fun CodecItem(
         SelectableSegmentedRow(
             modifier = rowModifier,
             isTwoPane = isTwoPane,
-            isSelected = isSelected,
+            isSelected = isRowSelected,
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = itemRowColors(),
             onClick = onClick,
@@ -230,7 +303,7 @@ fun CodecItem(
                 menuAnchorOffset = null
                 showMenu = true
             },
-            onLongClickLabel = showActionsLabel,
+            onLongClickLabel = rowResources.showActionsLabel,
             trailingContent = trailingChevron,
         ) {
             Column(
@@ -280,9 +353,8 @@ fun CodecItem(
                                     painter =
                                         warningPainter ?: painterResource(R.drawable.ic_warning),
                                     tint = MaterialTheme.colorScheme.error,
-                                    tooltipTitle = stringResource(R.string.known_issue_detected),
-                                    tooltipDescription =
-                                        stringResource(R.string.tooltip_known_issue_description),
+                                    tooltipTitle = rowResources.warningTooltipTitle,
+                                    tooltipDescription = rowResources.warningTooltipDescription,
                                 )
                             }
                             if (showHardwareIcon) {
@@ -295,11 +367,8 @@ fun CodecItem(
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         },
-                                    tooltipTitle = stringResource(R.string.hardware_acceleration),
-                                    tooltipDescription =
-                                        stringResource(
-                                            R.string.tooltip_hw_acceleration_description
-                                        ),
+                                    tooltipTitle = rowResources.hwTooltipTitle,
+                                    tooltipDescription = rowResources.hwTooltipDescription,
                                 )
                             }
                         }
@@ -349,13 +418,24 @@ fun DrmItem(
     index: Int = 0,
     count: Int = 1,
     isSelected: Boolean = false,
+    isSelectedProvider: (() -> Boolean)? = null,
     searchQuery: String = "",
     chevronPainter: Painter? = null,
+    textMeasurer: TextMeasurer = rememberTextMeasurer(cacheSize = 0),
+    resources: Resources = LocalResources.current,
+    activity: Activity? = LocalActivity.current,
+    rowResources: DrmRowResources = rememberDrmRowResources(resources, activity),
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchorOffset by remember { mutableStateOf<IntOffset?>(null) }
 
-    val isRowSelected = isSelected
+    val isRowSelected =
+        if (isSelectedProvider != null) {
+            val selected by remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
+            selected
+        } else {
+            isSelected
+        }
     val primaryColor = MaterialTheme.colorScheme.primary
     val overlineColor =
         if (isRowSelected) MaterialTheme.colorScheme.onSecondaryContainer else primaryColor
@@ -368,23 +448,13 @@ fun DrmItem(
             else null
         }
 
-    val resources = LocalResources.current
     val selection = LocalExportSelection.current
-    val showActionsLabel = stringResource(R.string.action_show_actions)
-    val copyNameLabel = stringResource(R.string.context_menu_copy_drm_name)
-    val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
-    val shareLabel = stringResource(R.string.action_share)
-    val openInNewWindowLabel = stringResource(R.string.context_menu_open_in_new_window)
-    val drmCategoryLabel = stringResource(R.string.category_drm)
-
-    val activity = LocalActivity.current
     val onOpenInNewWindow: (() -> Unit)? =
-        if (activity?.canShowMultipleWindows() == true) {
+        if (rowResources.canShowMultipleWindows && activity != null) {
             { activity.openNewWindow(drm) }
         } else {
             null
         }
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val dragContainerColor = MaterialTheme.colorScheme.secondaryContainer
     val dragContentColor = MaterialTheme.colorScheme.onSecondaryContainer
     val dragBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -401,20 +471,20 @@ fun DrmItem(
                 }
                 customActions =
                     listOfNotNull(
-                        CustomAccessibilityAction(copyNameLabel) {
+                        CustomAccessibilityAction(rowResources.copyNameLabel) {
                             onCopyName()
                             true
                         },
-                        CustomAccessibilityAction(copyDetailsLabel) {
+                        CustomAccessibilityAction(rowResources.copyDetailsLabel) {
                             onCopyDetails()
                             true
                         },
-                        CustomAccessibilityAction(shareLabel) {
+                        CustomAccessibilityAction(rowResources.shareLabel) {
                             onShare()
                             true
                         },
                         onOpenInNewWindow?.let { openInNewWindow ->
-                            CustomAccessibilityAction(openInNewWindowLabel) {
+                            CustomAccessibilityAction(rowResources.openInNewWindowLabel) {
                                 openInNewWindow()
                                 true
                             }
@@ -441,7 +511,7 @@ fun DrmItem(
                     )
                 },
                 transferData = { _ ->
-                    createItemDragTransferData(drm, drmCategoryLabel, activity, selection)
+                    createItemDragTransferData(drm, rowResources.drmCategoryLabel, activity, selection)
                 },
             )
 
@@ -458,7 +528,7 @@ fun DrmItem(
         SelectableSegmentedRow(
             modifier = rowModifier,
             isTwoPane = isTwoPane,
-            isSelected = isSelected,
+            isSelected = isRowSelected,
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = itemRowColors(),
             onClick = onClick,
@@ -466,10 +536,10 @@ fun DrmItem(
                 menuAnchorOffset = null
                 showMenu = true
             },
-            onLongClickLabel = showActionsLabel,
+            onLongClickLabel = rowResources.showActionsLabel,
             overlineContent = {
                 Text(
-                    text = stringResource(R.string.category_drm),
+                    text = rowResources.drmCategoryLabel,
                     style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
                     color = overlineColor,
                 )

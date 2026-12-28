@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.background
@@ -19,12 +20,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.util.packInts
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -66,49 +71,26 @@ fun ItemScreen(
     val context = LocalContext.current
     val isInspectionMode = LocalInspectionMode.current
     val coroutineScope = rememberCoroutineScope()
-    val showHwIcon by
+    val listSettings by
         if (isInspectionMode) {
-            remember { mutableStateOf(true) }
+            remember { mutableStateOf(ItemListSettings()) }
         } else {
             remember(context) {
                     context.settingsRepository.settingsStateFlow
-                        .map { it.showHwIcon }
+                        .map { ItemListSettings(it.showHwIcon, it.filterType, it.showHwCodecsOnly) }
                         .distinctUntilChanged()
                 }
-                .collectAsStateWithLifecycle(initialValue = true)
-        }
-    val filterType by
-        if (isInspectionMode) {
-            remember { mutableStateOf("2") }
-        } else {
-            remember(context) {
-                    context.settingsRepository.settingsStateFlow
-                        .map { it.filterType }
-                        .distinctUntilChanged()
-                }
-                .collectAsStateWithLifecycle(
-                    initialValue =
+                .collectAsState(
+                    initial =
                         remember(context) {
-                            context.settingsRepository.getSettingsSync().filterType
+                            val s = context.settingsRepository.getSettingsSync()
+                            ItemListSettings(s.showHwIcon, s.filterType, s.showHwCodecsOnly)
                         }
                 )
         }
-    val showHwCodecsOnly by
-        if (isInspectionMode) {
-            remember { mutableStateOf(false) }
-        } else {
-            remember(context) {
-                    context.settingsRepository.settingsStateFlow
-                        .map { it.showHwCodecsOnly }
-                        .distinctUntilChanged()
-                }
-                .collectAsStateWithLifecycle(
-                    initialValue =
-                        remember(context) {
-                            context.settingsRepository.getSettingsSync().showHwCodecsOnly
-                        }
-                )
-        }
+    val showHwIcon = listSettings.showHwIcon
+    val filterType = listSettings.filterType
+    val showHwCodecsOnly = listSettings.showHwCodecsOnly
     val isTwoPane = currentPaneDirective().hasTwoPanes
 
     if (isLoading) {
@@ -123,7 +105,7 @@ fun ItemScreen(
             val key =
                 if (infoType == InfoType.DRM) infoType.name
                 else "${infoType.name}:$filterType:$showHwCodecsOnly"
-            SideEffect { selection.bind(key, exportItems) }
+            SideEffect(selection, key, exportItems) { selection.bind(key, exportItems) }
         }
         Box(
             modifier =
@@ -216,20 +198,20 @@ fun ItemScreen(
                         return@LaunchedEffect
                     snapshotFlow {
                         if (listState.isScrollInProgress) {
-                            null
+                            -1L
                         } else {
                             val visible = listState.layoutInfo.visibleItemsInfo
-                            if (visible.isEmpty()) null
-                            else visible.first().index to visible.last().index
+                            if (visible.isEmpty()) -1L
+                            else packInts(visible.first().index, visible.last().index)
                         }
                     }
                         .distinctUntilChanged()
-                        .collectLatest { range ->
-                            if (range == null) return@collectLatest
+                        .collectLatest { packedRange ->
+                            if (packedRange == -1L) return@collectLatest
                             delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
-                            val startIndex = range.first.coerceAtLeast(0)
+                            val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
                             val endIndex =
-                                (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                                (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
                                     .coerceAtMost(activeList.size - 1)
                             if (startIndex <= endIndex) {
                                 val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
@@ -248,9 +230,16 @@ fun ItemScreen(
                     else null
                 val chevronPainter =
                     if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+                val resources = LocalResources.current
+                val activity = LocalActivity.current
+                val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+                val codecRowResources =
+                    if (infoType != InfoType.DRM) rememberCodecRowResources(resources, activity)
+                    else null
+                val drmRowResources =
+                    if (infoType == InfoType.DRM) rememberDrmRowResources(resources, activity)
+                    else null
                 ExportSelectionActions(selection, exportItems)
-                val selected = selection?.items.orEmpty()
-                val selecting = selected.isNotEmpty() && selection?.source === exportItems
                 LazyColumn(
                     modifier =
                         Modifier.weight(1f)
@@ -271,6 +260,7 @@ fun ItemScreen(
                 ) {
                     if (infoType == InfoType.DRM) {
                         drmList?.let { list ->
+                            val rowRes = checkNotNull(drmRowResources)
                             items(
                                 count = list.size,
                                 key = { index -> list[index].id },
@@ -284,8 +274,22 @@ fun ItemScreen(
                                     isTwoPane = isTwoPane,
                                     index = index,
                                     count = list.size,
-                                    isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
+                                    isSelectedProvider = {
+                                        val selected = selection?.items
+                                        if (
+                                            !selected.isNullOrEmpty() &&
+                                                selection.source === exportItems
+                                        ) {
+                                            item in selected
+                                        } else {
+                                            isTwoPane && selectedItem == item
+                                        }
+                                    },
                                     chevronPainter = chevronPainter,
+                                    textMeasurer = textMeasurer,
+                                    resources = resources,
+                                    activity = activity,
+                                    rowResources = rowRes,
                                     onClick = { onItemClick(item) },
                                     onCopyName = { onCopyName(item) },
                                     onCopyDetails = { onCopyDetails(item) },
@@ -295,6 +299,7 @@ fun ItemScreen(
                         }
                     } else {
                         codecList?.let { list ->
+                            val rowRes = checkNotNull(codecRowResources)
                             items(
                                 count = list.size,
                                 key = { index -> list[index].id },
@@ -309,10 +314,24 @@ fun ItemScreen(
                                     isTwoPane = isTwoPane,
                                     index = index,
                                     count = list.size,
-                                    isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
+                                    isSelectedProvider = {
+                                        val selected = selection?.items
+                                        if (
+                                            !selected.isNullOrEmpty() &&
+                                                selection.source === exportItems
+                                        ) {
+                                            item in selected
+                                        } else {
+                                            isTwoPane && selectedItem == item
+                                        }
+                                    },
                                     warningPainter = warningPainter,
                                     hardwarePainter = hardwarePainter,
                                     chevronPainter = chevronPainter,
+                                    textMeasurer = textMeasurer,
+                                    resources = resources,
+                                    activity = activity,
+                                    rowResources = rowRes,
                                     onClick = { onItemClick(item) },
                                     onCopyName = { onCopyName(item) },
                                     onCopyDetails = { onCopyDetails(item) },
@@ -327,6 +346,13 @@ fun ItemScreen(
         }
     }
 }
+
+@Immutable
+private data class ItemListSettings(
+    val showHwIcon: Boolean = true,
+    val filterType: String = "2",
+    val showHwCodecsOnly: Boolean = false,
+)
 
 @Composable
 private fun CodecFilterChipRow(

@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
 import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.collection.objectListOf
@@ -18,6 +19,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,15 +30,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -91,8 +94,8 @@ fun SearchScreen(
                         .map { it.showHwIcon }
                         .distinctUntilChanged()
                 }
-                .collectAsStateWithLifecycle(
-                    initialValue =
+                .collectAsState(
+                    initial =
                         remember(context) {
                             context.settingsRepository.getSettingsSync().showHwIcon
                         }
@@ -160,7 +163,7 @@ fun SearchScreen(
     val selection = LocalExportSelection.current?.takeIf { it.searching }
     if (selection != null && !state.isLoading) {
         val key = "search:$filterAudio:$filterVideo:$filterDrm:$filterHwOnly:${state.query}"
-        SideEffect { selection.bind(key, exportItems) }
+        SideEffect(selection, key, exportItems) { selection.bind(key, exportItems) }
     }
 
     val showFilterChips = !state.isQueryEmpty && !state.isLoading && hasAnyRawResults
@@ -190,8 +193,14 @@ fun SearchScreen(
             val cacheWindow = remember {
                 LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
             }
-            val selected = selection?.items.orEmpty()
-            val selecting = selected.isNotEmpty() && selection?.source === exportItems
+            val resources = LocalResources.current
+            val activity = LocalActivity.current
+            val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+            val codecRowResources =
+                if (!isAudioEmpty || !isVideoEmpty) rememberCodecRowResources(resources, activity)
+                else null
+            val drmRowResources =
+                if (!isDrmEmpty) rememberDrmRowResources(resources, activity) else null
             Column(modifier = listModifier) {
                 if (hingeSplit == null) {
                     ExportSelectionActions(selection, exportItems)
@@ -215,6 +224,7 @@ fun SearchScreen(
                     cacheWindow = cacheWindow,
                 ) {
                     if (!isAudioEmpty) {
+                        val rowRes = checkNotNull(codecRowResources)
                         item(key = "header_audio", contentType = "header") {
                             SearchHeader(stringResource(R.string.category_audio))
                         }
@@ -233,13 +243,25 @@ fun SearchScreen(
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = audioResults.size,
-                                isSelected =
-                                    if (selecting) item in selected
-                                    else isTwoPane && selectedItem == item,
+                                isSelectedProvider = {
+                                    val selected = selection?.items
+                                    if (
+                                        !selected.isNullOrEmpty() &&
+                                            selection.source === exportItems
+                                    ) {
+                                        item in selected
+                                    } else {
+                                        isTwoPane && selectedItem == item
+                                    }
+                                },
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
                                 chevronPainter = chevronPainter,
+                                textMeasurer = textMeasurer,
+                                resources = resources,
+                                activity = activity,
+                                rowResources = rowRes,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },
@@ -249,6 +271,7 @@ fun SearchScreen(
                     }
 
                     if (!isVideoEmpty) {
+                        val rowRes = checkNotNull(codecRowResources)
                         item(key = "header_video", contentType = "header") {
                             SearchHeader(stringResource(R.string.category_video))
                         }
@@ -267,13 +290,25 @@ fun SearchScreen(
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = videoResults.size,
-                                isSelected =
-                                    if (selecting) item in selected
-                                    else isTwoPane && selectedItem == item,
+                                isSelectedProvider = {
+                                    val selected = selection?.items
+                                    if (
+                                        !selected.isNullOrEmpty() &&
+                                            selection.source === exportItems
+                                    ) {
+                                        item in selected
+                                    } else {
+                                        isTwoPane && selectedItem == item
+                                    }
+                                },
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
                                 chevronPainter = chevronPainter,
+                                textMeasurer = textMeasurer,
+                                resources = resources,
+                                activity = activity,
+                                rowResources = rowRes,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },
@@ -283,6 +318,7 @@ fun SearchScreen(
                     }
 
                     if (!isDrmEmpty) {
+                        val rowRes = checkNotNull(drmRowResources)
                         item(key = "header_drm", contentType = "header") {
                             SearchHeader(stringResource(R.string.category_drm))
                         }
@@ -300,11 +336,23 @@ fun SearchScreen(
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = drmResults.size,
-                                isSelected =
-                                    if (selecting) item in selected
-                                    else isTwoPane && selectedItem == item,
+                                isSelectedProvider = {
+                                    val selected = selection?.items
+                                    if (
+                                        !selected.isNullOrEmpty() &&
+                                            selection.source === exportItems
+                                    ) {
+                                        item in selected
+                                    } else {
+                                        isTwoPane && selectedItem == item
+                                    }
+                                },
                                 searchQuery = state.query,
                                 chevronPainter = chevronPainter,
+                                textMeasurer = textMeasurer,
+                                resources = resources,
+                                activity = activity,
+                                rowResources = rowRes,
                                 onClick = { onItemClick(item) },
                                 onCopyName = { onCopyName(item) },
                                 onCopyDetails = { onCopyDetails(item) },

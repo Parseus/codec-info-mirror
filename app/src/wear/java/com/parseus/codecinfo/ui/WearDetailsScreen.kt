@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.content.res.Resources
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.mutableObjectListOf
@@ -207,6 +208,7 @@ fun WearDetailsScreen(
             }
         } else {
             var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+            val resources = LocalResources.current
 
             TransformingLazyColumn(
                 state = columnState,
@@ -268,6 +270,7 @@ fun WearDetailsScreen(
                     DetailsPropertyItem(
                         property = propertyList[index],
                         transformationSpec = transformationSpec,
+                        resources = resources,
                     )
                 }
             }
@@ -375,10 +378,10 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
 private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
     property: DetailsProperty,
     transformationSpec: TransformationSpec,
+    resources: Resources = LocalResources.current,
 ) {
-    val resources = LocalResources.current
     val contentDescription =
-        remember(property) {
+        remember(property, resources) {
             resources.getString(
                 R.string.details_row_content_description,
                 property.name,

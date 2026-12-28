@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +56,7 @@ fun TvCodecItem(
     warningPainter: Painter? = null,
     hardwarePainter: Painter? = null,
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -78,7 +77,7 @@ fun TvCodecItem(
 
     Box(
         modifier =
-            Modifier.semantics(mergeDescendants = true) {
+            modifier.semantics(mergeDescendants = true) {
                 contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
                 role = Role.Button
                 customActions =
@@ -99,7 +98,7 @@ fun TvCodecItem(
             }
     ) {
         ListItem(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             selected = false,
             onClick = { onClick(codec) },
             onLongClick = { showMenu = true },
@@ -225,7 +224,7 @@ fun TvDrmItem(
     modifier: Modifier = Modifier,
     highlightedName: AnnotatedString? = null,
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -246,7 +245,7 @@ fun TvDrmItem(
 
     Box(
         modifier =
-            Modifier.semantics(mergeDescendants = true) {
+            modifier.semantics(mergeDescendants = true) {
                 contentDescription =
                     resources.getString(R.string.drm_row_content_description, drm.drmName)
                 role = Role.Button
@@ -268,7 +267,7 @@ fun TvDrmItem(
             }
     ) {
         ListItem(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             selected = false,
             onClick = { onClick(drm) },
             onLongClick = { showMenu = true },

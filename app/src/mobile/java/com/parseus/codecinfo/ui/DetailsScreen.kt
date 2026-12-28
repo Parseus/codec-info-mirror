@@ -99,16 +99,6 @@ fun DetailsScreen(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
         if (isTwoPane) {
-            val isScrolled by
-                remember(scrollBehavior) {
-                    derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
-                }
-            val dividerAlpha by
-                animateFloatAsState(
-                    targetValue = if (isScrolled) 1f else 0f,
-                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "twoPaneDividerAlpha",
-                )
             CenterAlignedTopAppBar(
                 title = {
                     Text(
@@ -136,10 +126,7 @@ fun DetailsScreen(
                     ),
                 scrollBehavior = scrollBehavior,
             )
-            HorizontalDivider(
-                modifier = Modifier.graphicsLayer { alpha = dividerAlpha },
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            TwoPaneScrolledDivider(scrollBehavior = scrollBehavior)
         } else {
             MediumFlexibleTopAppBar(
                 title = {
@@ -247,6 +234,27 @@ fun DetailsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun TwoPaneScrolledDivider(
+    scrollBehavior: TopAppBarScrollBehavior,
+    modifier: Modifier = Modifier,
+) {
+    val isScrolled by
+        remember(scrollBehavior) {
+            computedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+        }
+    val dividerAlpha by
+        animateFloatAsState(
+            targetValue = if (isScrolled) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "twoPaneDividerAlpha",
+        )
+    HorizontalDivider(
+        modifier = modifier.graphicsLayer { alpha = dividerAlpha },
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 @Composable

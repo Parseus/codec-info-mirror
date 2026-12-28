@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,11 +19,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.packInts
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -83,8 +88,8 @@ fun WearItemScreen(
                     .map { it.showHwIcon }
                     .distinctUntilChanged()
             }
-            .collectAsStateWithLifecycle(
-                initialValue =
+            .collectAsState(
+                initial =
                     remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
             )
 
@@ -154,19 +159,19 @@ fun WearItemScreenContent(
             return@LaunchedEffect
         snapshotFlow {
             if (columnState.isScrollInProgress) {
-                null
+                -1L
             } else {
                 val visible = columnState.layoutInfo.visibleItems
-                if (visible.isEmpty()) null else visible.first().index to visible.last().index
+                if (visible.isEmpty()) -1L else packInts(visible.first().index, visible.last().index)
             }
         }
             .distinctUntilChanged()
-            .collectLatest { range ->
-                if (range == null) return@collectLatest
+            .collectLatest { packedRange ->
+                if (packedRange == -1L) return@collectLatest
                 delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
-                val startIndex = range.first.coerceAtLeast(0)
+                val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
                 val endIndex =
-                    (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD).coerceAtMost(
+                    (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD).coerceAtMost(
                         activeList.size - 1
                     )
                 if (startIndex <= endIndex) {
@@ -253,6 +258,7 @@ fun WearItemScreenContent(
                     if (infoType != InfoType.DRM && !isAmbientMode && showHwIcon)
                         painterResource(R.drawable.ic_hardware)
                     else null
+                val resources = LocalResources.current
                 TransformingLazyColumn(
                     state = columnState,
                     contentPadding = paddingValues,
@@ -270,6 +276,7 @@ fun WearItemScreenContent(
                                     drm = item,
                                     onClick = { onItemClick(item) },
                                     transformationSpec = transformationSpec,
+                                    resources = resources,
                                 )
                             }
                         }
@@ -289,6 +296,7 @@ fun WearItemScreenContent(
                                     showHwIcon = showHwIcon,
                                     warningPainter = warningPainter,
                                     hardwarePainter = hardwarePainter,
+                                    resources = resources,
                                 )
                             }
                         }

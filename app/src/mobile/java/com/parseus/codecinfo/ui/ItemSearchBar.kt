@@ -32,6 +32,7 @@ import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
@@ -118,8 +119,8 @@ fun ItemSearchBar(
                     .map { it.immersiveMode }
                     .distinctUntilChanged()
             }
-            .collectAsStateWithLifecycle(
-                initialValue =
+            .collectAsState(
+                initial =
                     remember(context) { context.settingsRepository.getSettingsSync().immersiveMode }
             )
 
@@ -142,42 +143,41 @@ fun ItemSearchBar(
         }
     }
 
-    // Lazily initialize search data once the search bar is expanded or receives a query.
+    // Lazily initialize search data, expand on external query changes, and handle external expand
+    // requests (ACTION_SEARCH, ACTION_PROCESS_TEXT, voice search, Ctrl+V).
     val selection = LocalExportSelection.current
     LaunchedEffect(searchBarState, queryState, viewModel, context, selection) {
-        snapshotFlow {
-            val expanded = searchBarState.targetValue == SearchBarValue.Expanded
-            expanded to (expanded || queryState.text.isNotEmpty())
-        }
-            .distinctUntilChanged()
-            .collect { state ->
-                selection?.setSearchExpanded(state.first)
-                viewModel.isSearchExpanded = state.first
-                if (state.second) {
-                    viewModel.initData(context)
-                }
+        launch {
+            snapshotFlow {
+                val expanded = searchBarState.targetValue == SearchBarValue.Expanded
+                expanded to (expanded || queryState.text.isNotEmpty())
             }
-    }
-
-    // Expand automatically when a non-empty query is injected externally (e.g., voice search or
-    // Ctrl+V).
-    LaunchedEffect(searchBarState, queryState) {
-        snapshotFlow { queryState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { text ->
-                if (text.isNotEmpty() && searchBarState.targetValue == SearchBarValue.Collapsed) {
+                .distinctUntilChanged()
+                .collect { state ->
+                    selection?.setSearchExpanded(state.first)
+                    viewModel.isSearchExpanded = state.first
+                    if (state.second) {
+                        viewModel.initData(context)
+                    }
+                }
+        }
+        launch {
+            snapshotFlow { queryState.text.toString() }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { text ->
+                    if (
+                        text.isNotEmpty() && searchBarState.targetValue == SearchBarValue.Collapsed
+                    ) {
+                        searchBarState.animateToExpanded()
+                    }
+                }
+        }
+        launch {
+            viewModel.expandRequests.collect {
+                if (searchBarState.targetValue == SearchBarValue.Collapsed) {
                     searchBarState.animateToExpanded()
                 }
-            }
-    }
-
-    // Expand on queries submitted from outside the app (ACTION_SEARCH, ACTION_PROCESS_TEXT),
-    // including cold starts.
-    LaunchedEffect(searchBarState, viewModel) {
-        viewModel.expandRequests.collect {
-            if (searchBarState.targetValue == SearchBarValue.Collapsed) {
-                searchBarState.animateToExpanded()
             }
         }
     }
@@ -396,7 +396,7 @@ private fun SearchBarTopInsetSpacer(
 ) {
     val useScrolledColor by
         remember(scrollBehavior) {
-            derivedStateOf {
+            computedStateOf {
                 val state = scrollBehavior.scrollState
                 val limit = state.scrollOffsetLimit
                 val isBarVisible = limit == 0f || state.scrollOffset > limit + 0.5f
@@ -655,16 +655,19 @@ private fun SearchInputField(
                     target = plainTextDragTracker,
                 )
                 .contentReceiver(receiveContentListener)
-                .drawWithContent {
-                    drawContent()
-                    val color = dragBorderColor.value
-                    if (color.alpha > 0f) {
-                        val outline = inputFieldShape.createOutline(size, layoutDirection, this)
-                        drawOutline(
-                            outline = outline,
-                            color = color,
-                            style = Stroke(width = DRAG_TARGET_BORDER_WIDTH.toPx()),
-                        )
+                .drawWithCache {
+                    val outline = inputFieldShape.createOutline(size, layoutDirection, this)
+                    val stroke = Stroke(width = DRAG_TARGET_BORDER_WIDTH.toPx())
+                    onDrawWithContent {
+                        drawContent()
+                        val color = dragBorderColor.value
+                        if (color.alpha > 0f) {
+                            drawOutline(
+                                outline = outline,
+                                color = color,
+                                style = stroke,
+                            )
+                        }
                     }
                 }
                 .testTag("SearchField"),

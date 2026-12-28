@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +36,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.util.packInts
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
@@ -78,49 +82,28 @@ fun ItemScreen(
     val context = LocalContext.current
     val isInspectionMode = LocalInspectionMode.current
     val coroutineScope = rememberCoroutineScope()
-    val showHwIcon by
+    val listSettings by
         if (isInspectionMode) {
-            remember { mutableStateOf(true) }
+            remember { mutableStateOf(TvItemListSettings()) }
         } else {
             remember(context) {
                     context.settingsRepository.settingsStateFlow
-                        .map { it.showHwIcon }
+                        .map {
+                            TvItemListSettings(it.showHwIcon, it.filterType, it.showHwCodecsOnly)
+                        }
                         .distinctUntilChanged()
                 }
-                .collectAsStateWithLifecycle(initialValue = true)
-        }
-    val filterType by
-        if (isInspectionMode) {
-            remember { mutableStateOf("2") }
-        } else {
-            remember(context) {
-                    context.settingsRepository.settingsStateFlow
-                        .map { it.filterType }
-                        .distinctUntilChanged()
-                }
-                .collectAsStateWithLifecycle(
-                    initialValue =
+                .collectAsState(
+                    initial =
                         remember(context) {
-                            context.settingsRepository.getSettingsSync().filterType
+                            val s = context.settingsRepository.getSettingsSync()
+                            TvItemListSettings(s.showHwIcon, s.filterType, s.showHwCodecsOnly)
                         }
                 )
         }
-    val showHwCodecsOnly by
-        if (isInspectionMode) {
-            remember { mutableStateOf(false) }
-        } else {
-            remember(context) {
-                    context.settingsRepository.settingsStateFlow
-                        .map { it.showHwCodecsOnly }
-                        .distinctUntilChanged()
-                }
-                .collectAsStateWithLifecycle(
-                    initialValue =
-                        remember(context) {
-                            context.settingsRepository.getSettingsSync().showHwCodecsOnly
-                        }
-                )
-        }
+    val showHwIcon = listSettings.showHwIcon
+    val filterType = listSettings.filterType
+    val showHwCodecsOnly = listSettings.showHwCodecsOnly
 
     if (isLoading) {
         ItemScreenSkeleton(modifier = modifier)
@@ -184,20 +167,20 @@ fun ItemScreen(
                     if (activeList == null || activeList.isEmpty()) return@LaunchedEffect
                     snapshotFlow {
                         if (listState.isScrollInProgress) {
-                            null
+                            -1L
                         } else {
                             val visible = listState.layoutInfo.visibleItemsInfo
-                            if (visible.isEmpty()) null
-                            else visible.first().index to visible.last().index
+                            if (visible.isEmpty()) -1L
+                            else packInts(visible.first().index, visible.last().index)
                         }
                     }
                         .distinctUntilChanged()
-                        .collectLatest { range ->
-                            if (range == null) return@collectLatest
+                        .collectLatest { packedRange ->
+                            if (packedRange == -1L) return@collectLatest
                             delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
-                            val startIndex = range.first.coerceAtLeast(0)
+                            val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
                             val endIndex =
-                                (range.second + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                                (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
                                     .coerceAtMost(activeList.size - 1)
                             if (startIndex <= endIndex) {
                                 val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
@@ -272,6 +255,13 @@ fun ItemScreen(
         }
     }
 }
+
+@Immutable
+private data class TvItemListSettings(
+    val showHwIcon: Boolean = true,
+    val filterType: String = "2",
+    val showHwCodecsOnly: Boolean = false,
+)
 
 @Composable
 private fun TvFilterChipRow(

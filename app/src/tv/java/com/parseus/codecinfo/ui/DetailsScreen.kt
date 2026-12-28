@@ -241,7 +241,7 @@ private fun DetailsPropertyItem(
     onCopyValue: () -> Unit,
     onCopyFull: () -> Unit,
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val headlineColor =
