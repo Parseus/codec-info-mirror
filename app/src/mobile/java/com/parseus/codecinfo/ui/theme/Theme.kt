@@ -12,7 +12,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.materialkolor.PaletteStyle
 import com.materialkolor.material3.DynamicMaterialExpressiveTheme
 import com.parseus.codecinfo.data.settingsRepository
@@ -52,8 +52,8 @@ fun CodecInfoTheme(
                         .map { it.dynamicTheme }
                         .distinctUntilChanged()
                 }
-                .collectAsStateWithLifecycle(
-                    initialValue =
+                .collectAsState(
+                    initial =
                         remember(context) {
                             context.settingsRepository.getSettingsSync().dynamicTheme
                         }
@@ -66,9 +66,9 @@ fun CodecInfoTheme(
         LocalIsPrecisePointer provides isPrecisePointer,
     ) {
         if (isNativeMonetAvailable() && dynamicColor) {
-            val configuration = LocalConfiguration.current
+            val uiMode = LocalConfiguration.current.uiMode
             val colorScheme =
-                remember(context, darkTheme, configuration) {
+                remember(context, darkTheme, uiMode) {
                     if (darkTheme) dynamicDarkColorScheme(context)
                     else dynamicLightColorScheme(context)
                 }
@@ -97,7 +97,7 @@ fun CodecInfoTheme(
     val view = LocalView.current
     val activity = LocalActivity.current
     if (!view.isInEditMode) {
-        DisposableEffect(darkTheme, view, activity) {
+        SideEffect(darkTheme, view, activity) {
             val window = activity?.window
             window?.let {
                 val insetsController = WindowCompat.getInsetsController(window, view)
@@ -117,7 +117,6 @@ fun CodecInfoTheme(
                     )
                 }
             }
-            onDispose {}
         }
     }
 }

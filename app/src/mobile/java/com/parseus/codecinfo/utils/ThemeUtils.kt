@@ -4,13 +4,16 @@ import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.AppTheme
 import java.util.Locale
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 private const val MIN_SAMSUNG_ONE_UI_VERSION = 40100L
 private const val UNKNOWN_ONE_UI_VERSION = -1L
@@ -91,12 +94,21 @@ fun shouldUseDarkTheme(): Boolean {
     if (LocalInspectionMode.current) return isSystemInDarkTheme()
 
     val context = LocalContext.current
-    val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
+    val darkTheme by
+        remember(context) {
+                context.settingsRepository.settingsStateFlow
+                    .map { it.darkTheme }
+                    .distinctUntilChanged()
+            }
+            .collectAsState(
+                initial =
+                    remember(context) { context.settingsRepository.getSettingsSync().darkTheme }
+            )
 
     val batterySaverActive =
-        settings.darkTheme == AppTheme.BatterySaver.value && rememberBatterySaverActive()
+        darkTheme == AppTheme.BatterySaver.value && rememberBatterySaverActive()
 
-    return when (settings.darkTheme) {
+    return when (darkTheme) {
         AppTheme.Light.value -> false
         AppTheme.Dark.value -> true
         AppTheme.BatterySaver.value -> batterySaverActive

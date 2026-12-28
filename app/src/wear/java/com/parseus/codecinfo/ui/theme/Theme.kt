@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui.theme
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.MotionScheme
@@ -104,8 +104,8 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
                         .map { it.dynamicTheme }
                         .distinctUntilChanged()
                 }
-                .collectAsStateWithLifecycle(
-                    initialValue =
+                .collectAsState(
+                    initial =
                         remember(context) {
                             context.settingsRepository.getSettingsSync().dynamicTheme
                         }
@@ -116,8 +116,8 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
     val colorScheme =
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && dynamicColor -> {
-                val configuration = LocalConfiguration.current
-                remember(context, configuration) { dynamicColorScheme(context) }
+                val uiMode = LocalConfiguration.current.uiMode
+                remember(context, uiMode) { dynamicColorScheme(context) }
                     ?: rememberCodecInfoColorScheme()
             }
 
