@@ -2,7 +2,6 @@ package com.parseus.codecinfo.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,7 +28,6 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false,
 ) {
-    val rememberedOnClick = remember(action) { onClick }
     Button(
         label = { Text(stringResource(action.titleResId)) },
         icon = {
@@ -40,7 +38,7 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
                 )
             }
         },
-        onClick = rememberedOnClick,
+        onClick = onClick,
         modifier =
             modifier
                 .fillMaxWidth()
