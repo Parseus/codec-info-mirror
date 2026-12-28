@@ -111,26 +111,35 @@ internal fun CodecInfoWidgetContent(summary: WidgetSummary) {
 private fun CompactStripContent(summary: WidgetSummary, columns: Int) {
     val context = LocalContext.current
     if (columns == 1) {
-        Box(
-            modifier =
-                GlanceModifier.fillMaxSize()
-                    .background(GlanceTheme.colors.surface)
-                    .cornerRadius(CARD_CORNER_RADIUS)
-                    .clickable(
-                        createLaunchAction(
-                            context,
-                            ACTION_OPEN_TAB,
-                            "tab/${InfoType.Audio.tabPosition}",
-                            InfoType.Audio.tabPosition,
-                        )
-                    ),
-            contentAlignment = Alignment.Center,
+        Scaffold(
+            backgroundColor = GlanceTheme.colors.surface,
+            horizontalPadding = 0.dp,
         ) {
-            Text(
-                text = "${context.getString(R.string.widget_codecs_label)} ${summary.totalCodecs}",
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = LABEL_TEXT_SIZE),
-                maxLines = 1,
-            )
+            Box(
+                modifier =
+                    GlanceModifier.fillMaxSize()
+                        .clickable(
+                            createLaunchAction(
+                                context,
+                                ACTION_OPEN_TAB,
+                                "tab/${InfoType.Audio.tabPosition}",
+                                InfoType.Audio.tabPosition,
+                            )
+                        )
+                        .padding(horizontal = COMPACT_HORIZONTAL_PADDING),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text =
+                        "${context.getString(R.string.widget_codecs_label)} ${summary.totalCodecs}",
+                    style =
+                        TextStyle(
+                            color = GlanceTheme.colors.onSurface,
+                            fontSize = LABEL_TEXT_SIZE,
+                        ),
+                    maxLines = 1,
+                )
+            }
         }
         return
     }
