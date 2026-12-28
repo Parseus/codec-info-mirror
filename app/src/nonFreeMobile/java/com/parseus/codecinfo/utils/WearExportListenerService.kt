@@ -34,6 +34,7 @@ class WearExportListenerService : WearableListenerService() {
         val exportDir = WearExportStore.getExportDir(this)
         val tempFile = File(exportDir, "$safeName.${System.nanoTime()}.tmp")
         pendingTransfers[channel] = PendingTransfer(tempFile = tempFile, fileName = safeName)
+        WearExportStore.cleanupOrphanedTempFiles(this, activeTempFiles())
 
         channelClient.receiveFile(channel, Uri.fromFile(tempFile), false).addOnFailureListener {
             pendingTransfers.remove(channel)
@@ -66,17 +67,8 @@ class WearExportListenerService : WearableListenerService() {
                 return
             }
 
-            val exportDir = WearExportStore.getExportDir(this)
-            exportDir.listFiles()?.forEach { existing ->
-                if (existing != tempFile && !existing.name.endsWith(".tmp")) {
-                    existing.delete()
-                }
-            }
-
-            val finalFile = File(exportDir, transfer.fileName)
-            if (finalFile.exists()) {
-                finalFile.delete()
-            }
+            val batchDir = WearExportStore.createExportBatchDir(this)
+            val finalFile = File(batchDir, transfer.fileName)
             val moved =
                 tempFile.renameTo(finalFile) ||
                     run {
@@ -89,7 +81,10 @@ class WearExportListenerService : WearableListenerService() {
                             false
                         }
                     }
-            if (!moved) return
+            if (!moved) {
+                batchDir.delete()
+                return
+            }
 
             val export =
                 ReceivedWearExport(
@@ -100,7 +95,11 @@ class WearExportListenerService : WearableListenerService() {
             WearExportStore.publishReceivedExport(export)
             showWearExportNotification(this, export)
         } finally {
+            WearExportStore.cleanupOrphanedTempFiles(this, activeTempFiles())
             channelClient.close(channel)
         }
     }
+
+    private fun activeTempFiles(): Set<File> =
+        pendingTransfers.values.mapTo(HashSet()) { it.tempFile }
 }

@@ -24,6 +24,7 @@ import com.google.android.gms.wearable.Wearable
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ReceivedWearExport
 import com.parseus.codecinfo.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -54,6 +55,8 @@ suspend fun Context.hasPairedWearDevice(): Boolean =
             if (capabilityNodes.isNotEmpty()) return@withContext true
 
             Wearable.getNodeClient(this@hasPairedWearDevice).connectedNodes.await().isNotEmpty()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             false
         }

@@ -512,23 +512,46 @@ private suspend fun buildMarkdownContent(
     }
 }
 
+private fun prepareExportCacheDir(context: Context): File {
+    val exportDir = File(context.cacheDir, EXPORT_CACHE_DIR).apply { mkdirs() }
+    val cutoff = System.currentTimeMillis() - EXPORT_FILE_MAX_AGE_MS
+    exportDir.listFiles()?.forEach { file ->
+        if (file.lastModified() < cutoff) {
+            file.delete()
+        }
+    }
+    return exportDir
+}
+
 suspend fun writeExportToCacheFile(
     context: Context,
     fileName: String,
     content: String,
 ): Uri =
     withContext(Dispatchers.IO) {
-        val exportDir = File(context.cacheDir, EXPORT_CACHE_DIR).apply { mkdirs() }
-        val cutoff = System.currentTimeMillis() - EXPORT_FILE_MAX_AGE_MS
-        exportDir.listFiles()?.forEach { file ->
-            if (file.lastModified() < cutoff) {
-                file.delete()
-            }
-        }
+        val exportDir = prepareExportCacheDir(context)
         val safeFileName = sanitizeSegment(fileName)
         val outputFile = File(exportDir, safeFileName)
         outputFile.writeText(content, Charsets.UTF_8)
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outputFile)
+    }
+
+suspend fun stageFileForShare(
+    context: Context,
+    sourceFile: File,
+    fileName: String,
+): File? =
+    withContext(Dispatchers.IO) {
+        try {
+            if (!sourceFile.isFile) return@withContext null
+            val exportDir = prepareExportCacheDir(context)
+            val safeFileName = sanitizeSegment(fileName)
+            val outputFile = File(exportDir, safeFileName)
+            sourceFile.copyTo(outputFile, overwrite = true)
+            outputFile
+        } catch (_: Exception) {
+            null
+        }
     }
 
 fun createSafDocumentIntent(fileName: String, mimeType: String): Intent =

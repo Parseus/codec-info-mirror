@@ -21,6 +21,7 @@ import androidx.activity.viewModels
 import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -125,8 +126,13 @@ class MainActivity : BaseCodecInfoActivity() {
                             copyFileToUri(this@MainActivity, File(pendingWearPath), uri).also { ok
                                 ->
                                 if (ok) {
-                                    WearExportStore.clearPendingExport(this@MainActivity)
-                                    cancelWearExportNotification(this@MainActivity)
+                                    WearExportStore.clearPendingExport(
+                                        this@MainActivity,
+                                        pendingWearPath,
+                                    )
+                                    if (WearExportStore.pendingExport.value == null) {
+                                        cancelWearExportNotification(this@MainActivity)
+                                    }
                                 }
                             }
                         }
@@ -221,42 +227,30 @@ class MainActivity : BaseCodecInfoActivity() {
                         }
                     }
 
-                    val activeWindowId by
-                        WearExportStore.activeWindowId.collectAsStateWithLifecycle()
-                    val pendingWearExport by
-                        WearExportStore.pendingExport.collectAsStateWithLifecycle()
-                    val isSafAvailable by
-                        produceState(initialValue = false) {
-                            value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
-                        }
-                    if (activeWindowId == windowId) {
-                        pendingWearExport?.let { export ->
-                            val showEnableNotifications =
-                                notificationPermissionTick >= 0 &&
-                                    shouldOfferWearNotificationPermission()
-                            IncomingWearExportDialog(
-                                export = export,
-                                isSafAvailable = isSafAvailable,
-                                showEnableNotifications = showEnableNotifications,
-                                onShare = { shareWearExport(export) },
-                                onSaveToFile = {
-                                    mainViewModel.pendingSafRequest = null
-                                    mainViewModel.pendingSafWearFilePath = export.filePath
-                                    launchSafPicker(export.fileName, export.mimeType)
-                                },
-                                onEnableNotifications = {
-                                    requestWearNotificationPermission(
-                                        this@MainActivity,
-                                        notificationPermissionLauncher,
-                                    )
-                                },
-                                onDismiss = {
-                                    WearExportStore.clearPendingExport(this@MainActivity)
-                                    cancelWearExportNotification(this@MainActivity)
-                                },
+                    WearExportDialogHost(
+                        windowId = windowId,
+                        notificationPermissionTick = notificationPermissionTick,
+                        isSafCreateDocumentAvailable = ::isSafCreateDocumentAvailable,
+                        shouldOfferNotificationPermission = ::shouldOfferWearNotificationPermission,
+                        onShare = ::shareWearExport,
+                        onSaveToFile = { export ->
+                            mainViewModel.pendingSafRequest = null
+                            mainViewModel.pendingSafWearFilePath = export.filePath
+                            launchSafPicker(export.fileName, export.mimeType)
+                        },
+                        onEnableNotifications = {
+                            requestWearNotificationPermission(
+                                this@MainActivity,
+                                notificationPermissionLauncher,
                             )
-                        }
-                    }
+                        },
+                        onDismiss = { export ->
+                            WearExportStore.clearPendingExport(this@MainActivity, export.filePath)
+                            if (WearExportStore.pendingExport.value == null) {
+                                cancelWearExportNotification(this@MainActivity)
+                            }
+                        },
+                    )
 
                     CodecInfoApp(
                         onSettingsClick = { mainViewModel.pushBackstack(AppNavKey.Settings) },
@@ -625,20 +619,35 @@ class MainActivity : BaseCodecInfoActivity() {
         !isInMultiWindow && mainViewModel.isRequestedFullscreen
 
     private fun shareWearExport(export: ReceivedWearExport) {
-        val shareIntent =
-            buildFileShareIntent(
-                this,
-                File(export.filePath),
-                export.mimeType,
-                export.fileName,
-            )
-        if (!launchShareChooser(shareIntent)) {
-            lifecycleScope.launch {
-                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+        lifecycleScope.launch {
+            val stagedFile =
+                stageFileForShare(this@MainActivity, File(export.filePath), export.fileName)
+            if (stagedFile == null) {
+                WearExportStore.clearPendingExport(this@MainActivity, export.filePath)
+                if (WearExportStore.pendingExport.value == null) {
+                    cancelWearExportNotification(this@MainActivity)
+                }
+                mainViewModel.snackbarHostState.showSnackbar(
+                    getString(R.string.export_saved_error)
+                )
+                return@launch
             }
-        } else {
-            WearExportStore.clearPendingExport(this)
-            cancelWearExportNotification(this)
+            val shareIntent =
+                buildFileShareIntent(
+                    this@MainActivity,
+                    stagedFile,
+                    export.mimeType,
+                    export.fileName,
+                )
+            if (!launchShareChooser(shareIntent)) {
+                withContext(Dispatchers.IO) { stagedFile.delete() }
+                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.no_apps_for_action))
+            } else {
+                WearExportStore.clearPendingExport(this@MainActivity, export.filePath)
+                if (WearExportStore.pendingExport.value == null) {
+                    cancelWearExportNotification(this@MainActivity)
+                }
+            }
         }
     }
 
@@ -827,4 +836,37 @@ class MainActivity : BaseCodecInfoActivity() {
                 null
             }
         }
+}
+
+@Composable
+private fun WearExportDialogHost(
+    windowId: String,
+    notificationPermissionTick: Int,
+    isSafCreateDocumentAvailable: () -> Boolean,
+    shouldOfferNotificationPermission: () -> Boolean,
+    onShare: (ReceivedWearExport) -> Unit,
+    onSaveToFile: (ReceivedWearExport) -> Unit,
+    onEnableNotifications: () -> Unit,
+    onDismiss: (ReceivedWearExport) -> Unit,
+) {
+    val activeWindowId by WearExportStore.activeWindowId.collectAsStateWithLifecycle()
+    val pendingWearExport by WearExportStore.pendingExport.collectAsStateWithLifecycle()
+    val export = if (activeWindowId == windowId) pendingWearExport else null
+    if (export != null) {
+        val isSafAvailable by
+            produceState(initialValue = false, export) {
+                value = withContext(Dispatchers.IO) { isSafCreateDocumentAvailable() }
+            }
+        val showEnableNotifications =
+            notificationPermissionTick >= 0 && shouldOfferNotificationPermission()
+        IncomingWearExportDialog(
+            export = export,
+            isSafAvailable = isSafAvailable,
+            showEnableNotifications = showEnableNotifications,
+            onShare = { onShare(export) },
+            onSaveToFile = { onSaveToFile(export) },
+            onEnableNotifications = onEnableNotifications,
+            onDismiss = { onDismiss(export) },
+        )
+    }
 }

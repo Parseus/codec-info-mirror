@@ -7,7 +7,9 @@ import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import com.parseus.codecinfo.data.ExportPayload
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -28,6 +30,8 @@ suspend fun Context.isPhoneExportAvailable(): Boolean =
     withContext(Dispatchers.IO) {
         try {
             findBestPhoneExportNode() != null
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             false
         }
@@ -57,10 +61,14 @@ suspend fun Context.sendExportToPhone(payload: ExportPayload): Boolean =
                 }
                 true
             } finally {
-                try {
-                    channelClient.close(channel).await()
-                } catch (_: Exception) {}
+                withContext(NonCancellable) {
+                    try {
+                        channelClient.close(channel).await()
+                    } catch (_: Exception) {}
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             false
         }
