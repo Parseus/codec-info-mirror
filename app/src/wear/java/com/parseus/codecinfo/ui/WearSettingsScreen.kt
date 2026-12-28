@@ -43,7 +43,10 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun WearSettingsScreen(modifier: Modifier = Modifier) {
+fun WearSettingsScreen(
+    modifier: Modifier = Modifier,
+    onSettingChanged: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val settings by context.settingsRepository.settingsStateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
@@ -51,6 +54,7 @@ fun WearSettingsScreen(modifier: Modifier = Modifier) {
     WearSettingsScreenContent(
         settings = settings,
         onSettingUpdate = { key, value ->
+            onSettingChanged(key)
             coroutineScope.launch {
                 when (value) {
                     is Boolean -> context.settingsRepository.putBoolean(key, value)

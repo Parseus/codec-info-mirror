@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -14,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +39,6 @@ import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
-import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
@@ -108,6 +107,16 @@ fun WearApp(
         }
     }
 
+    var needsRefresh by rememberSaveable { mutableStateOf(false) }
+    val isSettingsOpen = backstack.any { it == WearNavKey.Settings }
+    LaunchedEffect(isSettingsOpen) {
+        if (!isSettingsOpen && needsRefresh) {
+            itemsViewModel.refreshData(context)
+            searchViewModel.refreshIfInitialized(context)
+            needsRefresh = false
+        }
+    }
+
     TrackScreenState(backstack.last().toString())
 
     val saveableStateDecorator = rememberSaveableStateHolderNavEntryDecorator<WearNavKey>()
@@ -144,7 +153,10 @@ fun WearApp(
                             },
                             onMoreActionClick = { action ->
                                 when (action.id) {
-                                    ID_SEARCH -> backstack.add(WearNavKey.Search())
+                                    ID_SEARCH -> {
+                                        searchViewModel.clearSearchQuery()
+                                        backstack.add(WearNavKey.Search)
+                                    }
                                     ID_SHARE -> backstack.add(WearNavKey.Share(scope = null))
                                     ID_WARNINGS -> backstack.add(WearNavKey.DeviceIssues)
                                     ID_DEVICE_INFO -> backstack.add(WearNavKey.DeviceInfo)
@@ -156,13 +168,11 @@ fun WearApp(
                         )
                     }
 
-                    entry<WearNavKey.Search> { key ->
-                        LaunchedEffect(key.initialQuery) {
-                            key.initialQuery?.let { searchViewModel.setSearchQuery(it) }
-                        }
+                    entry<WearNavKey.Search> {
                         WearSearchScreen(
                             viewModel = searchViewModel,
                             onSearchClick = onVoiceSearchClick,
+                            onClearQuery = { searchViewModel.clearSearchQuery() },
                             onItemClick = { item ->
                                 searchViewModel.addToHistory(
                                     context,
@@ -328,19 +338,14 @@ fun WearApp(
                         )
                     }
 
-                    entry<WearNavKey.Settings> { key ->
-                        val settingsRepository = context.settingsRepository
-                        val initialSettings = remember { settingsRepository.getSettingsSync() }
-                        DisposableEffect(key) {
-                            onDispose {
-                                val currentSettings = settingsRepository.getSettingsSync()
-                                if (shouldReload(initialSettings, currentSettings)) {
-                                    itemsViewModel.refreshData(context)
-                                    searchViewModel.refreshIfInitialized(context)
+                    entry<WearNavKey.Settings> {
+                        WearSettingsScreen(
+                            onSettingChanged = { key ->
+                                if (key in RELOAD_SETTING_KEYS) {
+                                    needsRefresh = true
                                 }
                             }
-                        }
-                        WearSettingsScreen()
+                        )
                     }
                 },
         )
@@ -357,14 +362,17 @@ fun WearApp(
     }
 }
 
-private fun shouldReload(old: Settings, new: Settings): Boolean {
-    return old.filterType != new.filterType ||
-        old.sortType != new.sortType ||
-        old.showAliases != new.showAliases ||
-        old.showHwIcon != new.showHwIcon ||
-        old.showHwCodecsOnly != new.showHwCodecsOnly ||
-        old.saveDetailsToLogcat != new.saveDetailsToLogcat
-}
+private val RELOAD_SETTING_KEYS =
+    setOf(
+        "known_values_color_profiles",
+        "known_values_profile_levels",
+        "known_resolutions",
+        "save_details_to_logcat",
+        "filter_type",
+        "sort_type",
+        "show_aliases",
+        "show_hw_codecs_only",
+    )
 
 private fun openUrl(context: Context, url: String) {
     val intent =
