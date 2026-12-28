@@ -27,7 +27,6 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportScope
-import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable
@@ -44,7 +43,6 @@ fun WearShareScreen(
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
-    val isDrmTab = InfoType.currentInfoType == InfoType.DRM
 
     ScreenScaffold(scrollState = columnState) { paddingValues ->
         TransformingLazyColumn(
@@ -91,16 +89,28 @@ fun WearShareScreen(
             }
 
             if (scope == null) {
-                item(key = "scope_current_list", contentType = "action") {
-                    val listScope = ExportScope.CurrentList(isDrm = isDrmTab)
+                item(key = "scope_codec_list", contentType = "action") {
                     MoreActionButton(
                         action =
                             MoreAction(
-                                ID_SHARE_ITEM_LIST,
-                                if (isDrmTab) R.string.drm_list else R.string.codec_list,
+                                ID_SHARE_CODEC_LIST,
+                                R.string.codec_list,
                                 R.drawable.ic_share,
                             ),
-                        onClick = { onScopeSelected(listScope) },
+                        onClick = { onScopeSelected(ExportScope.CurrentList(isDrm = false)) },
+                        transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode,
+                    )
+                }
+                item(key = "scope_drm_list", contentType = "action") {
+                    MoreActionButton(
+                        action =
+                            MoreAction(
+                                ID_SHARE_DRM_LIST,
+                                R.string.drm_list,
+                                R.drawable.ic_share,
+                            ),
+                        onClick = { onScopeSelected(ExportScope.CurrentList(isDrm = true)) },
                         transformationSpec = transformationSpec,
                         isAmbientMode = isAmbientMode,
                     )
@@ -159,9 +169,10 @@ fun WearShareScreen(
     }
 }
 
-private const val ID_SHARE_ITEM_LIST = 1
-private const val ID_SHARE_ALL_INFO = 2
-private const val ID_SHARE_LOCAL = 3
+private const val ID_SHARE_CODEC_LIST = 1
+private const val ID_SHARE_DRM_LIST = 2
+private const val ID_SHARE_ALL_INFO = 3
+private const val ID_SHARE_LOCAL = 4
 
 @WearPreviewDevices
 @Composable
