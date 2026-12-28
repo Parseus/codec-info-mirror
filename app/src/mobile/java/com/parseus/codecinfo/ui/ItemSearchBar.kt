@@ -74,6 +74,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.LocalIsPrecisePointer
 import com.parseus.codecinfo.utils.getCachedVoiceSearchAvailable
 import com.parseus.codecinfo.utils.isVoiceSearchAvailable
+import com.parseus.codecinfo.utils.sanitizeSearchQuery
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
 import com.parseus.codecinfo.viewmodels.SearchViewModel
@@ -1044,7 +1045,7 @@ private fun extractDroppedSearchQuery(clipData: ClipData?): String? {
                 null
             }
         }
-    return sanitizeProcessTextQuery(rawText)
+    return sanitizeSearchQuery(rawText)
 }
 
 @Preview(name = "Inactive state")

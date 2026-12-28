@@ -15,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshotFlow
-import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -52,12 +51,12 @@ import com.parseus.codecinfo.utils.itemsForInfoType
 import com.parseus.codecinfo.utils.launchShareChooser
 import com.parseus.codecinfo.utils.parseUuidOrNull
 import com.parseus.codecinfo.utils.populateAssistContent
+import com.parseus.codecinfo.utils.sanitizeSearchQuery
 import com.parseus.codecinfo.utils.sendExportToPhone
 import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
-import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -175,6 +174,18 @@ class WearMainActivity : BaseCodecInfoActivity() {
 
     private fun handleIntent(intent: Intent, backstack: MutableList<WearNavKey>) {
         when (intent.action) {
+            Intent.ACTION_SEARCH -> {
+                sanitizeSearchQuery(intent.getStringExtra(SearchManager.QUERY))?.also { query ->
+                    // The key may already be on top with a different query picked from the history.
+                    searchViewModel.setSearchQuery(query)
+                    searchViewModel.addToHistory(this, query)
+                    val searchKey = WearNavKey.Search(query)
+                    if (backstack.lastOrNull() != searchKey) {
+                        backstack.add(searchKey)
+                    }
+                }
+                intent.action = null
+            }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
                 if (backstack.lastOrNull() != WearNavKey.Settings) {
                     backstack.add(WearNavKey.Settings)
@@ -213,7 +224,6 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 openItemFromIntent(intent)
                 intent.action = null
             }
-            else -> handleLegacyExtras(intent, backstack)
         }
     }
 
@@ -243,40 +253,6 @@ class WearMainActivity : BaseCodecInfoActivity() {
                     }
                 }
             }
-        }
-    }
-
-    private fun handleLegacyExtras(intent: Intent, backstack: MutableList<WearNavKey>) {
-        val codecId = intent.getStringExtra("codecId")
-        val codecName = intent.getStringExtra("codecName")
-        val drmName = intent.getStringExtra("drmName")
-        val drmUuid =
-            IntentCompat.getSerializableExtra(intent, "drmUuid", UUID::class.java)
-                ?: parseUuidOrNull(intent.getStringExtra("drmUuid"))
-        val query = intent.getStringExtra(SearchManager.QUERY)
-
-        val hasCodec = codecId != null && codecName != null
-        val hasDrm = drmName != null && drmUuid != null
-        if (hasCodec || hasDrm) {
-            val detailsKey = WearNavKey.Details(codecId, codecName, drmName, drmUuid)
-            if (backstack.lastOrNull() != detailsKey) {
-                backstack.add(detailsKey)
-            }
-
-            // Clear intent extras to avoid re-triggering navigation on recomposition/new intent
-            intent.removeExtra("codecId")
-            intent.removeExtra("codecName")
-            intent.removeExtra("drmName")
-            intent.removeExtra("drmUuid")
-        } else if (!query.isNullOrBlank()) {
-            // The key may already be on top with a different query picked from the history.
-            searchViewModel.setSearchQuery(query)
-            searchViewModel.addToHistory(this, query)
-            val searchKey = WearNavKey.Search(query)
-            if (backstack.lastOrNull() != searchKey) {
-                backstack.add(searchKey)
-            }
-            intent.removeExtra(SearchManager.QUERY)
         }
     }
 

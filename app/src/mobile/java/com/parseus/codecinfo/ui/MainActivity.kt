@@ -376,16 +376,13 @@ class MainActivity : BaseCodecInfoActivity() {
             )
         when (intent.action) {
             Intent.ACTION_SEARCH -> {
-                intent
-                    .getStringExtra(SearchManager.QUERY)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.also { query ->
-                        // The search bar isn't visible on every screen, so start from the list.
-                        mainViewModel.popToRoot()
-                        searchViewModel.setSearchQuery(query)
-                        searchViewModel.addToHistory(this, query)
-                        searchViewModel.requestExpand()
-                    }
+                sanitizeSearchQuery(intent.getStringExtra(SearchManager.QUERY))?.also { query ->
+                    // The search bar isn't visible on every screen, so start from the list.
+                    mainViewModel.popToRoot()
+                    searchViewModel.setSearchQuery(query)
+                    searchViewModel.addToHistory(this, query)
+                    searchViewModel.requestExpand()
+                }
                 intent.action = null
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
@@ -427,12 +424,17 @@ class MainActivity : BaseCodecInfoActivity() {
             ACTION_SHARE_ALL,
             ACTION_SHARE_DETAILS -> {
                 // The scope comes with the intent, since it might be delivered to another window.
-                IntentCompat.getParcelableExtra(
-                        intent,
-                        EXTRA_EXPORT_SCOPE,
-                        ExportScope::class.java,
-                    )
-                    ?.let { scope -> shareFromIntent(scope, actionFormat) }
+                val scope =
+                    try {
+                        IntentCompat.getParcelableExtra(
+                            intent,
+                            EXTRA_EXPORT_SCOPE,
+                            ExportScope::class.java,
+                        )
+                    } catch (_: RuntimeException) {
+                        null
+                    }
+                scope?.let { shareFromIntent(it, actionFormat) }
                 intent.action = null
             }
             ACTION_HANDLE_WEAR_EXPORT -> {
@@ -447,20 +449,31 @@ class MainActivity : BaseCodecInfoActivity() {
 
     private fun shareFromIntent(scope: ExportScope, format: ExportFormat) {
         mainViewModel.viewModelScope.launch {
-            // The activity is exported, so make sure that such a codec actually exists.
-            if (
-                scope is ExportScope.CodecDetails &&
-                    itemsViewModel.findCodec(
+            val validScope = resolveSharedScope(scope) ?: return@launch
+            mainViewModel.requestExport(ExportRequest(validScope, format, ExportAction.Share))
+        }
+    }
+
+    /** The activity is exported, so make sure that the requested item actually exists. */
+    private suspend fun resolveSharedScope(scope: ExportScope): ExportScope? =
+        when (scope) {
+            is ExportScope.CodecDetails ->
+                itemsViewModel
+                    .findCodec(
                         scope.codecId,
                         scope.codecName,
                         scope.codecId.startsWith("audio/", ignoreCase = true),
-                    ) == null
-            ) {
-                return@launch
-            }
-            mainViewModel.requestExport(ExportRequest(scope, format, ExportAction.Share))
+                    )
+                    ?.let { ExportScope.fromItem(it) }
+            is ExportScope.DrmDetails ->
+                itemsViewModel.findDrm(scope.drmUuid)?.let { ExportScope.fromItem(it) }
+            // The app never sends it in an intent.
+            is ExportScope.Selection -> null
+            is ExportScope.CurrentList,
+            ExportScope.CodecAndDrmList,
+            ExportScope.AllInfo,
+            ExportScope.DeviceInfo -> scope
         }
-    }
 
     private fun openCodecFromShortcut(intent: Intent) {
         val shortcut = RecentCodec.fromIntent(intent) ?: return

@@ -33,6 +33,7 @@ import com.parseus.codecinfo.utils.initializeAppRating
 import com.parseus.codecinfo.utils.parseUuidOrNull
 import com.parseus.codecinfo.utils.populateAssistContent
 import com.parseus.codecinfo.utils.resolveAppNavAssistContext
+import com.parseus.codecinfo.utils.sanitizeSearchQuery
 import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
@@ -86,14 +87,11 @@ class TvMainActivity : BaseCodecInfoActivity() {
     private fun handleIntent(intent: Intent) {
         when (intent.action) {
             Intent.ACTION_SEARCH -> {
-                intent
-                    .getStringExtra(SearchManager.QUERY)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.also { query ->
-                        searchViewModel.setSearchQuery(query)
-                        searchViewModel.addToHistory(this, query)
-                        mainViewModel.pushBackstack(AppNavKey.Search)
-                    }
+                sanitizeSearchQuery(intent.getStringExtra(SearchManager.QUERY))?.also { query ->
+                    searchViewModel.setSearchQuery(query)
+                    searchViewModel.addToHistory(this, query)
+                    mainViewModel.pushBackstack(AppNavKey.Search)
+                }
                 intent.action = null
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {

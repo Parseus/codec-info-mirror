@@ -4,10 +4,7 @@ import android.app.Activity
 import android.app.SearchManager
 import android.content.Intent
 import android.os.Bundle
-import com.parseus.codecinfo.utils.WHITESPACE_REGEX
-
-private const val MAX_QUERY_LENGTH = 256
-private val SURROUNDING_QUOTES = charArrayOf('"', '\'', '`', '“', '”', '„', '‘', '’', '‚', '«', '»')
+import com.parseus.codecinfo.utils.sanitizeSearchQuery
 
 /**
  * Forwards text selected in other apps (ACTION_PROCESS_TEXT) to [MainActivity] as a search query.
@@ -27,7 +24,7 @@ class ProcessTextActivity : Activity() {
                 null
             }
 
-        sanitizeProcessTextQuery(text)?.let { query ->
+        sanitizeSearchQuery(text)?.let { query ->
             startActivity(
                 Intent(this, MainActivity::class.java).apply {
                     action = Intent.ACTION_SEARCH
@@ -42,17 +39,4 @@ class ProcessTextActivity : Activity() {
         }
         finish()
     }
-}
-
-internal fun sanitizeProcessTextQuery(text: CharSequence?): String? {
-    if (text.isNullOrBlank()) return null
-    // Limit the input before running a regex on a potentially huge selection.
-    return text
-        .subSequence(0, minOf(text.length, MAX_QUERY_LENGTH * 4))
-        .toString()
-        .replace(WHITESPACE_REGEX, " ")
-        .trim { it.isWhitespace() || it in SURROUNDING_QUOTES }
-        .take(MAX_QUERY_LENGTH)
-        .trimEnd()
-        .ifEmpty { null }
 }
