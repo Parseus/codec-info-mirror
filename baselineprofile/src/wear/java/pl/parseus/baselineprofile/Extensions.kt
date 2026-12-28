@@ -190,7 +190,7 @@ fun UiAutomatorTestScope.testSearch() {
     // Typing into the system RemoteInput UI isn't reliable, so open the search with a query
     // the same way as external intents do. This restarts the activity in the same process.
     device.executeShellCommand(
-        "am start -W --activity-clear-task -n $APP_PACKAGE_NAME/com.parseus.codecinfo.ui.WearMainActivity --es query avc"
+        "am start -W --activity-clear-task -a android.intent.action.SEARCH -n $APP_PACKAGE_NAME/com.parseus.codecinfo.ui.WearMainActivity --es query avc"
     )
 
     requireObjectByTag("SearchList", 10000L)
@@ -258,12 +258,12 @@ fun UiAutomatorTestScope.swipeToTab(direction: Direction, targetTab: String) {
 fun UiAutomatorTestScope.testSettingsRefresh() {
     openMoreAction("Settings")
 
-    // Toggle "Show an indicator on hardware codecs"
+    // Toggle "Save codec/DRM details to Logcat" to trigger a full list and cache refresh.
     val setting =
         requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-            hasTextContaining("Show an indicator on hardware codecs")
+            hasTextContaining("Save codec/DRM details to Logcat")
         }
-    checkNotNull(setting) { "Hardware codec indicator setting not found" }.click()
+    checkNotNull(setting) { "Logcat details setting not found" }.click()
     device.waitForIdle()
 
     // Go back and wait for content to refresh. The home pager is still on the "More" page, which
