@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -374,16 +375,19 @@ fun ItemSearchBarContent(
         )
     }
 
+    val expandedSearchBarModifier = Modifier.semantics { testTagsAsResourceId = true }
     if (useDockedSearchBar) {
         ExpandedDockedSearchBarWithGap(
             state = searchBarState,
             inputField = inputField,
+            modifier = expandedSearchBarModifier,
             content = resultsContent,
         )
     } else {
         ExpandedFullScreenSearchBar(
             state = searchBarState,
             inputField = inputField,
+            modifier = expandedSearchBarModifier,
             content = resultsContent,
         )
     }

@@ -52,7 +52,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -455,40 +454,33 @@ fun CodecInfoApp(
             currentDestination is AppNavKey.DeviceInfo ||
             currentDestination is AppNavKey.DeviceIssues
 
-    val currentSearchBarHost =
-        rememberUpdatedState<@Composable (SearchBarScrollBehavior?, Modifier) -> Unit> {
-            scrollBehavior,
-            searchModifier ->
-            CompositionLocalProvider(LocalExportSelection provides selection) {
-                ItemSearchBar(
-                    viewModel = searchViewModel,
-                    searchListState = searchListState,
-                    modifier = searchModifier,
-                    isWideScreen = isWideSearchBar,
-                    showWarning = showWarning,
-                    selectedItem = selectedItem,
-                    scrollBehavior = scrollBehavior,
-                    showFullscreenAction = showFullscreenAction,
-                    isFullscreenMode = isFullscreenMode,
-                    onItemClick = onItemClick,
-                    onCopyName = onCopyName,
-                    onCopyDetails = onCopyDetails,
-                    onShare = onShare,
-                    onSettingsClick = onSettingsClick,
-                    onDeviceInfoClick = onDeviceInfoClick,
-                    onDeviceIssuesClick = onDeviceIssuesClick,
-                    onVoiceSearchClick = onVoiceSearchClick,
-                    onShareDialogClick = onShareDetailed,
-                    onToggleFullscreen = onToggleFullscreen,
-                )
-            }
+    val searchBarContent: @Composable (SearchBarScrollBehavior?, Modifier) -> Unit = {
+        scrollBehavior,
+        searchModifier ->
+        CompositionLocalProvider(LocalExportSelection provides selection) {
+            ItemSearchBar(
+                viewModel = searchViewModel,
+                searchListState = searchListState,
+                modifier = searchModifier,
+                isWideScreen = isWideSearchBar,
+                showWarning = showWarning,
+                selectedItem = selectedItem,
+                scrollBehavior = scrollBehavior,
+                showFullscreenAction = showFullscreenAction,
+                isFullscreenMode = isFullscreenMode,
+                onItemClick = onItemClick,
+                onCopyName = onCopyName,
+                onCopyDetails = onCopyDetails,
+                onShare = onShare,
+                onSettingsClick = onSettingsClick,
+                onDeviceInfoClick = onDeviceInfoClick,
+                onDeviceIssuesClick = onDeviceIssuesClick,
+                onVoiceSearchClick = onVoiceSearchClick,
+                onShareDialogClick = onShareDetailed,
+                onToggleFullscreen = onToggleFullscreen,
+            )
         }
-    val movableSearchBar =
-        remember(searchViewModel, searchListState) {
-            movableContentOf { scrollBehavior: SearchBarScrollBehavior?, searchModifier: Modifier ->
-                currentSearchBarHost.value(scrollBehavior, searchModifier)
-            }
-        }
+    }
 
     val navigateBack: () -> Unit = {
         val poppedScreen = mainViewModel.popBackstack()
@@ -694,7 +686,7 @@ fun CodecInfoApp(
             topBar = {
                 if (showOuterTopBar) {
                     Column {
-                        movableSearchBar(null, Modifier)
+                        searchBarContent(null, Modifier)
                         UpdateDownloadProgress(inAppUpdateViewModel.inAppUpdateStatus)
                     }
                 }
@@ -765,7 +757,7 @@ fun CodecInfoApp(
                                 pagerState = pagerState,
                                 showTopBar = !showOuterTopBar,
                                 showBottomBar = !showOuterNavRail,
-                                searchBarContent = movableSearchBar,
+                                searchBarContent = searchBarContent,
                                 showWarning = showWarning,
                                 updateStatusFlow = inAppUpdateViewModel.inAppUpdateStatus,
                                 selectedItem = selectedItem,

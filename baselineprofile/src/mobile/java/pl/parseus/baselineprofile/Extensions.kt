@@ -35,6 +35,7 @@ fun UiAutomatorTestScope.clickThroughCodecList() {
     for (i in 0 until 2) {
         // The list has to be found again, as it leaves the composition while details are shown on a
         // single pane.
+        waitForStableInActiveWindow()
         val item = requireObjectByTag("ItemList").onElements { isCodecRow() }.getOrNull(i)
         checkNotNull(item) { "Codec #$i not found in the list" }.click()
         device.waitForIdle()
@@ -65,7 +66,8 @@ fun UiAutomatorTestScope.clickThroughDrmList() {
 
 fun UiAutomatorTestScope.testSearch() {
     requireObjectByTag("SearchField").click()
-    device.waitForIdle()
+    requireElement("Search back button") { isInApp() && hasDescription("Back") }
+    waitForStableInActiveWindow()
 
     // The input field is moved to a different layout after expanding the search bar.
     requireObjectByTag("SearchField").text = "avc"
@@ -79,14 +81,28 @@ fun UiAutomatorTestScope.testSearch() {
     // Exit search only if it's still expanded (it's collapsed after returning from details on a
     // single pane).
     // Pressing back on the main screen would leave the app instead.
-    onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Back") }?.click()
+    waitForStableInActiveWindow()
+    try {
+        onElementOrNull(timeoutMs = 0) { isInApp() && hasDescription("Back") }?.click()
+    } catch (_: StaleObjectException) {}
     device.waitForIdle()
 }
 
 fun UiAutomatorTestScope.scrollMainList() {
-    requireObjectByTag("ItemList").let {
-        it.flingAndSettle(Direction.DOWN)
-        it.flingAndSettle(Direction.UP)
+    waitForStableInActiveWindow()
+    for (direction in listOf(Direction.DOWN, Direction.UP)) {
+        try {
+            requireObjectByTag("ItemList").apply {
+                setGestureMargin(device.displayHeight / 6)
+                flingAndSettle(direction)
+            }
+        } catch (_: StaleObjectException) {
+            waitForStableInActiveWindow()
+            requireObjectByTag("ItemList").apply {
+                setGestureMargin(device.displayHeight / 6)
+                flingAndSettle(direction)
+            }
+        }
     }
 }
 
@@ -98,7 +114,10 @@ fun UiAutomatorTestScope.testHeaderNavigation() {
 fun UiAutomatorTestScope.swipeToTab(direction: Direction, targetTab: String) {
     // Swiping between pages is disabled on wide screens, which use a navigation rail instead.
     try {
-        findObjectByTag("MainPager", 0L)?.flingAndSettle(direction)
+        findObjectByTag("MainPager", 0L)?.apply {
+            setGestureMargin(device.displayWidth / 5)
+            flingAndSettle(direction)
+        }
     } catch (_: StaleObjectException) {}
     device.waitForIdle()
 
@@ -188,9 +207,11 @@ fun UiAutomatorTestScope.testOtherScreens() {
     device.waitForIdle()
 
     val shortcutsItem =
-        requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-            hasTextContaining("Keyboard shortcuts")
-        }
+        requireObjectByTag("SettingsList")
+            .apply { setGestureMargin(device.displayHeight / 6) }
+            .scrollToElementOrNullSafely(Direction.DOWN) {
+                hasTextContaining("Keyboard shortcuts")
+            }
     checkNotNull(shortcutsItem) { "Keyboard shortcuts item not found in settings" }.click()
     // Every shortcut row merges its key and description into a single node.
     requireElement("Keyboard shortcuts dialog", 2000L) { hasTextContaining("Switch to Audio tab") }
@@ -201,9 +222,11 @@ fun UiAutomatorTestScope.testOtherScreens() {
 
     // 5. About screen
     val aboutItem =
-        requireObjectByTag("SettingsList").scrollToElementOrNullSafely(Direction.DOWN) {
-            hasTextContaining("About Codec Info")
-        }
+        requireObjectByTag("SettingsList")
+            .apply { setGestureMargin(device.displayHeight / 6) }
+            .scrollToElementOrNullSafely(Direction.DOWN) {
+                hasTextContaining("About Codec Info")
+            }
     checkNotNull(aboutItem) { "About item not found in settings" }.click()
     device.waitForIdle()
 
@@ -217,9 +240,9 @@ fun UiAutomatorTestScope.testOtherScreens() {
 
     // 7. Licenses dialog
     requireElement("Licenses item") { isInApp() && hasTextContaining("Licenses") }.click()
-    requireElement("Licenses dialog", 2000L) { hasText("Notices for libraries:") }
+    requireElement("Licenses dialog", 2000L) { hasText("Notices for:") }
     pressBackKey()
-    check(waitUntilGone(2000L) { hasText("Notices for libraries:") }) {
+    check(waitUntilGone(2000L) { hasText("Notices for:") }) {
         "Licenses dialog wasn't closed"
     }
 
