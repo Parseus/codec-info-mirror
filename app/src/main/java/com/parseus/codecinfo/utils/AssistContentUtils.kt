@@ -20,6 +20,7 @@ import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getCachedDetailedCodecInfo
 import com.parseus.codecinfo.data.drm.getCachedDetailedDrmInfo
+import com.parseus.codecinfo.data.drm.withoutSensitiveProperties
 import com.parseus.codecinfo.data.knownproblems.DATABASES_INITIALIZED
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.ui.AppNavKey
@@ -223,10 +224,7 @@ private object AssistContentBuilder {
     ) {
         outContent.intent = createOpenDrmIntent(context, targetActivity, drm.drmUuid)
 
-        val safeProperties =
-            getCachedDetailedDrmInfo(drm.drmUuid)?.let {
-                AssistDataHelper.filterSafeDrmProperties(context, it)
-            }
+        val safeProperties = getCachedDetailedDrmInfo(drm.drmUuid)?.withoutSensitiveProperties()
         val deviceSummary = AssistDataHelper.buildDeviceSummary(context)
         val title =
             context.getString(
@@ -487,33 +485,6 @@ private object AssistDataHelper {
             is AppNavKey.Share,
             AppNavKey.KeyboardShortcuts -> AssistScreenContext.None
         }
-
-    fun filterSafeDrmProperties(
-        context: Context,
-        properties: ObjectList<DetailsProperty>,
-    ): List<DetailsProperty> {
-        val excludedNames =
-            setOf(
-                context.getString(R.string.drm_property_device_id),
-                context.getString(R.string.drm_property_provisioning_id),
-                context.getString(R.string.drm_property_service_certificate),
-                context.getString(R.string.drm_property_provisioning_service_certificate),
-                context.getString(R.string.drm_property_oem_crypto_api_session_id),
-                context.getString(R.string.drm_property_app_id),
-                context.getString(R.string.drm_property_origin),
-                context.getString(R.string.drm_property_metrics),
-            )
-        val vendorMetricsPrefix = context.getString(R.string.drm_property_metrics_vendor, "")
-        val safe = ArrayList<DetailsProperty>(properties.size)
-        properties.forEach { property ->
-            val isVendorMetrics =
-                vendorMetricsPrefix.isNotEmpty() && property.name.startsWith(vendorMetricsPrefix)
-            if (property.name !in excludedNames && !isVendorMetrics) {
-                safe.add(property)
-            }
-        }
-        return safe
-    }
 
     fun buildDeviceSummary(context: Context): String =
         context.getString(

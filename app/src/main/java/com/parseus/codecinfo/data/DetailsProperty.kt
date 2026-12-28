@@ -8,6 +8,7 @@ data class DetailsProperty(
     val name: String,
     val value: String,
     val isMonospace: Boolean = false,
+    val isSensitive: Boolean = false,
 ) {
 
     override fun toString(): String {

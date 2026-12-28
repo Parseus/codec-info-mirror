@@ -316,7 +316,7 @@ private fun LazyListScope.displayPreferences(
         ) {
             var itemIndex = 0
             val itemCount =
-                8 + (if (isNativeMonetAvailable()) 1 else 0) + (if (showAddWidget) 1 else 0)
+                9 + (if (isNativeMonetAvailable()) 1 else 0) + (if (showAddWidget) 1 else 0)
 
             val lightThemeString = stringResource(R.string.app_theme_light)
             val darkThemeString = stringResource(R.string.app_theme_dark)
@@ -453,6 +453,16 @@ private fun LazyListScope.displayPreferences(
                 checked = settings.saveDetailsToLogcat,
                 onCheckedChange = { newValue ->
                     onSettingUpdate("save_details_to_logcat", newValue, true)
+                },
+            )
+
+            SwitchPreference(
+                index = itemIndex++,
+                count = itemCount,
+                title = stringResource(R.string.settings_export_drm_identifiers),
+                checked = settings.exportDrmIdentifiers,
+                onCheckedChange = { newValue ->
+                    onSettingUpdate("export_drm_identifiers", newValue, false)
                 },
             )
 

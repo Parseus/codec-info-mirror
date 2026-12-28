@@ -26,8 +26,7 @@ import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
-import com.parseus.codecinfo.data.drm.DrmVendor
-import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
+import com.parseus.codecinfo.data.drm.getExportableDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import java.io.FileOutputStream
 import java.io.IOException
@@ -146,9 +145,7 @@ suspend fun buildPrintableReport(
                     )
                 }
                 scope.reportDrms(context).forEach { drm ->
-                    val vendor = DrmVendor.getFromUuid(drm.drmUuid)
-                    val props =
-                        getDetailedDrmInfo(context, drm.drmUuid, vendor, logToLogcat = false)
+                    val props = getExportableDrmInfo(context, drm.drmUuid)
                     sections.add(
                         PrintableSection(
                             heading = "${drm.drmName} (${drm.drmUuid})",
@@ -197,14 +194,7 @@ suspend fun buildPrintableReport(
                         context.getString(R.string.drm_details),
                         scope.drmName,
                     )
-                val props =
-                    cachedProperties
-                        ?: getDetailedDrmInfo(
-                            context,
-                            scope.drmUuid,
-                            DrmVendor.getFromUuid(scope.drmUuid),
-                            logToLogcat = false,
-                        )
+                val props = getExportableDrmInfo(context, scope.drmUuid, cachedProperties)
                 val lines = buildList {
                     add(
                         PrintableLine(

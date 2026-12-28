@@ -69,6 +69,18 @@ enum class DrmVendor(
 
         fun getFromUuid(uuid: UUID) = uuidMap[uuid]
 
+        /** Properties that can identify the device, the app installation or a DRM session. */
+        val SENSITIVE_PROPERTIES: IntSet =
+            intSetOf(
+                R.string.drm_property_device_id,
+                R.string.drm_property_provisioning_id,
+                R.string.drm_property_service_certificate,
+                R.string.drm_property_provisioning_service_certificate,
+                R.string.drm_property_oem_crypto_api_session_id,
+                R.string.drm_property_app_id,
+                R.string.drm_property_origin,
+            )
+
         val STANDARD_STRING_PROPERTIES: IntObjectMap<String> =
             mutableIntObjectMapOf<String>().apply {
                 put(R.string.drm_property_vendor, MediaDrm.PROPERTY_VENDOR)

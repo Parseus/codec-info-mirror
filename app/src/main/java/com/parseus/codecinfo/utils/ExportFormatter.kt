@@ -18,8 +18,7 @@ import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
-import com.parseus.codecinfo.data.drm.DrmVendor
-import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
+import com.parseus.codecinfo.data.drm.getExportableDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import java.io.File
 import java.util.Locale
@@ -210,14 +209,6 @@ private suspend fun resolveCodecProperties(
         getDetailedCodecInfo(context, codecId, codecName, logToLogcat = false)
     }
 
-private fun resolveDrmProperties(
-    context: Context,
-    drmUuid: java.util.UUID,
-    cachedProperties: ObjectList<DetailsProperty>?,
-): ObjectList<DetailsProperty> =
-    cachedProperties
-        ?: getDetailedDrmInfo(context, drmUuid, DrmVendor.getFromUuid(drmUuid), logToLogcat = false)
-
 private suspend fun buildTxtContent(
     context: Context,
     scope: ExportScope,
@@ -313,9 +304,7 @@ private suspend fun buildJsonContent(
                 }
                 val drms =
                     scope.reportDrms(context).map { info ->
-                        val vendor = DrmVendor.getFromUuid(info.drmUuid)
-                        val props =
-                            getDetailedDrmInfo(context, info.drmUuid, vendor, logToLogcat = false)
+                        val props = getExportableDrmInfo(context, info.drmUuid)
                         info.toDto(props.toExportProperties())
                     }
                 ExportReportDto(
@@ -349,7 +338,7 @@ private suspend fun buildJsonContent(
                 )
             }
             is ExportScope.DrmDetails -> {
-                val props = resolveDrmProperties(context, scope.drmUuid, cachedProperties)
+                val props = getExportableDrmInfo(context, scope.drmUuid, cachedProperties)
                 ExportReportDto(
                     appVersion = appVersion,
                     exportType = "drm_details",
@@ -473,8 +462,7 @@ private suspend fun buildMarkdownContent(
                 appendLine()
                 appendLine("### ${drm.drmName} (`${drm.drmUuid}`)")
                 appendLine()
-                val vendor = DrmVendor.getFromUuid(drm.drmUuid)
-                getDetailedDrmInfo(context, drm.drmUuid, vendor, logToLogcat = false).forEach {
+                getExportableDrmInfo(context, drm.drmUuid).forEach {
                     appendMarkdownProperty(context, it)
                 }
             }
@@ -498,7 +486,7 @@ private suspend fun buildMarkdownContent(
             )
             appendLine("- $deviceLine")
             appendLine()
-            resolveDrmProperties(context, scope.drmUuid, cachedProperties).forEach {
+            getExportableDrmInfo(context, scope.drmUuid, cachedProperties).forEach {
                 appendMarkdownProperty(context, it)
             }
         }

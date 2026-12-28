@@ -181,6 +181,14 @@ private fun LazyListScope.displayPreferences(
             onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
         )
     }
+
+    item(key = "export_drm_identifiers", contentType = "switch_preference") {
+        SwitchPreference(
+            title = stringResource(R.string.settings_export_drm_identifiers),
+            checked = settings.exportDrmIdentifiers,
+            onCheckedChange = { onSettingUpdate("export_drm_identifiers", it) },
+        )
+    }
 }
 
 private fun LazyListScope.sortingFilteringPreferences(

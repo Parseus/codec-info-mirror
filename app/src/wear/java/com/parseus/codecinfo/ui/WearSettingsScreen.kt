@@ -159,6 +159,15 @@ fun WearSettingsScreenContent(
             }
 
             item {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_export_drm_identifiers),
+                    checked = settings.exportDrmIdentifiers,
+                    onCheckedChange = { onSettingUpdate("export_drm_identifiers", it) },
+                    transformationSpec = transformationSpec,
+                )
+            }
+
+            item {
                 ListHeader(
                     modifier =
                         Modifier.transformedHeight(this, transformationSpec)

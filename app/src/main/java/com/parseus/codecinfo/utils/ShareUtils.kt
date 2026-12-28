@@ -14,8 +14,7 @@ import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getDetailedCodecInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.codecinfo.isDetailedCodecInfoComplete
-import com.parseus.codecinfo.data.drm.DrmVendor
-import com.parseus.codecinfo.data.drm.getDetailedDrmInfo
+import com.parseus.codecinfo.data.drm.getExportableDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import java.util.UUID
 
@@ -74,9 +73,7 @@ suspend fun getAllInfoString(context: Context): String =
             appendLine("\n\n${context.labelString(R.string.drm_list)}")
             getSimpleDrmInfoList(context).forEach { infoItem ->
                 appendLine("\n$infoItem")
-                val drmVendor = DrmVendor.getFromUuid(infoItem.drmUuid)
-                getDetailedDrmInfo(context, infoItem.drmUuid, drmVendor, logToLogcat = false)
-                    .forEach { appendLine(it) }
+                getExportableDrmInfo(context, infoItem.drmUuid).forEach { appendLine(it) }
             }
         }
     }
@@ -122,15 +119,7 @@ fun getSelectedDrmInfoString(
     propertyList: ObjectList<DetailsProperty>? = null,
 ): String = buildString {
     appendLine("${context.titleWithName(R.string.drm_details, drmName)}\n")
-    val properties =
-        propertyList
-            ?: getDetailedDrmInfo(
-                context,
-                drmUuid,
-                DrmVendor.getFromUuid(drmUuid),
-                logToLogcat = false,
-            )
-    properties.forEach { appendLine(it) }
+    getExportableDrmInfo(context, drmUuid, propertyList).forEach { appendLine(it) }
 }
 
 fun getDeviceInfoString(context: Context): String = buildString {

@@ -87,6 +87,7 @@ data class Settings(
     val showAliases: Boolean,
     val showHwCodecsOnly: Boolean,
     val exportFormat: String = "txt",
+    val exportDrmIdentifiers: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -160,6 +161,7 @@ class SettingsRepository(private val context: Context) {
                 showAliases = preferences[SHOW_ALIASES] ?: false,
                 showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false,
                 exportFormat = preferences[EXPORT_FORMAT] ?: "txt",
+                exportDrmIdentifiers = preferences[EXPORT_DRM_IDENTIFIERS] ?: false,
             )
         }
 
@@ -266,6 +268,7 @@ class SettingsRepository(private val context: Context) {
             SAVE_DETAILS_TO_LOGCAT.name -> false
             SHOW_ALIASES.name -> false
             SHOW_HW_CODECS_ONLY.name -> false
+            EXPORT_DRM_IDENTIFIERS.name -> false
             else -> defValue
         }
     }
@@ -306,6 +309,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_ALIASES = booleanPreferencesKey("show_aliases")
         val SHOW_HW_CODECS_ONLY = booleanPreferencesKey("show_hw_codecs_only")
         val EXPORT_FORMAT = stringPreferencesKey("export_format")
+        val EXPORT_DRM_IDENTIFIERS = booleanPreferencesKey("export_drm_identifiers")
 
         val SEARCH_HISTORY = stringSetPreferencesKey("search_history")
 
@@ -332,6 +336,7 @@ class SettingsRepository(private val context: Context) {
                 showAliases = false,
                 showHwCodecsOnly = false,
                 exportFormat = "txt",
+                exportDrmIdentifiers = false,
             )
         }
     }

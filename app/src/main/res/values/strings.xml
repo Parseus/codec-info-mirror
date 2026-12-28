@@ -363,6 +363,7 @@
     <string name="settings_known_resolutions">Show supported resolutions</string>
     <string name="settings_show_hw_icon">Show an indicator on hardware codecs</string>
     <string name="settings_save_details_to_logcat">Save codec/DRM details to Logcat</string>
+    <string name="settings_export_drm_identifiers">Include DRM identifiers and metrics in exports</string>
 
     <string name="settings_category_sorting_filtering">Sorting &amp; Filtering</string>
     <string name="settings_filter_codec">Filter codecs</string>

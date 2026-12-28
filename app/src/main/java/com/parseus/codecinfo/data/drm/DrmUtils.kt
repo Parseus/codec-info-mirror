@@ -297,6 +297,32 @@ fun getDetailedDrmInfo(
         }
     }
 
+/** Returns DRM properties for content leaving the app, honoring the user's identifier setting. */
+fun getExportableDrmInfo(
+    context: Context,
+    uuid: UUID,
+    cachedProperties: ObjectList<DetailsProperty>? = null,
+): ObjectList<DetailsProperty> {
+    val properties =
+        cachedProperties
+            ?: getDetailedDrmInfo(context, uuid, DrmVendor.getFromUuid(uuid), logToLogcat = false)
+    return if (context.settingsRepository.getSettingsSync().exportDrmIdentifiers) {
+        properties
+    } else {
+        properties.withoutSensitiveProperties()
+    }
+}
+
+fun ObjectList<DetailsProperty>.withoutSensitiveProperties(): ObjectList<DetailsProperty> {
+    val result = MutableObjectList<DetailsProperty>(size)
+    forEach { property ->
+        if (!property.isSensitive) {
+            result.add(property)
+        }
+    }
+    return result
+}
+
 private fun addReadableHdcpLevel(
     context: Context,
     hdcpLevel: Int,
@@ -360,7 +386,14 @@ private fun MutableObjectList<DetailsProperty>.addStringProperties(
         try {
             val propertyValue = mediaDrm.getPropertyString(value)
             if (propertyValue.isNotEmpty()) {
-                add(DetailsProperty(size.toLong(), context.getString(key), propertyValue.trim()))
+                add(
+                    DetailsProperty(
+                        size.toLong(),
+                        context.getString(key),
+                        propertyValue.trim(),
+                        isSensitive = key in DrmVendor.SENSITIVE_PROPERTIES,
+                    )
+                )
             }
         } catch (_: Throwable) {}
     }
@@ -381,6 +414,7 @@ private fun MutableObjectList<DetailsProperty>.addByteArrayProperties(
                         context.getString(key),
                         propertyValue,
                         isMonospace = true,
+                        isSensitive = key in DrmVendor.SENSITIVE_PROPERTIES,
                     )
                 )
             }
@@ -478,6 +512,7 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
                 size.toLong(),
                 context.getString(R.string.drm_property_metrics),
                 frameworkLines.joinToString("\n"),
+                isSensitive = true,
             )
         )
     }
@@ -491,6 +526,7 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
                     size.toLong(),
                     context.getString(R.string.drm_property_metrics_vendor, vendor),
                     vendorLines.joinToString("\n"),
+                    isSensitive = true,
                 )
             )
         }
