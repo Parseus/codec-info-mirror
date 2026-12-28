@@ -47,9 +47,10 @@ import androidx.compose.material3.adaptive.separatingHorizontalHingeBounds
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -137,6 +139,8 @@ import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -254,7 +258,7 @@ fun CodecInfoApp(
 
     val zoomState = rememberZoomState()
     val focusManager = LocalFocusManager.current
-    var hasChildFocus by remember { mutableStateOf(false) }
+    val hasChildFocus = remember { BooleanArray(1) }
 
     val selection = rememberExportSelection(searchViewModel.isSearchExpanded) { items ->
         mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
@@ -269,8 +273,12 @@ fun CodecInfoApp(
             }
     }
 
+    val initialPage =
+        remember(mainViewModel) {
+            Snapshot.withoutReadObservation { mainViewModel.currentInfoType.tabPosition }
+        }
     val pagerState =
-        rememberPagerState(initialPage = mainViewModel.currentInfoType.tabPosition) {
+        rememberPagerState(initialPage = initialPage) {
             InfoType.INFO_TYPE_COUNT
         }
     val railState =
@@ -342,24 +350,21 @@ fun CodecInfoApp(
         }
     }
 
-    val updateStatus by inAppUpdateViewModel.inAppUpdateStatus.collectAsStateWithLifecycle()
-
-    val showWarning by
-        produceState(initialValue = false, context) {
+    val capabilities by
+        produceState(initialValue = AppCapabilities(), context) {
             value =
                 withContext(Dispatchers.IO) {
                     loadDatabases(context)
-                    DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }
+                    AppCapabilities(
+                        showWarning = DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) },
+                        isSafAvailable = context.isSafCreateDocumentAvailable(),
+                        isPrintAvailable = context.isPrintingSupported(),
+                    )
                 }
         }
-    val isSafAvailable by
-        produceState(initialValue = false, context) {
-            value = withContext(Dispatchers.IO) { context.isSafCreateDocumentAvailable() }
-        }
-    val isPrintAvailable by
-        produceState(initialValue = false, context) {
-            value = withContext(Dispatchers.IO) { context.isPrintingSupported() }
-        }
+    val showWarning = capabilities.showWarning
+    val isSafAvailable = capabilities.isSafAvailable
+    val isPrintAvailable = capabilities.isPrintAvailable
     val selectedExportFormatPref by
         remember(context) {
                 context.settingsRepository.settingsStateFlow
@@ -413,7 +418,7 @@ fun CodecInfoApp(
     val underlyingScreen = backstack.lastOrNull { !it.isDialogDestination }
     val selectedItem by
         remember(isTwoPane) {
-            derivedStateOf {
+            computedStateOf {
                 if (isTwoPane) {
                     (backstack.lastOrNull { it is AppNavKey.Details } as? AppNavKey.Details)?.item
                 } else {
@@ -423,13 +428,9 @@ fun CodecInfoApp(
         }
     TrackScreenState(currentDestination.toString())
 
-    val lastNotifiedDetail = remember { arrayOfNulls<SimpleInfo?>(1) }
-    SideEffect {
-        val detail = (underlyingScreen as? AppNavKey.Details)?.item
-        if (lastNotifiedDetail[0] != detail) {
-            lastNotifiedDetail[0] = detail
-            onDetailItemChanged(detail)
-        }
+    val currentDetail = (underlyingScreen as? AppNavKey.Details)?.item
+    SideEffect(currentDetail) {
+        onDetailItemChanged(currentDetail)
     }
 
     val dialogProperties = remember {
@@ -529,7 +530,7 @@ fun CodecInfoApp(
             Modifier.fillMaxSize()
                 // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
                 .semantics { testTagsAsResourceId = true }
-                .onFocusChanged { hasChildFocus = it.hasFocus }
+                .onFocusChanged { hasChildFocus[0] = it.hasFocus }
                 .onPreviewKeyEvent { event ->
                     if (hasZoomableContent && zoomState.handleKeyEvent(event)) {
                         true
@@ -632,7 +633,7 @@ fun CodecInfoApp(
                             (selection.items.isNotEmpty() ||
                                 backstack.size > 1 ||
                                 isFullscreenMode ||
-                                hasChildFocus) -> {
+                                hasChildFocus[0]) -> {
                             when {
                                 selection.items.isNotEmpty() &&
                                     currentDestination !is AppNavKey.Share -> selection.clear()
@@ -694,7 +695,7 @@ fun CodecInfoApp(
                 if (showOuterTopBar) {
                     Column {
                         movableSearchBar(null, Modifier)
-                        UpdateDownloadProgress(updateStatus)
+                        UpdateDownloadProgress(inAppUpdateViewModel.inAppUpdateStatus)
                     }
                 }
             },
@@ -766,7 +767,7 @@ fun CodecInfoApp(
                                 showBottomBar = !showOuterNavRail,
                                 searchBarContent = movableSearchBar,
                                 showWarning = showWarning,
-                                updateStatus = updateStatus,
+                                updateStatusFlow = inAppUpdateViewModel.inAppUpdateStatus,
                                 selectedItem = selectedItem,
                                 showFullscreenAction = showFullscreenAction,
                                 isFullscreenMode = isFullscreenMode,
@@ -815,7 +816,7 @@ fun CodecInfoApp(
                         ) { key ->
                             DetailsScreenWrapper(
                                 item = key.item,
-                                itemsViewModel = itemsViewModel,
+                                refreshDetailsTrigger = itemsViewModel.refreshDetailsTrigger,
                                 isTwoPane = isTwoPane,
                                 onBackClick = { mainViewModel.popBackstack() },
                                 onShareClick = { onShare(key.item) },
@@ -975,7 +976,7 @@ fun CodecInfoApp(
 @Composable
 private fun DetailsScreenWrapper(
     item: SimpleInfo,
-    itemsViewModel: ItemsViewModel,
+    refreshDetailsTrigger: SharedFlow<Unit>,
     isTwoPane: Boolean,
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
@@ -1003,10 +1004,10 @@ private fun DetailsScreenWrapper(
         snapshotFlow { isLoading }.first { !it }
     }
 
-    LaunchedEffect(key) {
+    LaunchedEffect(key, refreshDetailsTrigger) {
         detailsViewModel.loadDetails(context, key)
 
-        itemsViewModel.refreshDetailsTrigger.collect {
+        refreshDetailsTrigger.collect {
             detailsViewModel.loadDetails(context, key, forceRefresh = true)
         }
     }
@@ -1031,11 +1032,19 @@ private fun DetailsScreenWrapper(
     )
 }
 
+@Immutable
+private data class AppCapabilities(
+    val showWarning: Boolean = false,
+    val isSafAvailable: Boolean = false,
+    val isPrintAvailable: Boolean = false,
+)
+
 @Composable
-internal fun UpdateDownloadProgress(updateStatus: AppUpdateStatus) {
+internal fun UpdateDownloadProgress(updateStatusFlow: StateFlow<AppUpdateStatus>) {
+    val updateStatus by updateStatusFlow.collectAsStateWithLifecycle()
     if (updateStatus is AppUpdateStatus.Downloading) {
         val label = stringResource(R.string.update_flexible_progress_description)
-        val progress = updateStatus.progress / 100f
+        val progress = (updateStatus as AppUpdateStatus.Downloading).progress / 100f
         LinearWavyProgressIndicator(
             progress = { progress },
             modifier =

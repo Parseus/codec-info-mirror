@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -18,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -119,9 +116,9 @@ fun AboutScreen(
         }
     }
 
-    val listState = rememberLazyListState()
+    val contentScrollState = rememberScrollState()
     val headerScrollState = rememberScrollState()
-    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
+    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(contentScrollState)
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpandedWidth =
         adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
@@ -215,30 +212,25 @@ fun AboutScreen(
 
                 Spacer(modifier = Modifier.width(hingeGapWidth))
 
-                LazyColumn(
-                    state = listState,
+                Column(
                     modifier =
                         Modifier.weight(1f)
                             .fillMaxHeight()
-                            .verticalInteractiveScrollbar(listState)
-                            .focusRestorer(),
-                    contentPadding =
-                        PaddingValues(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                            .verticalInteractiveScrollbar(contentScrollState)
+                            .verticalScroll(contentScrollState)
+                            .focusRestorer()
+                            .padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
                 ) {
-                    item {
-                        AboutMainActionsGroup(
-                            onChangelogClick = onChangelogClick,
-                            onLicensesClick = onLicensesClick,
-                            onCodebergClick = onCodebergClick,
-                        )
-                    }
-                    item {
-                        AboutSupportSection(
-                            onRateAppClick = onRateAppClick,
-                            onReportBugsClick = onReportBugsClick,
-                            onSendFeedbackClick = onSendFeedbackClick,
-                        )
-                    }
+                    AboutMainActionsGroup(
+                        onChangelogClick = onChangelogClick,
+                        onLicensesClick = onLicensesClick,
+                        onCodebergClick = onCodebergClick,
+                    )
+                    AboutSupportSection(
+                        onRateAppClick = onRateAppClick,
+                        onReportBugsClick = onReportBugsClick,
+                        onSendFeedbackClick = onSendFeedbackClick,
+                    )
                 }
             }
         } else if (isExpandedWidth) {
@@ -268,29 +260,25 @@ fun AboutScreen(
                         }
                     }
 
-                    LazyColumn(
-                        state = listState,
+                    Column(
                         modifier =
                             Modifier.weight(0.6f)
                                 .fillMaxHeight()
-                                .verticalInteractiveScrollbar(listState)
-                                .focusRestorer(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                                .verticalInteractiveScrollbar(contentScrollState)
+                                .verticalScroll(contentScrollState)
+                                .focusRestorer()
+                                .padding(top = 8.dp, bottom = 16.dp),
                     ) {
-                        item {
-                            AboutMainActionsGroup(
-                                onChangelogClick = onChangelogClick,
-                                onLicensesClick = onLicensesClick,
-                                onCodebergClick = onCodebergClick,
-                            )
-                        }
-                        item {
-                            AboutSupportSection(
-                                onRateAppClick = onRateAppClick,
-                                onReportBugsClick = onReportBugsClick,
-                                onSendFeedbackClick = onSendFeedbackClick,
-                            )
-                        }
+                        AboutMainActionsGroup(
+                            onChangelogClick = onChangelogClick,
+                            onLicensesClick = onLicensesClick,
+                            onCodebergClick = onCodebergClick,
+                        )
+                        AboutSupportSection(
+                            onRateAppClick = onRateAppClick,
+                            onReportBugsClick = onReportBugsClick,
+                            onSendFeedbackClick = onSendFeedbackClick,
+                        )
                     }
                 }
             }
@@ -299,58 +287,46 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                LazyColumn(
-                    state = listState,
+                Column(
                     modifier =
                         Modifier.widthIn(max = 840.dp)
                             .fillMaxSize()
-                            .verticalInteractiveScrollbar(listState)
-                            .focusRestorer(),
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                            .verticalInteractiveScrollbar(contentScrollState)
+                            .verticalScroll(contentScrollState)
+                            .focusRestorer()
+                            .padding(bottom = 16.dp),
                 ) {
-                    item {
-                        Card(
-                            modifier =
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            AppInfoHeader(appIcon)
-                        }
+                    Card(
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        AppInfoHeader(appIcon)
                     }
 
-                    item {
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     appVersion?.let {
-                        item {
-                            AboutVersionItem(
-                                version = it,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-
-                        item {
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-
-                    item {
-                        AboutMainActionsGroup(
+                        AboutVersionItem(
+                            version = it,
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            onChangelogClick = onChangelogClick,
-                            onLicensesClick = onLicensesClick,
-                            onCodebergClick = onCodebergClick,
                         )
+
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
 
-                    item {
-                        AboutSupportSection(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            onRateAppClick = onRateAppClick,
-                            onReportBugsClick = onReportBugsClick,
-                            onSendFeedbackClick = onSendFeedbackClick,
-                        )
-                    }
+                    AboutMainActionsGroup(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onChangelogClick = onChangelogClick,
+                        onLicensesClick = onLicensesClick,
+                        onCodebergClick = onCodebergClick,
+                    )
+
+                    AboutSupportSection(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onRateAppClick = onRateAppClick,
+                        onReportBugsClick = onReportBugsClick,
+                        onSendFeedbackClick = onSendFeedbackClick,
+                    )
                 }
             }
         }

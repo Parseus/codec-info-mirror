@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -134,9 +135,9 @@ internal fun ZoomableContent(
                     }
                 }
             }
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale * resolvedState.zoom)
-    ) {
+    val zoom = resolvedState.zoom
+    val zoomedDensity = remember(density, zoom) { Density(density.density, density.fontScale * zoom) }
+    CompositionLocalProvider(LocalDensity provides zoomedDensity) {
         content(modifier)
     }
 }

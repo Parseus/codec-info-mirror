@@ -54,6 +54,8 @@ import com.parseus.codecinfo.viewmodels.AppUpdateStatus
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import java.util.UUID
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -78,7 +80,7 @@ fun MainScreen(
     searchListState: SearchListState = rememberSearchListState(),
     searchBarContent: (@Composable (SearchBarScrollBehavior?, Modifier) -> Unit)? = null,
     showWarning: Boolean = false,
-    updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
+    updateStatusFlow: StateFlow<AppUpdateStatus>? = null,
     selectedItem: SimpleInfo? = null,
     showFullscreenAction: Boolean = false,
     isFullscreenMode: Boolean = false,
@@ -93,7 +95,6 @@ fun MainScreen(
             listOf(audioListState, videoListState, drmListState)
         }
     TrackScrollState(pagerState, "MainPager")
-    val coroutineScope = rememberCoroutineScope()
     val searchScrollBehavior =
         if (showTopBar) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior() else null
     val onFilterChanged =
@@ -136,7 +137,7 @@ fun MainScreen(
                         onToggleFullscreen = onToggleFullscreen,
                     )
                 }
-                UpdateDownloadProgress(updateStatus)
+                updateStatusFlow?.let { UpdateDownloadProgress(it) }
             }
         },
         pagerContent = { page ->
@@ -155,26 +156,24 @@ fun MainScreen(
         },
     )
 
-    LaunchedEffect(pagerState, viewModel) {
-        try {
-            snapshotFlow { pagerState.isScrollInProgress }
-                .distinctUntilChanged()
-                .collect { viewModel.setScrolling("MainPager", it) }
-        } finally {
-            viewModel.setScrolling("MainPager", false)
-        }
-    }
-
     val currentOnTabChanged by rememberUpdatedState(onTabChanged)
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
-            .collect { currentOnTabChanged(InfoType.fromInt(it)) }
-    }
-
-    LaunchedEffect(viewModel) {
-        viewModel.selectTabFlow.collect { position ->
-            if (position in 0 until InfoType.INFO_TYPE_COUNT) {
-                coroutineScope.launch {
+    LaunchedEffect(pagerState, viewModel) {
+        launch {
+            try {
+                snapshotFlow { pagerState.isScrollInProgress }
+                    .distinctUntilChanged()
+                    .collect { viewModel.setScrolling("MainPager", it) }
+            } finally {
+                viewModel.setScrolling("MainPager", false)
+            }
+        }
+        launch {
+            snapshotFlow { pagerState.settledPage }
+                .collect { currentOnTabChanged(InfoType.fromInt(it)) }
+        }
+        launch {
+            viewModel.selectTabFlow.collectLatest { position ->
+                if (position in 0 until InfoType.INFO_TYPE_COUNT) {
                     pagerState.animateScrollToPage(position)
                 }
             }
