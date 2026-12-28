@@ -39,6 +39,7 @@ android {
                 enable = true
 
                 keepRules {
+                    includeDefault = false
                     ignoreFrom("androidx.core:core")
                 }
             }

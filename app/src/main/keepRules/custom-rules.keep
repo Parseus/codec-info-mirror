@@ -1,3 +1,14 @@
+# Used by classes annotated with @Parcelize as well as IntentCompat.getParcelableExtra.
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
+
+# DataStore and graphics-path already have their own rules for that,
+# but keep it anyway in case of future libraries messing it up.
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
 -processkotlinnullchecks remove
 
 -assumenosideeffects class kotlin.jvm.internal.Intrinsics {
@@ -11,7 +22,10 @@
 }
 -checkdiscard class kotlin.coroutines.jvm.internal.DebugMetadata
 
--maximumremovedandroidloglevel 3
+# Remove all logs except those that are actually meant to be saved to Logcat via a setting.
+-maximumremovedandroidloglevel 7
+-maximumremovedandroidloglevel 3 class com.parseus.codecinfo.data.codecinfo.CodecUtilsKt { *; }
+-maximumremovedandroidloglevel 3 class com.parseus.codecinfo.data.drm.DrmUtilsKt { *; }
 
 # Never inline methods, but allow shrinking and obfuscation.
 -keepclassmembernames,allowobfuscation,allowshrinking class androidx.core.view.ViewCompat$Api* {
@@ -22,4 +36,27 @@
 }
 -keepclassmembernames,allowobfuscation,allowshrinking class androidx.core.widget.EdgeEffectCompat$Api*Impl {
   <methods>;
+}
+
+# Remove them explicitly so Compose compiler stops wrapping them in restartable groups.
+
+-assumenosideeffects class com.parseus.codecinfo.utils.MetricsUtilsKt {
+    public static void TrackScreenState(java.lang.String, androidx.compose.runtime.Composer, int);
+    public static void TrackScrollState(androidx.compose.foundation.gestures.ScrollableState, java.lang.String, androidx.compose.runtime.Composer, int);
+}
+
+# Compose experimental flags, since they're not inlined by default.
+-assumevalues public class androidx.compose.foundation.ComposeFoundationFlags {
+    public static boolean isLazyLayoutBringIntoViewContentPaddingEnabled return true;
+    public static boolean isTextLookaheadOptimizationEnabled return true;
+}
+
+-assumevalues public class androidx.compose.ui.ComposeUiFlags {
+    public static boolean isInitialFocusOnFocusableAvailable return true;
+    public static boolean isFocusRestorationEnabled return true;
+}
+
+-assumevalues public class androidx.compose.material3.ComposeMaterial3Flags {
+    public static boolean isPrecisionPointerComponentSizingEnabled return true;
+    public static boolean isSnackbarStylingFixEnabled return true;
 }
