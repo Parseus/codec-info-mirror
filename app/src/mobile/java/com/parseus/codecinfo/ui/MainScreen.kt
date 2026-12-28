@@ -404,6 +404,7 @@ private val InfoType.unselectedTabIconResId: Int
         }
 
 @Preview(showBackground = true)
+@FormFactorPreviews
 @Composable
 private fun MainScreenPhonePreview() {
     CodecInfoTheme {

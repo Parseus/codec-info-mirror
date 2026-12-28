@@ -54,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -66,7 +68,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -75,6 +76,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.MOBILE_LIBRARIES
+import com.parseus.codecinfo.ui.FormFactorPreviews
 import com.parseus.codecinfo.ui.ZoomableContent
 import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
@@ -529,6 +531,7 @@ private fun AboutItem(
     SegmentedListItem(
         onClick = onClick ?: {},
         shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = if (onClick != null) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
         content = { Text(title) },
         supportingContent = subtitle?.let { { Text(text = it) } },
         leadingContent = {
@@ -623,7 +626,7 @@ private fun ChangelogBottomSheet(
     name = "Dark Mode",
     apiLevel = 36,
 )
-@PreviewScreenSizes
+@FormFactorPreviews
 @Composable
 private fun AboutScreenPreview() {
     CodecInfoTheme {

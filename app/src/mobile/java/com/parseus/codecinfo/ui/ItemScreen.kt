@@ -428,6 +428,7 @@ private fun ItemScreenEmptyPreview() {
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
+@FormFactorPreviews
 @Composable
 private fun ItemScreenCodecPreview() {
     CodecInfoTheme {

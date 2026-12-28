@@ -48,7 +48,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.parseus.codecinfo.R
@@ -623,7 +622,7 @@ private fun DetailsPropertyItem(
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
-@PreviewScreenSizes
+@FormFactorPreviews
 @Composable
 private fun DetailsScreenPreview() {
     CodecInfoTheme {
