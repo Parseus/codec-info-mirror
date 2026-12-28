@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 fun WearSearchScreen(
     viewModel: SearchViewModel,
     onSearchClick: () -> Unit,
+    onClearQuery: () -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onHistoryClick: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
@@ -102,6 +103,7 @@ fun WearSearchScreen(
         suggestionState = suggestionState,
         showHwIcon = showHwIcon,
         onSearchClick = onSearchClick,
+        onClearQuery = onClearQuery,
         onItemClick = onItemClick,
         onHistoryClick = onHistoryClick,
         onRemoveHistory = onRemoveHistory,
@@ -117,6 +119,7 @@ fun WearSearchScreenContent(
     suggestionState: SearchSuggestionState,
     showHwIcon: Boolean,
     onSearchClick: () -> Unit,
+    onClearQuery: () -> Unit,
     onItemClick: (SimpleInfo) -> Unit,
     onHistoryClick: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
@@ -214,6 +217,30 @@ fun WearSearchScreenContent(
                         transformation = SurfaceTransformation(transformationSpec),
                     )
                 }
+
+                if (!searchResultState.isQueryEmpty) {
+                    item(key = "clear_query", contentType = "clear_query") {
+                        Button(
+                            onClick = onClearQuery,
+                            colors = ButtonDefaults.outlinedButtonColors(),
+                            border = ButtonDefaults.outlinedButtonBorder(enabled = true),
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(R.string.action_clear)) },
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        ButtonDefaults.minimumVerticalListContentPadding
+                                    ),
+                            transformation = SurfaceTransformation(transformationSpec),
+                        )
+                    }
+                }
             }
 
             if (searchResultState.isQueryEmpty) {
@@ -247,10 +274,7 @@ fun WearSearchScreenContent(
                                     Icon(painterResource(R.drawable.ic_search_history), null)
                                 }
                             },
-                            onClick = {
-                                onSearchClick()
-                                onHistoryClick(suggestion)
-                            },
+                            onClick = { onHistoryClick(suggestion) },
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .transformedHeight(this, transformationSpec)
@@ -418,6 +442,7 @@ private fun WearSearchScreenEmptyPreview() {
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
+            onClearQuery = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
@@ -438,6 +463,7 @@ private fun WearSearchScreenHistoryPreview() {
                 ),
             showHwIcon = true,
             onSearchClick = {},
+            onClearQuery = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
@@ -478,6 +504,7 @@ private fun WearSearchScreenResultsPreview() {
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
+            onClearQuery = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
@@ -499,6 +526,7 @@ private fun WearSearchScreenNoResultsPreview() {
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
+            onClearQuery = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},
@@ -516,6 +544,7 @@ private fun WearSearchScreenWithPhysicalButtonPreview() {
             suggestionState = SearchSuggestionState(),
             showHwIcon = true,
             onSearchClick = {},
+            onClearQuery = {},
             onItemClick = {},
             onHistoryClick = {},
             onRemoveHistory = {},

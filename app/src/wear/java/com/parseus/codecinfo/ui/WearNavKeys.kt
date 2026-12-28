@@ -50,5 +50,5 @@ sealed interface WearNavKey : Parcelable {
 
     @Parcelize data object Settings : WearNavKey
 
-    @Parcelize data class Search(val initialQuery: String? = null) : WearNavKey
+    @Parcelize data object Search : WearNavKey
 }

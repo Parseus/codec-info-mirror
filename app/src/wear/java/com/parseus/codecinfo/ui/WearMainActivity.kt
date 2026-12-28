@@ -3,6 +3,7 @@ package com.parseus.codecinfo.ui
 import android.app.RemoteInput
 import android.app.SearchManager
 import android.app.assist.AssistContent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -75,11 +76,10 @@ class WearMainActivity : BaseCodecInfoActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
                 val results = RemoteInput.getResultsFromIntent(it.data)
-                val query = results?.getCharSequence(EXTRA_QUERY)?.toString()
-                if (!query.isNullOrBlank()) {
-                    val searchKey = WearNavKey.Search(query)
-                    if (backstack.lastOrNull() != searchKey) {
-                        backstack.add(searchKey)
+                sanitizeSearchQuery(results?.getCharSequence(EXTRA_QUERY))?.also { query ->
+                    searchViewModel.setSearchQuery(query)
+                    if (backstack.lastOrNull() != WearNavKey.Search) {
+                        backstack.add(WearNavKey.Search)
                     }
                 }
             }
@@ -176,12 +176,10 @@ class WearMainActivity : BaseCodecInfoActivity() {
         when (intent.action) {
             Intent.ACTION_SEARCH -> {
                 sanitizeSearchQuery(intent.getStringExtra(SearchManager.QUERY))?.also { query ->
-                    // The key may already be on top with a different query picked from the history.
                     searchViewModel.setSearchQuery(query)
                     searchViewModel.addToHistory(this, query)
-                    val searchKey = WearNavKey.Search(query)
-                    if (backstack.lastOrNull() != searchKey) {
-                        backstack.add(searchKey)
+                    if (backstack.lastOrNull() != WearNavKey.Search) {
+                        backstack.add(WearNavKey.Search)
                     }
                 }
                 intent.action = null
@@ -193,8 +191,9 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 intent.action = null
             }
             ACTION_OPEN_SEARCH -> {
-                if (backstack.lastOrNull() !is WearNavKey.Search) {
-                    backstack.add(WearNavKey.Search())
+                if (backstack.lastOrNull() != WearNavKey.Search) {
+                    searchViewModel.clearSearchQuery()
+                    backstack.add(WearNavKey.Search)
                 }
                 intent.action = null
             }
@@ -264,7 +263,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KEYCODE_STEM_1 && event.repeatCount == 0) {
+        if (keyCode == KEYCODE_STEM_1 && event.repeatCount == 0 && !viewModel.isAmbientMode.value) {
             launchVoiceSearch()
             return true
         }
@@ -276,7 +275,11 @@ class WearMainActivity : BaseCodecInfoActivity() {
             RemoteInput.Builder(EXTRA_QUERY).setLabel(getString(R.string.action_search)).build()
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(remoteInput))
-        remoteInputLauncher.launch(intent)
+        try {
+            remoteInputLauncher.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_apps_for_action, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun executeWearExport(request: ExportRequest) {
@@ -377,13 +380,11 @@ private fun resolveWearAssistContext(
                 AssistScreenContext.None
             }
         }
-        is WearNavKey.Search -> {
-            val query =
-                searchViewModel.queryState.text.toString().ifBlank {
-                    destination.initialQuery.orEmpty()
-                }
-            AssistScreenContext.Search(query, searchViewModel.searchResultState.value)
-        }
+        WearNavKey.Search ->
+            AssistScreenContext.Search(
+                searchViewModel.queryState.text.toString(),
+                searchViewModel.searchResultState.value,
+            )
         WearNavKey.DeviceInfo -> AssistScreenContext.DeviceInfo
         WearNavKey.DeviceIssues -> AssistScreenContext.DeviceIssues
         WearNavKey.About,
