@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -516,15 +518,20 @@ private fun SearchBarResults(
             )
         } else {
             val historyListState = rememberLazyListState()
+            val hingeSplit = rememberVerticalHingeSplit()
             Box(
                 modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter,
+                contentAlignment =
+                    if (hingeSplit != null) Alignment.TopStart else Alignment.TopCenter,
             ) {
                 LazyColumn(
                     state = historyListState,
                     modifier =
-                        Modifier.widthIn(max = 840.dp)
-                            .fillMaxSize()
+                        (if (hingeSplit != null) {
+                                Modifier.width(hingeSplit.startPaneWidth).fillMaxHeight()
+                            } else {
+                                Modifier.widthIn(max = 840.dp).fillMaxSize()
+                            })
                             .verticalInteractiveScrollbar(historyListState)
                             .focusRestorer(),
                 ) {
@@ -951,7 +958,7 @@ private fun SuggestionItem(
                 }
             },
         modifier =
-            Modifier.semantics {
+            Modifier.pointerHoverIcon(PointerIcon.Hand).semantics {
                 onClick(label = searchLabel, action = null)
                 if (onRemove != null) {
                     customActions =

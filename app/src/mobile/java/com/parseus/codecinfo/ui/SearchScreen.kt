@@ -11,7 +11,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
@@ -32,7 +35,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
@@ -77,6 +79,7 @@ fun SearchScreen(
     selectedItem: SimpleInfo? = null,
     showHwIcon: Boolean = true,
     searchListState: SearchListState = rememberSearchListState(),
+    adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
 ) {
     val context = LocalContext.current
     val resolvedShowHwIcon by
@@ -95,7 +98,8 @@ fun SearchScreen(
                         }
                 )
         }
-    val isTwoPane = currentPaneDirective().hasTwoPanes
+    val isTwoPane = currentPaneDirective(adaptiveInfo).hasTwoPanes
+    val hingeSplit = rememberVerticalHingeSplit(adaptiveInfo = adaptiveInfo)
 
     val listState = searchListState.listState
     var filterAudio by searchListState.filterAudio
@@ -159,70 +163,39 @@ fun SearchScreen(
         SideEffect { selection.bind(key, exportItems) }
     }
 
-    Box(
-        modifier = modifier.fillMaxSize().selectAllForExport(selection),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-            if (!state.isQueryEmpty && !state.isLoading && hasAnyRawResults) {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ExpressiveFilterChip(
-                        selected = filterAudio,
-                        label = stringResource(R.string.category_audio),
-                        onClick = { filterAudio = !filterAudio },
-                    )
-                    ExpressiveFilterChip(
-                        selected = filterVideo,
-                        label = stringResource(R.string.category_video),
-                        onClick = { filterVideo = !filterVideo },
-                    )
-                    ExpressiveFilterChip(
-                        selected = filterDrm,
-                        label = stringResource(R.string.category_drm),
-                        onClick = { filterDrm = !filterDrm },
-                    )
-                    ExpressiveFilterChip(
-                        selected = filterHwOnly,
-                        label = stringResource(R.string.filter_hardware_only),
-                        onClick = { filterHwOnly = !filterHwOnly },
-                    )
-                }
+    val showFilterChips = !state.isQueryEmpty && !state.isLoading && hasAnyRawResults
+    val resultsList: @Composable (Modifier) -> Unit = { listModifier ->
+        if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
+            Box(
+                modifier = listModifier.padding(16.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Text(
+                    text = stringResource(R.string.no_search_results, state.query),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
-
-            if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Text(
-                        text = stringResource(R.string.no_search_results, state.query),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+        } else {
+            val warningPainter =
+                if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning)
+                else null
+            val hardwarePainter =
+                if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
+                    painterResource(R.drawable.ic_hardware)
+                else null
+            val chevronPainter =
+                if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+            val cacheWindow = remember {
+                LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
+            }
+            val selected = selection?.items.orEmpty()
+            val selecting = selected.isNotEmpty() && selection?.source === exportItems
+            Column(modifier = listModifier) {
+                if (hingeSplit == null) {
+                    ExportSelectionActions(selection, exportItems)
                 }
-            } else {
-                val warningPainter =
-                    if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning)
-                    else null
-                val hardwarePainter =
-                    if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
-                        painterResource(R.drawable.ic_hardware)
-                    else null
-                val chevronPainter =
-                    if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
-                val cacheWindow = remember {
-                    LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
-                }
-                ExportSelectionActions(selection, exportItems)
-                val selected = selection?.items.orEmpty()
-                val selecting = selected.isNotEmpty() && selection?.source === exportItems
                 LazyColumn(
                     modifier =
                         Modifier.weight(1f)
@@ -253,13 +226,16 @@ fun SearchScreen(
                             val item = audioResults[index]
                             CodecItem(
                                 modifier =
-                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
+                                    Modifier.animateItem()
+                                        .selectForExport(selection, exportItems, item),
                                 codec = item,
                                 showHwIcon = resolvedShowHwIcon,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = audioResults.size,
-                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
+                                isSelected =
+                                    if (selecting) item in selected
+                                    else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -284,13 +260,16 @@ fun SearchScreen(
                             val item = videoResults[index]
                             CodecItem(
                                 modifier =
-                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
+                                    Modifier.animateItem()
+                                        .selectForExport(selection, exportItems, item),
                                 codec = item,
                                 showHwIcon = resolvedShowHwIcon,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = videoResults.size,
-                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
+                                isSelected =
+                                    if (selecting) item in selected
+                                    else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -315,12 +294,15 @@ fun SearchScreen(
                             val item = drmResults[index]
                             DrmItem(
                                 modifier =
-                                    Modifier.animateItem().selectForExport(selection, exportItems, item),
+                                    Modifier.animateItem()
+                                        .selectForExport(selection, exportItems, item),
                                 drm = item,
                                 isTwoPane = isTwoPane,
                                 index = index,
                                 count = drmResults.size,
-                                isSelected = if (selecting) item in selected else isTwoPane && selectedItem == item,
+                                isSelected =
+                                    if (selecting) item in selected
+                                    else isTwoPane && selectedItem == item,
                                 searchQuery = state.query,
                                 chevronPainter = chevronPainter,
                                 onClick = { onItemClick(item) },
@@ -331,6 +313,95 @@ fun SearchScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (hingeSplit != null) {
+        val filtersScrollState = rememberScrollState()
+        Row(modifier = modifier.fillMaxSize().selectAllForExport(selection)) {
+            Column(
+                modifier =
+                    Modifier.width(hingeSplit.startPaneWidth)
+                        .fillMaxHeight()
+                        .verticalInteractiveScrollbar(filtersScrollState)
+                        .verticalScroll(filtersScrollState)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .testTag("SearchFiltersPane"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showFilterChips) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ExpressiveFilterChip(
+                            selected = filterAudio,
+                            label = stringResource(R.string.category_audio),
+                            onClick = { filterAudio = !filterAudio },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterVideo,
+                            label = stringResource(R.string.category_video),
+                            onClick = { filterVideo = !filterVideo },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterDrm,
+                            label = stringResource(R.string.category_drm),
+                            onClick = { filterDrm = !filterDrm },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterHwOnly,
+                            label = stringResource(R.string.filter_hardware_only),
+                            onClick = { filterHwOnly = !filterHwOnly },
+                        )
+                    }
+                }
+                ExportSelectionActions(selection, exportItems)
+            }
+
+            Spacer(modifier = Modifier.width(hingeSplit.hingeGapWidth))
+
+            resultsList(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        Box(
+            modifier = modifier.fillMaxSize().selectAllForExport(selection),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                if (showFilterChips) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ExpressiveFilterChip(
+                            selected = filterAudio,
+                            label = stringResource(R.string.category_audio),
+                            onClick = { filterAudio = !filterAudio },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterVideo,
+                            label = stringResource(R.string.category_video),
+                            onClick = { filterVideo = !filterVideo },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterDrm,
+                            label = stringResource(R.string.category_drm),
+                            onClick = { filterDrm = !filterDrm },
+                        )
+                        ExpressiveFilterChip(
+                            selected = filterHwOnly,
+                            label = stringResource(R.string.filter_hardware_only),
+                            onClick = { filterHwOnly = !filterHwOnly },
+                        )
+                    }
+                }
+
+                resultsList(Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -351,7 +422,7 @@ private fun SearchHeader(text: String) {
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
-@PreviewScreenSizes
+@FormFactorPreviews
 @Composable
 private fun SearchScreenPreview() {
     CodecInfoTheme {

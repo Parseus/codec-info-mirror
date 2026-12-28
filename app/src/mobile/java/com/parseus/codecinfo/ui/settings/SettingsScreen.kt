@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,6 +43,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -66,7 +73,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -74,8 +80,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.ui.FormFactorPreviews
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
+import com.parseus.codecinfo.ui.rememberVerticalHingeSplit
 import com.parseus.codecinfo.ui.rememberZippedOptions
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
@@ -166,7 +174,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsScreenContent(
+internal fun SettingsScreenContent(
     settings: Settings,
     onBackClick: () -> Unit,
     onAboutClick: () -> Unit,
@@ -177,6 +185,7 @@ private fun SettingsScreenContent(
     showWearNotifications: Boolean = false,
     wearNotificationsEnabled: Boolean = false,
     onWearNotificationsClick: () -> Unit = {},
+    adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
 ) {
     val context = LocalContext.current
     var showKeyboardShortcutsDialog by rememberSaveable { mutableStateOf(false) }
@@ -184,6 +193,7 @@ private fun SettingsScreenContent(
     val onKeyboardShortcutsDialogDismiss = remember { { showKeyboardShortcutsDialog = false } }
 
     val listState = rememberLazyListState()
+    val secondaryListState = rememberLazyListState()
     val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
 
     Scaffold(
@@ -202,32 +212,85 @@ private fun SettingsScreenContent(
             )
         },
     ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier.widthIn(max = 840.dp)
-                        .fillMaxSize()
-                        .verticalInteractiveScrollbar(listState)
-                        .focusRestorer()
-                        .testTag("SettingsList"),
-                contentPadding = PaddingValues(bottom = 16.dp),
-            ) {
-                displayPreferences(
-                    context = context,
-                    settings = settings,
-                    onSettingUpdate = onSettingUpdate,
-                    showAddWidget = showAddWidget,
-                    onAddWidgetClick = onAddWidgetClick,
-                )
-                sortingFilteringPreferences(settings, onSettingUpdate)
-                if (showWearNotifications) {
-                    wearPreferences(wearNotificationsEnabled, onWearNotificationsClick)
+        val hingeSplit =
+            rememberVerticalHingeSplit(contentPadding = padding, adaptiveInfo = adaptiveInfo)
+
+        if (hingeSplit != null) {
+            Row(modifier = Modifier.fillMaxSize().padding(padding)) {
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        Modifier.width(hingeSplit.startPaneWidth)
+                            .fillMaxHeight()
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer()
+                            .testTag("SettingsList"),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    displayPreferences(
+                        context = context,
+                        settings = settings,
+                        onSettingUpdate = onSettingUpdate,
+                        showAddWidget = showAddWidget,
+                        onAddWidgetClick = onAddWidgetClick,
+                    )
                 }
-                helpAndFeedbackPreferences(onFeedbackClick, onKeyboardShortcutsClick, onAboutClick)
+
+                Spacer(modifier = Modifier.width(hingeSplit.hingeGapWidth))
+
+                LazyColumn(
+                    state = secondaryListState,
+                    modifier =
+                        Modifier.weight(1f)
+                            .fillMaxHeight()
+                            .verticalInteractiveScrollbar(secondaryListState)
+                            .focusRestorer()
+                            .testTag("SettingsSecondaryList"),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    sortingFilteringPreferences(settings, onSettingUpdate)
+                    if (showWearNotifications) {
+                        wearPreferences(wearNotificationsEnabled, onWearNotificationsClick)
+                    }
+                    helpAndFeedbackPreferences(
+                        onFeedbackClick,
+                        onKeyboardShortcutsClick,
+                        onAboutClick,
+                    )
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        Modifier.widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            .verticalInteractiveScrollbar(listState)
+                            .focusRestorer()
+                            .testTag("SettingsList"),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    displayPreferences(
+                        context = context,
+                        settings = settings,
+                        onSettingUpdate = onSettingUpdate,
+                        showAddWidget = showAddWidget,
+                        onAddWidgetClick = onAddWidgetClick,
+                    )
+                    sortingFilteringPreferences(settings, onSettingUpdate)
+                    if (showWearNotifications) {
+                        wearPreferences(wearNotificationsEnabled, onWearNotificationsClick)
+                    }
+                    helpAndFeedbackPreferences(
+                        onFeedbackClick,
+                        onKeyboardShortcutsClick,
+                        onAboutClick,
+                    )
+                }
             }
         }
 
@@ -614,6 +677,7 @@ private fun Preference(
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         content = { Text(title) },
         supportingContent = subtitle?.let { { Text(text = it) } },
         leadingContent = iconResId?.let { { PreferenceIcon(it) } },
@@ -639,10 +703,12 @@ private fun SwitchPreference(
         onClick = { onCheckedChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier =
-            modifier.semantics {
-                role = Role.Switch
-                toggleableState = ToggleableState(checked)
-            },
+            modifier
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(checked)
+                },
         content = { Text(title) },
         supportingContent = subtitle?.let { { Text(text = it) } },
         leadingContent = iconResId?.let { { PreferenceIcon(it) } },
@@ -691,7 +757,7 @@ private fun ListPreference(
     SegmentedListItem(
         onClick = { showDialog = true },
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        modifier = modifier,
+        modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
         content = { Text(text = title) },
         supportingContent = { Text(text = currentLabel) },
         leadingContent = iconResId?.let { { PreferenceIcon(it) } },
@@ -718,6 +784,7 @@ private fun ListPreference(
                         Row(
                             Modifier.fillMaxWidth()
                                 .heightIn(min = 56.dp)
+                                .pointerHoverIcon(PointerIcon.Hand)
                                 .selectable(
                                     selected = isSelected,
                                     onClick = {
@@ -754,7 +821,7 @@ private fun ListPreference(
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@PreviewScreenSizes
+@FormFactorPreviews
 @Composable
 private fun SettingsScreenPreview() {
     val mockSettings =
