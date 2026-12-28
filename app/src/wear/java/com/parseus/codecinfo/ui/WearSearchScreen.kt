@@ -60,6 +60,8 @@ import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
 import com.parseus.codecinfo.utils.PhysicalButtonShortcutInfo
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
@@ -269,12 +271,16 @@ fun WearSearchScreenContent(
                         val suggestion = suggestionState.historySuggestions[index]
                         Button(
                             label = { Text(suggestion) },
-                            icon = {
+                            icon =
                                 if (!isAmbientMode) {
-                                    Icon(painterResource(R.drawable.ic_search_history), null)
-                                }
-                            },
+                                    { Icon(painterResource(R.drawable.ic_search_history), null) }
+                                } else {
+                                    null
+                                },
                             onClick = { onHistoryClick(suggestion) },
+                            enabled = !isAmbientMode,
+                            colors = wearButtonColors(isAmbientMode),
+                            border = wearButtonBorder(isAmbientMode, enabled = !isAmbientMode),
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .transformedHeight(this, transformationSpec)
@@ -421,6 +427,7 @@ fun WearSearchScreenContent(
                                     drm = list[index],
                                     onClick = { onItemClick(list[index]) },
                                     transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode,
                                     searchQuery = searchResultState.query,
                                     resources = resources,
                                 )

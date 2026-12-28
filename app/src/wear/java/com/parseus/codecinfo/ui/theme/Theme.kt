@@ -1,7 +1,9 @@
 package com.parseus.codecinfo.ui.theme
 
+import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,9 +13,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.wear.compose.material3.ButtonColors
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CardColors
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.MotionScheme
+import androidx.wear.compose.material3.SwitchButtonColors
+import androidx.wear.compose.material3.SwitchButtonDefaults
 import androidx.wear.compose.material3.dynamicColorScheme
 import com.materialkolor.MaterialKolors
 import com.materialkolor.PaletteStyle
@@ -44,11 +52,22 @@ internal fun getCodecInfoColorScheme(context: Context, dynamicColor: Boolean): C
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && dynamicColor)
             dynamicColorScheme(context)
         else null
+    val contrastLevel =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            context
+                .getSystemService(UiModeManager::class.java)
+                ?.contrast
+                ?.coerceIn(0f, 1f)
+                ?.toDouble() ?: 0.0
+        } else {
+            0.0
+        }
     return dynamicScheme
         ?: DynamicScheme(
                 seedColor = SeedColor,
                 isDark = true,
                 style = PaletteStyle.Cmf(tertiarySeedColor = TertiarySeedColor),
+                contrastLevel = contrastLevel,
                 platform = DynamicScheme.Platform.WATCH,
             )
             .toWearColorScheme()
@@ -116,8 +135,8 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
     val colorScheme =
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && dynamicColor -> {
-                val uiMode = LocalConfiguration.current.uiMode
-                remember(context, uiMode) { dynamicColorScheme(context) }
+                val configuration = LocalConfiguration.current
+                remember(context, configuration) { dynamicColorScheme(context) }
                     ?: rememberCodecInfoColorScheme()
             }
 
@@ -130,3 +149,32 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+@Composable
+internal fun wearCardColors(isAmbientMode: Boolean): CardColors =
+    if (isAmbientMode) CardDefaults.outlinedCardColors() else CardDefaults.cardColors()
+
+@Composable
+internal fun wearCardBorder(isAmbientMode: Boolean): BorderStroke? =
+    if (isAmbientMode) CardDefaults.outlinedCardBorder() else null
+
+@Composable
+internal fun wearButtonColors(isAmbientMode: Boolean): ButtonColors =
+    if (isAmbientMode) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors()
+
+@Composable
+internal fun wearButtonBorder(isAmbientMode: Boolean, enabled: Boolean = true): BorderStroke? =
+    if (isAmbientMode) ButtonDefaults.outlinedButtonBorder(enabled = enabled) else null
+
+@Composable
+internal fun wearSwitchButtonColors(isAmbientMode: Boolean): SwitchButtonColors =
+    if (isAmbientMode) {
+        SwitchButtonDefaults.switchButtonColors(
+            checkedContainerColor = Color.Transparent,
+            uncheckedContainerColor = Color.Transparent,
+            disabledCheckedContainerColor = Color.Transparent,
+            disabledUncheckedContainerColor = Color.Transparent,
+        )
+    } else {
+        SwitchButtonDefaults.switchButtonColors()
+    }

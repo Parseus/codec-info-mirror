@@ -229,13 +229,17 @@ fun WearApp(
 
                     entry<WearNavKey.Changelog> {
                         val entries by aboutViewModel.changelogEntries.collectAsStateWithLifecycle()
-                        WearChangelogScreen(changelogEntries = entries)
+                        WearChangelogScreen(
+                            changelogEntries = entries,
+                            isAmbientMode = isAmbientMode,
+                        )
                     }
 
                     entry<WearNavKey.Licenses> {
                         WearLicensesScreen(
                             libraries = VARIANT_LIBRARIES,
                             onLibraryClick = { lib -> onOpenUrl(lib.url) },
+                            isAmbientMode = isAmbientMode,
                         )
                     }
 
@@ -312,7 +316,10 @@ fun WearApp(
                                         }
                                     }
                             }
-                        WearDeviceIssuesScreen(deviceIssuesList = deviceIssuesList)
+                        WearDeviceIssuesScreen(
+                            deviceIssuesList = deviceIssuesList,
+                            isAmbientMode = isAmbientMode,
+                        )
                     }
 
                     entry<WearNavKey.DeviceInfo> {
@@ -340,11 +347,12 @@ fun WearApp(
 
                     entry<WearNavKey.Settings> {
                         WearSettingsScreen(
+                            isAmbientMode = isAmbientMode,
                             onSettingChanged = { key ->
                                 if (key in RELOAD_SETTING_KEYS) {
                                     needsRefresh = true
                                 }
-                            }
+                            },
                         )
                     }
                 },
@@ -353,7 +361,7 @@ fun WearApp(
         val openOnPhoneText = OpenOnPhoneDialogDefaults.text
         val openOnPhoneStyle = OpenOnPhoneDialogDefaults.curvedTextStyle
         OpenOnPhoneDialog(
-            visible = showOpenOnPhoneDialog,
+            visible = showOpenOnPhoneDialog && !isAmbientMode,
             onDismissRequest = { showOpenOnPhoneDialog = false },
             curvedText = {
                 openOnPhoneDialogCurvedText(text = openOnPhoneText, style = openOnPhoneStyle)

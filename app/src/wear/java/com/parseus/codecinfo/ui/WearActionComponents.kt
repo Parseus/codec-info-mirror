@@ -19,6 +19,8 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
 
 @Composable
 fun TransformingLazyColumnItemScope.MoreActionButton(
@@ -27,18 +29,26 @@ fun TransformingLazyColumnItemScope.MoreActionButton(
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false,
+    enabled: Boolean = true,
 ) {
+    val isEnabled = enabled && !isAmbientMode
     Button(
         label = { Text(stringResource(action.titleResId)) },
-        icon = {
+        icon =
             if (!isAmbientMode) {
-                Icon(
-                    painter = painterResource(action.iconResId),
-                    contentDescription = null,
-                )
-            }
-        },
+                {
+                    Icon(
+                        painter = painterResource(action.iconResId),
+                        contentDescription = null,
+                    )
+                }
+            } else {
+                null
+            },
         onClick = onClick,
+        enabled = isEnabled,
+        colors = wearButtonColors(isAmbientMode),
+        border = wearButtonBorder(isAmbientMode, enabled = isEnabled),
         modifier =
             modifier
                 .fillMaxWidth()

@@ -45,6 +45,10 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.input.WearableButtons
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
+import com.parseus.codecinfo.ui.theme.wearCardBorder
+import com.parseus.codecinfo.ui.theme.wearCardColors
 import com.parseus.codecinfo.utils.PhysicalButtonShortcutInfo
 
 @Composable
@@ -182,15 +186,21 @@ private fun TransformingLazyColumnItemScope.AboutButton(
 ) {
     Button(
         label = { Text(label) },
-        icon = {
+        icon =
             if (!isAmbientMode) {
-                Icon(
-                    painter = painterResource(iconResId),
-                    contentDescription = null,
-                )
-            }
-        },
+                {
+                    Icon(
+                        painter = painterResource(iconResId),
+                        contentDescription = null,
+                    )
+                }
+            } else {
+                null
+            },
         onClick = onClick,
+        enabled = !isAmbientMode,
+        colors = wearButtonColors(isAmbientMode),
+        border = wearButtonBorder(isAmbientMode, enabled = !isAmbientMode),
         modifier =
             modifier
                 .fillMaxWidth()
@@ -213,6 +223,8 @@ private fun TransformingLazyColumnItemScope.PhysicalButtonShortcutCard(
         stringResource(R.string.details_row_content_description, locationLabel, actionLabel)
 
     TitleCard(
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

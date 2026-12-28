@@ -77,10 +77,9 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     val searchResultState: StateFlow<SearchResultState> =
         combine(
                 searchQuery.debounce(100L),
-                _isAmbientMode,
                 _loadedItems,
-            ) { query, isAmbient, items ->
-                if (isAmbient || query.isBlank()) {
+            ) { query, items ->
+                if (query.isBlank()) {
                     SearchResultState(isQueryEmpty = true, query = query)
                 } else if (items == null) {
                     SearchResultState(isQueryEmpty = false, query = query, isLoading = true)

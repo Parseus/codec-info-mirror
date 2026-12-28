@@ -276,6 +276,7 @@ fun WearItemScreenContent(
                                     drm = item,
                                     onClick = { onItemClick(item) },
                                     transformationSpec = transformationSpec,
+                                    isAmbientMode = isAmbientMode,
                                     resources = resources,
                                 )
                             }

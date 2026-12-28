@@ -29,12 +29,15 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.LicenseType
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
 
 @Composable
 fun WearLicensesScreen(
     libraries: ObjectList<Library>,
     onLibraryClick: (Library) -> Unit,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -46,6 +49,7 @@ fun WearLicensesScreen(
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
+            userScrollEnabled = !isAmbientMode,
             modifier = Modifier.fillMaxSize().testTag("LicensesList"),
         ) {
             item(key = "header", contentType = "header") {
@@ -74,6 +78,7 @@ fun WearLicensesScreen(
                     library = library,
                     onClick = { onLibraryClick(library) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
         }
@@ -86,6 +91,7 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     Button(
         label = { Text(library.name) },
@@ -97,6 +103,9 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
             )
         },
         onClick = onClick,
+        enabled = !isAmbientMode,
+        colors = wearButtonColors(isAmbientMode),
+        border = wearButtonBorder(isAmbientMode, enabled = !isAmbientMode),
         modifier =
             modifier
                 .fillMaxWidth()

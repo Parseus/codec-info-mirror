@@ -29,6 +29,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearDeviceIssuesScreen(
     deviceIssuesList: ObjectList<KnownProblem>,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -40,6 +41,7 @@ fun WearDeviceIssuesScreen(
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
+            userScrollEnabled = !isAmbientMode,
             modifier = Modifier.fillMaxSize().testTag("DeviceIssuesList"),
         ) {
             item(key = "header", contentType = "header") {
@@ -68,6 +70,7 @@ fun WearDeviceIssuesScreen(
                 KnownProblemItem(
                     problem = deviceIssuesList[index],
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
         }
@@ -108,7 +111,8 @@ private fun WearDeviceIssuesScreenAmbientPreview() {
                         description = "This device has a <b>known issue</b> with some codecs.",
                         urls = objectListOf("https://google.com"),
                     )
-                )
+                ),
+            isAmbientMode = true,
         )
     }
 }

@@ -33,6 +33,8 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearCardBorder
+import com.parseus.codecinfo.ui.theme.wearCardColors
 import com.parseus.codecinfo.utils.getHighlightedText
 
 @Composable
@@ -64,6 +66,9 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
 
     TitleCard(
         onClick = onClick,
+        enabled = !isAmbientMode,
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             if (highlightedId != null) {
                 Text(
@@ -148,6 +153,7 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
     onClick: () -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
     searchQuery: String = "",
     resources: Resources = LocalResources.current,
 ) {
@@ -162,6 +168,9 @@ fun TransformingLazyColumnItemScope.DrmItemRow(
 
     TitleCard(
         onClick = onClick,
+        enabled = !isAmbientMode,
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             if (highlightedName != null) {
                 Text(

@@ -40,11 +40,15 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
+import com.parseus.codecinfo.ui.theme.wearSwitchButtonColors
 import kotlinx.coroutines.launch
 
 @Composable
 fun WearSettingsScreen(
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
     onSettingChanged: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -63,6 +67,7 @@ fun WearSettingsScreen(
             }
         },
         modifier = modifier,
+        isAmbientMode = isAmbientMode,
     )
 }
 
@@ -71,6 +76,7 @@ fun WearSettingsScreenContent(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -82,6 +88,7 @@ fun WearSettingsScreenContent(
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
+            userScrollEnabled = !isAmbientMode,
             modifier = Modifier.fillMaxSize().testTag("SettingsList"),
         ) {
             item {
@@ -107,6 +114,7 @@ fun WearSettingsScreenContent(
                         checked = settings.dynamicTheme,
                         onCheckedChange = { onSettingUpdate("dynamic_theme", it) },
                         transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode,
                     )
                 }
             }
@@ -119,6 +127,7 @@ fun WearSettingsScreenContent(
                     valuesResId = R.array.settings_show_for_known_values,
                     onValueChange = { onSettingUpdate("known_values_color_profiles", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -130,6 +139,7 @@ fun WearSettingsScreenContent(
                     valuesResId = R.array.settings_show_for_known_values,
                     onValueChange = { onSettingUpdate("known_values_profile_levels", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -141,6 +151,7 @@ fun WearSettingsScreenContent(
                     valuesResId = R.array.settings_show_resolutions_values,
                     onValueChange = { onSettingUpdate("known_resolutions", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -150,6 +161,7 @@ fun WearSettingsScreenContent(
                     checked = settings.showHwIcon,
                     onCheckedChange = { onSettingUpdate("show_hw_icon", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -159,6 +171,7 @@ fun WearSettingsScreenContent(
                     checked = settings.saveDetailsToLogcat,
                     onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -168,6 +181,7 @@ fun WearSettingsScreenContent(
                     checked = settings.exportDrmIdentifiers,
                     onCheckedChange = { onSettingUpdate("export_drm_identifiers", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -195,6 +209,7 @@ fun WearSettingsScreenContent(
                     valuesResId = R.array.settings_filter_type_values,
                     onValueChange = { onSettingUpdate("filter_type", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -206,6 +221,7 @@ fun WearSettingsScreenContent(
                     valuesResId = R.array.settings_sort_codecs_values,
                     onValueChange = { onSettingUpdate("sort_type", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
 
@@ -216,6 +232,7 @@ fun WearSettingsScreenContent(
                         checked = settings.showAliases,
                         onCheckedChange = { onSettingUpdate("show_aliases", it) },
                         transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode,
                     )
                 }
             }
@@ -226,6 +243,7 @@ fun WearSettingsScreenContent(
                     checked = settings.showHwCodecsOnly,
                     onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) },
                     transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
                 )
             }
         }
@@ -239,10 +257,13 @@ fun TransformingLazyColumnItemScope.SwitchPreference(
     onCheckedChange: (Boolean) -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     SwitchButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = !isAmbientMode,
+        colors = wearSwitchButtonColors(isAmbientMode),
         label = { Text(title) },
         modifier =
             modifier
@@ -262,6 +283,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
     onValueChange: (String) -> Unit,
     transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val options = rememberZippedOptions(optionsResId, valuesResId)
@@ -274,6 +296,9 @@ fun TransformingLazyColumnItemScope.ListPreference(
         label = { Text(title) },
         secondaryLabel = { Text(currentLabel) },
         onClick = { showDialog = true },
+        enabled = !isAmbientMode,
+        colors = wearButtonColors(isAmbientMode),
+        border = wearButtonBorder(isAmbientMode, enabled = !isAmbientMode),
         modifier =
             modifier
                 .fillMaxWidth()
@@ -283,7 +308,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
     )
 
     Dialog(
-        visible = showDialog,
+        visible = showDialog && !isAmbientMode,
         onDismissRequest = { showDialog = false },
     ) {
         val columnState = rememberTransformingLazyColumnState()

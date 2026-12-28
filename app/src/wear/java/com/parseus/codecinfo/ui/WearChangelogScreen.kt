@@ -35,6 +35,7 @@ import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 fun WearChangelogScreen(
     changelogEntries: ObjectList<ChangelogEntry>,
     modifier: Modifier = Modifier,
+    isAmbientMode: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -46,6 +47,7 @@ fun WearChangelogScreen(
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
+            userScrollEnabled = !isAmbientMode,
             modifier = Modifier.fillMaxSize().testTag("ChangelogList"),
         ) {
             for (i in 0 until changelogEntries.size) {
@@ -62,6 +64,9 @@ fun WearChangelogScreen(
                         Text(
                             text = stringResource(R.string.app_version, entry.version),
                             style = MaterialTheme.typography.titleMedium,
+                            color =
+                                if (isAmbientMode) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.semantics { heading() },
                         )
                     }

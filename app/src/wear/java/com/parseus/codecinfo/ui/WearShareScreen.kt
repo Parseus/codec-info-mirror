@@ -28,6 +28,8 @@ import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearButtonBorder
+import com.parseus.codecinfo.ui.theme.wearButtonColors
 
 @Composable
 fun WearShareScreen(
@@ -40,14 +42,17 @@ fun WearShareScreen(
     onScopeSelected: (ExportScope) -> Unit,
     onActionSelected: (ExportScope, ExportAction) -> Unit,
     modifier: Modifier = Modifier,
+    isExporting: Boolean = false,
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
+    val actionsEnabled = !isAmbientMode && !isExporting
 
     ScreenScaffold(scrollState = columnState) { paddingValues ->
         TransformingLazyColumn(
             state = columnState,
             contentPadding = paddingValues,
+            userScrollEnabled = !isAmbientMode,
             modifier = modifier.fillMaxSize().testTag("ShareList"),
         ) {
             item(key = "header", contentType = "header") {
@@ -77,9 +82,9 @@ fun WearShareScreen(
                 val formatLabel = stringResource(selectedFormat.labelResId)
                 Button(
                     onClick = onCycleFormat,
-                    enabled = !isAmbientMode,
+                    enabled = actionsEnabled,
                     colors = ButtonDefaults.outlinedButtonColors(),
-                    border = ButtonDefaults.outlinedButtonBorder(enabled = !isAmbientMode),
+                    border = ButtonDefaults.outlinedButtonBorder(enabled = actionsEnabled),
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
                     label = {
@@ -100,6 +105,7 @@ fun WearShareScreen(
                         onClick = { onScopeSelected(ExportScope.CurrentList(isDrm = false)) },
                         transformationSpec = transformationSpec,
                         isAmbientMode = isAmbientMode,
+                        enabled = !isExporting,
                     )
                 }
                 item(key = "scope_drm_list", contentType = "action") {
@@ -113,6 +119,7 @@ fun WearShareScreen(
                         onClick = { onScopeSelected(ExportScope.CurrentList(isDrm = true)) },
                         transformationSpec = transformationSpec,
                         isAmbientMode = isAmbientMode,
+                        enabled = !isExporting,
                     )
                 }
                 item(key = "scope_all_info", contentType = "action") {
@@ -126,6 +133,7 @@ fun WearShareScreen(
                         onClick = { onScopeSelected(ExportScope.AllInfo) },
                         transformationSpec = transformationSpec,
                         isAmbientMode = isAmbientMode,
+                        enabled = !isExporting,
                     )
                 }
             } else {
@@ -133,16 +141,23 @@ fun WearShareScreen(
                     item(key = "action_send_to_phone", contentType = "action") {
                         Button(
                             onClick = { onActionSelected(scope, ExportAction.SendToPhone) },
-                            enabled = !isAmbientMode,
+                            enabled = actionsEnabled,
+                            colors = wearButtonColors(isAmbientMode),
+                            border = wearButtonBorder(isAmbientMode, enabled = actionsEnabled),
                             modifier =
                                 Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                             transformation = SurfaceTransformation(transformationSpec),
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_send_to_phone),
-                                    contentDescription = null,
-                                )
-                            },
+                            icon =
+                                if (!isAmbientMode) {
+                                    {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_send_to_phone),
+                                            contentDescription = null,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             label = {
                                 Text(stringResource(R.string.action_send_to_phone))
                             },
@@ -161,6 +176,7 @@ fun WearShareScreen(
                             onClick = { onActionSelected(scope, ExportAction.Share) },
                             transformationSpec = transformationSpec,
                             isAmbientMode = isAmbientMode,
+                            enabled = !isExporting,
                         )
                     }
                 }

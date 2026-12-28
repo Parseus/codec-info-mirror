@@ -76,6 +76,8 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
+import com.parseus.codecinfo.ui.theme.wearCardBorder
+import com.parseus.codecinfo.ui.theme.wearCardColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -257,6 +259,7 @@ fun WearDetailsScreen(
                             KnownProblemItem(
                                 problem = knownProblems[index],
                                 transformationSpec = transformationSpec,
+                                isAmbientMode = isAmbientMode,
                             )
                         }
                     }
@@ -270,6 +273,7 @@ fun WearDetailsScreen(
                     DetailsPropertyItem(
                         property = propertyList[index],
                         transformationSpec = transformationSpec,
+                        isAmbientMode = isAmbientMode,
                         resources = resources,
                     )
                 }
@@ -297,6 +301,9 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
 
     TitleCard(
         onClick = onClick,
+        enabled = !isAmbientMode,
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             Text(
                 text = text,
@@ -332,6 +339,7 @@ internal fun TransformingLazyColumnItemScope.ExpandableHeader(
 internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     problem: KnownProblem,
     transformationSpec: TransformationSpec,
+    isAmbientMode: Boolean = false,
 ) {
     val description =
         remember(problem.description) {
@@ -339,6 +347,8 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
         }
 
     TitleCard(
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             Text(
                 text = description,
@@ -378,6 +388,7 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
 private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
     property: DetailsProperty,
     transformationSpec: TransformationSpec,
+    isAmbientMode: Boolean = false,
     resources: Resources = LocalResources.current,
 ) {
     val contentDescription =
@@ -397,12 +408,16 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
         }
 
     TitleCard(
+        colors = wearCardColors(isAmbientMode),
+        border = wearCardBorder(isAmbientMode),
         title = {
             if (property.name.isNotEmpty()) {
                 Text(
                     text = property.name,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                    color =
+                        if (isAmbientMode) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
