@@ -54,6 +54,7 @@ fun WearAboutScreen(
     onLicensesClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false,
     physicalButtonShortcut: PhysicalButtonShortcutInfo? = null,
@@ -123,6 +124,16 @@ fun WearAboutScreen(
                     label = stringResource(R.string.about_codeberg),
                     iconResId = R.drawable.ic_codeberg,
                     onClick = onCodebergClick,
+                    transformationSpec = transformationSpec,
+                    isAmbientMode = isAmbientMode,
+                )
+            }
+
+            item(key = "privacy_policy", contentType = "button") {
+                AboutButton(
+                    label = stringResource(R.string.about_privacy_policy),
+                    iconResId = R.drawable.ic_privacy_policy,
+                    onClick = onPrivacyPolicyClick,
                     transformationSpec = transformationSpec,
                     isAmbientMode = isAmbientMode,
                 )
@@ -339,6 +350,7 @@ private fun WearAboutScreenPreview() {
             onLicensesClick = {},
             onBugReportClick = {},
             onCodebergClick = {},
+            onPrivacyPolicyClick = {},
         )
     }
 }
@@ -353,6 +365,7 @@ private fun WearAboutScreenWithPhysicalButtonPreview() {
             onLicensesClick = {},
             onBugReportClick = {},
             onCodebergClick = {},
+            onPrivacyPolicyClick = {},
             physicalButtonShortcut =
                 PhysicalButtonShortcutInfo(
                     keyCode = KeyEvent.KEYCODE_STEM_1,

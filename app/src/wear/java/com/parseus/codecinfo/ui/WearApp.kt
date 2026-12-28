@@ -211,6 +211,7 @@ fun WearApp(
                             onLicensesClick = { backstack.add(WearNavKey.Licenses) },
                             onBugReportClick = { onOpenUrl(ISSUE_PAGE) },
                             onCodebergClick = { onOpenUrl(REPOSITORY_PAGE) },
+                            onPrivacyPolicyClick = { onOpenUrl(PRIVACY_POLICY_PAGE) },
                             isAmbientMode = isAmbientMode,
                             physicalButtonShortcut = searchButtonShortcut,
                         )
@@ -379,6 +380,8 @@ private fun openUrl(context: Context, url: String) {
 
 private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
 private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
+private const val PRIVACY_POLICY_PAGE =
+    "https://codeberg.org/Parseus/codecinfo/src/branch/master/PrivacyPolicy.md"
 
 private const val ID_SEARCH = 1
 private const val ID_SHARE = 2

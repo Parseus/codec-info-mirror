@@ -34,6 +34,7 @@ fun TvAboutScreen(
     onRateClick: () -> Unit,
     onBugReportClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AboutViewModel = viewModel(),
@@ -58,6 +59,7 @@ fun TvAboutScreen(
             onChangelogClick = onChangelogClick,
             onLicensesClick = onLicensesClick,
             onCodebergClick = onCodebergClick,
+            onPrivacyPolicyClick = onPrivacyPolicyClick,
             onFeedbackClick = onFeedbackClick,
             onRateClick = onRateClick,
             onBugReportClick = onBugReportClick,
@@ -143,6 +145,7 @@ private fun AboutActionSection(
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     onRateClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onBugReportClick: () -> Unit,
@@ -177,6 +180,13 @@ private fun AboutActionSection(
                 stringResource(R.string.about_codeberg),
                 R.drawable.ic_codeberg,
                 onCodebergClick,
+            )
+        }
+        item(key = "privacy_policy") {
+            TvAboutListItem(
+                stringResource(R.string.about_privacy_policy),
+                R.drawable.ic_privacy_policy,
+                onPrivacyPolicyClick,
             )
         }
         if (SHOW_RATE_APP) {
@@ -220,6 +230,7 @@ private fun TvAboutScreenPreview() {
                 onRateClick = {},
                 onBugReportClick = {},
                 onCodebergClick = {},
+                onPrivacyPolicyClick = {},
                 onBackClick = {},
             )
         }

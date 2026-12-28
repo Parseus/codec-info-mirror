@@ -53,6 +53,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val PRIVACY_POLICY_PAGE =
+    "https://codeberg.org/Parseus/codecinfo/src/branch/master/PrivacyPolicy.md"
+
 @Composable
 fun TvCodecInfoApp(
     mainViewModel: MainViewModel = viewModel(),
@@ -364,6 +367,11 @@ private fun AboutRoute(
                         context.openUrlWithFallback(
                             "https://codeberg.org/Parseus/codecinfo".toUri()
                         ) {
+                            fallbackUrl = it
+                        }
+                    },
+                    onPrivacyPolicyClick = {
+                        context.openUrlWithFallback(PRIVACY_POLICY_PAGE.toUri()) {
                             fallbackUrl = it
                         }
                     },

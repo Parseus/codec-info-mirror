@@ -269,6 +269,7 @@
     <string name="about_changelog">What\'s new</string>
     <string name="about_report_bugs">Report bugs</string>
     <string name="about_codeberg">Visit the app\'s Codeberg page</string>
+    <string name="about_privacy_policy">Privacy policy</string>
 
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>

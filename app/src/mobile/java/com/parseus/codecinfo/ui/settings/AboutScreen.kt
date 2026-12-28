@@ -89,6 +89,8 @@ import kotlinx.coroutines.launch
 
 private const val REPOSITORY_PAGE = "https://codeberg.org/Parseus/codecinfo"
 private const val ISSUE_PAGE = "https://codeberg.org/Parseus/codecinfo/issues"
+private const val PRIVACY_POLICY_PAGE =
+    "https://codeberg.org/Parseus/codecinfo/src/branch/master/PrivacyPolicy.md"
 
 @Composable
 fun AboutScreen(
@@ -134,6 +136,11 @@ fun AboutScreen(
     val onCodebergClick = remember {
         {
             externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
+        }
+    }
+    val onPrivacyPolicyClick = remember {
+        {
+            externalLinksViewModel.setLaunchedExternalLink(PRIVACY_POLICY_PAGE.toUri())
         }
     }
     val onReportBugsClick = remember {
@@ -225,6 +232,7 @@ fun AboutScreen(
                         onChangelogClick = onChangelogClick,
                         onLicensesClick = onLicensesClick,
                         onCodebergClick = onCodebergClick,
+                        onPrivacyPolicyClick = onPrivacyPolicyClick,
                     )
                     AboutSupportSection(
                         onRateAppClick = onRateAppClick,
@@ -273,6 +281,7 @@ fun AboutScreen(
                             onChangelogClick = onChangelogClick,
                             onLicensesClick = onLicensesClick,
                             onCodebergClick = onCodebergClick,
+                            onPrivacyPolicyClick = onPrivacyPolicyClick,
                         )
                         AboutSupportSection(
                             onRateAppClick = onRateAppClick,
@@ -319,6 +328,7 @@ fun AboutScreen(
                         onChangelogClick = onChangelogClick,
                         onLicensesClick = onLicensesClick,
                         onCodebergClick = onCodebergClick,
+                        onPrivacyPolicyClick = onPrivacyPolicyClick,
                     )
 
                     AboutSupportSection(
@@ -413,6 +423,7 @@ private fun AboutMainActionsGroup(
     onChangelogClick: () -> Unit,
     onLicensesClick: () -> Unit,
     onCodebergClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -420,7 +431,7 @@ private fun AboutMainActionsGroup(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         var itemIndex = 0
-        val itemCount = 3
+        val itemCount = 4
 
         AboutItem(
             index = itemIndex++,
@@ -439,11 +450,19 @@ private fun AboutMainActionsGroup(
         )
 
         AboutItem(
-            index = itemIndex,
+            index = itemIndex++,
             count = itemCount,
             iconResId = R.drawable.ic_codeberg,
             title = stringResource(R.string.about_codeberg),
             onClick = onCodebergClick,
+        )
+
+        AboutItem(
+            index = itemIndex,
+            count = itemCount,
+            iconResId = R.drawable.ic_privacy_policy,
+            title = stringResource(R.string.about_privacy_policy),
+            onClick = onPrivacyPolicyClick,
         )
     }
 }
