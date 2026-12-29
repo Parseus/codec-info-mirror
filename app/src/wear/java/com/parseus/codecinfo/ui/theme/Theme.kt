@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.ButtonColors
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CardColors
@@ -123,8 +123,8 @@ fun CodecInfoTheme(content: @Composable () -> Unit) {
                         .map { it.dynamicTheme }
                         .distinctUntilChanged()
                 }
-                .collectAsState(
-                    initial =
+                .collectAsStateWithLifecycle(
+                    initialValue =
                         remember(context) {
                             context.settingsRepository.getSettingsSync().dynamicTheme
                         }

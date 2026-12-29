@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Settings
 import com.parseus.codecinfo.data.settingsRepository
@@ -91,7 +93,7 @@ fun WearSettingsScreenContent(
             userScrollEnabled = !isAmbientMode,
             modifier = Modifier.fillMaxSize().testTag("SettingsList"),
         ) {
-            item {
+            item(key = "header_display", contentType = "header") {
                 ListHeader(
                     modifier =
                         Modifier.transformedHeight(this, transformationSpec)
@@ -108,7 +110,7 @@ fun WearSettingsScreenContent(
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                item {
+                item(key = "dynamic_theme", contentType = "switch") {
                     SwitchPreference(
                         title = stringResource(R.string.settings_dynamic_theme),
                         checked = settings.dynamicTheme,
@@ -119,7 +121,7 @@ fun WearSettingsScreenContent(
                 }
             }
 
-            item {
+            item(key = "known_values_color_profiles", contentType = "list") {
                 ListPreference(
                     title = stringResource(R.string.settings_known_values_color_profiles),
                     value = settings.knownValuesColorProfiles,
@@ -131,7 +133,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "known_values_profile_levels", contentType = "list") {
                 ListPreference(
                     title = stringResource(R.string.settings_known_values_profile_levels),
                     value = settings.knownValuesProfileLevels,
@@ -143,7 +145,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "known_resolutions", contentType = "list") {
                 ListPreference(
                     title = stringResource(R.string.settings_known_resolutions),
                     value = settings.knownResolutions,
@@ -155,7 +157,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "show_hw_icon", contentType = "switch") {
                 SwitchPreference(
                     title = stringResource(R.string.settings_show_hw_icon),
                     checked = settings.showHwIcon,
@@ -165,7 +167,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "save_details_to_logcat", contentType = "switch") {
                 SwitchPreference(
                     title = stringResource(R.string.settings_save_details_to_logcat),
                     checked = settings.saveDetailsToLogcat,
@@ -175,7 +177,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "export_drm_identifiers", contentType = "switch") {
                 SwitchPreference(
                     title = stringResource(R.string.settings_export_drm_identifiers),
                     checked = settings.exportDrmIdentifiers,
@@ -185,7 +187,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "header_sorting_filtering", contentType = "header") {
                 ListHeader(
                     modifier =
                         Modifier.transformedHeight(this, transformationSpec)
@@ -201,7 +203,7 @@ fun WearSettingsScreenContent(
                 }
             }
 
-            item {
+            item(key = "filter_type", contentType = "list") {
                 ListPreference(
                     title = stringResource(R.string.settings_filter_codec),
                     value = settings.filterType,
@@ -213,7 +215,7 @@ fun WearSettingsScreenContent(
                 )
             }
 
-            item {
+            item(key = "sort_type", contentType = "list") {
                 ListPreference(
                     title = stringResource(R.string.settings_sort_codecs),
                     value = settings.sortType,
@@ -226,7 +228,7 @@ fun WearSettingsScreenContent(
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                item {
+                item(key = "show_aliases", contentType = "switch") {
                     SwitchPreference(
                         title = stringResource(R.string.settings_show_aliases),
                         checked = settings.showAliases,
@@ -237,7 +239,7 @@ fun WearSettingsScreenContent(
                 }
             }
 
-            item {
+            item(key = "show_hw_codecs_only", contentType = "switch") {
                 SwitchPreference(
                     title = stringResource(R.string.settings_show_hw_codecs_only),
                     checked = settings.showHwCodecsOnly,
@@ -285,7 +287,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
     modifier: Modifier = Modifier,
     isAmbientMode: Boolean = false,
 ) {
-    var showDialog by remember { mutableStateOf(false) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
     val options = rememberZippedOptions(optionsResId, valuesResId)
     val currentLabel =
         remember(value, options) {
@@ -319,7 +321,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
                 contentPadding = paddingValues,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item {
+                item(key = "dialog_header", contentType = "header") {
                     ListHeader(
                         modifier =
                             Modifier.transformedHeight(this, dialogTransformationSpec)
@@ -331,7 +333,11 @@ fun TransformingLazyColumnItemScope.ListPreference(
                         Text(title, modifier = Modifier.semantics { heading() })
                     }
                 }
-                items(options.size) { index ->
+                items(
+                    count = options.size,
+                    key = { index -> options[index].second },
+                    contentType = { "option" },
+                ) { index ->
                     val [label, optionValue] = options[index]
                     val isSelected = optionValue == value
                     RadioButton(
@@ -357,6 +363,7 @@ fun TransformingLazyColumnItemScope.ListPreference(
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearSettingsScreenPreview() {
     CodecInfoTheme {
