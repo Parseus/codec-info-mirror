@@ -2,6 +2,9 @@ package com.parseus.codecinfo.ui
 
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,14 +72,17 @@ private fun TvChangelogScreenContent(
                     key = "${entry.version}_header",
                     contentType = "version_header",
                 ) {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val isFocused by interactionSource.collectIsFocusedAsState()
                     Surface(
-                        onClick = {},
                         colors =
-                            ClickableSurfaceDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            SurfaceDefaults.colors(
+                                containerColor =
+                                    if (isFocused) MaterialTheme.colorScheme.surfaceVariant
+                                    else MaterialTheme.colorScheme.surface,
                             ),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier.fillMaxWidth().focusable(interactionSource = interactionSource),
                     ) {
                         Text(
                             text = stringResource(R.string.app_version, entry.version),
@@ -109,15 +115,17 @@ private fun TvChangelogScreenContent(
 
 @Composable
 private fun ChangelogItem(change: String) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     Surface(
-        onClick = {},
         colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            SurfaceDefaults.colors(
+                containerColor =
+                    if (isFocused) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    else Color.Transparent,
             ),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(4.dp)),
-        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.fillMaxWidth().focusable(interactionSource = interactionSource),
     ) {
         Row(
             modifier =

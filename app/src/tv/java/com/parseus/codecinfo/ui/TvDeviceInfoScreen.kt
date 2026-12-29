@@ -5,7 +5,6 @@ import androidx.collection.objectListOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -130,59 +129,56 @@ private fun TvDeviceInfoItem(
             }
         }
 
-    Box(
+    ListItem(
+        selected = false,
+        onClick = { showMenu = true },
+        onLongClick = { showMenu = true },
+        scale = ListItemScale.None,
         modifier =
-            Modifier.semantics(mergeDescendants = true) {
+            Modifier.semantics {
                 contentDescription = contentDesc
                 role = Role.Button
-            }
-    ) {
-        ListItem(
-            selected = false,
-            onClick = { showMenu = true },
-            onLongClick = { showMenu = true },
-            scale = ListItemScale.None,
-            interactionSource = interactionSource,
-            headlineContent = {
-                if (property.name.isNotEmpty()) {
-                    Text(
-                        text = property.name,
-                        color = headlineColor,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
             },
-            supportingContent = {
+        interactionSource = interactionSource,
+        headlineContent = {
+            if (property.name.isNotEmpty()) {
                 Text(
-                    text = property.value,
-                    color = supportingColor,
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = property.name,
+                    color = headlineColor,
+                    style = MaterialTheme.typography.titleMedium,
                 )
-            },
-        )
-
-        if (showMenu) {
-            val actions =
-                remember(onCopyValue, onCopyFull) {
-                    listOf(
-                        MenuAction(
-                            label = R.string.context_menu_copy_property_value,
-                            icon = R.drawable.ic_copy,
-                            onClick = onCopyValue,
-                        ),
-                        MenuAction(
-                            label = R.string.context_menu_copy_property_full,
-                            icon = R.drawable.ic_copy_all,
-                            onClick = onCopyFull,
-                        ),
-                    )
-                }
-            ItemActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                actions = actions,
+            }
+        },
+        supportingContent = {
+            Text(
+                text = property.value,
+                color = supportingColor,
+                style = MaterialTheme.typography.bodyLarge,
             )
-        }
+        },
+    )
+
+    if (showMenu) {
+        val actions =
+            remember(onCopyValue, onCopyFull) {
+                listOf(
+                    MenuAction(
+                        label = R.string.context_menu_copy_property_value,
+                        icon = R.drawable.ic_copy,
+                        onClick = onCopyValue,
+                    ),
+                    MenuAction(
+                        label = R.string.context_menu_copy_property_full,
+                        icon = R.drawable.ic_copy_all,
+                        onClick = onCopyFull,
+                    ),
+                )
+            }
+        ItemActionMenu(
+            expanded = true,
+            onDismissRequest = { showMenu = false },
+            actions = actions,
+        )
     }
 }
 

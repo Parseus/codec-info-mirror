@@ -6,6 +6,7 @@ import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +101,7 @@ fun DetailsScreen(
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize().focusRestorer().testTag("DetailsList"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalItemSpacing = 8.dp,
             ) {
@@ -148,7 +149,7 @@ fun DetailsScreen(
 @Composable
 private fun DetailsHeader(itemName: String, onShare: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -234,7 +235,7 @@ private fun KnownProblemItem(
                     val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClick)
                     Text(
                         text = bulletedUrl,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp),
                     )
@@ -244,13 +245,27 @@ private fun KnownProblemItem(
     }
 
     if (problem.urls.isEmpty()) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isFocused by interactionSource.collectIsFocusedAsState()
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .focusable(interactionSource = interactionSource),
             colors =
                 SurfaceDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
+            border =
+                if (isFocused) {
+                    Border(
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                } else {
+                    Border.None
+                },
             shape = MaterialTheme.shapes.medium,
             content = cardContent,
         )
@@ -353,69 +368,65 @@ private fun DetailsPropertyItem(
             }
         }
 
-    Box(
+    ListItem(
+        selected = false,
+        onClick = { showMenu = true },
+        onLongClick = { showMenu = true },
+        scale = ListItemScale.None,
         modifier =
-            Modifier.semantics(mergeDescendants = true) {
+            Modifier.semantics {
                 contentDescription = contentDesc
                 role = Role.Button
+            },
+        interactionSource = interactionSource,
+        headlineContent = {
+            if (property.name.isNotEmpty()) {
+                Text(
+                    text = property.name,
+                    color = headlineColor,
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
-    ) {
-        ListItem(
-            selected = false,
-            onClick = { showMenu = true },
-            onLongClick = { showMenu = true },
-            scale = ListItemScale.None,
-            interactionSource = interactionSource,
-            headlineContent = {
-                if (property.name.isNotEmpty()) {
-                    Text(
-                        text = property.name,
-                        color = headlineColor,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            },
-            supportingContent = {
-                if (formattedValue != null) {
-                    Text(
-                        text = formattedValue,
-                        color = supportingColor,
-                        style = valueStyle,
-                    )
-                } else {
-                    Text(
-                        text = property.value,
-                        color = supportingColor,
-                        style =
-                            if (property.isMonospace) valueStyle.withCodecInfoMono()
-                            else valueStyle,
-                    )
-                }
-            },
-        )
+        },
+        supportingContent = {
+            if (formattedValue != null) {
+                Text(
+                    text = formattedValue,
+                    color = supportingColor,
+                    style = valueStyle,
+                )
+            } else {
+                Text(
+                    text = property.value,
+                    color = supportingColor,
+                    style =
+                        if (property.isMonospace) valueStyle.withCodecInfoMono() else valueStyle,
+                )
+            }
+        },
+    )
 
-        if (showMenu) {
-            val actions =
-                remember(onCopyValue, onCopyFull) {
-                    listOf(
-                        MenuAction(
-                            label = R.string.context_menu_copy_property_value,
-                            icon = R.drawable.ic_copy,
-                            onClick = onCopyValue,
-                        ),
-                        MenuAction(
-                            label = R.string.context_menu_copy_property_full,
-                            icon = R.drawable.ic_copy_all,
-                            onClick = onCopyFull,
-                        ),
-                    )
-                }
-            ItemActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                actions = actions,
-            )
-        }
+    if (showMenu) {
+        val actions =
+            remember(onCopyValue, onCopyFull) {
+                listOf(
+                    MenuAction(
+                        label = R.string.context_menu_copy_property_value,
+                        icon = R.drawable.ic_copy,
+                        onClick = onCopyValue,
+                    ),
+                    MenuAction(
+                        label = R.string.context_menu_copy_property_full,
+                        icon = R.drawable.ic_copy_all,
+                        onClick = onCopyFull,
+                    ),
+                )
+            }
+        ItemActionMenu(
+            expanded = true,
+            onDismissRequest = { showMenu = false },
+            actions = actions,
+        )
     }
 }
 
@@ -513,7 +524,7 @@ private fun DetailsScreenSkeleton(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -532,7 +543,7 @@ private fun DetailsScreenSkeleton(
 
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             userScrollEnabled = false,
         ) {
@@ -540,7 +551,7 @@ private fun DetailsScreenSkeleton(
                 item {
                     Box(
                         modifier =
-                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            Modifier.padding(vertical = 8.dp)
                                 .fillMaxWidth(0.5f)
                                 .height(24.dp)
                                 .clip(MaterialTheme.shapes.extraSmall)
@@ -556,16 +567,12 @@ private fun DetailsScreenSkeleton(
                     key = { index -> "problem_skeleton_$index" },
                 ) {
                     Surface(
-                        modifier =
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         colors =
-                            ClickableSurfaceDefaults.colors(
+                            SurfaceDefaults.colors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                             ),
-                        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-                        onClick = {},
+                        shape = MaterialTheme.shapes.medium,
                     ) {
                         Box(
                             modifier =

@@ -4,8 +4,10 @@ import android.net.Uri
 import androidx.collection.ObjectList
 import androidx.collection.objectListOf
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,9 +99,13 @@ private fun TvDeviceIssueItem(
         "${stringResource(R.string.known_issue_desc_header)}: ${annotatedDescription.text}"
 
     if (knownProblem.urls.isEmpty()) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isFocused by interactionSource.collectIsFocusedAsState()
         Surface(
             modifier =
-                modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                modifier.fillMaxWidth().focusable(interactionSource = interactionSource).semantics(
+                    mergeDescendants = true
+                ) {
                     contentDescription = contentDesc
                 },
             shape = MaterialTheme.shapes.medium,
@@ -108,6 +114,15 @@ private fun TvDeviceIssueItem(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
+            border =
+                if (isFocused) {
+                    Border(
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                } else {
+                    Border.None
+                },
         ) {
             DeviceIssueCardContent(knownProblem, annotatedDescription)
         }
@@ -117,65 +132,60 @@ private fun TvDeviceIssueItem(
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shape = MaterialTheme.shapes.medium,
             )
-        Box(
+        Surface(
             modifier =
-                Modifier.semantics(mergeDescendants = true) {
+                modifier.fillMaxWidth().semantics {
                     contentDescription = contentDesc
                     role = Role.Button
-                }
-        ) {
-            Surface(
-                modifier = modifier.fillMaxWidth(),
-                scale = ClickableSurfaceScale.None,
-                shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
-                colors =
-                    ClickableSurfaceDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
-                border =
-                    ClickableSurfaceDefaults.border(
-                        focusedBorder = focusBorder,
-                        pressedBorder = focusBorder,
-                    ),
-                glow =
-                    ClickableSurfaceDefaults.glow(
-                        focusedGlow =
-                            Glow(
-                                elevationColor =
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                elevation = 8.dp,
-                            )
-                    ),
-                onClick = {
-                    if (knownProblem.urls.size == 1) {
-                        onOpenUrl(knownProblem.urls[0].toUri())
-                    } else {
-                        showMenu = true
-                    }
                 },
-            ) {
-                DeviceIssueCardContent(knownProblem, annotatedDescription)
-            }
+            scale = ClickableSurfaceScale.None,
+            shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
+            colors =
+                ClickableSurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            border =
+                ClickableSurfaceDefaults.border(
+                    focusedBorder = focusBorder,
+                    pressedBorder = focusBorder,
+                ),
+            glow =
+                ClickableSurfaceDefaults.glow(
+                    focusedGlow =
+                        Glow(
+                            elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            elevation = 8.dp,
+                        )
+                ),
+            onClick = {
+                if (knownProblem.urls.size == 1) {
+                    onOpenUrl(knownProblem.urls[0].toUri())
+                } else {
+                    showMenu = true
+                }
+            },
+        ) {
+            DeviceIssueCardContent(knownProblem, annotatedDescription)
+        }
 
-            if (showMenu && knownProblem.urls.size > 1) {
-                val actions =
-                    remember(knownProblem.urls, onOpenUrl) {
-                        knownProblem.urls
-                            .fastMap { url ->
-                                MenuAction(labelString = url, icon = R.drawable.ic_external_link) {
-                                    onOpenUrl(url.toUri())
-                                }
+        if (showMenu && knownProblem.urls.size > 1) {
+            val actions =
+                remember(knownProblem.urls, onOpenUrl) {
+                    knownProblem.urls
+                        .fastMap { url ->
+                            MenuAction(labelString = url, icon = R.drawable.ic_external_link) {
+                                onOpenUrl(url.toUri())
                             }
-                            .asList()
-                    }
-                ItemActionMenu(
-                    expanded = true,
-                    onDismissRequest = { showMenu = false },
-                    actions = actions,
-                )
-            }
+                        }
+                        .asList()
+                }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions,
+            )
         }
     }
 }
@@ -215,7 +225,7 @@ private fun DeviceIssueCardContent(
                 text = bulletedUrls,
                 modifier = Modifier.padding(top = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }

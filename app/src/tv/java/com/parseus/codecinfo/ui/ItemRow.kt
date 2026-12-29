@@ -3,7 +3,6 @@ package com.parseus.codecinfo.ui
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
@@ -75,9 +75,9 @@ fun TvCodecItem(
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_codec_details)
     val shareLabel = stringResource(R.string.action_share)
 
-    Box(
+    ListItem(
         modifier =
-            modifier.semantics(mergeDescendants = true) {
+            modifier.fillMaxWidth().semantics {
                 contentDescription = buildCodecRowContentDescription(resources, codec, showHwIcon)
                 role = Role.Button
                 customActions =
@@ -95,122 +95,119 @@ fun TvCodecItem(
                             true
                         },
                     )
-            }
-    ) {
-        ListItem(
-            modifier = Modifier.fillMaxWidth(),
-            selected = false,
-            onClick = { onClick(codec) },
-            onLongClick = { showMenu = true },
-            scale = ListItemScale.None,
-            headlineContent = {
-                if (highlightedName != null) {
-                    Text(
-                        text = highlightedName,
-                        color = headlineColor,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                } else {
-                    Text(
-                        text = codec.codecName,
-                        color = headlineColor,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
             },
-            overlineContent = {
-                if (highlightedId != null) {
-                    Text(
-                        text = highlightedId,
-                        style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                        color = overlineColor,
-                    )
-                } else {
-                    Text(
-                        text = codec.codecId,
-                        style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                        color = overlineColor,
-                    )
-                }
-            },
-            supportingContent = {
+        selected = false,
+        onClick = { onClick(codec) },
+        onLongClick = { showMenu = true },
+        scale = ListItemScale.None,
+        headlineContent = {
+            if (highlightedName != null) {
                 Text(
-                    text = stringResource(R.string.more_info),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = highlightedName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(
+                    text = codec.codecName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        overlineContent = {
+            if (highlightedId != null) {
+                Text(
+                    text = highlightedId,
+                    style = MaterialTheme.typography.labelMedium.withCodecInfoMono(),
+                    color = overlineColor,
+                )
+            } else {
+                Text(
+                    text = codec.codecId,
+                    style = MaterialTheme.typography.labelMedium.withCodecInfoMono(),
+                    color = overlineColor,
+                )
+            }
+        },
+        supportingContent = {
+            Text(
+                text = stringResource(R.string.more_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = supportingColor,
+            )
+        },
+        trailingContent = {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            if (codec.isEncoder) R.string.encoder else R.string.decoder
+                        ),
+                    style = MaterialTheme.typography.labelMedium,
                     color = supportingColor,
                 )
-            },
-            trailingContent = {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text =
-                            stringResource(
-                                if (codec.isEncoder) R.string.encoder else R.string.decoder
-                            ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = supportingColor,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (codec.hasKnownProblem) {
-                            Icon(
-                                painter = warningPainter ?: painterResource(R.drawable.ic_warning),
-                                contentDescription = null,
-                                tint =
-                                    if (isFocused) {
-                                        MaterialTheme.colorScheme.errorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    },
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        if (showHwIcon && codec.isHardwareAccelereated) {
-                            Icon(
-                                painter =
-                                    hardwarePainter ?: painterResource(R.drawable.ic_hardware),
-                                contentDescription = null,
-                                tint = supportingColor,
-                                modifier = Modifier.padding(start = 4.dp).size(20.dp),
-                            )
-                        }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (codec.hasKnownProblem) {
+                        Icon(
+                            painter = warningPainter ?: painterResource(R.drawable.ic_warning),
+                            contentDescription = null,
+                            tint =
+                                if (isFocused) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    if (showHwIcon && codec.isHardwareAccelereated) {
+                        Icon(
+                            painter = hardwarePainter ?: painterResource(R.drawable.ic_hardware),
+                            contentDescription = null,
+                            tint = supportingColor,
+                            modifier = Modifier.padding(start = 4.dp).size(20.dp),
+                        )
                     }
                 }
-            },
-            interactionSource = interactionSource,
-        )
+            }
+        },
+        interactionSource = interactionSource,
+    )
 
-        if (showMenu) {
-            val actions =
-                remember(codec, onCopyName, onCopyDetails, onShare) {
-                    listOf(
-                        MenuAction(
-                            label = R.string.context_menu_copy_codec_name,
-                            icon = R.drawable.ic_copy,
-                        ) {
-                            onCopyName(codec)
-                        },
-                        MenuAction(
-                            label = R.string.context_menu_copy_codec_details,
-                            icon = R.drawable.ic_copy_all,
-                        ) {
-                            onCopyDetails(codec)
-                        },
-                        MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                            onShare(codec)
-                        },
-                    )
-                }
-            ItemActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                actions = actions,
-            )
-        }
+    if (showMenu) {
+        val actions =
+            remember(codec, onCopyName, onCopyDetails, onShare) {
+                listOf(
+                    MenuAction(
+                        label = R.string.context_menu_copy_codec_name,
+                        icon = R.drawable.ic_copy,
+                    ) {
+                        onCopyName(codec)
+                    },
+                    MenuAction(
+                        label = R.string.context_menu_copy_codec_details,
+                        icon = R.drawable.ic_copy_all,
+                    ) {
+                        onCopyDetails(codec)
+                    },
+                    MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                        onShare(codec)
+                    },
+                )
+            }
+        ItemActionMenu(
+            expanded = true,
+            onDismissRequest = { showMenu = false },
+            actions = actions,
+        )
     }
 }
 
@@ -243,9 +240,9 @@ fun TvDrmItem(
     val copyDetailsLabel = stringResource(R.string.context_menu_copy_drm_details)
     val shareLabel = stringResource(R.string.action_share)
 
-    Box(
+    ListItem(
         modifier =
-            modifier.semantics(mergeDescendants = true) {
+            modifier.fillMaxWidth().semantics {
                 contentDescription =
                     resources.getString(R.string.drm_row_content_description, drm.drmName)
                 role = Role.Button
@@ -264,75 +261,73 @@ fun TvDrmItem(
                             true
                         },
                     )
-            }
-    ) {
-        ListItem(
-            modifier = Modifier.fillMaxWidth(),
-            selected = false,
-            onClick = { onClick(drm) },
-            onLongClick = { showMenu = true },
-            scale = ListItemScale.None,
-            overlineContent = {
-                Text(
-                    text = stringResource(R.string.category_drm),
-                    style = MaterialTheme.typography.labelSmall.withCodecInfoMono(),
-                    color = overlineColor,
-                )
             },
-            headlineContent = {
-                if (highlightedName != null) {
-                    Text(
-                        text = highlightedName,
-                        color = headlineColor,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                } else {
-                    Text(
-                        text = drm.drmName,
-                        color = headlineColor,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
-            },
-            supportingContent = {
-                Text(
-                    text = stringResource(R.string.more_info),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = supportingColor,
-                )
-            },
-            interactionSource = interactionSource,
-        )
-
-        if (showMenu) {
-            val actions =
-                remember(drm, onCopyName, onCopyDetails, onShare) {
-                    listOf(
-                        MenuAction(
-                            label = R.string.context_menu_copy_drm_name,
-                            icon = R.drawable.ic_copy,
-                        ) {
-                            onCopyName(drm)
-                        },
-                        MenuAction(
-                            label = R.string.context_menu_copy_drm_details,
-                            icon = R.drawable.ic_copy_all,
-                        ) {
-                            onCopyDetails(drm)
-                        },
-                        MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
-                            onShare(drm)
-                        },
-                    )
-                }
-            ItemActionMenu(
-                expanded = true,
-                onDismissRequest = { showMenu = false },
-                actions = actions,
+        selected = false,
+        onClick = { onClick(drm) },
+        onLongClick = { showMenu = true },
+        scale = ListItemScale.None,
+        overlineContent = {
+            Text(
+                text = stringResource(R.string.category_drm),
+                style = MaterialTheme.typography.labelMedium.withCodecInfoMono(),
+                color = overlineColor,
             )
-        }
+        },
+        headlineContent = {
+            if (highlightedName != null) {
+                Text(
+                    text = highlightedName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(
+                    text = drm.drmName,
+                    color = headlineColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        supportingContent = {
+            Text(
+                text = stringResource(R.string.more_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = supportingColor,
+            )
+        },
+        interactionSource = interactionSource,
+    )
+
+    if (showMenu) {
+        val actions =
+            remember(drm, onCopyName, onCopyDetails, onShare) {
+                listOf(
+                    MenuAction(
+                        label = R.string.context_menu_copy_drm_name,
+                        icon = R.drawable.ic_copy,
+                    ) {
+                        onCopyName(drm)
+                    },
+                    MenuAction(
+                        label = R.string.context_menu_copy_drm_details,
+                        icon = R.drawable.ic_copy_all,
+                    ) {
+                        onCopyDetails(drm)
+                    },
+                    MenuAction(label = R.string.action_share, icon = R.drawable.ic_share) {
+                        onShare(drm)
+                    },
+                )
+            }
+        ItemActionMenu(
+            expanded = true,
+            onDismissRequest = { showMenu = false },
+            actions = actions,
+        )
     }
 }
 

@@ -4,10 +4,13 @@ import android.content.res.Configuration
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -16,6 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.tv.material3.*
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
@@ -133,7 +139,20 @@ private fun MainTvScreenContent(
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
     onFilterChanged: () -> Unit = {},
 ) {
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val contentFocusRequester = remember { FocusRequester() }
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = drawerState.currentValue == DrawerValue.Open,
+        onBackCompleted = {
+            drawerState.setValue(DrawerValue.Closed)
+            runCatching { contentFocusRequester.requestFocus() }
+        },
+    )
+
     NavigationDrawer(
+        drawerState = drawerState,
         drawerContent = {
             MainTvDrawerContent(
                 infoType = infoType,
@@ -156,6 +175,7 @@ private fun MainTvScreenContent(
             onCopyName = onCopyName,
             onCopyDetails = onCopyDetails,
             onShare = onShare,
+            modifier = Modifier.focusRequester(contentFocusRequester).focusGroup(),
             onScrollStateChanged = onScrollStateChanged,
             onVisibleItemsChanged = onVisibleItemsChanged,
             onFilterChanged = onFilterChanged,
@@ -234,15 +254,19 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
                 Spacer(modifier = Modifier.weight(1f))
             }
 
+            val label = stringResource(item.labelResId)
             NavigationDrawerItem(
                 selected = item.selected,
                 onClick = item.onClick,
                 leadingContent = {
-                    Icon(painterResource(item.iconResId), stringResource(item.labelResId))
+                    Icon(
+                        painterResource(item.iconResId),
+                        contentDescription = if (hasFocus) null else label,
+                    )
                 },
-                modifier = Modifier.testTag("TvDrawerItem_${stringResource(item.labelResId)}"),
+                modifier = Modifier.testTag("TvDrawerItem_$label"),
             ) {
-                Text(stringResource(item.labelResId))
+                Text(label)
             }
         }
     }

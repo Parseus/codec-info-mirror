@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -40,12 +41,12 @@ import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
@@ -202,7 +203,8 @@ fun ItemScreen(
                     LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
                 }
                 LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("ItemList"),
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().focusRestorer().testTag("ItemList"),
                     cacheWindow = cacheWindow,
                     state = listState,
                     contentPadding =
@@ -276,6 +278,7 @@ private fun TvFilterChipRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .focusRestorer()
                 .padding(start = 58.dp, end = 58.dp, top = 28.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -399,19 +402,18 @@ private fun ItemScreenEmptyPreview() {
 private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 58.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 58.dp, end = 58.dp, top = 28.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         userScrollEnabled = false,
     ) {
         items(6) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
+                shape = MaterialTheme.shapes.medium,
                 colors =
-                    ClickableSurfaceDefaults.colors(
+                    SurfaceDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     ),
-                onClick = {},
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -205,9 +206,13 @@ private fun TvSearchInput(
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    var hasRequestedInitialFocus by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+        if (!hasRequestedInitialFocus && queryState.text.isEmpty()) {
+            focusRequester.requestFocus()
+        }
+        hasRequestedInitialFocus = true
     }
 
     Row(
@@ -322,9 +327,9 @@ private fun TvSearchHistory(
     onSuggestionClick: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
 ) {
-    val removeLabel = stringResource(R.string.action_clear)
+    val removeLabel = stringResource(R.string.action_remove_from_history)
 
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize().focusRestorer()) {
         item(key = "history_header", contentType = "header") {
             Text(
                 text = stringResource(R.string.search_history),
@@ -339,35 +344,29 @@ private fun TvSearchHistory(
             contentType = { "history" },
         ) { index ->
             val suggestion = suggestions[index]
-            Box(
+            ListItem(
+                selected = false,
+                onClick = { onSuggestionClick(suggestion) },
+                scale = ListItemScale.None,
+                headlineContent = { Text(suggestion) },
                 modifier =
-                    Modifier.semantics(mergeDescendants = true) {
+                    Modifier.semantics {
                         role = Role.Button
-                    }
-            ) {
-                ListItem(
-                    selected = false,
-                    onClick = { onSuggestionClick(suggestion) },
-                    scale = ListItemScale.None,
-                    headlineContent = { Text(suggestion) },
-                    modifier =
-                        Modifier.semantics {
-                            customActions =
-                                listOf(
-                                    CustomAccessibilityAction(removeLabel) {
-                                        onRemoveHistory(suggestion)
-                                        true
-                                    }
-                                )
-                        },
-                    leadingContent = { Icon(painterResource(R.drawable.ic_search_history), null) },
-                    trailingContent = {
-                        IconButton(onClick = { onRemoveHistory(suggestion) }) {
-                            Icon(painterResource(R.drawable.ic_close), null)
-                        }
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(removeLabel) {
+                                    onRemoveHistory(suggestion)
+                                    true
+                                }
+                            )
                     },
-                )
-            }
+                leadingContent = { Icon(painterResource(R.drawable.ic_search_history), null) },
+                trailingContent = {
+                    IconButton(onClick = { onRemoveHistory(suggestion) }) {
+                        Icon(painterResource(R.drawable.ic_close), removeLabel)
+                    }
+                },
+            )
         }
     }
 }
@@ -479,7 +478,9 @@ private fun TvSearchResults(
             val warningPainter = if (hasCodecs) painterResource(R.drawable.ic_warning) else null
             val hardwarePainter =
                 if (hasCodecs && showHwIcon) painterResource(R.drawable.ic_hardware) else null
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().testTag("SearchList")) {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer().testTag("SearchList")
+            ) {
                 if (audioResults.isNotEmpty()) {
                     stickyHeader(key = "header_audio", contentType = "header") {
                         TvSearchHeader(stringResource(R.string.category_audio))
