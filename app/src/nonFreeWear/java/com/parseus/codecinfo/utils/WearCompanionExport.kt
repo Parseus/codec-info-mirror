@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val SEND_EXPORT_TIMEOUT_MS = 15_000L
 
 internal fun Context.isPlayServicesAvailable(): Boolean =
     GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(this) ==
@@ -44,29 +47,31 @@ suspend fun Context.sendExportToPhone(payload: ExportPayload): Boolean =
             return@withContext false
         }
         try {
-            val node = findBestPhoneExportNode() ?: return@withContext false
-            val channelClient = Wearable.getChannelClient(this@sendExportToPhone)
-            val channel =
-                channelClient
-                    .openChannel(
-                        node.id,
-                        "$WEAR_EXPORT_CHANNEL_PREFIX${payload.fileName}",
-                    )
-                    .await()
-            try {
-                val outputStream = channelClient.getOutputStream(channel).await()
-                outputStream.use { stream ->
-                    stream.write(bytes)
-                    stream.flush()
+            withTimeoutOrNull(SEND_EXPORT_TIMEOUT_MS) {
+                val node = findBestPhoneExportNode() ?: return@withTimeoutOrNull false
+                val channelClient = Wearable.getChannelClient(this@sendExportToPhone)
+                val channel =
+                    channelClient
+                        .openChannel(
+                            node.id,
+                            "$WEAR_EXPORT_CHANNEL_PREFIX${payload.fileName}",
+                        )
+                        .await()
+                try {
+                    val outputStream = channelClient.getOutputStream(channel).await()
+                    outputStream.use { stream ->
+                        stream.write(bytes)
+                        stream.flush()
+                    }
+                    true
+                } finally {
+                    withContext(NonCancellable) {
+                        try {
+                            channelClient.close(channel).await()
+                        } catch (_: Exception) {}
+                    }
                 }
-                true
-            } finally {
-                withContext(NonCancellable) {
-                    try {
-                        channelClient.close(channel).await()
-                    } catch (_: Exception) {}
-                }
-            }
+            } ?: false
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
