@@ -120,6 +120,7 @@ data class KnownProblem(
         val currentVersions = versions ?: return false
 
         val isTv = context.isTv()
+        val isWear = context.isWear()
         val anyCriteriaPresent =
             devices != null ||
                 models != null ||
@@ -134,7 +135,14 @@ data class KnownProblem(
                 socModelAffected
 
         return currentVersions.fastAny { version ->
-            if (("tv" == version.platform && !isTv) || ("mobile" == version.platform && isTv)) {
+            val platformMismatch =
+                when (version.platform) {
+                    "tv" -> !isTv
+                    "wear" -> !isWear
+                    "mobile" -> isTv || isWear
+                    else -> false
+                }
+            if (platformMismatch) {
                 return@fastAny false
             }
 
