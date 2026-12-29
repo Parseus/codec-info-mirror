@@ -14,6 +14,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.tracing.trace
+import com.parseus.codecinfo.BuildConfig
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
@@ -75,7 +76,11 @@ class TvMainActivity : BaseCodecInfoActivity() {
                 handleIntent(intent)
             }
 
-            initializeAppRating(this, appRatingViewModel)
+            @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
+            if (!BuildConfig.DEBUG && !mainViewModel.hasPerformedUpdateAndRatingChecks) {
+                initializeAppRating(this, appRatingViewModel)
+                mainViewModel.setPerformedUpdateAndRatingChecks()
+            }
         }
 
     override fun onNewIntent(intent: Intent) {

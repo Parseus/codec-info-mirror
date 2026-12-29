@@ -10,4 +10,4 @@ const val SHOW_RATE_APP = false
 
 fun initializeAppRating(activity: ComponentActivity, viewModel: AppRatingViewModel) {}
 
-fun launchStoreIntent(context: Context) {}
+fun launchStoreIntent(context: Context): Boolean = false

@@ -2,6 +2,7 @@ package com.parseus.codecinfo.utils
 
 import android.app.Activity
 import android.app.UiModeManager
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -290,7 +291,7 @@ fun Context.isVoiceSearchAvailable(): Boolean {
         return it
     }
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    return packageManager.queryIntentActivities(intent, 0).isNotEmpty().also {
+    return hasRealActivityHandler(intent).also {
         voiceSearchAvailableResult = it
     }
 }
@@ -309,9 +310,13 @@ fun Context.tryStartFeedbackEmail(): Boolean {
             putExtra(Intent.EXTRA_EMAIL, arrayOf(feedbackEmail))
             putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
         }
-    if (intent.resolveActivity(packageManager) != null) {
-        startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
-        return true
+    if (hasRealActivityHandler(intent)) {
+        return try {
+            startActivity(Intent.createChooser(intent, getString(R.string.choose_email)))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
     return false
 }
