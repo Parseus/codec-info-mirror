@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -76,6 +77,7 @@ fun ItemScreen(
     drmList: ObjectList<DrmSimpleInfo>? = null,
     onFilterChanged: () -> Unit = {},
     isLoading: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
     onScrollStateChanged: (Boolean) -> Unit = {},
     onVisibleItemsChanged: (List<SimpleInfo>) -> Unit = {},
 ) {
@@ -148,7 +150,6 @@ fun ItemScreen(
                     )
                 }
             } else {
-                val listState = rememberLazyListState()
                 TrackScrollState(listState, "ItemList")
                 val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
                 val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)

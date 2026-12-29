@@ -5,6 +5,7 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.ObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -182,7 +183,16 @@ private fun NavigationDrawerScope.MainTvDrawerContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val items =
-            remember(hasDeviceIssues, infoType) {
+            remember(
+                hasDeviceIssues,
+                infoType,
+                onSearchClick,
+                onSelectTab,
+                onDeviceIssuesClick,
+                onDeviceInfoClick,
+                onShareClick,
+                onSettingsClick,
+            ) {
                 buildList {
                     add(DrawerItemData(R.drawable.ic_search, R.string.action_search, onSearchClick))
                     InfoType.entries.forEach { type ->
@@ -259,12 +269,23 @@ private fun MainTvContent(
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
     ReportDrawnWhen { !isLoading }
 
+    val audioListState = rememberLazyListState()
+    val videoListState = rememberLazyListState()
+    val drmListState = rememberLazyListState()
+    val activeListState =
+        when (infoType) {
+            InfoType.Audio -> audioListState
+            InfoType.Video -> videoListState
+            InfoType.DRM -> drmListState
+        }
+
     Box(modifier = modifier.fillMaxSize()) {
         ItemScreen(
             infoType = infoType,
             codecList = codecList,
             drmList = drmList,
             isLoading = isLoading,
+            listState = activeListState,
             onItemClick = onItemClick,
             onCopyName = onCopyName,
             onCopyDetails = onCopyDetails,
