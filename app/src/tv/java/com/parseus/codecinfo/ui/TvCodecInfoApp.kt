@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -34,6 +35,9 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DetailsProperty
@@ -155,81 +159,95 @@ fun TvCodecInfoApp(
             listOf(saveableStateDecorator, viewModelStoreDecorator)
         }
 
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
-                .semantics { testTagsAsResourceId = true }
-                .onPreviewKeyEvent(shortcutHandler)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        shape = RectangleShape,
+        colors =
+            SurfaceDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+            ),
     ) {
-        NavDisplay(
-            backStack = backstack,
-            entryDecorators = entryDecorators,
-            onBack = onBackClick,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
-                    scaleIn(
-                        initialScale = 0.96f,
-                        animationSpec = tween(durationMillis = 210, delayMillis = 90),
-                    )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
-            },
-            popTransitionSpec = {
-                (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
-                    scaleIn(
-                        initialScale = 0.96f,
-                        animationSpec = tween(durationMillis = 210, delayMillis = 90),
-                    )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
-            },
-            entryProvider =
-                entryProvider {
-                    entry<AppNavKey.List> {
-                        ListRoute(
-                            mainViewModel,
-                            itemsViewModel,
-                            searchViewModel,
-                            hasDeviceIssues,
-                            coroutineScope,
-                        )
-                    }
-                    entry<AppNavKey.Settings> {
-                        TvSettingsScreen(
-                            onSettingChanged = { needsRefresh = true },
-                            onKeyboardShortcutsClick = {
-                                mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts)
-                            },
-                            onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
-                        )
-                    }
-                    entry<AppNavKey.Search> {
-                        SearchRoute(mainViewModel, searchViewModel, coroutineScope)
-                    }
-                    entry<AppNavKey.About> {
-                        AboutRoute(
-                            onBackClick = onBackClick,
-                            onFallbackUrlChanged = externalLinksViewModel::setUrlOpened,
-                        )
-                    }
-                    entry<AppNavKey.DeviceInfo> {
-                        DeviceInfoRoute(mainViewModel)
-                    }
-                    entry<AppNavKey.DeviceIssues> {
-                        DeviceIssuesRoute(
-                            onFallbackUrlChanged = externalLinksViewModel::setUrlOpened
-                        )
-                    }
-                    entry<AppNavKey.Share> { key ->
-                        TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
-                    }
-                    entry<AppNavKey.KeyboardShortcuts> {
-                        TvKeyboardShortcutsScreen(onDismiss = onBackClick)
-                    }
-                    entry<AppNavKey.Details> { key ->
-                        TvDetailsScreenWrapper(item = key.item, mainViewModel = mainViewModel)
-                    }
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
+                    .semantics { testTagsAsResourceId = true }
+                    .onPreviewKeyEvent(shortcutHandler)
+        ) {
+            NavDisplay(
+                backStack = backstack,
+                entryDecorators = entryDecorators,
+                onBack = onBackClick,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
+                        scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(durationMillis = 210, delayMillis = 90),
+                        )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
                 },
-        )
+                popTransitionSpec = {
+                    (fadeIn(animationSpec = tween(durationMillis = 210, delayMillis = 90)) +
+                        scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(durationMillis = 210, delayMillis = 90),
+                        )) togetherWith fadeOut(animationSpec = tween(durationMillis = 90))
+                },
+                entryProvider =
+                    entryProvider {
+                        entry<AppNavKey.List> {
+                            ListRoute(
+                                mainViewModel,
+                                itemsViewModel,
+                                searchViewModel,
+                                hasDeviceIssues,
+                                coroutineScope,
+                            )
+                        }
+                        entry<AppNavKey.Settings> {
+                            TvSettingsScreen(
+                                onSettingChanged = { needsRefresh = true },
+                                onKeyboardShortcutsClick = {
+                                    mainViewModel.pushBackstack(AppNavKey.KeyboardShortcuts)
+                                },
+                                onAboutClick = { mainViewModel.pushBackstack(AppNavKey.About) },
+                            )
+                        }
+                        entry<AppNavKey.Search> {
+                            SearchRoute(mainViewModel, searchViewModel, coroutineScope)
+                        }
+                        entry<AppNavKey.About> {
+                            AboutRoute(
+                                onBackClick = onBackClick,
+                                onFallbackUrlChanged = externalLinksViewModel::setUrlOpened,
+                            )
+                        }
+                        entry<AppNavKey.DeviceInfo> {
+                            DeviceInfoRoute(mainViewModel)
+                        }
+                        entry<AppNavKey.DeviceIssues> {
+                            DeviceIssuesRoute(
+                                onFallbackUrlChanged = externalLinksViewModel::setUrlOpened
+                            )
+                        }
+                        entry<AppNavKey.Share> { key ->
+                            TvShareScreen(initialScope = key.scope, onDismiss = onBackClick)
+                        }
+                        entry<AppNavKey.KeyboardShortcuts> {
+                            TvKeyboardShortcutsScreen(onDismiss = onBackClick)
+                        }
+                        entry<AppNavKey.Details> { key ->
+                            TvDetailsScreenWrapper(
+                                item = key.item,
+                                mainViewModel = mainViewModel,
+                                onFallbackUrlChanged = externalLinksViewModel::setUrlOpened,
+                            )
+                        }
+                    },
+            )
 
-        RateDialog(onRateClick = { launchStoreIntent(context) })
+            RateDialog(onRateClick = { context.openStoreOrToast() })
+        }
     }
 }
 

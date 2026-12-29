@@ -76,6 +76,8 @@ fun TvFallbackWebBrowser(
             if (isLoading) {
                 LinearProgressIndicator(
                     progress = { progress },
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 58.dp),
                 )
             }
