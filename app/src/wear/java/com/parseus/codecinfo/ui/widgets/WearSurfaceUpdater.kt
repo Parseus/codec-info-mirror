@@ -7,25 +7,66 @@ import androidx.wear.tiles.TileService
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.tiles.CodecInfoTileService
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 private const val TAG = "WearSurfaceUpdater"
 
-/** Updates the tile and the widget after every change of a setting that affects their content. */
-suspend fun updateWearSurfacesOnSettingsChange(context: Context) {
+private data class WearSurfaceSettings(
+    val filterType: String,
+    val showAliases: Boolean,
+    val showHwCodecsOnly: Boolean,
+    val dynamicTheme: Boolean,
+) {
+    fun hasSameCodecFilter(other: WearSurfaceSettings): Boolean =
+        filterType == other.filterType &&
+            showAliases == other.showAliases &&
+            showHwCodecsOnly == other.showHwCodecsOnly
+}
+
+private val surfaceUpdaterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val isObserverStarted = AtomicBoolean(false)
+
+/**
+ * Starts a process-scoped observer that updates the tile and widget whenever a relevant setting
+ * changes, so closing the activity does not cancel an in-flight surface update.
+ */
+fun ensureWearSurfaceUpdatesStarted(context: Context) {
+    if (!isObserverStarted.compareAndSet(false, true)) return
+    val appContext = context.applicationContext
+    surfaceUpdaterScope.launch { updateWearSurfacesOnSettingsChange(appContext) }
+}
+
+private suspend fun updateWearSurfacesOnSettingsChange(context: Context) {
     val settingsRepository = context.settingsRepository
     settingsRepository.isLoaded.first { it }
+    var previousSettings: WearSurfaceSettings? = null
     settingsRepository.settingsStateFlow
-        .map { listOf(it.filterType, it.showAliases, it.showHwCodecsOnly, it.dynamicTheme) }
+        .map {
+            WearSurfaceSettings(
+                filterType = it.filterType,
+                showAliases = it.showAliases,
+                showHwCodecsOnly = it.showHwCodecsOnly,
+                dynamicTheme = it.dynamicTheme,
+            )
+        }
         .distinctUntilChanged()
-        .drop(1)
-        .collect {
-            // Cached lists are still filtered with the previous settings.
-            clearCodecCaches()
+        .collect { current ->
+            val previous = previousSettings
+            previousSettings = current
+            if (previous == null) return@collect
+
+            if (!current.hasSameCodecFilter(previous)) {
+                // Cached lists are still filtered with the previous settings.
+                clearCodecCaches()
+            }
             updateWearSurfaces(context)
         }
 }

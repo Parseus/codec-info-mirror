@@ -20,10 +20,12 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.ktx.DynamicScheme
 import com.parseus.codecinfo.R
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.getCodecDrmCounts
 import com.parseus.codecinfo.ui.WearMainActivity
 import com.parseus.codecinfo.ui.theme.SeedColor
 import com.parseus.codecinfo.ui.theme.TertiarySeedColor
+import com.parseus.codecinfo.utils.EXTRA_TAB_POSITION
 
 private val defaultTileColorScheme: ColorScheme by lazy {
     val scheme =
@@ -103,7 +105,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
                 buttonGroup {
                     buttonGroupItem {
                         textDataCard(
-                            onClick = launchAppAction(),
+                            onClick = launchAppAction(InfoType.Audio.tabPosition),
                             width = expand(),
                             height = expand(),
                             colors = filledTonalCardColors(),
@@ -117,7 +119,7 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
                     }
                     buttonGroupItem {
                         textDataCard(
-                            onClick = launchAppAction(),
+                            onClick = launchAppAction(InfoType.DRM.tabPosition),
                             width = expand(),
                             height = expand(),
                             colors = filledTonalCardColors(),
@@ -145,19 +147,24 @@ class CodecInfoTileService : Material3TileService(defaultColorScheme = defaultTi
         )
     }
 
-    private fun launchAppAction(): ModifiersBuilders.Clickable {
+    private fun launchAppAction(tabPosition: Int? = null): ModifiersBuilders.Clickable {
+        val activityBuilder =
+            ActionBuilders.AndroidActivity.Builder()
+                .setPackageName(packageName)
+                .setClassName(WearMainActivity::class.java.name)
+        if (tabPosition != null) {
+            activityBuilder.addKeyToExtraMapping(
+                EXTRA_TAB_POSITION,
+                ActionBuilders.intExtra(tabPosition),
+            )
+        }
         return ModifiersBuilders.Clickable.Builder()
             .setOnClick(
                 ActionBuilders.LaunchAction.Builder()
-                    .setAndroidActivity(
-                        ActionBuilders.AndroidActivity.Builder()
-                            .setPackageName(packageName)
-                            .setClassName(WearMainActivity::class.java.name)
-                            .build()
-                    )
+                    .setAndroidActivity(activityBuilder.build())
                     .build()
             )
-            .setId("launch_app")
+            .setId(if (tabPosition != null) "launch_tab_$tabPosition" else "launch_app")
             .build()
     }
 

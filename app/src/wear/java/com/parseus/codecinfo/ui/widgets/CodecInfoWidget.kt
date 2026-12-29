@@ -40,10 +40,12 @@ import androidx.wear.compose.remote.material3.RemoteMaterialTheme
 import androidx.wear.compose.remote.material3.RemoteText
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecDrmCounts
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.getCodecDrmCounts
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.WearMainActivity
 import com.parseus.codecinfo.ui.theme.getCodecInfoColorScheme
+import com.parseus.codecinfo.utils.createOpenTabIntent
 
 @RequiresApi(Build.VERSION_CODES.Q)
 class CodecInfoWidget : GlanceWearWidget() {
@@ -79,11 +81,29 @@ internal fun createCodecInfoWidgetDocument(
         background = WearWidgetBrush.color(remoteColorScheme.surfaceContainerLow)
     ) {
         RemoteMaterialTheme(colorScheme = remoteColorScheme) {
-            val launchApp = rememberPendingIntentAction { createLaunchPendingIntent(it) }
+            val openCodecsTab = rememberPendingIntentAction {
+                createLaunchPendingIntent(it, InfoType.Audio.tabPosition)
+            }
+            val openDrmsTab = rememberPendingIntentAction {
+                createLaunchPendingIntent(it, InfoType.DRM.tabPosition)
+            }
             if (isLarge) {
-                LargeWidgetContent(appName, counts, codecsLabel, drmsLabel, launchApp)
+                LargeWidgetContent(
+                    appName = appName,
+                    counts = counts,
+                    codecsLabel = codecsLabel,
+                    drmsLabel = drmsLabel,
+                    onCodecsClick = openCodecsTab,
+                    onDrmsClick = openDrmsTab,
+                )
             } else {
-                SmallWidgetContent(counts, codecsLabel, drmsLabel, launchApp)
+                SmallWidgetContent(
+                    counts = counts,
+                    codecsLabel = codecsLabel,
+                    drmsLabel = drmsLabel,
+                    onCodecsClick = openCodecsTab,
+                    onDrmsClick = openDrmsTab,
+                )
             }
         }
     }
@@ -95,14 +115,23 @@ private fun SmallWidgetContent(
     counts: CodecDrmCounts,
     codecsLabel: String,
     drmsLabel: String,
-    onClick: RemoteAction,
+    onCodecsClick: RemoteAction,
+    onDrmsClick: RemoteAction,
 ) {
     RemoteRow(
-        modifier = RemoteModifier.fillMaxSize().clickable(onClick),
+        modifier = RemoteModifier.fillMaxSize(),
         verticalAlignment = RemoteAlignment.CenterVertically,
     ) {
-        CountColumn(counts.codecs, codecsLabel, RemoteModifier.weight(1f.rf))
-        CountColumn(counts.drms, drmsLabel, RemoteModifier.weight(1f.rf))
+        CountColumn(
+            counts.codecs,
+            codecsLabel,
+            RemoteModifier.weight(1f.rf).fillMaxHeight().clickable(onCodecsClick),
+        )
+        CountColumn(
+            counts.drms,
+            drmsLabel,
+            RemoteModifier.weight(1f.rf).fillMaxHeight().clickable(onDrmsClick),
+        )
     }
 }
 
@@ -113,10 +142,11 @@ private fun LargeWidgetContent(
     counts: CodecDrmCounts,
     codecsLabel: String,
     drmsLabel: String,
-    onClick: RemoteAction,
+    onCodecsClick: RemoteAction,
+    onDrmsClick: RemoteAction,
 ) {
     RemoteColumn(
-        modifier = RemoteModifier.fillMaxSize().clickable(onClick),
+        modifier = RemoteModifier.fillMaxSize(),
         horizontalAlignment = RemoteAlignment.CenterHorizontally,
     ) {
         RemoteText(
@@ -127,9 +157,9 @@ private fun LargeWidgetContent(
         // The Wear OS 7 renderer ignores spacedBy() when measuring weights, which clips the cards.
         RemoteBox(modifier = RemoteModifier.height(8.rdp)) {}
         RemoteRow(modifier = RemoteModifier.fillMaxWidth().weight(1f.rf)) {
-            CountCard(counts.codecs, codecsLabel, onClick, RemoteModifier.weight(1f.rf))
+            CountCard(counts.codecs, codecsLabel, onCodecsClick, RemoteModifier.weight(1f.rf))
             RemoteBox(modifier = RemoteModifier.width(4.rdp)) {}
-            CountCard(counts.drms, drmsLabel, onClick, RemoteModifier.weight(1f.rf))
+            CountCard(counts.drms, drmsLabel, onDrmsClick, RemoteModifier.weight(1f.rf))
         }
     }
 }
@@ -180,10 +210,18 @@ private fun CountColumn(
     }
 }
 
-private fun createLaunchPendingIntent(context: Context): PendingIntent =
-    PendingIntent.getActivity(
+private fun createLaunchPendingIntent(context: Context, tabPosition: Int? = null): PendingIntent {
+    val intent =
+        if (tabPosition != null) {
+            createOpenTabIntent(context, WearMainActivity::class.java, tabPosition)
+        } else {
+            Intent(context, WearMainActivity::class.java)
+        }
+    val requestCode = if (tabPosition != null) tabPosition + 1 else 0
+    return PendingIntent.getActivity(
         context,
-        0,
-        Intent(context, WearMainActivity::class.java),
+        requestCode,
+        intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+}
