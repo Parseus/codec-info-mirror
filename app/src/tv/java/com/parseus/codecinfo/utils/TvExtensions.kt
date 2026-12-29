@@ -20,16 +20,10 @@ fun Context.copyToClipboard(label: String, text: String, showToast: Boolean = tr
     }
 }
 
-private var isFireTvResult: Boolean? = null
-
-fun Context.isFireTv(): Boolean {
-    isFireTvResult?.let {
-        return it
+fun Context.openStoreOrToast() {
+    if (!launchStoreIntent(this)) {
+        ToastCompat.makeText(this, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
     }
-
-    val isFireTv = packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV)
-    isFireTvResult = isFireTv
-    return isFireTv
 }
 
 fun Context.openUrlWithFallback(url: Uri, onFallback: (Uri) -> Unit) {

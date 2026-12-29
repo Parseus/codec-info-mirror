@@ -135,34 +135,33 @@ data class KnownProblem(
                 socModelAffected
 
         return currentVersions.fastAny { version ->
-            val platformMismatch =
-                when (version.platform) {
-                    "tv" -> !isTv
-                    "wear" -> !isWear
-                    "mobile" -> isTv || isWear
-                    else -> false
-                }
-            if (platformMismatch) {
-                return@fastAny false
-            }
-
-            val versionMatch =
-                when (version.op) {
-                    "=" -> sdkVersion == version.value
-                    ">=" -> sdkVersion >= version.value
-                    ">" -> sdkVersion > version.value
-                    "<=" -> sdkVersion <= version.value
-                    "<" -> sdkVersion < version.value
-                    "between" -> sdkVersion in version.value..(version.value2 ?: version.value)
-                    "!=" -> sdkVersion != version.value
-                    "all" -> true
-                    else -> false
-                }
-
             // Version matches if:
             // 1. Both a specific criteria (device/model/etc.) AND version match
             // 2. OR no specific criteria are defined, and only the version matches
-            versionMatch && (!anyCriteriaPresent || anyCriteriaAffected)
+            matchesVersion(version, isTv, isWear) && (!anyCriteriaPresent || anyCriteriaAffected)
+        }
+    }
+
+    private fun matchesVersion(version: Version, isTv: Boolean, isWear: Boolean): Boolean {
+        val platformMismatch =
+            when (version.platform) {
+                "tv" -> !isTv
+                "wear" -> !isWear
+                "mobile" -> isTv || isWear
+                else -> false
+            }
+        if (platformMismatch) return false
+
+        return when (version.op) {
+            "=" -> sdkVersion == version.value
+            ">=" -> sdkVersion >= version.value
+            ">" -> sdkVersion > version.value
+            "<=" -> sdkVersion <= version.value
+            "<" -> sdkVersion < version.value
+            "between" -> sdkVersion in version.value..(version.value2 ?: version.value)
+            "!=" -> sdkVersion != version.value
+            "all" -> true
+            else -> false
         }
     }
 

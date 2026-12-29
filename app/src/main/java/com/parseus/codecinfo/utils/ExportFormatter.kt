@@ -104,7 +104,7 @@ internal suspend fun ExportScope.reportCodecs(context: Context): List<CodecSimpl
     else getSimpleCodecInfoList(context, true).asList() +
         getSimpleCodecInfoList(context, false).asList()
 
-internal suspend fun ExportScope.reportDrms(context: Context): List<DrmSimpleInfo> =
+internal fun ExportScope.reportDrms(context: Context): List<DrmSimpleInfo> =
     if (this is ExportScope.Selection) items.filterIsInstance<DrmSimpleInfo>()
     else getSimpleDrmInfoList(context).asList()
 

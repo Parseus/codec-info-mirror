@@ -32,6 +32,7 @@ import com.parseus.codecinfo.viewmodels.RateAppStep
 @Composable
 fun RateDialog(
     onRateClick: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: AppRatingViewModel = viewModel(factory = AppRatingViewModel.Factory),
 ) {
     val showDialog by viewModel.showBottomSheet.collectAsStateWithLifecycle()
@@ -40,7 +41,7 @@ fun RateDialog(
     if (showDialog) {
         Dialog(onDismissRequest = { viewModel.onDismiss() }) {
             Surface(
-                modifier = Modifier.widthIn(min = 320.dp, max = 560.dp),
+                modifier = modifier.widthIn(min = 320.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors =
                     SurfaceDefaults.colors(

@@ -1,6 +1,8 @@
 package com.parseus.codecinfo.ui.settings
 
 import android.os.Build
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -118,6 +120,40 @@ private fun TvSettingsScreenContent(
     }
 }
 
+private fun LazyListScope.listPreferenceItem(
+    key: String,
+    @StringRes titleResId: Int,
+    @ArrayRes titlesResId: Int,
+    @ArrayRes valuesResId: Int,
+    value: String,
+    onSettingUpdate: (String, Any) -> Unit,
+) {
+    item(key = key, contentType = "list_preference") {
+        val options = rememberZippedOptions(titlesResId, valuesResId)
+        ListPreference(
+            title = stringResource(titleResId),
+            value = value,
+            options = options,
+            onValueChange = { onSettingUpdate(key, it) },
+        )
+    }
+}
+
+private fun LazyListScope.switchPreferenceItem(
+    key: String,
+    @StringRes titleResId: Int,
+    checked: Boolean,
+    onSettingUpdate: (String, Any) -> Unit,
+) {
+    item(key = key, contentType = "switch_preference") {
+        SwitchPreference(
+            title = stringResource(titleResId),
+            checked = checked,
+            onCheckedChange = { onSettingUpdate(key, it) },
+        )
+    }
+}
+
 private fun LazyListScope.displayPreferences(
     settings: Settings,
     onSettingUpdate: (String, Any) -> Unit,
@@ -126,71 +162,48 @@ private fun LazyListScope.displayPreferences(
         PreferenceCategory(stringResource(R.string.settings_category_display))
     }
 
-    item(key = "known_values_color_profiles", contentType = "list_preference") {
-        val colorProfilesOptions =
-            rememberZippedOptions(
-                R.array.settings_show_for_known_titles,
-                R.array.settings_show_for_known_values,
-            )
-        ListPreference(
-            title = stringResource(R.string.settings_known_values_color_profiles),
-            value = settings.knownValuesColorProfiles,
-            options = colorProfilesOptions,
-            onValueChange = { onSettingUpdate("known_values_color_profiles", it) },
-        )
-    }
-
-    item(key = "known_values_profile_levels", contentType = "list_preference") {
-        val profileLevelsOptions =
-            rememberZippedOptions(
-                R.array.settings_show_for_known_titles,
-                R.array.settings_show_for_known_values,
-            )
-        ListPreference(
-            title = stringResource(R.string.settings_known_values_profile_levels),
-            value = settings.knownValuesProfileLevels,
-            options = profileLevelsOptions,
-            onValueChange = { onSettingUpdate("known_values_profile_levels", it) },
-        )
-    }
-
-    item(key = "known_resolutions", contentType = "list_preference") {
-        val resolutionsOptions =
-            rememberZippedOptions(
-                R.array.settings_show_resolutions_titles,
-                R.array.settings_show_resolutions_values,
-            )
-        ListPreference(
-            title = stringResource(R.string.settings_known_resolutions),
-            value = settings.knownResolutions,
-            options = resolutionsOptions,
-            onValueChange = { onSettingUpdate("known_resolutions", it) },
-        )
-    }
-
-    item(key = "show_hw_icon", contentType = "switch_preference") {
-        SwitchPreference(
-            title = stringResource(R.string.settings_show_hw_icon),
-            checked = settings.showHwIcon,
-            onCheckedChange = { onSettingUpdate("show_hw_icon", it) },
-        )
-    }
-
-    item(key = "save_details_to_logcat", contentType = "switch_preference") {
-        SwitchPreference(
-            title = stringResource(R.string.settings_save_details_to_logcat),
-            checked = settings.saveDetailsToLogcat,
-            onCheckedChange = { onSettingUpdate("save_details_to_logcat", it) },
-        )
-    }
-
-    item(key = "export_drm_identifiers", contentType = "switch_preference") {
-        SwitchPreference(
-            title = stringResource(R.string.settings_export_drm_identifiers),
-            checked = settings.exportDrmIdentifiers,
-            onCheckedChange = { onSettingUpdate("export_drm_identifiers", it) },
-        )
-    }
+    listPreferenceItem(
+        key = "known_values_color_profiles",
+        titleResId = R.string.settings_known_values_color_profiles,
+        titlesResId = R.array.settings_show_for_known_titles,
+        valuesResId = R.array.settings_show_for_known_values,
+        value = settings.knownValuesColorProfiles,
+        onSettingUpdate = onSettingUpdate,
+    )
+    listPreferenceItem(
+        key = "known_values_profile_levels",
+        titleResId = R.string.settings_known_values_profile_levels,
+        titlesResId = R.array.settings_show_for_known_titles,
+        valuesResId = R.array.settings_show_for_known_values,
+        value = settings.knownValuesProfileLevels,
+        onSettingUpdate = onSettingUpdate,
+    )
+    listPreferenceItem(
+        key = "known_resolutions",
+        titleResId = R.string.settings_known_resolutions,
+        titlesResId = R.array.settings_show_resolutions_titles,
+        valuesResId = R.array.settings_show_resolutions_values,
+        value = settings.knownResolutions,
+        onSettingUpdate = onSettingUpdate,
+    )
+    switchPreferenceItem(
+        key = "show_hw_icon",
+        titleResId = R.string.settings_show_hw_icon,
+        checked = settings.showHwIcon,
+        onSettingUpdate = onSettingUpdate,
+    )
+    switchPreferenceItem(
+        key = "save_details_to_logcat",
+        titleResId = R.string.settings_save_details_to_logcat,
+        checked = settings.saveDetailsToLogcat,
+        onSettingUpdate = onSettingUpdate,
+    )
+    switchPreferenceItem(
+        key = "export_drm_identifiers",
+        titleResId = R.string.settings_export_drm_identifiers,
+        checked = settings.exportDrmIdentifiers,
+        onSettingUpdate = onSettingUpdate,
+    )
 }
 
 private fun LazyListScope.sortingFilteringPreferences(
@@ -201,51 +214,36 @@ private fun LazyListScope.sortingFilteringPreferences(
         PreferenceCategory(stringResource(R.string.settings_category_sorting_filtering))
     }
 
-    item(key = "filter_type", contentType = "list_preference") {
-        val filterOptions =
-            rememberZippedOptions(
-                R.array.settings_filter_type_titles,
-                R.array.settings_filter_type_values,
-            )
-        ListPreference(
-            title = stringResource(R.string.settings_filter_codec),
-            value = settings.filterType,
-            options = filterOptions,
-            onValueChange = { onSettingUpdate("filter_type", it) },
-        )
-    }
-
-    item(key = "sort_type", contentType = "list_preference") {
-        val sortOptions =
-            rememberZippedOptions(
-                R.array.settings_sort_codecs_titles,
-                R.array.settings_sort_codecs_values,
-            )
-        ListPreference(
-            title = stringResource(R.string.settings_sort_codecs),
-            value = settings.sortType,
-            options = sortOptions,
-            onValueChange = { onSettingUpdate("sort_type", it) },
-        )
-    }
-
+    listPreferenceItem(
+        key = "filter_type",
+        titleResId = R.string.settings_filter_codec,
+        titlesResId = R.array.settings_filter_type_titles,
+        valuesResId = R.array.settings_filter_type_values,
+        value = settings.filterType,
+        onSettingUpdate = onSettingUpdate,
+    )
+    listPreferenceItem(
+        key = "sort_type",
+        titleResId = R.string.settings_sort_codecs,
+        titlesResId = R.array.settings_sort_codecs_titles,
+        valuesResId = R.array.settings_sort_codecs_values,
+        value = settings.sortType,
+        onSettingUpdate = onSettingUpdate,
+    )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        item(key = "show_aliases", contentType = "switch_preference") {
-            SwitchPreference(
-                title = stringResource(R.string.settings_show_aliases),
-                checked = settings.showAliases,
-                onCheckedChange = { onSettingUpdate("show_aliases", it) },
-            )
-        }
-    }
-
-    item(key = "show_hw_codecs_only", contentType = "switch_preference") {
-        SwitchPreference(
-            title = stringResource(R.string.settings_show_hw_codecs_only),
-            checked = settings.showHwCodecsOnly,
-            onCheckedChange = { onSettingUpdate("show_hw_codecs_only", it) },
+        switchPreferenceItem(
+            key = "show_aliases",
+            titleResId = R.string.settings_show_aliases,
+            checked = settings.showAliases,
+            onSettingUpdate = onSettingUpdate,
         )
     }
+    switchPreferenceItem(
+        key = "show_hw_codecs_only",
+        titleResId = R.string.settings_show_hw_codecs_only,
+        checked = settings.showHwCodecsOnly,
+        onSettingUpdate = onSettingUpdate,
+    )
 }
 
 private fun LazyListScope.helpAndFeedbackPreferences(

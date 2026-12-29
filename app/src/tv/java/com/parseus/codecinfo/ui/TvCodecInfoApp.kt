@@ -60,8 +60,12 @@ import kotlinx.coroutines.withContext
 private const val PRIVACY_POLICY_PAGE =
     "https://codeberg.org/Parseus/codecinfo/src/branch/master/PrivacyPolicy.md"
 
+private val SETTINGS_FLOW_DESTINATIONS =
+    setOf(AppNavKey.Settings, AppNavKey.KeyboardShortcuts, AppNavKey.About)
+
 @Composable
 fun TvCodecInfoApp(
+    modifier: Modifier = Modifier,
     mainViewModel: MainViewModel = viewModel(),
     itemsViewModel: ItemsViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
@@ -90,12 +94,7 @@ fun TvCodecInfoApp(
 
     val currentDestination = backstack.lastOrNull()
     LaunchedEffect(currentDestination, needsRefresh) {
-        if (
-            needsRefresh &&
-                currentDestination != AppNavKey.Settings &&
-                currentDestination != AppNavKey.KeyboardShortcuts &&
-                currentDestination != AppNavKey.About
-        ) {
+        if (needsRefresh && currentDestination !in SETTINGS_FLOW_DESTINATIONS) {
             itemsViewModel.refreshData(context)
             searchViewModel.refreshIfInitialized(context)
             needsRefresh = false
@@ -177,7 +176,7 @@ fun TvCodecInfoApp(
         }
 
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         shape = RectangleShape,
         colors =
             SurfaceDefaults.colors(
@@ -526,12 +525,6 @@ private fun TvDetailsScreenWrapper(
             },
             onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } },
         )
-    }
-}
-
-private fun Context.openStoreOrToast() {
-    if (!launchStoreIntent(this)) {
-        ToastCompat.makeText(this, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
     }
 }
 

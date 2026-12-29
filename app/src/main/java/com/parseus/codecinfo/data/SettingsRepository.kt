@@ -143,25 +143,31 @@ class SettingsRepository(private val context: Context) {
 
     fun getSettingsSync(): Settings = settingsStateFlow.value
 
+    private fun <T> Preferences.getOrDefault(key: Preferences.Key<T>, defaultValue: T): T =
+        this[key] ?: defaultValue
+
     private fun mapSettings(preferences: Preferences): Settings =
         trace("Settings.map") {
             return Settings(
                 darkTheme = resolveDarkTheme(context, preferences[DARK_THEME]),
-                dynamicTheme = preferences[DYNAMIC_THEME] ?: false,
-                dynamicThemeWallpaperSource = preferences[DYNAMIC_THEME_WALLPAPER_SOURCE] ?: "1",
-                immersiveMode = preferences[IMMERSIVE_MODE] ?: true,
-                knownValuesColorProfiles = preferences[KNOWN_VALUES_COLOR_PROFILES] ?: "1",
-                knownValuesProfileLevels = preferences[KNOWN_VALUES_PROFILE_LEVELS] ?: "1",
-                knownResolutions = preferences[KNOWN_RESOLUTIONS] ?: "0",
-                showHwIcon = preferences[SHOW_HW_ICON] ?: true,
-                saveDetailsToLogcat = preferences[SAVE_DETAILS_TO_LOGCAT] ?: false,
-                openExternalLinks = preferences[OPEN_EXTERNAL_LINKS] ?: "0",
-                filterType = preferences[FILTER_TYPE] ?: "2",
-                sortType = preferences[SORT_TYPE] ?: "0",
-                showAliases = preferences[SHOW_ALIASES] ?: false,
-                showHwCodecsOnly = preferences[SHOW_HW_CODECS_ONLY] ?: false,
-                exportFormat = preferences[EXPORT_FORMAT] ?: "txt",
-                exportDrmIdentifiers = preferences[EXPORT_DRM_IDENTIFIERS] ?: false,
+                dynamicTheme = preferences.getOrDefault(DYNAMIC_THEME, false),
+                dynamicThemeWallpaperSource =
+                    preferences.getOrDefault(DYNAMIC_THEME_WALLPAPER_SOURCE, "1"),
+                immersiveMode = preferences.getOrDefault(IMMERSIVE_MODE, true),
+                knownValuesColorProfiles =
+                    preferences.getOrDefault(KNOWN_VALUES_COLOR_PROFILES, "1"),
+                knownValuesProfileLevels =
+                    preferences.getOrDefault(KNOWN_VALUES_PROFILE_LEVELS, "1"),
+                knownResolutions = preferences.getOrDefault(KNOWN_RESOLUTIONS, "0"),
+                showHwIcon = preferences.getOrDefault(SHOW_HW_ICON, true),
+                saveDetailsToLogcat = preferences.getOrDefault(SAVE_DETAILS_TO_LOGCAT, false),
+                openExternalLinks = preferences.getOrDefault(OPEN_EXTERNAL_LINKS, "0"),
+                filterType = preferences.getOrDefault(FILTER_TYPE, "2"),
+                sortType = preferences.getOrDefault(SORT_TYPE, "0"),
+                showAliases = preferences.getOrDefault(SHOW_ALIASES, false),
+                showHwCodecsOnly = preferences.getOrDefault(SHOW_HW_CODECS_ONLY, false),
+                exportFormat = preferences.getOrDefault(EXPORT_FORMAT, "txt"),
+                exportDrmIdentifiers = preferences.getOrDefault(EXPORT_DRM_IDENTIFIERS, false),
             )
         }
 

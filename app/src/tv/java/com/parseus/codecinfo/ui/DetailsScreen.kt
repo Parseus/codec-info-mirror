@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -216,6 +217,31 @@ private fun KnownProblemItem(
         remember(problem.description) {
             AnnotatedString.fromHtml(problem.description)
         }
+    val cardContent: @Composable BoxScope.() -> Unit = {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (problem.urls.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+                val onLinkClick =
+                    remember(onOpenUrl) { { url: String -> onOpenUrl(url.toUri()) } }
+                problem.urls.forEach { url ->
+                    val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClick)
+                    Text(
+                        text = bulletedUrl,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        }
+    }
 
     if (problem.urls.isEmpty()) {
         Surface(
@@ -226,13 +252,8 @@ private fun KnownProblemItem(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             shape = MaterialTheme.shapes.medium,
-        ) {
-            KnownProblemCardContent(
-                description = description,
-                urls = problem.urls,
-                onOpenUrl = onOpenUrl,
-            )
-        }
+            content = cardContent,
+        )
     } else {
         var showMenu by rememberSaveable { mutableStateOf(false) }
         val focusBorder =
@@ -272,13 +293,8 @@ private fun KnownProblemItem(
                     showMenu = true
                 }
             },
-        ) {
-            KnownProblemCardContent(
-                description = description,
-                urls = problem.urls,
-                onOpenUrl = onOpenUrl,
-            )
-        }
+            content = cardContent,
+        )
 
         if (showMenu && problem.urls.size > 1) {
             val actions =
@@ -296,36 +312,6 @@ private fun KnownProblemItem(
                 onDismissRequest = { showMenu = false },
                 actions = actions,
             )
-        }
-    }
-}
-
-@Composable
-private fun KnownProblemCardContent(
-    description: AnnotatedString,
-    urls: ObjectList<String>,
-    onOpenUrl: (Uri) -> Unit,
-) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (urls.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-            val onLinkClick = remember(onOpenUrl) { { url: String -> onOpenUrl(url.toUri()) } }
-            urls.forEach { url ->
-                val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClick)
-                Text(
-                    text = bulletedUrl,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
         }
     }
 }
