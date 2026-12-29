@@ -86,66 +86,83 @@ fun TvCodecInfoApp(
                 }
         }
 
-    val onBackClick = {
-        val poppedScreen = mainViewModel.popBackstack()
-        if (poppedScreen == AppNavKey.Settings && needsRefresh) {
+    val onBackClick: () -> Unit = { mainViewModel.popBackstack() }
+
+    val currentDestination = backstack.lastOrNull()
+    LaunchedEffect(currentDestination, needsRefresh) {
+        if (
+            needsRefresh &&
+                currentDestination != AppNavKey.Settings &&
+                currentDestination != AppNavKey.KeyboardShortcuts &&
+                currentDestination != AppNavKey.About
+        ) {
             itemsViewModel.refreshData(context)
             searchViewModel.refreshIfInitialized(context)
             needsRefresh = false
         }
     }
 
-    val shortcutHandler: (KeyEvent) -> Boolean = { event ->
+    val previewShortcutHandler: (KeyEvent) -> Boolean = { event ->
         if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
             when (event.key) {
                 Key.F -> {
-                    mainViewModel.pushBackstack(AppNavKey.Search)
+                    mainViewModel.pushSingleInstance(AppNavKey.Search)
                     true
                 }
                 Key.S -> {
-                    mainViewModel.pushBackstack(AppNavKey.Share(scope = null))
+                    mainViewModel.pushSingleInstance(AppNavKey.Share(scope = null))
                     true
                 }
                 Key.Comma -> {
-                    mainViewModel.pushBackstack(AppNavKey.Settings)
+                    mainViewModel.pushSingleInstance(AppNavKey.Settings)
                     true
                 }
                 Key.I -> {
-                    mainViewModel.pushBackstack(AppNavKey.DeviceInfo)
+                    mainViewModel.pushSingleInstance(AppNavKey.DeviceInfo)
                     true
                 }
                 Key.G -> {
-                    mainViewModel.pushBackstack(AppNavKey.About)
-                    true
-                }
-                Key.C -> {
-                    val textToCopy =
-                        (backstack.lastOrNull() as? AppNavKey.Details)?.item?.displayName
-                    if (textToCopy != null)
-                        context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
-                    true
-                }
-                Key.V -> {
-                    context.handlePaste { query ->
-                        mainViewModel.pushBackstack(AppNavKey.Search)
-                        searchViewModel.setSearchQuery(query)
-                    }
+                    mainViewModel.pushSingleInstance(AppNavKey.About)
                     true
                 }
                 Key.One -> {
                     itemsViewModel.selectTab(InfoType.Audio.tabPosition)
-                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    mainViewModel.popToRoot()
                     true
                 }
                 Key.Two -> {
                     itemsViewModel.selectTab(InfoType.Video.tabPosition)
-                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    mainViewModel.popToRoot()
                     true
                 }
                 Key.Three -> {
                     itemsViewModel.selectTab(InfoType.DRM.tabPosition)
-                    if (backstack.lastOrNull() != AppNavKey.List) onBackClick()
+                    mainViewModel.popToRoot()
                     true
+                }
+                else -> false
+            }
+        } else false
+    }
+
+    val keyEventHandler: (KeyEvent) -> Boolean = { event ->
+        if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+            when (event.key) {
+                Key.C -> {
+                    val textToCopy =
+                        (backstack.lastOrNull() as? AppNavKey.Details)?.item?.displayName
+                    if (textToCopy != null) {
+                        context.copyToClipboard(resources.getString(R.string.app_name), textToCopy)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                Key.V -> {
+                    context.handlePaste { query ->
+                        mainViewModel.pushSingleInstance(AppNavKey.Search)
+                        searchViewModel.setSearchQuery(query)
+                    }
                 }
                 else -> false
             }
@@ -173,7 +190,8 @@ fun TvCodecInfoApp(
                 Modifier.fillMaxSize()
                     // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
                     .semantics { testTagsAsResourceId = true }
-                    .onPreviewKeyEvent(shortcutHandler)
+                    .onPreviewKeyEvent(previewShortcutHandler)
+                    .onKeyEvent(keyEventHandler)
         ) {
             NavDisplay(
                 backStack = backstack,
@@ -348,14 +366,10 @@ private fun AboutRoute(
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = fallbackUrl != null || currentSubScreen != AboutSubScreen.Main,
+        isBackEnabled = fallbackUrl == null && currentSubScreen != AboutSubScreen.Main,
         onBackCompleted = {
-            if (fallbackUrl != null) {
-                fallbackUrl = null
-            } else {
-                previousSubScreen = currentSubScreen
-                currentSubScreen = AboutSubScreen.Main
-            }
+            previousSubScreen = currentSubScreen
+            currentSubScreen = AboutSubScreen.Main
         },
     )
 
@@ -444,12 +458,6 @@ private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
                     DEVICE_PROBLEMS_DB.fastFilter { it.isAffected(context, null) }
                 }
         }
-
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = fallbackUrl != null,
-        onBackCompleted = { fallbackUrl = null },
-    )
 
     val currentFallbackUrl = fallbackUrl
     if (currentFallbackUrl != null) {
@@ -552,11 +560,13 @@ private fun copyItemDetails(
 
 private val NON_PRINTABLE_REGEX = Regex("""[^\p{L}\p{N}\p{P}\p{Z}]""")
 
-private fun Context.handlePaste(onPaste: (String) -> Unit) {
+private fun Context.handlePaste(onPaste: (String) -> Unit): Boolean {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val textToPaste = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-    if (textToPaste != null) {
-        val cleanedText = textToPaste.replace(NON_PRINTABLE_REGEX, "").trim()
-        if (cleanedText.isNotEmpty()) onPaste(cleanedText)
-    }
+    val primaryClip = clipboard.primaryClip ?: return false
+    if (primaryClip.itemCount == 0) return false
+    val textToPaste = primaryClip.getItemAt(0)?.text?.toString() ?: return false
+    val cleanedText = textToPaste.replace(NON_PRINTABLE_REGEX, "").trim()
+    if (cleanedText.isEmpty()) return false
+    onPaste(cleanedText)
+    return true
 }

@@ -40,11 +40,21 @@ fun TvFallbackWebBrowser(
     val focusRequester = remember { FocusRequester() }
     var progress by remember { mutableFloatStateOf(0f) }
     var isLoading by remember { mutableStateOf(true) }
+    var webViewRef by remember { mutableStateOf<FallbackHardenedWebView?>(null) }
+    var lastLoadedUrl by remember { mutableStateOf<String?>(null) }
+    val targetUrl = url.toString()
 
-    // Intercept the TV remote 'Back' button to close the browser
+    // Intercept the TV remote 'Back' button to navigate WebView history before closing.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = onDismissRequest,
+        onBackCompleted = {
+            val webView = webViewRef
+            if (webView?.canGoBack() == true) {
+                webView.goBack()
+            } else {
+                onDismissRequest()
+            }
+        },
     )
 
     Surface(modifier = modifier.fillMaxSize()) {
@@ -65,7 +75,7 @@ fun TvFallbackWebBrowser(
                 }
 
                 Text(
-                    text = url.toString(),
+                    text = targetUrl,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -89,7 +99,7 @@ fun TvFallbackWebBrowser(
                         .padding(horizontal = 58.dp)
                         .padding(bottom = 32.dp)
                         .semantics {
-                            contentDescription = url.toString()
+                            contentDescription = targetUrl
                         },
                 factory = { context ->
                     FallbackHardenedWebView(context).apply {
@@ -104,14 +114,25 @@ fun TvFallbackWebBrowser(
                                 }
                             }
 
-                        loadUrl(url.toString())
+                        webViewRef = this
+                        lastLoadedUrl = targetUrl
+                        loadUrl(targetUrl)
                     }
                 },
                 update = { webView ->
                     webView.isFocusable = true
                     webView.isFocusableInTouchMode = true
+                    if (lastLoadedUrl != targetUrl) {
+                        lastLoadedUrl = targetUrl
+                        progress = 0f
+                        isLoading = true
+                        webView.loadUrl(targetUrl)
+                    }
                 },
                 onRelease = { webView ->
+                    if (webViewRef === webView) {
+                        webViewRef = null
+                    }
                     webView.stopLoading()
                     webView.destroy()
                 },

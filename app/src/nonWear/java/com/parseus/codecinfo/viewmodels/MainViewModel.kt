@@ -121,6 +121,18 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
         savedStateHandle["backstack"] = ArrayList(backstack)
     }
 
+    fun pushSingleInstance(destination: AppNavKey) {
+        if (backstack.lastOrNull() == destination) return
+        if (destination != AppNavKey.List) {
+            val existingIndex = backstack.indexOf(destination)
+            if (existingIndex > 0) {
+                backstack.removeAt(existingIndex)
+            }
+        }
+        backstack.add(destination)
+        savedStateHandle["backstack"] = ArrayList(backstack)
+    }
+
     fun popBackstack(): AppNavKey? {
         if (backstack.size > 1) {
             val popped = backstack.removeAt(backstack.lastIndex)
