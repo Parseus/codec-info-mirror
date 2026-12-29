@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,26 +31,26 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonDefaults
 import androidx.wear.compose.material3.EdgeButtonSize
@@ -72,6 +74,7 @@ import androidx.wear.compose.material3.placeholder
 import androidx.wear.compose.material3.placeholderShimmer
 import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
@@ -89,6 +92,7 @@ fun WearDetailsScreen(
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onUrlClick: (String) -> Unit = {},
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -209,7 +213,7 @@ fun WearDetailsScreen(
                 }
             }
         } else {
-            var isKnownProblemsExpanded by remember { mutableStateOf(true) }
+            var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
             val resources = LocalResources.current
 
             TransformingLazyColumn(
@@ -260,6 +264,7 @@ fun WearDetailsScreen(
                                 problem = knownProblems[index],
                                 transformationSpec = transformationSpec,
                                 isAmbientMode = isAmbientMode,
+                                onUrlClick = onUrlClick,
                             )
                         }
                     }
@@ -340,6 +345,7 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
     problem: KnownProblem,
     transformationSpec: TransformationSpec,
     isAmbientMode: Boolean = false,
+    onUrlClick: (String) -> Unit = {},
 ) {
     val description =
         remember(problem.description) {
@@ -362,21 +368,24 @@ internal fun TransformingLazyColumnItemScope.KnownProblemItem(
         transformation = SurfaceTransformation(transformationSpec),
     ) {
         if (problem.urls.isNotEmpty()) {
-            Column(modifier = Modifier.padding(top = 8.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 problem.urls.forEach { url ->
-                    val bulletedUrl =
-                        remember(url) {
-                            buildAnnotatedString {
-                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append("\u2022 ")
-                                }
-                                append(url)
-                            }
-                        }
-                    Text(
-                        text = bulletedUrl,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 8.dp),
+                    CompactButton(
+                        onClick = { onUrlClick(url) },
+                        enabled = !isAmbientMode,
+                        colors = ButtonDefaults.outlinedButtonColors(),
+                        border = ButtonDefaults.outlinedButtonBorder(enabled = !isAmbientMode),
+                        modifier = Modifier.fillMaxWidth(),
+                        label = {
+                            Text(
+                                text = url,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
@@ -444,7 +453,7 @@ private fun TransformingLazyColumnItemScope.DetailsPropertyItem(
             Modifier.fillMaxWidth()
                 .transformedHeight(this, transformationSpec)
                 .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
-                .semantics {
+                .clearAndSetSemantics {
                     this.contentDescription = contentDescription
                 },
         transformation = SurfaceTransformation(transformationSpec),
@@ -471,6 +480,7 @@ private fun WearDeviceInfoScreenPreview() {
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearDetailsScreenPreview() {
     CodecInfoTheme {
