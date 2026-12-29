@@ -14,6 +14,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
+import com.parseus.codecinfo.utils.hasRealActivityHandler
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,7 +32,7 @@ class FallbackHardenedWebView : HardenedWebView {
         defStyleAttr: Int,
     ) : super(context, attrs, defStyleAttr)
 
-    var allowedHosts: List<String> = listOf("developer.android.com", "github.com", "codeberg.org")
+    var allowedHosts: List<String> = DEFAULT_ALLOWED_HOSTS
 
     // WebSettings should only be accessed on the UI thread, while requests are intercepted on a
     // background one.
@@ -72,13 +73,14 @@ class FallbackHardenedWebView : HardenedWebView {
     }
 
     private fun openExternally(context: Context, uri: Uri) {
+        val intent =
+            Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        if (!context.hasRealActivityHandler(intent)) return
         try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, uri).apply {
-                    addCategory(Intent.CATEGORY_BROWSABLE)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
+            context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {}
     }
 
@@ -146,6 +148,8 @@ class FallbackHardenedWebView : HardenedWebView {
             }
 
         return try {
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             request.requestHeaders.forEach { (name, value) ->
@@ -201,8 +205,7 @@ class FallbackHardenedWebView : HardenedWebView {
     }
 
     private class SavedState : BaseSavedState {
-        var allowedHosts: List<String> =
-            listOf("developer.android.com", "github.com", "codeberg.org")
+        var allowedHosts: List<String> = DEFAULT_ALLOWED_HOSTS
 
         constructor(source: Parcel) : super(source) {
             allowedHosts = source.createStringArrayList() ?: emptyList()
@@ -232,6 +235,20 @@ class FallbackHardenedWebView : HardenedWebView {
 
     private companion object {
         const val TAG = "HardenedWebView"
+        const val CONNECT_TIMEOUT_MS = 10_000
+        const val READ_TIMEOUT_MS = 15_000
+
+        val DEFAULT_ALLOWED_HOSTS =
+            listOf(
+                "developer.android.com",
+                "github.com",
+                "codeberg.org",
+                "nayuki.io",
+                "issues.chromium.org",
+                "android.googlesource.com",
+                "apache.org",
+                "openfontlicense.org",
+            )
 
         // Body-related headers no longer match the decoded stream, and cookies are disabled anyway.
         val EXCLUDED_RESPONSE_HEADERS =
