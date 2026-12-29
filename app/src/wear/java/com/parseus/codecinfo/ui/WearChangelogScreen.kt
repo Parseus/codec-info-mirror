@@ -27,6 +27,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ChangelogEntry
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -112,6 +113,7 @@ private fun TransformingLazyColumnItemScope.ChangelogChangeItem(
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearChangelogScreenPreview() {
     val sampleEntries =

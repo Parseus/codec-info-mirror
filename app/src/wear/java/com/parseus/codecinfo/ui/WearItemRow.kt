@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui
 
 import android.content.res.Resources
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -125,7 +126,7 @@ fun TransformingLazyColumnItemScope.CodecItemRow(
         if (
             !isAmbientMode && (showHwIcon && codec.isHardwareAccelereated || codec.hasKnownProblem)
         ) {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (codec.hasKnownProblem) {
                     Icon(
                         painter = warningPainter ?: painterResource(R.drawable.ic_warning),

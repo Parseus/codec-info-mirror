@@ -42,6 +42,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import androidx.wear.input.WearableButtons
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -353,6 +354,7 @@ private const val EDGE_CENTER = 0
 private const val EDGE_LAST_THIRD = 1
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearAboutScreenPreview() {
     CodecInfoTheme {

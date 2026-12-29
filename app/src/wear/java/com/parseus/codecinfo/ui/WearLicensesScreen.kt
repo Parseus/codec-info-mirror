@@ -25,6 +25,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.Library
 import com.parseus.codecinfo.data.LicenseType
@@ -116,6 +117,7 @@ private fun TransformingLazyColumnItemScope.LicenseItem(
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearLicensesScreenPreview() {
     CodecInfoTheme {

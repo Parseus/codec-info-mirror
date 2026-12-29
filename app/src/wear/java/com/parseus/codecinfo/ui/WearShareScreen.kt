@@ -23,6 +23,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
@@ -85,7 +86,12 @@ fun WearShareScreen(
                     enabled = actionsEnabled,
                     colors = ButtonDefaults.outlinedButtonColors(),
                     border = ButtonDefaults.outlinedButtonBorder(enabled = actionsEnabled),
-                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(
+                                ButtonDefaults.minimumVerticalListContentPadding
+                            ),
                     transformation = SurfaceTransformation(transformationSpec),
                     label = {
                         Text(stringResource(R.string.wear_export_format_button, formatLabel))
@@ -145,7 +151,11 @@ fun WearShareScreen(
                             colors = wearButtonColors(isAmbientMode),
                             border = wearButtonBorder(isAmbientMode, enabled = actionsEnabled),
                             modifier =
-                                Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                                Modifier.fillMaxWidth()
+                                    .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        ButtonDefaults.minimumVerticalListContentPadding
+                                    ),
                             transformation = SurfaceTransformation(transformationSpec),
                             icon =
                                 if (!isAmbientMode) {
@@ -191,6 +201,7 @@ private const val ID_SHARE_ALL_INFO = 3
 private const val ID_SHARE_LOCAL = 4
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearShareScreenPreview() {
     CodecInfoTheme {
