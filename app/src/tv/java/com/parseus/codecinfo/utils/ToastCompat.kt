@@ -74,32 +74,27 @@ class ToastCompat(context: Context) : Toast(context) {
 
         @Suppress("DEPRECATION")
         @SuppressLint("DiscouragedApi")
-        fun makeText(context: Context, text: CharSequence, duration: Int): ToastCompat {
-            val result = ToastCompat(context)
+        fun makeText(context: Context, text: CharSequence, duration: Int): Toast {
+            if (Build.VERSION.SDK_INT != Build.VERSION_CODES.N_MR1) {
+                return Toast.makeText(context, text, duration)
+            }
+
+            val resources = context.resources
+            val layoutId = resources.getIdentifier("transient_notification", "layout", "android")
+            val messageId = resources.getIdentifier("message", "id", "android")
+            if (layoutId == 0 || messageId == 0) {
+                return Toast.makeText(context, text, duration)
+            }
 
             val inflate = context.getSystemService(LayoutInflater::class.java)
-            val resources = context.resources
-            val v =
-                inflate.inflate(
-                    resources.getIdentifier(
-                        "transient_notification",
-                        "layout",
-                        "android",
-                    ),
-                    null,
-                )
-            val tv =
-                v.findViewById<TextView>(
-                    resources.getIdentifier(
-                        "message",
-                        "id",
-                        "android",
-                    )
-                )
+            val v = inflate.inflate(layoutId, null)
+            val tv = v.findViewById<TextView>(messageId) ?: return Toast.makeText(context, text, duration)
             tv.text = text
-            result.view = v
-            result.setDuration(duration)
-            return result
+
+            return ToastCompat(context).apply {
+                view = v
+                setDuration(duration)
+            }
         }
 
         @SuppressLint("DiscouragedPrivateApi")
