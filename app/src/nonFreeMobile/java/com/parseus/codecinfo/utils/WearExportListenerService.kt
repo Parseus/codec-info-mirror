@@ -100,6 +100,16 @@ class WearExportListenerService : WearableListenerService() {
         }
     }
 
+    override fun onChannelClosed(
+        channel: ChannelClient.Channel,
+        closeReason: Int,
+        appSpecificErrorCode: Int,
+    ) {
+        val transfer = pendingTransfers.remove(channel)
+        transfer?.tempFile?.delete()
+        WearExportStore.cleanupOrphanedTempFiles(this, activeTempFiles())
+    }
+
     private fun activeTempFiles(): Set<File> =
         pendingTransfers.values.mapTo(HashSet()) { it.tempFile }
 }

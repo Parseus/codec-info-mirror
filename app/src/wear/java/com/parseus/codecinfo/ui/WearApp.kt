@@ -2,10 +2,11 @@ package com.parseus.codecinfo.ui
 
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -28,8 +29,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
+import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.OpenOnPhoneDialog
 import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
+import androidx.wear.compose.material3.SuccessConfirmationDialog
+import androidx.wear.compose.material3.confirmationDialogCurvedText
 import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
@@ -62,6 +67,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@Immutable
+data class WearConfirmationState(
+    val isSuccess: Boolean,
+    @param:StringRes val messageRes: Int,
+)
+
 // The Navigation 3 back stack is hoisted to the activity and mutated here by design.
 @Suppress("ComposeMutableParameters")
 @Composable
@@ -71,6 +82,9 @@ fun WearApp(
     onSettingsClick: () -> Unit,
     onExportRequest: (ExportRequest) -> Unit,
     modifier: Modifier = Modifier,
+    isExporting: Boolean = false,
+    confirmationState: WearConfirmationState? = null,
+    onDismissConfirmation: () -> Unit = {},
     itemsViewModel: ItemsViewModel = viewModel(),
     aboutViewModel: AboutViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
@@ -89,6 +103,7 @@ fun WearApp(
         }
 
     var showOpenOnPhoneDialog by remember { mutableStateOf(false) }
+    var localConfirmationState by remember { mutableStateOf<WearConfirmationState?>(null) }
     var isOpeningUrl by remember { mutableStateOf(false) }
     val onOpenUrl: (String) -> Unit = { url ->
         if (!isOpeningUrl) {
@@ -97,8 +112,12 @@ fun WearApp(
                 try {
                     if (context.openUrlOnPhone(url.toUri())) {
                         showOpenOnPhoneDialog = true
-                    } else {
-                        openUrl(context, url)
+                    } else if (!openUrl(context, url)) {
+                        localConfirmationState =
+                            WearConfirmationState(
+                                isSuccess = false,
+                                messageRes = R.string.no_apps_for_action,
+                            )
                     }
                 } finally {
                     isOpeningUrl = false
@@ -277,6 +296,7 @@ fun WearApp(
                             isPhoneExportAvailable = isPhoneExportAvailable,
                             isShareAvailable = isShareAvailable,
                             isAmbientMode = isAmbientMode,
+                            isExporting = isExporting,
                             onCycleFormat = {
                                 val next = selectedFormat.next()
                                 coroutineScope.launch {
@@ -367,6 +387,31 @@ fun WearApp(
                 openOnPhoneDialogCurvedText(text = openOnPhoneText, style = openOnPhoneStyle)
             },
         )
+
+        val activeConfirmation = localConfirmationState ?: confirmationState
+        val dismissConfirmation: () -> Unit = {
+            if (localConfirmationState != null) {
+                localConfirmationState = null
+            } else {
+                onDismissConfirmation()
+            }
+        }
+        val confirmationStyle = ConfirmationDialogDefaults.curvedTextStyle
+        val confirmationText = activeConfirmation?.let { stringResource(it.messageRes) }.orEmpty()
+        SuccessConfirmationDialog(
+            visible = activeConfirmation?.isSuccess == true && !isAmbientMode,
+            onDismissRequest = dismissConfirmation,
+            curvedText = {
+                confirmationDialogCurvedText(text = confirmationText, style = confirmationStyle)
+            },
+        )
+        FailureConfirmationDialog(
+            visible = activeConfirmation?.isSuccess == false && !isAmbientMode,
+            onDismissRequest = dismissConfirmation,
+            curvedText = {
+                confirmationDialogCurvedText(text = confirmationText, style = confirmationStyle)
+            },
+        )
     }
 }
 
@@ -382,15 +427,16 @@ private val RELOAD_SETTING_KEYS =
         "show_hw_codecs_only",
     )
 
-private fun openUrl(context: Context, url: String) {
+private fun openUrl(context: Context, url: String): Boolean {
     val intent =
         Intent(Intent.ACTION_VIEW, url.toUri()).apply {
             addFlags(externalAppIntentFlags)
         }
-    try {
+    return try {
         context.startActivity(intent)
+        true
     } catch (_: Exception) {
-        Toast.makeText(context, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
+        false
     }
 }
 

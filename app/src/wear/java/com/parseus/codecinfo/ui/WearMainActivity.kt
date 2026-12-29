@@ -8,13 +8,15 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_STEM_1
-import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -33,7 +35,7 @@ import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
-import com.parseus.codecinfo.ui.widgets.updateWearSurfacesOnSettingsChange
+import com.parseus.codecinfo.ui.widgets.ensureWearSurfaceUpdatesStarted
 import com.parseus.codecinfo.utils.ACTION_OPEN_CODEC
 import com.parseus.codecinfo.utils.ACTION_OPEN_DEVICE_INFO
 import com.parseus.codecinfo.utils.ACTION_OPEN_DEVICE_ISSUES
@@ -58,6 +60,7 @@ import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -68,6 +71,10 @@ class WearMainActivity : BaseCodecInfoActivity() {
     private val searchViewModel: SearchViewModel by viewModels()
 
     @Volatile private var isSettingsLoaded = false
+
+    private var openItemJob: Job? = null
+    private var isExporting by mutableStateOf(false)
+    private var confirmationState by mutableStateOf<WearConfirmationState?>(null)
 
     // Filled in onCreate, either from the saved state or with the home destination.
     private val backstack = mutableStateListOf<WearNavKey>()
@@ -111,7 +118,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 settingsRepository.isLoaded.first { it }
                 isSettingsLoaded = true
             }
-            lifecycleScope.launch { updateWearSurfacesOnSettingsChange(applicationContext) }
+            ensureWearSurfaceUpdatesStarted(applicationContext)
 
             val savedBackstack = savedInstanceState?.let {
                 BundleCompat.getParcelableArrayList(it, KEY_BACKSTACK, WearNavKey::class.java)
@@ -152,6 +159,9 @@ class WearMainActivity : BaseCodecInfoActivity() {
                             onVoiceSearchClick = { launchVoiceSearch() },
                             onSettingsClick = { backstack.add(WearNavKey.Settings) },
                             onExportRequest = { request -> executeWearExport(request) },
+                            isExporting = isExporting,
+                            confirmationState = confirmationState,
+                            onDismissConfirmation = { confirmationState = null },
                             searchViewModel = searchViewModel,
                         )
                     }
@@ -210,12 +220,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 intent.action = null
             }
             ACTION_OPEN_TAB -> {
-                val position = intent.getIntExtra(EXTRA_TAB_POSITION, -1)
-                if (position in 0 until InfoType.INFO_TYPE_COUNT) {
-                    while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
-                    InfoType.currentInfoType = InfoType.fromInt(position)
-                    viewModel.selectTab(position)
-                }
+                openTabFromIntent(intent, backstack)
                 intent.action = null
             }
             ACTION_OPEN_CODEC,
@@ -223,6 +228,23 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 openItemFromIntent(intent)
                 intent.action = null
             }
+            null,
+            Intent.ACTION_MAIN -> {
+                // Wear tiles launch activities with extras rather than custom intent actions.
+                if (intent.hasExtra(EXTRA_TAB_POSITION)) {
+                    openTabFromIntent(intent, backstack)
+                }
+            }
+        }
+    }
+
+    private fun openTabFromIntent(intent: Intent, backstack: MutableList<WearNavKey>) {
+        val position = intent.getIntExtra(EXTRA_TAB_POSITION, -1)
+        intent.removeExtra(EXTRA_TAB_POSITION)
+        if (position in 0 until InfoType.INFO_TYPE_COUNT) {
+            while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
+            InfoType.currentInfoType = InfoType.fromInt(position)
+            viewModel.selectTab(position)
         }
     }
 
@@ -232,7 +254,8 @@ class WearMainActivity : BaseCodecInfoActivity() {
                 val codecId = intent.getStringExtra(EXTRA_CODEC_ID) ?: return
                 val codecName = intent.getStringExtra(EXTRA_CODEC_NAME) ?: return
                 val isAudio = intent.getBooleanExtra(EXTRA_CODEC_IS_AUDIO, false)
-                lifecycleScope.launch {
+                openItemJob?.cancel()
+                openItemJob = lifecycleScope.launch {
                     val codec = viewModel.findCodec(codecId, codecName, isAudio) ?: return@launch
                     val detailsKey = WearNavKey.Details.fromItem(codec)
                     while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
@@ -243,7 +266,8 @@ class WearMainActivity : BaseCodecInfoActivity() {
             }
             ACTION_OPEN_DRM -> {
                 val drmUuid = parseUuidOrNull(intent.getStringExtra(EXTRA_DRM_UUID)) ?: return
-                lifecycleScope.launch {
+                openItemJob?.cancel()
+                openItemJob = lifecycleScope.launch {
                     val drm = viewModel.findDrm(drmUuid) ?: return@launch
                     val detailsKey = WearNavKey.Details.fromItem(drm)
                     while (backstack.size > 1) backstack.removeAt(backstack.lastIndex)
@@ -278,56 +302,68 @@ class WearMainActivity : BaseCodecInfoActivity() {
         try {
             remoteInputLauncher.launch(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.no_apps_for_action, Toast.LENGTH_SHORT).show()
+            confirmationState =
+                WearConfirmationState(
+                    isSuccess = false,
+                    messageRes = R.string.no_apps_for_action,
+                )
         }
     }
 
     private fun executeWearExport(request: ExportRequest) {
+        if (isExporting) return
+        isExporting = true
         lifecycleScope.launch {
-            val cachedProperties =
-                when (val scope = request.scope) {
-                    is ExportScope.CodecDetails ->
-                        DetailsViewModel.getCachedDetails(
-                                this@WearMainActivity,
-                                DetailsKey(scope.codecId, scope.codecName, null, null),
-                            )
-                            ?.first
-                    is ExportScope.DrmDetails ->
-                        DetailsViewModel.getCachedDetails(
-                                this@WearMainActivity,
-                                DetailsKey(null, null, scope.drmName, scope.drmUuid),
-                            )
-                            ?.first
-                    else -> null
-                }
-            val payload =
-                buildExportPayload(
-                    this@WearMainActivity,
-                    request.scope,
-                    request.format,
-                    cachedProperties,
-                )
-            when (request.action) {
-                ExportAction.SendToPhone -> {
-                    val sent = sendExportToPhone(payload)
-                    val messageRes =
-                        if (sent) R.string.wear_export_sent_to_phone
-                        else R.string.wear_export_send_failed
-                    Toast.makeText(this@WearMainActivity, messageRes, Toast.LENGTH_SHORT).show()
-                }
-                ExportAction.Share -> {
-                    val shareIntent = buildShareIntent(this@WearMainActivity, payload)
-                    if (!launchShareChooser(shareIntent)) {
-                        Toast.makeText(
-                                this@WearMainActivity,
-                                R.string.no_apps_for_action,
-                                Toast.LENGTH_SHORT,
-                            )
-                            .show()
+            try {
+                val cachedProperties =
+                    when (val scope = request.scope) {
+                        is ExportScope.CodecDetails ->
+                            DetailsViewModel.getCachedDetails(
+                                    this@WearMainActivity,
+                                    DetailsKey(scope.codecId, scope.codecName, null, null),
+                                )
+                                ?.first
+                        is ExportScope.DrmDetails ->
+                            DetailsViewModel.getCachedDetails(
+                                    this@WearMainActivity,
+                                    DetailsKey(null, null, scope.drmName, scope.drmUuid),
+                                )
+                                ?.first
+                        else -> null
                     }
+                val payload =
+                    buildExportPayload(
+                        this@WearMainActivity,
+                        request.scope,
+                        request.format,
+                        cachedProperties,
+                    )
+                when (request.action) {
+                    ExportAction.SendToPhone -> {
+                        val sent = sendExportToPhone(payload)
+                        confirmationState =
+                            WearConfirmationState(
+                                isSuccess = sent,
+                                messageRes =
+                                    if (sent) R.string.wear_export_sent_to_phone
+                                    else R.string.wear_export_send_failed,
+                            )
+                    }
+                    ExportAction.Share -> {
+                        val shareIntent = buildShareIntent(this@WearMainActivity, payload)
+                        if (!launchShareChooser(shareIntent)) {
+                            confirmationState =
+                                WearConfirmationState(
+                                    isSuccess = false,
+                                    messageRes = R.string.no_apps_for_action,
+                                )
+                        }
+                    }
+                    ExportAction.SaveToFile,
+                    ExportAction.Print -> Unit
                 }
-                ExportAction.SaveToFile,
-                ExportAction.Print -> Unit
+            } finally {
+                isExporting = false
             }
         }
     }
