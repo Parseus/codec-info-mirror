@@ -10,15 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -28,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.CardDefaults
@@ -43,12 +38,12 @@ import androidx.wear.compose.material3.placeholder
 import androidx.wear.compose.material3.placeholderShimmer
 import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.SimpleInfo
-import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.utils.TrackScrollState
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
@@ -56,75 +51,6 @@ import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-
-@Composable
-fun WearItemScreen(
-    infoType: InfoType,
-    viewModel: ItemsViewModel,
-    onItemClick: (SimpleInfo) -> Unit,
-    modifier: Modifier = Modifier,
-    isActivePage: Boolean = true,
-) {
-    val context = LocalContext.current
-
-    val codecList by
-        when (infoType) {
-            InfoType.Audio -> viewModel.allAudioState.collectAsStateWithLifecycle()
-            InfoType.Video -> viewModel.allVideoState.collectAsStateWithLifecycle()
-            else -> remember { mutableStateOf(null) }
-        }
-    val drmList by
-        if (infoType == InfoType.DRM) {
-            viewModel.allDrmsState.collectAsStateWithLifecycle()
-        } else {
-            remember { mutableStateOf(null) }
-        }
-
-    val isAmbientMode by viewModel.isAmbientMode.collectAsStateWithLifecycle()
-    val showHwIcon by
-        remember(context) {
-                context.settingsRepository.settingsStateFlow
-                    .map { it.showHwIcon }
-                    .distinctUntilChanged()
-            }
-            .collectAsState(
-                initial =
-                    remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
-            )
-
-    LaunchedEffect(infoType) {
-        when (infoType) {
-            InfoType.Audio -> viewModel.updateAudioList(context)
-            InfoType.Video -> viewModel.updateVideoList(context)
-            InfoType.DRM -> viewModel.updateDrmList(context)
-        }
-    }
-
-    val onScrollStateChanged =
-        remember(viewModel, infoType) {
-            { isScrolling: Boolean ->
-                viewModel.setScrolling("WearItemList_${infoType.name}", isScrolling)
-            }
-        }
-    val onVisibleItemsChanged =
-        remember(viewModel, context) {
-            { items: List<SimpleInfo> -> viewModel.prefetchVisibleItems(context, items) }
-        }
-
-    WearItemScreenContent(
-        infoType = infoType,
-        codecList = codecList,
-        drmList = drmList,
-        isAmbientMode = isAmbientMode,
-        showHwIcon = showHwIcon,
-        onItemClick = onItemClick,
-        modifier = modifier,
-        isActivePage = isActivePage,
-        onScrollStateChanged = onScrollStateChanged,
-        onVisibleItemsChanged = onVisibleItemsChanged,
-    )
-}
 
 @Composable
 fun WearItemScreenContent(
@@ -186,7 +112,7 @@ fun WearItemScreenContent(
     val transformationSpec = rememberTransformationSpec()
 
     val isLoading = if (infoType == InfoType.DRM) drmList == null else codecList == null
-    ReportDrawnWhen { !isLoading }
+    ReportDrawnWhen { !isActivePage || !isLoading }
 
     ScreenScaffold(
         scrollState = columnState,
@@ -309,6 +235,7 @@ fun WearItemScreenContent(
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearItemScreenCodecPreview() {
     CodecInfoTheme {

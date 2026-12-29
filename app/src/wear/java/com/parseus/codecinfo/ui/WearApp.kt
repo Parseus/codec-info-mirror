@@ -44,6 +44,7 @@ import com.parseus.codecinfo.data.ExportAction
 import com.parseus.codecinfo.data.ExportFormat
 import com.parseus.codecinfo.data.ExportRequest
 import com.parseus.codecinfo.data.ExportScope
+import com.parseus.codecinfo.data.InfoType
 import com.parseus.codecinfo.data.VARIANT_LIBRARIES
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
 import com.parseus.codecinfo.data.knownproblems.loadDatabases
@@ -92,6 +93,16 @@ fun WearApp(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val isAmbientMode by itemsViewModel.isAmbientMode.collectAsStateWithLifecycle()
+    val showHwIcon by
+        remember(context) {
+                context.settingsRepository.settingsStateFlow
+                    .map { it.showHwIcon }
+                    .distinctUntilChanged()
+            }
+            .collectAsStateWithLifecycle(
+                initialValue =
+                    remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
+            )
     val searchButtonShortcut = rememberPhysicalButtonShortcut()
     val hasDeviceIssues by
         produceState(initialValue = false, context) {
@@ -165,7 +176,32 @@ fun WearApp(
             entryProvider =
                 entryProvider {
                     entry<WearNavKey.Home> {
+                        val audioList by itemsViewModel.allAudioState.collectAsStateWithLifecycle()
+                        val videoList by itemsViewModel.allVideoState.collectAsStateWithLifecycle()
+                        val drmList by itemsViewModel.allDrmsState.collectAsStateWithLifecycle()
                         WearHomePager(
+                            audioList = audioList,
+                            videoList = videoList,
+                            drmList = drmList,
+                            isAmbientMode = isAmbientMode,
+                            showHwIcon = showHwIcon,
+                            selectTabFlow = itemsViewModel.selectTabFlow,
+                            onLoadItems = { infoType ->
+                                when (infoType) {
+                                    InfoType.Audio -> itemsViewModel.updateAudioList(context)
+                                    InfoType.Video -> itemsViewModel.updateVideoList(context)
+                                    InfoType.DRM -> itemsViewModel.updateDrmList(context)
+                                }
+                            },
+                            onCurrentPageChanged = { page ->
+                                itemsViewModel.currentHomePage = page
+                            },
+                            onScrollStateChanged = { sourceKey, isScrolling ->
+                                itemsViewModel.setScrolling(sourceKey, isScrolling)
+                            },
+                            onVisibleItemsChanged = { items ->
+                                itemsViewModel.prefetchVisibleItems(context, items)
+                            },
                             hasDeviceIssues = hasDeviceIssues,
                             onItemClick = { item ->
                                 backstack.add(WearNavKey.Details.fromItem(item))
@@ -183,13 +219,21 @@ fun WearApp(
                                     ID_ABOUT -> backstack.add(WearNavKey.About)
                                 }
                             },
-                            viewModel = itemsViewModel,
                         )
                     }
 
                     entry<WearNavKey.Search> {
-                        WearSearchScreen(
-                            viewModel = searchViewModel,
+                        LaunchedEffect(searchViewModel, context) {
+                            searchViewModel.initData(context)
+                        }
+                        val searchResultState by
+                            searchViewModel.searchResultState.collectAsStateWithLifecycle()
+                        val suggestionState by
+                            searchViewModel.suggestionState.collectAsStateWithLifecycle()
+                        WearSearchScreenContent(
+                            searchResultState = searchResultState,
+                            suggestionState = suggestionState,
+                            showHwIcon = showHwIcon,
                             onSearchClick = onVoiceSearchClick,
                             onClearQuery = { searchViewModel.clearSearchQuery() },
                             onItemClick = { item ->
@@ -228,7 +272,8 @@ fun WearApp(
                                     backstack.add(WearNavKey.Share(scope))
                                 }
                             },
-                            itemsViewModel = itemsViewModel,
+                            refreshDetailsTrigger = itemsViewModel.refreshDetailsTrigger,
+                            onUrlClick = onOpenUrl,
                         )
                     }
 
@@ -339,6 +384,7 @@ fun WearApp(
                         WearDeviceIssuesScreen(
                             deviceIssuesList = deviceIssuesList,
                             isAmbientMode = isAmbientMode,
+                            onUrlClick = onOpenUrl,
                         )
                     }
 

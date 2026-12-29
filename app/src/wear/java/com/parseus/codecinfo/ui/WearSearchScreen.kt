@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -33,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
@@ -53,67 +49,20 @@ import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickInd
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import androidx.wear.input.WearableButtons
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
-import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.wearButtonBorder
 import com.parseus.codecinfo.ui.theme.wearButtonColors
 import com.parseus.codecinfo.utils.PhysicalButtonShortcutInfo
 import com.parseus.codecinfo.viewmodels.SearchResultState
 import com.parseus.codecinfo.viewmodels.SearchSuggestionState
-import com.parseus.codecinfo.viewmodels.SearchViewModel
 import java.util.UUID
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-@Composable
-fun WearSearchScreen(
-    viewModel: SearchViewModel,
-    onSearchClick: () -> Unit,
-    onClearQuery: () -> Unit,
-    onItemClick: (SimpleInfo) -> Unit,
-    onHistoryClick: (String) -> Unit,
-    onRemoveHistory: (String) -> Unit,
-    isAmbientMode: Boolean,
-    modifier: Modifier = Modifier,
-    searchButtonShortcut: PhysicalButtonShortcutInfo? = null,
-) {
-    val context = LocalContext.current
-    LaunchedEffect(viewModel, context) {
-        viewModel.initData(context)
-    }
-    val searchResultState by viewModel.searchResultState.collectAsStateWithLifecycle()
-    val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
-    val showHwIcon by
-        remember(context) {
-                context.settingsRepository.settingsStateFlow
-                    .map { it.showHwIcon }
-                    .distinctUntilChanged()
-            }
-            .collectAsState(
-                initial =
-                    remember(context) { context.settingsRepository.getSettingsSync().showHwIcon }
-            )
-
-    WearSearchScreenContent(
-        searchResultState = searchResultState,
-        suggestionState = suggestionState,
-        showHwIcon = showHwIcon,
-        onSearchClick = onSearchClick,
-        onClearQuery = onClearQuery,
-        onItemClick = onItemClick,
-        onHistoryClick = onHistoryClick,
-        onRemoveHistory = onRemoveHistory,
-        isAmbientMode = isAmbientMode,
-        modifier = modifier,
-        searchButtonShortcut = searchButtonShortcut,
-    )
-}
 
 @Composable
 fun WearSearchScreenContent(
@@ -284,6 +233,9 @@ fun WearSearchScreenContent(
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .transformedHeight(this, transformationSpec)
+                                    .minimumVerticalContentPadding(
+                                        ButtonDefaults.minimumVerticalListContentPadding
+                                    )
                                     .semantics {
                                         customActions =
                                             listOf(
@@ -344,7 +296,11 @@ fun WearSearchScreenContent(
                     if (!isAudioEmpty) {
                         item(key = "header_audio", contentType = "header") {
                             ListHeader(
-                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                modifier =
+                                    Modifier.transformedHeight(this, transformationSpec)
+                                        .minimumVerticalContentPadding(
+                                            ListHeaderDefaults.minimumTopListContentPadding
+                                        ),
                                 transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
@@ -376,7 +332,11 @@ fun WearSearchScreenContent(
                     if (!isVideoEmpty) {
                         item(key = "header_video", contentType = "header") {
                             ListHeader(
-                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                modifier =
+                                    Modifier.transformedHeight(this, transformationSpec)
+                                        .minimumVerticalContentPadding(
+                                            ListHeaderDefaults.minimumTopListContentPadding
+                                        ),
                                 transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
@@ -408,7 +368,11 @@ fun WearSearchScreenContent(
                     if (!isDrmEmpty) {
                         item(key = "header_drm", contentType = "header") {
                             ListHeader(
-                                modifier = Modifier.transformedHeight(this, transformationSpec),
+                                modifier =
+                                    Modifier.transformedHeight(this, transformationSpec)
+                                        .minimumVerticalContentPadding(
+                                            ListHeaderDefaults.minimumTopListContentPadding
+                                        ),
                                 transformation = SurfaceTransformation(transformationSpec),
                             ) {
                                 Text(
@@ -480,6 +444,7 @@ private fun WearSearchScreenHistoryPreview() {
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 private fun WearSearchScreenResultsPreview() {
     CodecInfoTheme {

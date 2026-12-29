@@ -60,19 +60,4 @@
     <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="    TvSearchScreen(" errorLine2="    ^">
         <location file="src/tv/java/com/parseus/codecinfo/ui/TvCodecInfoApp.kt" line="285" column="5" />
     </issue>
-    <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="                        WearHomePager(" errorLine2="                        ^">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearApp.kt" line="140" column="25" />
-    </issue>
-    <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="                        WearSearchScreen(" errorLine2="                        ^">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearApp.kt" line="163" column="25" />
-    </issue>
-    <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="                        WearDetailsWrapper(" errorLine2="                        ^">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearApp.kt" line="186" column="25" />
-    </issue>
-    <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="                    WearItemScreen(" errorLine2="                    ^">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearHomePager.kt" line="79" column="21" />
-    </issue>
-    <issue id="ComposeViewModelForwarding" message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#10;&#10;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information." errorLine1="    WearItemScreenContent(" errorLine2="    ^">
-        <location file="src/wear/java/com/parseus/codecinfo/ui/WearItemScreen.kt" line="110" column="5" />
-    </issue>
 </issues>

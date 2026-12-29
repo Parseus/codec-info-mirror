@@ -195,6 +195,13 @@ androidComponents {
         val resDir = "src/tvDebug/res"
         variant.sources.res?.addStaticSourceDirectory(resDir)
     }
+
+    listOf("mobile", "tv").forEach { platform ->
+        onVariants(selector().withFlavor("app" to "nonFree").withFlavor("platform" to platform)) {
+            variant ->
+            variant.sources.res?.addStaticSourceDirectory("src/nonFreeNonWear/res")
+        }
+    }
 }
 
 kotlin {
@@ -206,28 +213,35 @@ kotlin {
             "-Xemit-jvm-type-annotations",
             "-jvm-default=enable",
         )
-        optIn.addAll(
-            "androidx.compose.material3.ExperimentalMaterial3Api",
-            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-        )
     }
 }
 
 // Opt-in markers from platform-specific dependencies are unresolved in the other platform flavors.
 mapOf(
-        "Mobile" to "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
-        "Tv" to "androidx.tv.material3.ExperimentalTvMaterial3Api",
+        "Mobile" to
+            listOf(
+                "androidx.compose.material3.ExperimentalMaterial3Api",
+                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+                "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
+            ),
+        "Tv" to
+            listOf(
+                "androidx.compose.material3.ExperimentalMaterial3Api",
+                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+                "androidx.tv.material3.ExperimentalTvMaterial3Api",
+            ),
     )
-    .forEach { (platform, marker) ->
+    .forEach { (platform, markers) ->
         tasks
             .withType<KotlinJvmCompile>()
             .named { platform in it }
-            .configureEach { compilerOptions.optIn.add(marker) }
+            .configureEach { compilerOptions.optIn.addAll(markers) }
     }
 
 val nonFreeMobileImplementation = configurations.create("nonFreeMobileImplementation")
 val nonFreeTvImplementation = configurations.create("nonFreeTvImplementation")
 val nonFreeWearImplementation = configurations.create("nonFreeWearImplementation")
+val nonFreeMobileDebugImplementation = configurations.create("nonFreeMobileDebugImplementation")
 val standardMobileDebugImplementation = configurations.create("standardMobileDebugImplementation")
 val standardWearDebugImplementation = configurations.create("standardWearDebugImplementation")
 
@@ -237,7 +251,6 @@ dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
@@ -267,6 +280,7 @@ dependencies {
     debugRuntimeOnly(libs.leakcanary.android)
 
     "mobileImplementation"(libs.androidx.browser)
+    "mobileImplementation"(libs.androidx.compose.material3)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.layout)
     "mobileImplementation"(libs.androidx.compose.material3.adaptive.navigation3)
@@ -276,6 +290,7 @@ dependencies {
     "mobileImplementation"(libs.androidx.window)
     "mobileImplementation"(libs.materialkolor.material3)
 
+    "tvImplementation"(libs.androidx.compose.material3)
     "tvImplementation"(libs.androidx.navigationevent.compose)
     "tvImplementation"(libs.androidx.tv.material)
     "tvImplementation"(libs.qrcodegen)

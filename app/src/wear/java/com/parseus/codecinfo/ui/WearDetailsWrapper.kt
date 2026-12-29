@@ -5,19 +5,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parseus.codecinfo.viewmodels.DetailsKey
 import com.parseus.codecinfo.viewmodels.DetailsViewModel
-import com.parseus.codecinfo.viewmodels.ItemsViewModel
+import kotlinx.coroutines.flow.SharedFlow
 
 @Composable
 fun WearDetailsWrapper(
     key: WearNavKey.Details,
     isAmbientMode: Boolean,
     onShareClick: () -> Unit,
-    itemsViewModel: ItemsViewModel,
+    refreshDetailsTrigger: SharedFlow<Unit>,
+    modifier: Modifier = Modifier,
+    onUrlClick: (String) -> Unit = {},
     detailsViewModel: DetailsViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -39,7 +42,7 @@ fun WearDetailsWrapper(
     LaunchedEffect(detailsKey) {
         detailsViewModel.loadDetails(context, detailsKey)
 
-        itemsViewModel.refreshDetailsTrigger.collect {
+        refreshDetailsTrigger.collect {
             detailsViewModel.loadDetails(context, detailsKey, forceRefresh = true)
         }
     }
@@ -51,5 +54,7 @@ fun WearDetailsWrapper(
         isLoading = isLoading,
         isAmbientMode = isAmbientMode,
         onShareClick = onShareClick,
+        modifier = modifier,
+        onUrlClick = onUrlClick,
     )
 }
