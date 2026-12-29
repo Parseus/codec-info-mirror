@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -45,6 +46,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.ExportFormat
+import com.parseus.codecinfo.data.ExportPayload
 import com.parseus.codecinfo.data.ExportScope
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -105,18 +107,29 @@ fun TvShareScreen(
         rememberSaveable(initialScope) {
             mutableStateOf(initialScope ?: ExportScope.CodecAndDrmList)
         }
-    val qrCode by
-        produceState<QrCode?>(initialValue = null, context, activeScope, selectedFormat) {
+    val preparedExport by
+        produceState<PreparedExport?>(initialValue = null, context, activeScope, selectedFormat) {
             value = null
             // All info is slow to gather and never fits in a QR code.
             if (activeScope != ExportScope.AllInfo) {
                 val payload = buildExportPayload(context, activeScope, selectedFormat)
-                value = createQrCode(payload.content)
+                val qrCode = createQrCode(payload.content)
+                value = PreparedExport(activeScope, selectedFormat, payload, qrCode)
             }
         }
+    val qrCode = preparedExport?.qrCode
     var showQrCode by rememberSaveable { mutableStateOf(false) }
     var pendingSafScope by rememberSaveable { mutableStateOf<ExportScope?>(null) }
     var pendingSafFormatPref by rememberSaveable { mutableStateOf<String?>(null) }
+
+    suspend fun getOrBuildPayload(scope: ExportScope, format: ExportFormat): ExportPayload {
+        val cached = preparedExport
+        return if (cached != null && cached.scope == scope && cached.format == format) {
+            cached.payload
+        } else {
+            buildExportPayload(context, scope, format)
+        }
+    }
 
     val createDocumentLauncher =
         rememberLauncherForActivityResult(
@@ -131,7 +144,7 @@ fun TvShareScreen(
             if (uri == null || scope == null) return@rememberLauncherForActivityResult
 
             coroutineScope.launch {
-                val payload = buildExportPayload(context, scope, format)
+                val payload = getOrBuildPayload(scope, format)
                 val saved = writeContentToUri(context, uri, payload.content)
                 val messageRes =
                     if (saved) R.string.export_saved_success else R.string.export_saved_error
@@ -165,7 +178,7 @@ fun TvShareScreen(
 
     val startShare: () -> Unit = {
         coroutineScope.launch {
-            val payload = buildExportPayload(context, activeScope, selectedFormat)
+            val payload = getOrBuildPayload(activeScope, selectedFormat)
             val shareIntent = buildShareIntent(context, payload)
             val launched =
                 context.launchShareChooser(shareIntent, resources.getString(R.string.action_share))
@@ -179,7 +192,7 @@ fun TvShareScreen(
 
     val startCopyToClipboard: () -> Unit = {
         coroutineScope.launch {
-            val payload = buildExportPayload(context, activeScope, selectedFormat)
+            val payload = getOrBuildPayload(activeScope, selectedFormat)
             context.copyToClipboard(resources.getString(R.string.app_name), payload.content)
             onDismiss()
         }
@@ -215,6 +228,14 @@ fun TvShareScreen(
         }
     }
 }
+
+@Immutable
+private data class PreparedExport(
+    val scope: ExportScope,
+    val format: ExportFormat,
+    val payload: ExportPayload,
+    val qrCode: QrCode?,
+)
 
 @Composable
 fun TvShareScreenContent(

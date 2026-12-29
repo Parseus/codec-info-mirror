@@ -57,10 +57,6 @@ fun MainTvScreen(
 
     val infoType = remember(selectedInfoTypePosition) { InfoType.fromInt(selectedInfoTypePosition) }
 
-    LaunchedEffect(viewModel) {
-        viewModel.loadData(context)
-    }
-
     LaunchedEffect(infoType) {
         when (infoType) {
             InfoType.Audio -> viewModel.updateAudioList(context)

@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
@@ -95,8 +95,8 @@ fun ItemScreen(
                         }
                         .distinctUntilChanged()
                 }
-                .collectAsState(
-                    initial =
+                .collectAsStateWithLifecycle(
+                    initialValue =
                         remember(context) {
                             val s = context.settingsRepository.getSettingsSync()
                             TvItemListSettings(s.showHwIcon, s.filterType, s.showHwCodecsOnly)
