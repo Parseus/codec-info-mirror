@@ -355,7 +355,7 @@ private fun AboutRoute(
                     onChangelogClick = { currentSubScreen = AboutSubScreen.Changelog },
                     onLicensesClick = { currentSubScreen = AboutSubScreen.Licenses },
                     onFeedbackClick = { context.sendFeedbackEmail() },
-                    onRateClick = { launchStoreIntent(context) },
+                    onRateClick = { context.openStoreOrToast() },
                     onBugReportClick = {
                         context.openUrlWithFallback(
                             "https://codeberg.org/Parseus/codecinfo/issues".toUri()
@@ -451,10 +451,15 @@ private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
 private fun TvDetailsScreenWrapper(
     item: SimpleInfo,
     mainViewModel: MainViewModel,
+    onFallbackUrlChanged: (Uri?) -> Unit,
     viewModel: DetailsViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    var fallbackUrl by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    LaunchedEffect(fallbackUrl) { onFallbackUrlChanged(fallbackUrl) }
+    DisposableEffect(Unit) { onDispose { onFallbackUrlChanged(null) } }
 
     val key = remember(item) { DetailsKey.from(item) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -471,20 +476,37 @@ private fun TvDetailsScreenWrapper(
 
     val hasKnownProblems = (item as? CodecSimpleInfo)?.hasKnownProblem == true
 
-    DetailsScreen(
-        itemName = item.displayName,
-        propertyList = propertyList,
-        knownProblems = knownProblems,
-        isLoading = isLoading,
-        hasKnownProblems = hasKnownProblems,
-        onCopyValue = { property ->
-            context.copyToClipboard(resources.getString(R.string.app_name), property.value)
-        },
-        onCopyFull = { property ->
-            context.copyToClipboard(resources.getString(R.string.app_name), property.toString())
-        },
-        onShare = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item))) },
-    )
+    val currentFallbackUrl = fallbackUrl
+    if (currentFallbackUrl != null) {
+        TvFallbackWebBrowser(
+            url = currentFallbackUrl,
+            onDismissRequest = { fallbackUrl = null },
+        )
+    } else {
+        DetailsScreen(
+            itemName = item.displayName,
+            propertyList = propertyList,
+            knownProblems = knownProblems,
+            isLoading = isLoading,
+            hasKnownProblems = hasKnownProblems,
+            onCopyValue = { property ->
+                context.copyToClipboard(resources.getString(R.string.app_name), property.value)
+            },
+            onCopyFull = { property ->
+                context.copyToClipboard(resources.getString(R.string.app_name), property.toString())
+            },
+            onShare = {
+                mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item)))
+            },
+            onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } },
+        )
+    }
+}
+
+private fun Context.openStoreOrToast() {
+    if (!launchStoreIntent(this)) {
+        ToastCompat.makeText(this, R.string.no_apps_for_action, Toast.LENGTH_LONG).show()
+    }
 }
 
 private fun Context.sendFeedbackEmail() {

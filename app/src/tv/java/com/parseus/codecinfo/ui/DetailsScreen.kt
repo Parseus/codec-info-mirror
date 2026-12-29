@@ -1,9 +1,11 @@
 package com.parseus.codecinfo.ui
 
+import android.net.Uri
 import androidx.collection.ObjectList
 import androidx.collection.emptyObjectList
 import androidx.collection.objectListOf
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +49,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ClickableSurfaceScale
+import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.ListItem
@@ -61,6 +67,7 @@ import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.knownproblems.KnownProblem
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.theme.withCodecInfoMono
+import com.parseus.codecinfo.utils.fastMap
 import com.parseus.codecinfo.utils.overscanSafePadding
 import com.parseus.codecinfo.utils.shimmerEffect
 
@@ -75,6 +82,7 @@ fun DetailsScreen(
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     hasKnownProblems: Boolean = false,
+    onOpenUrl: (Uri) -> Unit = {},
 ) {
     var isKnownProblemsExpanded by rememberSaveable { mutableStateOf(true) }
 
@@ -111,7 +119,10 @@ fun DetailsScreen(
                             contentType = { "problem" },
                             span = { StaggeredGridItemSpan.FullLine },
                         ) { index ->
-                            KnownProblemItem(problem = knownProblems[index])
+                            KnownProblemItem(
+                                problem = knownProblems[index],
+                                onOpenUrl = onOpenUrl,
+                            )
                         }
                     }
                 }
@@ -197,39 +208,123 @@ private fun ExpandableHeader(text: String, isExpanded: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun KnownProblemItem(problem: KnownProblem) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        colors =
-            SurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            val description =
-                remember(problem.description) {
-                    AnnotatedString.fromHtml(problem.description)
-                }
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun KnownProblemItem(
+    problem: KnownProblem,
+    onOpenUrl: (Uri) -> Unit = {},
+) {
+    val description =
+        remember(problem.description) {
+            AnnotatedString.fromHtml(problem.description)
+        }
+
+    if (problem.urls.isEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            colors =
+                SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            KnownProblemCardContent(
+                description = description,
+                urls = problem.urls,
+                onOpenUrl = onOpenUrl,
+            )
+        }
+    } else {
+        var showMenu by rememberSaveable { mutableStateOf(false) }
+        val focusBorder =
+            Border(
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                shape = MaterialTheme.shapes.medium,
             )
 
-            if (problem.urls.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-                problem.urls.forEach { url ->
-                    val bulletedUrl = rememberBulletedUrl(url, linkStyles)
-                    Text(
-                        text = bulletedUrl,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+        Surface(
+            modifier =
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { role = Role.Button },
+            scale = ClickableSurfaceScale.None,
+            shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.medium),
+            colors =
+                ClickableSurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    pressedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            border =
+                ClickableSurfaceDefaults.border(
+                    focusedBorder = focusBorder,
+                    pressedBorder = focusBorder,
+                ),
+            glow =
+                ClickableSurfaceDefaults.glow(
+                    focusedGlow =
+                        Glow(
+                            elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            elevation = 8.dp,
+                        )
+                ),
+            onClick = {
+                if (problem.urls.size == 1) {
+                    onOpenUrl(problem.urls[0].toUri())
+                } else {
+                    showMenu = true
                 }
+            },
+        ) {
+            KnownProblemCardContent(
+                description = description,
+                urls = problem.urls,
+                onOpenUrl = onOpenUrl,
+            )
+        }
+
+        if (showMenu && problem.urls.size > 1) {
+            val actions =
+                remember(problem.urls, onOpenUrl) {
+                    problem.urls
+                        .fastMap { url ->
+                            MenuAction(labelString = url, icon = R.drawable.ic_external_link) {
+                                onOpenUrl(url.toUri())
+                            }
+                        }
+                        .asList()
+                }
+            ItemActionMenu(
+                expanded = true,
+                onDismissRequest = { showMenu = false },
+                actions = actions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KnownProblemCardContent(
+    description: AnnotatedString,
+    urls: ObjectList<String>,
+    onOpenUrl: (Uri) -> Unit,
+) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (urls.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
+            val onLinkClick = remember(onOpenUrl) { { url: String -> onOpenUrl(url.toUri()) } }
+            urls.forEach { url ->
+                val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClick)
+                Text(
+                    text = bulletedUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
     }
