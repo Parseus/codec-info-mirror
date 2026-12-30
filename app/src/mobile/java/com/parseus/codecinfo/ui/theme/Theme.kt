@@ -13,7 +13,6 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.materialkolor.PaletteStyle
 import com.materialkolor.material3.DynamicMaterialExpressiveTheme
 import com.parseus.codecinfo.data.settingsRepository
@@ -52,8 +52,8 @@ fun CodecInfoTheme(
                         .map { it.dynamicTheme }
                         .distinctUntilChanged()
                 }
-                .collectAsState(
-                    initial =
+                .collectAsStateWithLifecycle(
+                    initialValue =
                         remember(context) {
                             context.settingsRepository.getSettingsSync().dynamicTheme
                         }

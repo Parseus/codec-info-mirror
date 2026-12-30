@@ -4,11 +4,11 @@ import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.ui.settings.AppTheme
 import java.util.Locale
@@ -100,8 +100,8 @@ fun shouldUseDarkTheme(): Boolean {
                     .map { it.darkTheme }
                     .distinctUntilChanged()
             }
-            .collectAsState(
-                initial =
+            .collectAsStateWithLifecycle(
+                initialValue =
                     remember(context) { context.settingsRepository.getSettingsSync().darkTheme }
             )
 

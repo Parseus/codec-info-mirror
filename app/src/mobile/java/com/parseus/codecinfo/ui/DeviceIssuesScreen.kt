@@ -55,9 +55,9 @@ fun DeviceIssuesScreen(
     Surface(
         modifier =
             if (isSidePane) {
-                    Modifier.fillMaxSize()
+                    modifier.fillMaxSize()
                 } else {
-                    Modifier.fillMaxWidth().wrapContentHeight()
+                    modifier.fillMaxWidth().wrapContentHeight()
                 }
                 .filterOwnProcessTextContextMenu(appName),
         color =
@@ -101,7 +101,7 @@ fun DeviceIssuesScreen(
                 LazyColumn(
                     state = listState,
                     modifier =
-                        modifier.then(zoomModifier)
+                        zoomModifier
                             .fillMaxWidth()
                             .weight(1f, fill = isSidePane)
                             .verticalInteractiveScrollbar(listState)

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
@@ -80,8 +81,8 @@ fun ItemScreen(
                         .map { ItemListSettings(it.showHwIcon, it.filterType, it.showHwCodecsOnly) }
                         .distinctUntilChanged()
                 }
-                .collectAsState(
-                    initial =
+                .collectAsStateWithLifecycle(
+                    initialValue =
                         remember(context) {
                             val s = context.settingsRepository.getSettingsSync()
                             ItemListSettings(s.showHwIcon, s.filterType, s.showHwCodecsOnly)

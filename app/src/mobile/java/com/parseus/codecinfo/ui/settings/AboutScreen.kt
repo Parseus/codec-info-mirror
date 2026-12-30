@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +34,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,10 +51,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +59,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,12 +67,13 @@ import androidx.window.core.layout.WindowSizeClass
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.MOBILE_LIBRARIES
 import com.parseus.codecinfo.ui.FormFactorPreviews
-import com.parseus.codecinfo.ui.ZoomableContent
 import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
+import com.parseus.codecinfo.ui.ZoomableContent
 import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
 import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.filterOwnProcessTextContextMenu
+import com.parseus.codecinfo.ui.rememberVerticalHingeSplit
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.verticalInteractiveScrollbar
 import com.parseus.codecinfo.utils.SHOW_RATE_APP
@@ -127,10 +121,6 @@ fun AboutScreen(
         adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
             WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
         )
-    val verticalHinge = adaptiveInfo.windowPosture.separatingVerticalHingeBounds.firstOrNull()
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
 
     val onChangelogClick = remember { { isChangelogVisible = true } }
     val onLicensesClick = remember { { showLicensesDialog = true } }
@@ -175,35 +165,14 @@ fun AboutScreen(
             )
         },
     ) { padding ->
-        val startInsetPx = with(density) { padding.calculateStartPadding(layoutDirection).toPx() }
-        val endInsetPx = with(density) { padding.calculateEndPadding(layoutDirection).toPx() }
-        val startPaneWidthPx =
-            verticalHinge?.let { hinge ->
-                if (layoutDirection == LayoutDirection.Rtl) {
-                    windowWidthPx - startInsetPx - hinge.right
-                } else {
-                    hinge.left - startInsetPx
-                }
-            } ?: 0f
-        val endPaneWidthPx =
-            verticalHinge?.let { hinge ->
-                if (layoutDirection == LayoutDirection.Rtl) {
-                    hinge.left - endInsetPx
-                } else {
-                    windowWidthPx - endInsetPx - hinge.right
-                }
-            } ?: 0f
-        val startPaneWidth = with(density) { startPaneWidthPx.coerceAtLeast(0f).toDp() }
-        val endPaneWidth = with(density) { endPaneWidthPx.coerceAtLeast(0f).toDp() }
-        val hingeGapWidth = with(density) { (verticalHinge?.width ?: 0f).coerceAtLeast(0f).toDp() }
-        val useHingeSplit =
-            verticalHinge != null && startPaneWidth >= 200.dp && endPaneWidth >= 200.dp
+        val hingeSplit =
+            rememberVerticalHingeSplit(contentPadding = padding, adaptiveInfo = adaptiveInfo)
 
-        if (useHingeSplit) {
+        if (hingeSplit != null) {
             Row(modifier = Modifier.fillMaxSize().padding(padding)) {
                 Column(
                     modifier =
-                        Modifier.width(startPaneWidth)
+                        Modifier.width(hingeSplit.startPaneWidth)
                             .fillMaxHeight()
                             .verticalInteractiveScrollbar(headerScrollState)
                             .verticalScroll(headerScrollState)
@@ -218,7 +187,7 @@ fun AboutScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(hingeGapWidth))
+                Spacer(modifier = Modifier.width(hingeSplit.hingeGapWidth))
 
                 Column(
                     modifier =

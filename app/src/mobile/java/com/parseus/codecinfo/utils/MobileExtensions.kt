@@ -34,7 +34,7 @@ suspend fun Context.sendFeedbackEmail(snackbarHostState: SnackbarHostState) {
     if (!tryStartFeedbackEmail()) {
         val feedbackEmail = getString(R.string.feedback_email)
         try {
-            copyToClipboard("email", feedbackEmail, snackbarHostState)
+            copyPlainTextToClipboard("email", feedbackEmail)
 
             snackbarHostState.showSnackbar(
                 message = getString(R.string.no_email_apps_clipboard),

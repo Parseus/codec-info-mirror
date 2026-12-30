@@ -119,8 +119,8 @@ fun ItemSearchBar(
                     .map { it.immersiveMode }
                     .distinctUntilChanged()
             }
-            .collectAsState(
-                initial =
+            .collectAsStateWithLifecycle(
+                initialValue =
                     remember(context) { context.settingsRepository.getSettingsSync().immersiveMode }
             )
 
