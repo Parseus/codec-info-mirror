@@ -30,7 +30,14 @@ import com.parseus.codecinfo.data.drm.getExportableDrmInfo
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class PrintableLine(
@@ -227,7 +234,7 @@ fun Activity.launchPrintReport(report: PrintableReport): Boolean {
     return try {
         printManager.print(
             report.jobName,
-            CodecInfoPrintDocumentAdapter(this, report),
+            CodecInfoPrintDocumentAdapter(applicationContext, report),
             PrintAttributes.Builder().build(),
         )
         true
@@ -272,10 +279,16 @@ private class CodecInfoPrintDocumentAdapter(
         }
     }
 
-    private var printAttributes: PrintAttributes? = null
-    private var pages: List<List<PrintElement>> = emptyList()
-    private var pageWidthPt = 612
-    private var pageHeightPt = 792
+    private class PreparedLayout(
+        val attributes: PrintAttributes,
+        val pageWidthPt: Int,
+        val pageHeightPt: Int,
+        val pages: List<List<PrintElement>>,
+    )
+
+    private val adapterScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var activeJob: Job? = null
+    @Volatile private var preparedLayout: PreparedLayout? = null
 
     private val titlePaint =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -336,15 +349,107 @@ private class CodecInfoPrintDocumentAdapter(
         callback: LayoutResultCallback,
         extras: Bundle?,
     ) {
+        activeJob?.cancel()
         if (cancellationSignal?.isCanceled == true) {
             callback.onLayoutCancelled()
             return
         }
 
-        printAttributes = newAttributes
+        val job =
+            adapterScope.launch(Dispatchers.Default) {
+                try {
+                    val layout =
+                        buildPreparedLayout(
+                            newAttributes = newAttributes,
+                            isCancelled = {
+                                coroutineContext.ensureActive()
+                                cancellationSignal?.isCanceled == true
+                            },
+                        )
+                    if (layout == null || cancellationSignal?.isCanceled == true) {
+                        callback.onLayoutCancelled()
+                        return@launch
+                    }
+
+                    preparedLayout = layout
+                    val info =
+                        PrintDocumentInfo.Builder(report.jobName)
+                            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                            .setPageCount(layout.pages.size)
+                            .build()
+                    callback.onLayoutFinished(info, true)
+                } catch (_: CancellationException) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        callback.onLayoutCancelled()
+                    }
+                }
+            }
+        activeJob = job
+        cancellationSignal?.setOnCancelListener { job.cancel() }
+    }
+
+    override fun onWrite(
+        pageRanges: Array<out PageRange>?,
+        destination: ParcelFileDescriptor,
+        cancellationSignal: CancellationSignal?,
+        callback: WriteResultCallback,
+    ) {
+        activeJob?.cancel()
+        if (cancellationSignal?.isCanceled == true) {
+            callback.onWriteCancelled()
+            return
+        }
+
+        val layout = preparedLayout
+        if (layout == null) {
+            callback.onWriteFailed(context.getString(R.string.print_error))
+            return
+        }
+
+        val job =
+            adapterScope.launch(Dispatchers.IO) {
+                try {
+                    val completed =
+                        writePdfDocument(
+                            layout = layout,
+                            pageRanges = pageRanges,
+                            destination = destination,
+                            isCancelled = {
+                                coroutineContext.ensureActive()
+                                cancellationSignal?.isCanceled == true
+                            },
+                        )
+                    if (completed && cancellationSignal?.isCanceled != true) {
+                        callback.onWriteFinished(pageRanges ?: arrayOf(PageRange.ALL_PAGES))
+                    } else {
+                        callback.onWriteCancelled()
+                    }
+                } catch (_: CancellationException) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        callback.onWriteCancelled()
+                    }
+                } catch (e: IOException) {
+                    callback.onWriteFailed(e.message)
+                }
+            }
+        activeJob = job
+        cancellationSignal?.setOnCancelListener { job.cancel() }
+    }
+
+    override fun onFinish() {
+        activeJob?.cancel()
+        activeJob = null
+        adapterScope.cancel()
+        super.onFinish()
+    }
+
+    private fun buildPreparedLayout(
+        newAttributes: PrintAttributes,
+        isCancelled: () -> Boolean,
+    ): PreparedLayout? {
         val mediaSize = newAttributes.mediaSize ?: PrintAttributes.MediaSize.ISO_A4
-        pageWidthPt = (mediaSize.widthMils * 72 / 1000).coerceAtLeast(144)
-        pageHeightPt = (mediaSize.heightMils * 72 / 1000).coerceAtLeast(144)
+        val pageWidthPt = (mediaSize.widthMils * 72 / 1000).coerceAtLeast(144)
+        val pageHeightPt = (mediaSize.heightMils * 72 / 1000).coerceAtLeast(144)
 
         val contentWidth = (pageWidthPt - MARGIN_PT * 2).toInt().coerceAtLeast(72)
         val contentHeight = pageHeightPt - MARGIN_PT * 2 - FOOTER_RESERVE_PT
@@ -364,19 +469,17 @@ private class CodecInfoPrintDocumentAdapter(
         )
 
         for ((heading, lines) in report.sections) {
-            if (cancellationSignal?.isCanceled == true) {
-                callback.onLayoutCancelled()
-                return
-            }
-            heading?.let { heading ->
+            if (isCancelled()) return null
+            heading?.let { sectionHeading ->
                 elements.add(
                     PrintElement.SectionHeading(
-                        buildLayout(heading, headingPaint, contentWidth),
+                        buildLayout(sectionHeading, headingPaint, contentWidth),
                         spaceAfterPx = 6f,
                     )
                 )
             }
             for ((label, value, isMonospace) in lines) {
+                if (isCancelled()) return null
                 val labelLayout = label?.let { buildLayout(it, labelPaint, contentWidth) }
                 val valuePaint = if (isMonospace) monoBodyPaint else bodyPaint
                 val valueLayout = buildLayout(value, valuePaint, contentWidth)
@@ -386,6 +489,18 @@ private class CodecInfoPrintDocumentAdapter(
             }
         }
 
+        return PreparedLayout(
+            attributes = newAttributes,
+            pageWidthPt = pageWidthPt,
+            pageHeightPt = pageHeightPt,
+            pages = paginateElements(elements, contentHeight),
+        )
+    }
+
+    private fun paginateElements(
+        elements: List<PrintElement>,
+        contentHeight: Float,
+    ): List<List<PrintElement>> {
         val paginated = mutableListOf<List<PrintElement>>()
         val currentPage = mutableListOf<PrintElement>()
         var currentY = 0f
@@ -403,43 +518,27 @@ private class CodecInfoPrintDocumentAdapter(
         if (currentPage.isNotEmpty()) {
             paginated.add(currentPage.toList())
         }
-        pages = paginated
-
-        val info =
-            PrintDocumentInfo.Builder(report.jobName)
-                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                .setPageCount(pages.size)
-                .build()
-        callback.onLayoutFinished(info, true)
+        return paginated
     }
 
-    override fun onWrite(
+    private fun writePdfDocument(
+        layout: PreparedLayout,
         pageRanges: Array<out PageRange>?,
         destination: ParcelFileDescriptor,
-        cancellationSignal: CancellationSignal?,
-        callback: WriteResultCallback,
-    ) {
-        val attributes = printAttributes
-        if (attributes == null) {
-            callback.onWriteFailed(context.getString(R.string.print_error))
-            return
-        }
-
-        val pdfDocument = PrintedPdfDocument(context, attributes)
+        isCancelled: () -> Boolean,
+    ): Boolean {
+        val pdfDocument = PrintedPdfDocument(context, layout.attributes)
         try {
-            val totalPages = pages.size
+            val totalPages = layout.pages.size
             for (pageIndex in 0 until totalPages) {
-                if (cancellationSignal?.isCanceled == true) {
-                    callback.onWriteCancelled()
-                    return
-                }
+                if (isCancelled()) return false
                 if (!isPageInRange(pageRanges, pageIndex)) continue
 
                 val page = pdfDocument.startPage(pageIndex)
                 val canvas = page.canvas
                 var y = MARGIN_PT
 
-                for (element in pages[pageIndex]) {
+                for (element in layout.pages[pageIndex]) {
                     canvas.withTranslation(MARGIN_PT, y) {
                         when (element) {
                             is PrintElement.Title -> element.layout.draw(this)
@@ -450,7 +549,7 @@ private class CodecInfoPrintDocumentAdapter(
                                 drawLine(
                                     0f,
                                     dividerY,
-                                    pageWidthPt - MARGIN_PT * 2,
+                                    layout.pageWidthPt - MARGIN_PT * 2,
                                     dividerY,
                                     dividerPaint,
                                 )
@@ -474,19 +573,18 @@ private class CodecInfoPrintDocumentAdapter(
                     context.getString(R.string.print_page_footer, pageIndex + 1, totalPages)
                 canvas.drawText(
                     footerText,
-                    pageWidthPt / 2f,
-                    pageHeightPt - MARGIN_PT / 2f,
+                    layout.pageWidthPt / 2f,
+                    layout.pageHeightPt - MARGIN_PT / 2f,
                     footerPaint,
                 )
                 pdfDocument.finishPage(page)
             }
 
+            if (isCancelled()) return false
             FileOutputStream(destination.fileDescriptor).use { output ->
                 pdfDocument.writeTo(output)
             }
-            callback.onWriteFinished(pageRanges ?: arrayOf(PageRange.ALL_PAGES))
-        } catch (e: IOException) {
-            callback.onWriteFailed(e.message)
+            return true
         } finally {
             pdfDocument.close()
         }
