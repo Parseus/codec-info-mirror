@@ -2,6 +2,7 @@ package com.parseus.codecinfo.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import com.parseus.codecinfo.ui.settings.AppTheme
 
@@ -16,24 +17,29 @@ private fun getSystemProperty(property: String): String? {
     }
 }
 
-private val isMiUi: Boolean
-    get() = !getSystemProperty("ro.miui.ui.version.name").isNullOrEmpty()
+private val isMiUi: Boolean by lazy {
+    !getSystemProperty("ro.miui.ui.version.name").isNullOrEmpty()
+}
 
-private val isLgUx: Boolean
-    get() = !getSystemProperty("ro.lge.lguiversion").isNullOrEmpty()
+private val isLgUx: Boolean by lazy {
+    !getSystemProperty("ro.lge.lguiversion").isNullOrEmpty()
+}
 
-private val isEmUi: Boolean
-    get() = !getSystemProperty("ro.build.version.emui").isNullOrEmpty()
+private val isEmUi: Boolean by lazy {
+    !getSystemProperty("ro.build.version.emui").isNullOrEmpty()
+}
 
-private fun isChromebook(context: Context) =
-    context.packageManager.hasSystemFeature("org.chromium.arc")
+private fun isChromebookOrPc(context: Context): Boolean =
+    context.packageManager.hasSystemFeature("org.chromium.arc") ||
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC))
 
 fun isBatterySaverDisallowed(context: Context): Boolean {
     return Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
         isLgUx ||
         isMiUi ||
         isEmUi ||
-        isChromebook(context) ||
+        isChromebookOrPc(context) ||
         context.isTv()
 }
 
