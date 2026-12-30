@@ -10,6 +10,6 @@
     <item
         android:width="24dp"
         android:height="24dp"
-        android:drawable="@drawable/ic_shortcut_device_info_foreground"
+        android:drawable="@drawable/ic_device_info"
         android:gravity="center" />
 </layer-list>

@@ -175,7 +175,7 @@ private fun TvDeviceIssueItem(
                 remember(knownProblem.urls, onOpenUrl) {
                     knownProblem.urls
                         .fastMap { url ->
-                            MenuAction(labelString = url, icon = R.drawable.ic_external_link) {
+                            MenuAction(labelString = url, icon = R.drawable.ic_open_in_new) {
                                 onOpenUrl(url.toUri())
                             }
                         }

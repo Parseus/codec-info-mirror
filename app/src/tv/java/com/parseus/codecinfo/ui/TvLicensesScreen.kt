@@ -83,7 +83,7 @@ private fun TvLicenseListItem(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_external_link),
+                painter = painterResource(R.drawable.ic_open_in_new),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )

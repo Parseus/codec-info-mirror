@@ -3,7 +3,7 @@
     <background android:drawable="@color/colorPrimary" />
     <foreground>
         <inset
-            android:drawable="@drawable/ic_shortcut_search_foreground"
+            android:drawable="@drawable/ic_search"
             android:inset="33%" />
     </foreground>
 </adaptive-icon>
