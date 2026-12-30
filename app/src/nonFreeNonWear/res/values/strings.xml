@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="rate_popup_ask_title">Like this App?</string>
     <string name="rate_popup_ask_message">Do you like using this application?</string>
     <string name="rate_popup_ask_ok">Yes I do</string>

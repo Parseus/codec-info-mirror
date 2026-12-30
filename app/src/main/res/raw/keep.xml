@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/device_problem_list,@raw/known_problems_list"
+    tools:keep="@raw/device_problem_list,@raw/known_problems_list,@raw/changelog"
     tools:shrinkMode="strict"/>

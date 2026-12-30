@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="action_close">Close</string>
     <string name="action_more_options">More options</string>
     <string name="action_expand_nav_rail">Expand navigation rail</string>

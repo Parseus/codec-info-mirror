@@ -29,11 +29,7 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
     val changelogText = flow {
         val text =
             try {
-                val html =
-                    application.assets.open("changelog.html").source().buffer().use {
-                        it.readUtf8()
-                    }
-                AnnotatedString.fromHtml(html)
+                AnnotatedString.fromHtml(readChangelog(application))
             } catch (_: Exception) {
                 AnnotatedString(application.getString(R.string.changelog_loading_error))
             }
@@ -73,12 +69,14 @@ class AboutViewModel(application: Application) : AndroidViewModel(application) {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
+    private fun readChangelog(context: Context): String =
+        context.resources.openRawResource(R.raw.changelog).source().buffer().use { it.readUtf8() }
+
     private fun parseChangelog(context: Context): ObjectList<ChangelogEntry> {
         return try {
-            val htmlText =
-                context.assets.open("changelog.html").source().buffer().use { it.readUtf8() }
+            val htmlText = readChangelog(context)
             val entries = mutableObjectListOf<ChangelogEntry>()
-            val versionRegex = Regex("<h2>Version (.+?)</h2>")
+            val versionRegex = Regex("<h2>[^<]*?([0-9.]+)</h2>")
             val listRegex = Regex("<ul>(.+?)</ul>", RegexOption.DOT_MATCHES_ALL)
 
             val versionMatches = versionRegex.findAll(htmlText).toList()

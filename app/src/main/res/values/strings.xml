@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?><!DOCTYPE resources [<!ENTITY app_name "Codec Info">]>
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name" translatable="false">&app_name;</string>
 
     <string name="action_share">Share</string>
@@ -105,9 +105,9 @@
     <string name="security_model_trusted_content_only">Trusted content only</string>
 
     <string name="bitrate_modes">Bitrate modes</string>
-    <string name="cbr" translatable="false">Constant bitrate (CBR)</string>
-    <string name="cq" translatable="false">Constant quality (CQ)</string>
-    <string name="vbr" translatable="false">Variable bitrate (VBR)</string>
+    <string name="cbr">Constant bitrate (CBR)</string>
+    <string name="cq">Constant quality (CQ)</string>
+    <string name="vbr">Variable bitrate (VBR)</string>
     <string name="cbr_fd">Constant bitrate (CBR) with frame drops</string>
 
     <string name="complexity_range">Encoding complexity range</string>
