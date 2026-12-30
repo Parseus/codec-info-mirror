@@ -113,12 +113,16 @@ fun checkForUpdate(
                     updateListener = InstallStateUpdatedListener { state ->
                         when {
                             state.installStatus() == InstallStatus.DOWNLOADING -> {
-                                val bytesDownloaded = state.bytesDownloaded()
-                                val totalBytesToDownload =
-                                    state.totalBytesToDownload().takeIf { it > 0 }
-                                        ?: bytesDownloaded
+                                val bytesDownloaded = state.bytesDownloaded().coerceAtLeast(0L)
+                                val totalBytesToDownload = state.totalBytesToDownload()
                                 val currentProgress =
-                                    (bytesDownloaded * 100 / totalBytesToDownload).toInt()
+                                    if (totalBytesToDownload > 0L) {
+                                        ((bytesDownloaded * 100L) / totalBytesToDownload)
+                                            .toInt()
+                                            .coerceIn(0, 100)
+                                    } else {
+                                        0
+                                    }
                                 viewModel.updateAppUpdateStatus(
                                     AppUpdateStatus.Downloading(currentProgress)
                                 )
