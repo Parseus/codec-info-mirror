@@ -8,23 +8,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
 /**
- * [TopAppBarDefaults.exitUntilCollapsedScrollBehavior] that doesn't collapse the app bar if the
- * content of [scrollableState] already fits on the screen.
+ * [TopAppBarDefaults.exitUntilCollapsedScrollBehavior] that doesn't collapse the app bar if none of
+ * [scrollableStates] can scroll.
  */
 @Composable
 fun exitUntilCollapsedIfScrollableBehavior(
-    scrollableState: ScrollableState
+    vararg scrollableStates: ScrollableState
 ): TopAppBarScrollBehavior {
     val topAppBarState = rememberTopAppBarState()
     return TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         state = topAppBarState,
         canScroll =
-            remember(topAppBarState, scrollableState) {
+            remember(topAppBarState, *scrollableStates) {
                 {
                     // Always let a collapsed app bar expand back, as the content may start to fit
                     // only after collapsing it.
-                    scrollableState.canScrollForward ||
-                        scrollableState.canScrollBackward ||
+                    scrollableStates.any { it.canScrollForward || it.canScrollBackward } ||
                         topAppBarState.heightOffset < 0f
                 }
             },

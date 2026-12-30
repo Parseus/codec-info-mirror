@@ -181,7 +181,9 @@ fun handleAppUpdateOnResume(
             handleFlexibleUpdateOnResume(activity, snackbarHostState, scope)
         }
     } else if (appUpdateType == UpdateType.Immediate) {
-        handleImmediateUpdateOnResume(activity)
+        if (isUpdateOwner(activity)) {
+            handleImmediateUpdateOnResume(activity)
+        }
     }
 }
 
@@ -237,4 +239,5 @@ fun cleanInAppUpdateReferences(activity: Activity) {
     updateListener = null
     inAppUpdateResultLauncher = null
     updateOwner = null
+    appUpdateType = UpdateType.Unknown
 }

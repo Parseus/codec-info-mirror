@@ -43,7 +43,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         WebView(2);
 
         companion object {
-            fun from(value: Int) = entries.first { it.value == value }
+            fun from(value: Int?) = entries.firstOrNull { it.value == value } ?: CustomTabs
         }
     }
 
@@ -225,7 +225,7 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
 
         if (!nativeAppLaunched) {
             val settings = appContext.settingsRepository.getSettingsSync()
-            var openInMethod = OpenInMethod.from(settings.openExternalLinks.toInt())
+            var openInMethod = OpenInMethod.from(settings.openExternalLinks.toIntOrNull())
             if (
                 openInMethod == OpenInMethod.WebView &&
                     uri.toString().contains("developer.android.com")
@@ -414,9 +414,14 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         // We found native handlers. Launch the Intent.
         specializedActivityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         specializedActivityIntent.applyAdjacentIfMultiWindow(context)
-        context.startActivity(specializedActivityIntent)
-
-        return true
+        return try {
+            context.startActivity(specializedActivityIntent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     private fun Intent.applyAdjacentIfMultiWindow(

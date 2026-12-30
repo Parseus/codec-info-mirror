@@ -194,7 +194,7 @@ internal fun SettingsScreenContent(
 
     val listState = rememberLazyListState()
     val secondaryListState = rememberLazyListState()
-    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState)
+    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(listState, secondaryListState)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
