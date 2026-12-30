@@ -212,8 +212,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         context: Context,
         uri: Uri,
         snackbarHostState: SnackbarHostState,
-        @ColorInt toolbarColorLight: Int,
-        @ColorInt toolbarColorDark: Int,
+        @ColorInt toolbarColor: Int,
+        isDarkTheme: Boolean,
         onLaunchFallbackWebBrowserDialog: (Uri) -> Unit,
     ) {
         val nativeAppLaunched =
@@ -240,8 +240,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
                         launchInCustomTabs(
                             context,
                             uri,
-                            toolbarColorLight,
-                            toolbarColorDark,
+                            toolbarColor,
+                            isDarkTheme,
                         )
                     if (!customTabOpened) {
                         showErrorSnackbar(context, snackbarHostState)
@@ -283,19 +283,20 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
     private fun launchInCustomTabs(
         context: Context,
         uri: Uri,
-        @ColorInt toolbarColorLight: Int,
-        @ColorInt toolbarColorDark: Int,
+        @ColorInt toolbarColor: Int,
+        isDarkTheme: Boolean,
     ): Boolean {
-        val lightColorSchemeParams =
+        val colorSchemeParams =
             CustomTabColorSchemeParams.Builder()
-                .setToolbarColor(toolbarColorLight)
-                .setNavigationBarColor(toolbarColorLight)
+                .setToolbarColor(toolbarColor)
+                .setNavigationBarColor(toolbarColor)
                 .build()
-        val darkColorSchemeParams =
-            CustomTabColorSchemeParams.Builder()
-                .setToolbarColor(toolbarColorDark)
-                .setNavigationBarColor(toolbarColorDark)
-                .build()
+        val colorScheme =
+            if (isDarkTheme) {
+                CustomTabsIntent.COLOR_SCHEME_DARK
+            } else {
+                CustomTabsIntent.COLOR_SCHEME_LIGHT
+            }
 
         val windowBounds =
             WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(context).bounds
@@ -327,9 +328,8 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
                 .setOpenInBrowserButtonState(CustomTabsIntent.OPEN_IN_BROWSER_STATE_ON)
                 .setSendToExternalDefaultHandlerEnabled(true)
                 .setToolbarCornerRadiusDp(16) // max value allowed by the API
-                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
-                .setDefaultColorSchemeParams(lightColorSchemeParams)
-                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, darkColorSchemeParams)
+                .setColorScheme(colorScheme)
+                .setDefaultColorSchemeParams(colorSchemeParams)
                 .setInitialActivityHeightPx(
                     initialHeightPx,
                     CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE,

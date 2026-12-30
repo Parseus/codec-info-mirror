@@ -187,12 +187,14 @@ class MainActivity : BaseCodecInfoActivity() {
             externalLinksHelper = ExternalLinksHelper(this, lifecycle)
 
             setContent {
-                CodecInfoTheme(isPrecisePointer = isPrecisePointer) {
+                val darkTheme = shouldUseDarkTheme()
+                CodecInfoTheme(darkTheme = darkTheme, isPrecisePointer = isPrecisePointer) {
                     val colorPrimary = MaterialTheme.colorScheme.primary.toArgb()
-                    val colorSurface = MaterialTheme.colorScheme.surface.toArgb()
+                    val colorToolbar = MaterialTheme.colorScheme.surfaceContainer.toArgb()
 
                     val currentColorPrimary by rememberUpdatedState(colorPrimary)
-                    val currentColorSurface by rememberUpdatedState(colorSurface)
+                    val currentColorToolbar by rememberUpdatedState(colorToolbar)
+                    val currentDarkTheme by rememberUpdatedState(darkTheme)
 
                     LaunchedEffect(Unit) {
                         launch {
@@ -206,8 +208,8 @@ class MainActivity : BaseCodecInfoActivity() {
                                     this@MainActivity,
                                     uri,
                                     mainViewModel.snackbarHostState,
-                                    currentColorPrimary,
-                                    currentColorSurface,
+                                    currentColorToolbar,
+                                    currentDarkTheme,
                                 ) { fallbackUri ->
                                     externalLinksViewModel.setUrlOpened(fallbackUri)
                                 }
