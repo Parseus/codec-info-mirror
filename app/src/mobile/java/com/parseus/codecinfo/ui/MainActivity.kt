@@ -61,7 +61,7 @@ import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.externalLinks.FallbackWebBrowserDialog
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 import com.parseus.codecinfo.ui.widgets.ensureWidgetPreviewsPublished
-import com.parseus.codecinfo.ui.widgets.updateMobileWidgetOnSettingsChange
+import com.parseus.codecinfo.ui.widgets.startMobileWidgetSettingsObserver
 import com.parseus.codecinfo.utils.*
 import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.InAppUpdateViewModel
@@ -179,7 +179,7 @@ class MainActivity : BaseCodecInfoActivity() {
 
             splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
 
-            lifecycleScope.launch { updateMobileWidgetOnSettingsChange(applicationContext) }
+            startMobileWidgetSettingsObserver(applicationContext)
             lifecycleScope.launch(Dispatchers.IO) {
                 ensureWidgetPreviewsPublished(applicationContext)
             }
@@ -285,9 +285,20 @@ class MainActivity : BaseCodecInfoActivity() {
                         },
                         onPasteIntoSearch = {
                             val clipboard = getSystemService(ClipboardManager::class.java)
-                            val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-                            if (!text.isNullOrEmpty()) {
-                                searchViewModel.setSearchQuery(text)
+                            val clip = clipboard?.primaryClip
+                            val rawText =
+                                if (clip != null && clip.itemCount > 0) {
+                                    try {
+                                        clip.getItemAt(0)?.coerceToText(this)
+                                    } catch (_: RuntimeException) {
+                                        null
+                                    }
+                                } else {
+                                    null
+                                }
+                            val sanitized = sanitizeSearchQuery(rawText)
+                            if (sanitized != null) {
+                                searchViewModel.setSearchQuery(sanitized)
                                 true
                             } else {
                                 false

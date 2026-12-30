@@ -6,6 +6,7 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.codecinfo.getSimpleCodecInfoList
 import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.knownproblems.DEVICE_PROBLEMS_DB
+import com.parseus.codecinfo.data.knownproblems.loadDatabases
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.fastAny
 import kotlinx.coroutines.Dispatchers
@@ -32,10 +33,12 @@ suspend fun loadWidgetSummary(context: Context): WidgetSummary =
         val audioDeferred = async { getSimpleCodecInfoList(context, isAudio = true) }
         val videoDeferred = async { getSimpleCodecInfoList(context, isAudio = false) }
         val drmDeferred = async { getSimpleDrmInfoList(context) }
+        val dbDeferred = async { loadDatabases(context) }
 
         val audioCodecs = audioDeferred.await()
         val videoCodecs = videoDeferred.await()
         val drms = drmDeferred.await()
+        dbDeferred.await()
 
         val settings = context.settingsRepository.getSettingsSync()
         val hasDeviceWarnings = DEVICE_PROBLEMS_DB.fastAny { it.isAffected(context, null) }

@@ -11,13 +11,20 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import com.parseus.codecinfo.data.codecinfo.clearCodecCaches
 import com.parseus.codecinfo.data.settingsRepository
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 private const val TAG = "MobileWidgetUpdater"
+
+private val widgetObserverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val widgetObserverStarted = AtomicBoolean(false)
 
 private data class WidgetSettingsSnapshot(
     val filterType: String,
@@ -25,15 +32,20 @@ private data class WidgetSettingsSnapshot(
     val showHwCodecsOnly: Boolean,
     val dynamicTheme: Boolean,
 ) {
-    fun hasFilterChangeFrom(previous: WidgetSettingsSnapshot?): Boolean =
-        previous == null ||
-            filterType != previous.filterType ||
+    fun hasFilterChangeFrom(previous: WidgetSettingsSnapshot): Boolean =
+        filterType != previous.filterType ||
             showAliases != previous.showAliases ||
             showHwCodecsOnly != previous.showHwCodecsOnly
 }
 
+fun startMobileWidgetSettingsObserver(context: Context) {
+    if (!widgetObserverStarted.compareAndSet(false, true)) return
+    val appContext = context.applicationContext
+    widgetObserverScope.launch { updateMobileWidgetOnSettingsChange(appContext) }
+}
+
 @Suppress("TooGenericExceptionCaught")
-suspend fun updateMobileWidgetOnSettingsChange(context: Context) {
+private suspend fun updateMobileWidgetOnSettingsChange(context: Context) {
     val settingsRepository = context.settingsRepository
     settingsRepository.isLoaded.first { it }
     var previousSnapshot: WidgetSettingsSnapshot? = null
@@ -47,12 +59,15 @@ suspend fun updateMobileWidgetOnSettingsChange(context: Context) {
             )
         }
         .distinctUntilChanged()
-        .drop(1)
         .collect { snapshot ->
+            val previous = previousSnapshot
+            previousSnapshot = snapshot
+            if (previous == null) return@collect
+
             try {
                 val manager = GlanceAppWidgetManager(context)
                 if (manager.getGlanceIds(CodecInfoAppWidget::class.java).isNotEmpty()) {
-                    if (snapshot.hasFilterChangeFrom(previousSnapshot)) {
+                    if (snapshot.hasFilterChangeFrom(previous)) {
                         clearCodecCaches()
                     }
                     CodecInfoAppWidget().updateAll(context)
@@ -62,7 +77,6 @@ suspend fun updateMobileWidgetOnSettingsChange(context: Context) {
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to update mobile widget", e)
             }
-            previousSnapshot = snapshot
         }
 }
 
