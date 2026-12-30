@@ -59,7 +59,7 @@ fun ItemScreen(
     codecList: ObjectList<CodecSimpleInfo>? = null,
     drmList: ObjectList<DrmSimpleInfo>? = null,
     onFilterChanged: () -> Unit = {},
-    selectedItem: SimpleInfo? = null,
+    selectedItemProvider: () -> SimpleInfo? = { null },
     isLoading: Boolean = false,
     isActivePage: Boolean = true,
     onScrollStateChanged: (Boolean) -> Unit = {},
@@ -282,9 +282,15 @@ fun ItemScreen(
                                         ) {
                                             item in selected
                                         } else {
-                                            isTwoPane && selectedItem == item
+                                            isTwoPane && selectedItemProvider() == item
                                         }
                                     },
+                                    isActiveDetailProvider =
+                                        if (isTwoPane) {
+                                            { selectedItemProvider() == item }
+                                        } else {
+                                            null
+                                        },
                                     chevronPainter = chevronPainter,
                                     textMeasurer = textMeasurer,
                                     resources = resources,
@@ -322,9 +328,15 @@ fun ItemScreen(
                                         ) {
                                             item in selected
                                         } else {
-                                            isTwoPane && selectedItem == item
+                                            isTwoPane && selectedItemProvider() == item
                                         }
                                     },
+                                    isActiveDetailProvider =
+                                        if (isTwoPane) {
+                                            { selectedItemProvider() == item }
+                                        } else {
+                                            null
+                                        },
                                     warningPainter = warningPainter,
                                     hardwarePainter = hardwarePainter,
                                     chevronPainter = chevronPainter,

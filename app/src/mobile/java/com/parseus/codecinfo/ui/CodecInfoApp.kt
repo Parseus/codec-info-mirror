@@ -417,7 +417,7 @@ fun CodecInfoApp(
 
     val currentDestination = backstack.lastOrNull()
     val underlyingScreen = backstack.lastOrNull { !it.isDialogDestination }
-    val selectedItem by
+    val selectedItemState =
         remember(isTwoPane) {
             computedStateOf {
                 if (isTwoPane) {
@@ -427,6 +427,7 @@ fun CodecInfoApp(
                 }
             }
         }
+    val selectedItemProvider = remember(selectedItemState) { { selectedItemState.value } }
     TrackScreenState(currentDestination.toString())
 
     val currentDetail = (underlyingScreen as? AppNavKey.Details)?.item
@@ -466,7 +467,7 @@ fun CodecInfoApp(
                 modifier = searchModifier,
                 isWideScreen = isWideSearchBar,
                 showWarning = showWarning,
-                selectedItem = selectedItem,
+                selectedItemProvider = selectedItemProvider,
                 scrollBehavior = scrollBehavior,
                 showFullscreenAction = showFullscreenAction,
                 isFullscreenMode = isFullscreenMode,
@@ -758,7 +759,7 @@ fun CodecInfoApp(
                                 searchBarContent = searchBarContent,
                                 showWarning = showWarning,
                                 updateStatusFlow = inAppUpdateViewModel.inAppUpdateStatus,
-                                selectedItem = selectedItem,
+                                selectedItemProvider = selectedItemProvider,
                                 showFullscreenAction = showFullscreenAction,
                                 isFullscreenMode = isFullscreenMode,
                                 onToggleFullscreen = onToggleFullscreen,

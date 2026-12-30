@@ -34,8 +34,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -80,7 +82,7 @@ fun SearchScreen(
     onCopyDetails: (SimpleInfo) -> Unit,
     onShare: (SimpleInfo) -> Unit,
     modifier: Modifier = Modifier,
-    selectedItem: SimpleInfo? = null,
+    selectedItemProvider: () -> SimpleInfo? = { null },
     showHwIcon: Boolean = true,
     searchListState: SearchListState = rememberSearchListState(),
     adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
@@ -264,9 +266,15 @@ fun SearchScreen(
                                     ) {
                                         item in selected
                                     } else {
-                                        isTwoPane && selectedItem == item
+                                        isTwoPane && selectedItemProvider() == item
                                     }
                                 },
+                                isActiveDetailProvider =
+                                    if (isTwoPane) {
+                                        { selectedItemProvider() == item }
+                                    } else {
+                                        null
+                                    },
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -311,9 +319,15 @@ fun SearchScreen(
                                     ) {
                                         item in selected
                                     } else {
-                                        isTwoPane && selectedItem == item
+                                        isTwoPane && selectedItemProvider() == item
                                     }
                                 },
+                                isActiveDetailProvider =
+                                    if (isTwoPane) {
+                                        { selectedItemProvider() == item }
+                                    } else {
+                                        null
+                                    },
                                 searchQuery = state.query,
                                 warningPainter = warningPainter,
                                 hardwarePainter = hardwarePainter,
@@ -357,9 +371,15 @@ fun SearchScreen(
                                     ) {
                                         item in selected
                                     } else {
-                                        isTwoPane && selectedItem == item
+                                        isTwoPane && selectedItemProvider() == item
                                     }
                                 },
+                                isActiveDetailProvider =
+                                    if (isTwoPane) {
+                                        { selectedItemProvider() == item }
+                                    } else {
+                                        null
+                                    },
                                 searchQuery = state.query,
                                 chevronPainter = chevronPainter,
                                 textMeasurer = textMeasurer,
