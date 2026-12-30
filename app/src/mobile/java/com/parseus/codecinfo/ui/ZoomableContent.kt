@@ -33,6 +33,8 @@ import androidx.compose.ui.input.pointer.motionEventSpy
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import kotlin.math.pow
 
 @Stable
@@ -127,7 +129,7 @@ internal fun ZoomableContent(
                         ) {
                             continue
                         }
-                        val delta = event.changes.first().scrollDelta.y
+                        val delta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
                         if (delta != 0f) {
                             resolvedState.applyScroll(delta)
                             event.changes.forEach { it.consume() }
@@ -136,8 +138,26 @@ internal fun ZoomableContent(
                 }
             }
     val zoom = resolvedState.zoom
-    val zoomedDensity = remember(density, zoom) { Density(density.density, density.fontScale * zoom) }
+    val zoomedDensity =
+        remember(density, zoom) {
+            if (zoom == 1f) density else ScaledFontDensity(density, zoom)
+        }
     CompositionLocalProvider(LocalDensity provides zoomedDensity) {
         content(modifier)
     }
+}
+
+private data class ScaledFontDensity(
+    private val base: Density,
+    private val zoom: Float,
+) : Density {
+    override val density: Float
+        get() = base.density
+
+    override val fontScale: Float
+        get() = base.fontScale * zoom
+
+    override fun TextUnit.toDp(): Dp = with(base) { this@toDp.toDp() } * zoom
+
+    override fun Dp.toSp(): TextUnit = with(base) { (this@toSp / zoom).toSp() }
 }
