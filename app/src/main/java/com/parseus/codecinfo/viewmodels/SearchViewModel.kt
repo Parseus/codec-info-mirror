@@ -20,6 +20,7 @@ import com.parseus.codecinfo.data.drm.getSimpleDrmInfoList
 import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.WHITESPACE_REGEX
 import com.parseus.codecinfo.utils.matches
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -156,7 +157,11 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
                             video = videoDeferred.await(),
                             drms = drmDeferred.await(),
                         )
-                } catch (_: Exception) {}
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _loadedItems.value = LoadedItems()
+                }
             }
     }
 

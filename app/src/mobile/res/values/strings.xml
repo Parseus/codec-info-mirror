@@ -64,9 +64,13 @@
     <string name="widget_codecs_label">Codecs</string>
     <string name="widget_drms_label">DRMs</string>
     <string name="widget_hw_count">%1$d HW</string>
+    <string name="widget_counter_content_description">%1$s: %2$d</string>
+    <string name="widget_counter_hw_content_description">%1$s: %2$d, %3$d hardware accelerated</string>
     <string name="widget_error_message">Unable to load widget content</string>
     <string name="settings_add_widget">Add home screen widget</string>
     <string name="settings_add_widget_summary">Pin a summary of available codecs and DRMs to your home screen</string>
+
+    <string name="action_share_selected_count">Share (%1$d)</string>
 
     <string name="about_license_notice_title">Notices for:</string>
     <string name="about_support">Support</string>

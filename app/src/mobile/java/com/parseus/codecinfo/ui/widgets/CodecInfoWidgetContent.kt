@@ -36,6 +36,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -149,11 +151,19 @@ private fun CompactStripContent(summary: WidgetSummary, columns: Int) {
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
             if (columns == 2) {
+                val codecsLabel = context.getString(R.string.widget_codecs_label)
+                val drmsLabel = context.getString(R.string.widget_drms_label)
                 CounterCard(
                     iconResId = R.drawable.ic_hardware,
                     count = summary.totalCodecs,
-                    label = context.getString(R.string.widget_codecs_label),
+                    label = codecsLabel,
                     sublabel = null,
+                    contentDescription =
+                        context.getString(
+                            R.string.widget_counter_content_description,
+                            codecsLabel,
+                            summary.totalCodecs,
+                        ),
                     isCompact = true,
                     onClick =
                         createLaunchAction(
@@ -167,8 +177,14 @@ private fun CompactStripContent(summary: WidgetSummary, columns: Int) {
                 CounterCard(
                     iconResId = R.drawable.ic_lock,
                     count = summary.drms,
-                    label = context.getString(R.string.widget_drms_label),
+                    label = drmsLabel,
                     sublabel = null,
+                    contentDescription =
+                        context.getString(
+                            R.string.widget_counter_content_description,
+                            drmsLabel,
+                            summary.drms,
+                        ),
                     isCompact = true,
                     onClick =
                         createLaunchAction(
@@ -352,6 +368,9 @@ private fun WidgetTitleBar(
 @Composable
 private fun RowScope.CounterCardsRow(summary: WidgetSummary, isCompact: Boolean) {
     val context = LocalContext.current
+    val audioLabel = context.getString(R.string.category_audio)
+    val videoLabel = context.getString(R.string.category_video)
+    val drmLabel = context.getString(R.string.category_drm)
     val audioSublabel =
         if (!isCompact && summary.showHwSublabel && summary.hwAudioCodecs > 0) {
             context.getString(R.string.widget_hw_count, summary.hwAudioCodecs)
@@ -367,8 +386,23 @@ private fun RowScope.CounterCardsRow(summary: WidgetSummary, isCompact: Boolean)
     CounterCard(
         iconResId = R.drawable.ic_audio,
         count = summary.audioCodecs,
-        label = context.getString(R.string.category_audio),
+        label = audioLabel,
         sublabel = audioSublabel,
+        contentDescription =
+            if (audioSublabel != null) {
+                context.getString(
+                    R.string.widget_counter_hw_content_description,
+                    audioLabel,
+                    summary.audioCodecs,
+                    summary.hwAudioCodecs,
+                )
+            } else {
+                context.getString(
+                    R.string.widget_counter_content_description,
+                    audioLabel,
+                    summary.audioCodecs,
+                )
+            },
         isCompact = isCompact,
         onClick =
             createLaunchAction(
@@ -382,8 +416,23 @@ private fun RowScope.CounterCardsRow(summary: WidgetSummary, isCompact: Boolean)
     CounterCard(
         iconResId = R.drawable.ic_video,
         count = summary.videoCodecs,
-        label = context.getString(R.string.category_video),
+        label = videoLabel,
         sublabel = videoSublabel,
+        contentDescription =
+            if (videoSublabel != null) {
+                context.getString(
+                    R.string.widget_counter_hw_content_description,
+                    videoLabel,
+                    summary.videoCodecs,
+                    summary.hwVideoCodecs,
+                )
+            } else {
+                context.getString(
+                    R.string.widget_counter_content_description,
+                    videoLabel,
+                    summary.videoCodecs,
+                )
+            },
         isCompact = isCompact,
         onClick =
             createLaunchAction(
@@ -397,8 +446,14 @@ private fun RowScope.CounterCardsRow(summary: WidgetSummary, isCompact: Boolean)
     CounterCard(
         iconResId = R.drawable.ic_lock,
         count = summary.drms,
-        label = context.getString(R.string.category_drm),
+        label = drmLabel,
         sublabel = null,
+        contentDescription =
+            context.getString(
+                R.string.widget_counter_content_description,
+                drmLabel,
+                summary.drms,
+            ),
         isCompact = isCompact,
         onClick =
             createLaunchAction(
@@ -416,6 +471,7 @@ private fun RowScope.CounterCard(
     count: Int,
     label: String,
     sublabel: String?,
+    contentDescription: String,
     isCompact: Boolean,
     onClick: Action,
 ) {
@@ -423,6 +479,7 @@ private fun RowScope.CounterCard(
         modifier =
             GlanceModifier.defaultWeight()
                 .fillMaxHeight()
+                .semantics { this.contentDescription = contentDescription }
                 .background(GlanceTheme.colors.surface)
                 .cornerRadius(CARD_CORNER_RADIUS)
                 .clickable(onClick)
@@ -479,10 +536,14 @@ private fun CompactSquareRow(
     count: Int,
     onClick: Action,
 ) {
+    val context = LocalContext.current
+    val rowDescription =
+        context.getString(R.string.widget_counter_content_description, label, count)
     Row(
         modifier =
             GlanceModifier.fillMaxWidth()
                 .height(MIN_TOUCH_TARGET)
+                .semantics { contentDescription = rowDescription }
                 .background(GlanceTheme.colors.surface)
                 .cornerRadius(CARD_CORNER_RADIUS)
                 .clickable(onClick)

@@ -187,6 +187,7 @@ fun SearchScreen(
             ) {
                 Text(
                     text = stringResource(R.string.no_search_results, state.query),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,

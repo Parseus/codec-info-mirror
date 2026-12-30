@@ -120,7 +120,8 @@ fun AboutScreen(
 
     val contentScrollState = rememberScrollState()
     val headerScrollState = rememberScrollState()
-    val scrollBehavior = exitUntilCollapsedIfScrollableBehavior(contentScrollState)
+    val scrollBehavior =
+        exitUntilCollapsedIfScrollableBehavior(headerScrollState, contentScrollState)
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpandedWidth =
         adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
@@ -562,7 +563,7 @@ private fun ChangelogBottomSheet(
             Text(
                 text = stringResource(R.string.about_changelog),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(vertical = 16.dp),
+                modifier = Modifier.padding(vertical = 16.dp).semantics { heading() },
             )
 
             ZoomableContent { zoomModifier ->

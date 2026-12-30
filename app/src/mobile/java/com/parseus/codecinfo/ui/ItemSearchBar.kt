@@ -49,10 +49,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -487,8 +485,7 @@ private fun SearchBarResults(
     AnimatedContent(
         targetState = isQueryEmpty,
         modifier =
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                .dragAndDropTarget(
+            Modifier.dragAndDropTarget(
                     shouldStartDragAndDrop = { event ->
                         ClipDescription.MIMETYPE_TEXT_PLAIN in event.mimeTypes()
                     },
