@@ -245,9 +245,14 @@ class MainActivity : BaseCodecInfoActivity() {
                             )
                         },
                         onDismiss = { export ->
-                            WearExportStore.clearPendingExport(this@MainActivity, export.filePath)
-                            if (WearExportStore.pendingExport.value == null) {
-                                cancelWearExportNotification(this@MainActivity)
+                            lifecycleScope.launch {
+                                WearExportStore.clearPendingExport(
+                                    applicationContext,
+                                    export.filePath,
+                                )
+                                if (WearExportStore.pendingExport.value == null) {
+                                    cancelWearExportNotification(applicationContext)
+                                }
                             }
                         },
                     )
@@ -440,7 +445,9 @@ class MainActivity : BaseCodecInfoActivity() {
             ACTION_HANDLE_WEAR_EXPORT -> {
                 WearExportStore.markWindowActive(windowId)
                 val fileName = intent.getStringExtra(EXTRA_WEAR_EXPORT_FILE)
-                WearExportStore.loadPendingFromDisk(this, fileName)
+                lifecycleScope.launch {
+                    WearExportStore.loadPendingFromDisk(applicationContext, fileName)
+                }
                 cancelWearExportNotification(this)
                 intent.action = null
             }
@@ -530,7 +537,7 @@ class MainActivity : BaseCodecInfoActivity() {
         super.onResume()
         WearExportStore.markWindowActive(windowId)
         notificationPermissionTick++
-        WearExportStore.loadPendingFromDisk(this)
+        lifecycleScope.launch { WearExportStore.loadPendingFromDisk(applicationContext) }
 
         @Suppress("KotlinConstantConditions")
         if (!BuildConfig.DEBUG) {

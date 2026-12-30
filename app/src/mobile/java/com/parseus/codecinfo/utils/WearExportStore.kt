@@ -5,15 +5,19 @@ import com.parseus.codecinfo.data.ReceivedWearExport
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 private const val WEAR_EXPORTS_DIR = "wear_exports"
 private const val ORPHAN_TEMP_MAX_AGE_MS = 30L * 60L * 1000L
 
 object WearExportStore {
     private val batchSequence = AtomicLong(0L)
+    private val windowLock = Any()
+    private val diskLock = Any()
 
     private val _pendingExport = MutableStateFlow<ReceivedWearExport?>(null)
     val pendingExport: StateFlow<ReceivedWearExport?> = _pendingExport.asStateFlow()
@@ -22,17 +26,19 @@ object WearExportStore {
     private val _activeWindowId = MutableStateFlow<String?>(null)
     val activeWindowId: StateFlow<String?> = _activeWindowId.asStateFlow()
 
-    @Synchronized
     fun markWindowActive(windowId: String) {
-        activeWindows.remove(windowId)
-        activeWindows.add(windowId)
-        _activeWindowId.value = windowId
+        synchronized(windowLock) {
+            activeWindows.remove(windowId)
+            activeWindows.add(windowId)
+            _activeWindowId.value = windowId
+        }
     }
 
-    @Synchronized
     fun unregisterWindow(windowId: String) {
-        activeWindows.remove(windowId)
-        _activeWindowId.value = activeWindows.lastOrNull()
+        synchronized(windowLock) {
+            activeWindows.remove(windowId)
+            _activeWindowId.value = activeWindows.lastOrNull()
+        }
     }
 
     fun getExportDir(context: Context): File =
@@ -49,9 +55,8 @@ object WearExportStore {
         return File(getExportDir(context), dirName).apply { mkdirs() }
     }
 
-    @Synchronized
     fun publishReceivedExport(export: ReceivedWearExport) {
-        _pendingExport.value = export
+        synchronized(diskLock) { _pendingExport.value = export }
     }
 
     fun cleanupOrphanedTempFiles(
@@ -78,22 +83,34 @@ object WearExportStore {
         }
     }
 
-    @Synchronized
-    fun loadPendingFromDisk(context: Context, preferredFileName: String? = null) {
-        cleanupOrphanedTempFiles(context)
-        _pendingExport.value = findPendingOnDisk(context, preferredFileName)
+    suspend fun loadPendingFromDisk(context: Context, preferredFileName: String? = null) {
+        val appContext = context.applicationContext
+        withContext(Dispatchers.IO) {
+            synchronized(diskLock) {
+                cleanupOrphanedTempFiles(appContext)
+                val current = _pendingExport.value
+                if (preferredFileName == null && current != null && File(current.filePath).isFile) {
+                    return@synchronized
+                }
+                _pendingExport.value = findPendingOnDisk(appContext, preferredFileName)
+            }
+        }
     }
 
-    @Synchronized
-    fun clearPendingExport(context: Context, filePath: String? = null) {
-        val targetPath = filePath ?: _pendingExport.value?.filePath
-        if (targetPath != null) {
-            deleteExportFile(context, File(targetPath))
-        }
+    suspend fun clearPendingExport(context: Context, filePath: String? = null) {
+        val appContext = context.applicationContext
+        withContext(Dispatchers.IO) {
+            synchronized(diskLock) {
+                val targetPath = filePath ?: _pendingExport.value?.filePath
+                if (targetPath != null) {
+                    deleteExportFile(appContext, File(targetPath))
+                }
 
-        val current = _pendingExport.value
-        if (targetPath == null || current == null || current.filePath == targetPath) {
-            _pendingExport.value = findPendingOnDisk(context, preferredFileName = null)
+                val current = _pendingExport.value
+                if (targetPath == null || current == null || current.filePath == targetPath) {
+                    _pendingExport.value = findPendingOnDisk(appContext, preferredFileName = null)
+                }
+            }
         }
     }
 
