@@ -370,6 +370,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 )
                 putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                getPerAppLanguageTag()?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
             }
         try {
             voiceSearchContract.launch(intent)

@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.utils
 
 import android.app.Activity
+import android.app.LocaleManager
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -11,6 +12,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Typeface
+import android.icu.text.DecimalFormatSymbols
 import android.media.MediaCodecInfo
 import android.os.BatteryManager
 import android.os.Build
@@ -106,6 +108,28 @@ fun Context.isWear(): Boolean {
     isWearResult = isWear
     return isWear
 }
+
+fun Context.getBooleanString(value: Boolean): String =
+    getString(if (value) R.string.value_yes else R.string.value_no)
+
+// Keep Latin digits while using the app language's decimal separator.
+val Context.decimalSeparator: String
+    get() {
+        val symbols = DecimalFormatSymbols.getInstance(resources.configuration.locales[0])
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            symbols.decimalSeparatorString
+        } else {
+            symbols.decimalSeparator.toString()
+        }
+    }
+
+fun Any?.toParameterString(separator: String): String =
+    when (this) {
+        is Double, is Float -> toString().replace(".", separator)
+        is DoubleArray -> joinToString().replace(".", separator)
+        is FloatArray -> joinToString().replace(".", separator)
+        else -> toString()
+    }
 
 fun Int.toKiloHertz(): Float {
     return this / 1000f
@@ -294,6 +318,14 @@ fun Context.isVoiceSearchAvailable(): Boolean {
     return hasRealActivityHandler(intent).also {
         voiceSearchAvailableResult = it
     }
+}
+
+fun Context.getPerAppLanguageTag(): String? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    val locales = getSystemService<LocaleManager>()?.applicationLocales
+    val tag = locales?.takeUnless { it.isEmpty }?.get(0)?.toLanguageTag()
+    // Map UN M.49 international English to en-GB for external apps/headers that don't recognize 001.
+    return if (tag.equals("en-001", ignoreCase = true)) "en-GB" else tag
 }
 
 fun Context.copyPlainTextToClipboard(label: String, text: String) {

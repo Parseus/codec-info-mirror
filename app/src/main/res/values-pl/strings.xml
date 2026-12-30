@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?><!DOCTYPE resources [<!ENTITY app_name "Codec Info">]>
+
+<resources>
+
+    <string name="action_share">Udostępnij</string>
+    <string name="action_settings">Ustawienia</string>
+    <string name="about_app">O aplikacji &app_name;…</string>
+    <string name="app_version">Wersja %s</string>
+
+    <string name="action_warning">Pokaż ostrzeżenia dotyczące urządzenia</string>
+    <string name="action_search">Szukaj</string>
+    <string name="search_hint">Szukaj w informacjach o kodekach i DRM</string>
+    <string name="search_history">Ostatnie wyszukiwania</string>
+    <string name="action_clear">Wyczyść zapytanie</string>
+
+    <string name="codec_list">Lista kodeków</string>
+    <string name="codec_drm_all_info">Wszystkie kodeki i systemy DRM wraz ze szczegółami</string>
+
+    <string name="no_codecs_available">Brak dostępnych kodeków.\n\nJeśli żaden filtr nie jest aktywny, przyczyną może być błąd systemu Android.</string>
+    <string name="no_drms_available">Brak dostępnych systemów DRM.\n\nJeśli żaden filtr nie jest aktywny, przyczyną może być błąd systemu Android.</string>
+    <string name="no_search_results">Brak wyników dla „%s”</string>
+
+    <string name="category_audio">Audio</string>
+    <string name="category_video">Wideo</string>
+    <string name="category_drm">DRM</string>
+
+    <string name="decoder">Dekoder</string>
+    <string name="encoder">Enkoder</string>
+
+    <string name="codec_details">Szczegóły kodeka</string>
+    <string name="codec_mime_type">Typ MIME</string>
+    <string name="alias_for">Alias kodeka</string>
+
+    <string name="frames_per_second">kl./s</string>
+    <string name="unit_bps">%1$s b/s</string>
+    <string name="unit_kbps">%1$s kb/s</string>
+    <string name="unit_mbps">%1$s Mb/s</string>
+    <string name="unit_gbps">%1$s Gb/s</string>
+    <string name="unit_khz">%1$s kHz</string>
+
+    <string name="value_yes">Tak</string>
+    <string name="value_no">Nie</string>
+    <string name="unknown">Brak danych</string>
+    <string name="unknown_or_not_supported">Brak danych lub obsługi</string>
+
+    <string name="profiles">Profile</string>
+    <string name="profile_levels">Poziomy profili</string>
+
+    <string name="max_instances">Maksymalna liczba jednoczesnych instancji</string>
+
+    <string name="bitrate_range">Zakres przepływności</string>
+    <string name="bitrate_range_mono_stereo">Mono: %1$s\nStereo: %2$s</string>
+    <string name="input_channels">Kanały wejściowe</string>
+    <string name="sample_rates">Częstotliwości próbkowania</string>
+
+    <string name="max_resolution">Maksymalna rozdzielczość</string>
+    <string name="width_alignment">Wyrównanie szerokości</string>
+    <string name="height_alignment">Wyrównanie wysokości</string>
+    <string name="max_width">Maksymalna szerokość</string>
+    <string name="max_height">Maksymalna wysokość</string>
+    <string name="stride">Długość wiersza pikseli</string>
+    <string name="slice_height">Wysokość wycinka</string>
+    <string name="max_input_size">Maksymalny rozmiar danych wejściowych</string>
+    <string name="max_bitrate">Maksymalna przepływność</string>
+    <string name="frame_rate">Liczba klatek na sekundę</string>
+    <string name="max_frame_rate_per_resolution">Maksymalna liczba klatek na sekundę dla poszczególnych rozdzielczości</string>
+    <string name="achievable_frame_rate_format">(osiągalna: %s)</string>
+    <string name="resolution_widescreen">%1$s (format panoramiczny)</string>
+    <string name="resolution_youtube">%1$s (YouTube)</string>
+    <string name="color_profiles">Profile kolorów</string>
+    <string name="color_format">Format kolorów</string>
+
+    <string name="feature_support_format">%1$s (wymagane: %2$s)</string>
+    <string name="feature_low_latency_vendor_supported_decoder">Tak (aby włączyć, ustaw wartość klucza %s na 1 w obiekcie MediaFormat dekodera)</string>
+    <string name="feature_low_latency_vendor_supported_encoder">Tak (aby włączyć, ustaw wartość klucza %s na 1 w obiekcie MediaFormat enkodera)</string>
+    <string name="adaptive_playback">Odtwarzanie adaptacyjne</string>
+    <string name="dynamic_timestamp">Dynamiczny znacznik czasu</string>
+    <string name="intra_refresh">Odświeżanie wewnątrzklatkowe</string>
+    <string name="multiple_access_units">Wiele jednostek dostępu</string>
+    <string name="partial_access_units">Fragmenty jednostek dostępu w buforze wejściowym</string>
+    <string name="partial_frames">Kolejkowanie niepełnych klatek</string>
+    <string name="secure_playback">Odszyfrowywanie na potrzeby bezpiecznego odtwarzania</string>
+    <string name="tunneled_playback">Odtwarzanie tunelowane</string>
+    <string name="low_latency_decoder">Dekodowanie z małym opóźnieniem</string>
+    <string name="low_latency_encoder">Kodowanie z małym opóźnieniem</string>
+    <string name="qp_bounds">Granice parametru kwantyzacji</string>
+    <string name="encoding_statistics">Eksport statystyk kodowania</string>
+    <string name="hdr_editing">Edycja HDR</string>
+    <string name="vendor_parameters">Obsługiwane parametry producenta</string>
+    <string name="vendor_parameter_with_type">%1$s (%2$s)</string>
+    <string name="detached_surface">Możliwość odłączenia powierzchni w trybie Surface</string>
+    <string name="dynamic_color_aspects">Dynamiczna zmiana parametrów kolorów</string>
+    <string name="hlg_editing">Edycja HLG</string>
+    <string name="roi_encoding">Kodowanie obszaru zainteresowania</string>
+    <string name="supported_layering_schemas">Obsługiwane schematy warstw czasowych</string>
+
+    <string name="security_model">Model bezpieczeństwa</string>
+    <string name="security_model_sandboxed">Izolacja w piaskownicy</string>
+    <string name="security_model_memory_safe">Bezpieczny dostęp do pamięci</string>
+    <string name="security_model_trusted_content_only">Tylko zaufane treści</string>
+
+    <string name="bitrate_modes">Tryby przepływności</string>
+    <string name="cbr">Stała przepływność (CBR)</string>
+    <string name="cq">Stała jakość (CQ)</string>
+    <string name="vbr">Zmienna przepływność (VBR)</string>
+    <string name="cbr_fd">Stała przepływność (CBR) z pomijaniem klatek</string>
+
+    <string name="complexity_range">Zakres złożoności kodowania</string>
+    <string name="quality_range">Zakres jakości kodowania</string>
+    <string name="range_default">domyślnie</string>
+    <string name="range_format">%1$s \u2014 %2$s</string>
+
+    <string name="hardware_acceleration">Akceleracja sprzętowa</string>
+    <string name="software_only">Wyłącznie programowy</string>
+
+    <string name="codec_provider">Dostawca kodeka</string>
+    <string name="codec_provider_android">Platforma Android</string>
+    <string name="codec_provider_oem">Producent urządzenia / OEM</string>
+
+    <string name="performance_points">Obsługiwane punkty wydajności</string>
+
+    <string name="drm_list">Lista systemów DRM</string>
+    <string name="drm_details">Szczegóły systemu DRM</string>
+
+    <string name="drm_property_uuid">UUID</string>
+    <string name="drm_property_description">Opis</string>
+    <string name="drm_property_vendor">Dostawca</string>
+    <string name="drm_property_version">Wersja</string>
+    <string name="drm_property_device_id">Unikatowy identyfikator urządzenia</string>
+    <string name="drm_property_algorithms">Algorytmy</string>
+    <string name="drm_property_security_level">Maksymalny poziom zabezpieczeń</string>
+    <string name="drm_property_system_id">Identyfikator systemu</string>
+    <string name="drm_property_provisioning_id">Unikatowy identyfikator aprowizacji</string>
+    <string name="drm_property_hdcp_level">Bieżący poziom HDCP</string>
+    <string name="drm_property_max_hdcp_level">Maksymalny obsługiwany poziom HDCP</string>
+    <string name="drm_property_usage_reporting_support">Obsługa raportowania użycia</string>
+    <string name="drm_property_open_sessions">Liczba otwartych sesji</string>
+    <string name="drm_property_max_sessions">Maksymalna liczba sesji</string>
+    <string name="drm_property_oem_crypto_api_version">Wersja interfejsu API OEM Crypto</string>
+    <string name="drm_property_oem_crypto_api_session_id">Identyfikator sesji OEM Crypto</string>
+    <string name="drm_property_license_type">Typ licencji</string>
+    <string name="drm_property_play_allowed">Zezwolenie na odtwarzanie</string>
+    <string name="drm_property_persist_allowed">Zezwolenie na trwałe zapisanie</string>
+    <string name="drm_property_renew_allowed">Zezwolenie na odnowienie</string>
+    <string name="drm_property_privacy_mode">Tryb prywatny</string>
+    <string name="drm_property_renewal_server_url">Adres URL serwera odnawiania licencji</string>
+    <string name="drm_property_session_sharing">Współdzielenie sesji</string>
+    <string name="drm_property_app_id">Identyfikator aplikacji</string>
+    <string name="drm_property_origin">Źródło</string>
+    <string name="drm_property_service_certificate">Certyfikat usługi</string>
+    <string name="drm_property_current_srm_version">Bieżąca wersja komunikatu SRM</string>
+    <string name="drm_property_srm_update_support">Obsługa aktualizacji komunikatu SRM</string>
+    <string name="drm_property_resource_rating_tier">Poziom oceny zasobów</string>
+    <string name="drm_property_decrypt_hash_support">Obsługa funkcji skrótu w testach pełnej ścieżki odszyfrowywania</string>
+    <string name="drm_property_provisioning_service_certificate">Certyfikat usługi aprowizacji</string>
+    <string name="drm_property_metrics">Statystyki tej sesji</string>
+    <string name="drm_property_metrics_vendor">Statystyki: %s</string>
+    <string name="drm_property_analog_output_capabilities">Możliwości wyjścia analogowego</string>
+    <string name="drm_property_can_disable_analog_output">Możliwość wyłączenia wyjścia analogowego</string>
+    <string name="drm_property_aidl_version">Wersja AIDL</string>
+
+    <string name="drm_metric_open_session_ok">Udane otwarcia sesji</string>
+    <string name="drm_metric_open_session_error">Nieudane otwarcia sesji</string>
+    <string name="drm_metric_open_session_error_list">Kody błędów otwierania sesji</string>
+    <string name="drm_metric_close_session_ok">Udane zamknięcia sesji</string>
+    <string name="drm_metric_close_session_error">Nieudane zamknięcia sesji</string>
+    <string name="drm_metric_close_session_error_list">Kody błędów zamykania sesji</string>
+    <string name="drm_metric_session_start_times">Czasy rozpoczęcia sesji</string>
+    <string name="drm_metric_session_end_times">Czasy zakończenia sesji</string>
+    <string name="drm_metric_get_key_request_ok">Udane żądania klucza</string>
+    <string name="drm_metric_get_key_request_error">Nieudane żądania klucza</string>
+    <string name="drm_metric_get_key_request_error_list">Kody błędów żądań klucza</string>
+    <string name="drm_metric_get_key_request_time">Średni czas żądania klucza</string>
+    <string name="drm_metric_provide_key_response_ok">Udane odpowiedzi na żądania klucza</string>
+    <string name="drm_metric_provide_key_response_error">Nieudane odpowiedzi na żądania klucza</string>
+    <string name="drm_metric_provide_key_response_error_list">Kody błędów odpowiedzi na żądania klucza</string>
+    <string name="drm_metric_provide_key_response_time">Średni czas odpowiedzi na żądanie klucza</string>
+    <string name="drm_metric_get_provision_request_ok">Udane żądania aprowizacji</string>
+    <string name="drm_metric_get_provision_request_error">Nieudane żądania aprowizacji</string>
+    <string name="drm_metric_get_provision_request_error_list">Kody błędów żądań aprowizacji</string>
+    <string name="drm_metric_provide_provision_response_ok">Udane odpowiedzi na żądania aprowizacji</string>
+    <string name="drm_metric_provide_provision_response_error">Nieudane odpowiedzi na żądania aprowizacji</string>
+    <string name="drm_metric_provide_provision_response_error_list">Kody błędów odpowiedzi na żądania aprowizacji</string>
+    <string name="drm_metric_get_device_unique_id_ok">Udane odczyty identyfikatora urządzenia</string>
+    <string name="drm_metric_get_device_unique_id_error">Nieudane odczyty identyfikatora urządzenia</string>
+    <string name="drm_metric_get_device_unique_id_error_list">Kody błędów odczytu identyfikatora urządzenia</string>
+    <string name="drm_metric_key_status_expired">Zmiany stanu klucza: wygasł</string>
+    <string name="drm_metric_key_status_internal_error">Zmiany stanu klucza: błąd wewnętrzny</string>
+    <string name="drm_metric_key_status_output_not_allowed">Zmiany stanu klucza: niedozwolone wyjście</string>
+    <string name="drm_metric_key_status_pending">Zmiany stanu klucza: oczekuje</string>
+    <string name="drm_metric_key_status_usable">Zmiany stanu klucza: gotowy do użycia</string>
+    <string name="drm_metric_event_provision_required">Zdarzenia: wymagana aprowizacja</string>
+    <string name="drm_metric_event_key_needed">Zdarzenia: wymagany klucz</string>
+    <string name="drm_metric_event_key_expired">Zdarzenia: klucz wygasł</string>
+    <string name="drm_metric_event_vendor_defined">Zdarzenia zdefiniowane przez dostawcę</string>
+    <string name="drm_metric_event_session_reclaimed">Zdarzenia: sesja przejęta przez system</string>
+    <string name="drm_metric_time_ms">%.2f ms</string>
+
+    <string name="decrypt_hash_support_not_supported">0 (brak obsługi)</string>
+    <string name="decrypt_hash_support_crc">1 (CRC32)</string>
+    <string name="decrypt_hash_support_partner">2 (funkcja skrótu określona przez partnera)</string>
+
+    <string name="drm_clearkey_dash_if">ClearKey (DASH-IF)</string>
+    <string name="drm_clearkey_pssh_name">ClearKey (wspólny format bloku PSSH)</string>
+    <string name="drm_fairplay_netflix_name">Apple FairPlay (nieoficjalnie, Netflix)</string>
+
+    <string name="hdcp_level_unknown">@string/unknown</string>
+    <string name="hdcp_level_none">Bez ochrony</string>
+    <string name="hdcp_level_v1">HDCP 1.0</string>
+    <string name="hdcp_level_v2">HDCP 2.0 typu 1</string>
+    <string name="hdcp_level_v2_1">HDCP 2.1 typu 1</string>
+    <string name="hdcp_level_v2_2">HDCP 2.2 typu 1</string>
+    <string name="hdcp_level_v2_3">HDCP 2.3 typu 1</string>
+    <string name="hdcp_level_no_digital_output">Brak wyjścia cyfrowego (bezpieczne z założenia)</string>
+
+    <string name="codec_row_content_description">Kodek %1$s – %2$s: %3$s dla %4$s</string>
+    <string name="codec_row_hw_accelerated_content_description">Kodek %1$s – %2$s: %3$s dla %4$s. Obsługuje akcelerację sprzętową.</string>
+    <string name="codec_row_with_issue_content_description">Kodek %1$s – %2$s: %3$s dla %4$s. Wykryto znany problem!</string>
+    <string name="codec_row_hw_accelerated_with_issue_content_description">Kodek %1$s – %2$s: %3$s dla %4$s. Obsługuje akcelerację sprzętową. Wykryto znany problem!</string>
+    <string name="drm_row_content_description">DRM: %s</string>
+
+    <string name="details_row_content_description">%1$s: %2$s</string>
+
+    <string name="known_issue_warning">Wykryto znane problemy:</string>
+
+    <string name="keyboard_shortcuts">Skróty klawiszowe</string>
+    <string name="keyboard_shortcut_audio_tab">Przejdź do karty Audio</string>
+    <string name="keyboard_shortcut_video_tab">Przejdź do karty Wideo</string>
+    <string name="keyboard_shortcut_drm_tab">Przejdź do karty DRM</string>
+    <string name="keyboard_shortcut_search">Szukaj</string>
+    <string name="keyboard_shortcut_share">Udostępnij</string>
+    <string name="keyboard_shortcut_settings">Ustawienia</string>
+    <string name="keyboard_shortcut_copy">Kopiuj zaznaczenie</string>
+    <string name="keyboard_shortcut_paste">Wklej w polu wyszukiwania</string>
+    <string name="keyboard_shortcut_device_info">Otwórz informacje o urządzeniu</string>
+    <string name="keyboard_shortcut_about_app">Otwórz informacje o aplikacji</string>
+    <string name="keyboard_shortcut_new_window">Otwórz nowe okno</string>
+    <string name="keyboard_shortcut_fullscreen">Przełącz tryb pełnoekranowy</string>
+    <string name="keyboard_shortcut_close">Zamknij</string>
+
+    <string name="copied_to_clipboard">Skopiowano do schowka</string>
+
+    <string name="email_subject">Opinie</string>
+    <string name="choose_email">Wyślij opinię przez…</string>
+    <string name="no_apps_for_action">Żadna aplikacja nie może wykonać tej czynności.</string>
+
+    <string name="about_licenses">Licencje</string>
+    <string name="about_changelog">Co nowego</string>
+    <string name="about_report_bugs">Zgłoś błędy</string>
+    <string name="about_codeberg">Odwiedź stronę aplikacji w serwisie Codeberg</string>
+    <string name="about_privacy_policy">Polityka prywatności</string>
+
+    <string name="state_expanded">Rozwinięto</string>
+    <string name="state_collapsed">Zwinięto</string>
+
+    <string name="device_info">Informacje o urządzeniu</string>
+    <string name="general_info">Informacje ogólne</string>
+    <string name="media_performance_class">Klasa wydajności multimedialnej</string>
+    <string name="display_hdr_capabilities">Obsługa HDR przez ekran</string>
+    <string name="spatializer_info">Informacje o dźwięku przestrzennym</string>
+    <string name="spatializer_available">Dostępność</string>
+    <string name="spatializer_enabled">Włączono</string>
+    <string name="spatializer_head_tracker_available">Dostępność śledzenia ruchów głowy</string>
+    <string name="spatializer_channel_masks">Maski kanałów</string>
+    <string name="direct_playback_info">Obsługa odtwarzania bezpośredniego (passthrough)</string>
+    <string name="wide_color_gamut">Szeroka gama kolorów</string>
+    <string name="preferred_wide_color_gamut">Preferowana szeroka gama kolorów</string>
+    <string name="display_modes">Obsługiwane tryby wyświetlania</string>
+    <string name="minimal_post_processing">Obsługa minimalnego przetwarzania obrazu (Auto Low-Latency Mode/Game Mode)</string>
+    <string name="volume_fixed">Stały poziom głośności</string>
+    <string name="tv_features">Funkcje telewizyjne</string>
+    <string name="tv_feature_television">Telewizja</string>
+    <string name="tv_feature_live_tv">Telewizja na żywo</string>
+    <string name="picture_profiles">Profile obrazu</string>
+    <string name="sound_profiles">Profile dźwięku</string>
+    <string name="picture_parameters">Obsługiwane parametry obrazu</string>
+    <string name="sound_parameters">Obsługiwane parametry dźwięku</string>
+    <string name="media_quality_processing">Przetwarzanie obrazu i dźwięku</string>
+    <string name="auto_picture_quality">Automatyczna regulacja jakości obrazu włączona</string>
+    <string name="auto_sound_quality">Automatyczna regulacja jakości dźwięku włączona</string>
+    <string name="super_resolution">Superrozdzielczość włączona</string>
+    <string name="ambient_backlight">Podświetlenie otoczenia włączone</string>
+    <string name="display_panel_technology">Technologia panelu wyświetlacza</string>
+    <string name="media_quality_profile_system">system</string>
+    <string name="media_quality_profile_application">aplikacja</string>
+    <string name="media_quality_profile_input">Wejście</string>
+    <string name="media_quality_profile_default">Domyślny</string>
+    <string name="media_quality_profile_standard">Standardowy</string>
+    <string name="media_quality_profile_vivid">Żywy</string>
+    <string name="media_quality_profile_sports">Sport</string>
+    <string name="media_quality_profile_game">Gra</string>
+    <string name="media_quality_profile_movie">Film</string>
+    <string name="media_quality_profile_energy_saving">Oszczędzanie energii</string>
+    <string name="media_quality_profile_user">Użytkownik</string>
+    <string name="media_quality_profile_music">Muzyka</string>
+    <string name="media_quality_profile_news">Wiadomości</string>
+
+    <string name="channel_out_back_center">Tylny środkowy</string>
+    <string name="channel_out_back_left">Tylny lewy</string>
+    <string name="channel_out_back_right">Tylny prawy</string>
+    <string name="channel_out_bottom_front_center">Dolny przedni środkowy</string>
+    <string name="channel_out_bottom_front_left">Dolny przedni lewy</string>
+    <string name="channel_out_bottom_front_right">Dolny przedni prawy</string>
+    <string name="channel_out_default">Domyślny</string>
+    <string name="channel_out_front_center">Przedni środkowy</string>
+    <string name="channel_out_front_left">Przedni lewy / mono</string>
+    <string name="channel_out_front_left_of_center">Przedni na lewo od środka</string>
+    <string name="channel_out_front_right">Przedni prawy</string>
+    <string name="channel_out_front_right_of_center">Przedni na prawo od środka</string>
+    <string name="channel_out_front_wide_left">Przedni szeroki lewy</string>
+    <string name="channel_out_front_wide_right">Przedni szeroki prawy</string>
+    <string name="channel_out_low_frequency">Efekty niskoczęstotliwościowe</string>
+    <string name="channel_out_low_frequency_2">Drugi kanał efektów niskoczęstotliwościowych</string>
+    <string name="channel_out_quad">Kwadrofonia</string>
+    <string name="channel_out_side_left">Boczny lewy</string>
+    <string name="channel_out_side_right">Boczny prawy</string>
+    <string name="channel_out_stereo">Stereo</string>
+    <string name="channel_out_surround">Dźwięk przestrzenny</string>
+    <string name="channel_out_top_back_center">Górny tylny środkowy</string>
+    <string name="channel_out_top_back_left">Górny tylny lewy</string>
+    <string name="channel_out_top_back_right">Górny tylny prawy</string>
+    <string name="channel_out_top_center">Górny środkowy</string>
+    <string name="channel_out_top_front_center">Górny przedni środkowy</string>
+    <string name="channel_out_top_front_left">Górny przedni lewy</string>
+    <string name="channel_out_top_front_right">Górny przedni prawy</string>
+    <string name="channel_out_top_side_left">Górny boczny lewy</string>
+    <string name="channel_out_top_side_right">Górny boczny prawy</string>
+
+    <string name="pcm_encoding">Kodowanie PCM</string>
+    <string name="pcm_encoding_8bit">8-bitowe</string>
+    <string name="pcm_encoding_16bit">16-bitowe</string>
+    <string name="pcm_encoding_24bit">24-bitowe</string>
+    <string name="pcm_encoding_32bit">32-bitowe</string>
+    <string name="pcm_encoding_float">Zmiennoprzecinkowe</string>
+    <string name="latency">Opóźnienie (w ramkach)</string>
+
+    <string name="changelog_loading_error">Nie udało się wczytać listy zmian</string>
+
+    <string name="settings_category_display">Wyświetlanie</string>
+    <string name="settings_dynamic_theme">Motyw dynamiczny</string>
+    <string name="settings_known_values_color_profiles">Pokaż wartości profili kolorów</string>
+    <string name="settings_known_values_profile_levels">Pokaż wartości poziomów profili</string>
+    <string name="settings_known_resolutions">Pokaż obsługiwane rozdzielczości</string>
+    <string name="settings_show_hw_icon">Oznacz kodeki sprzętowe</string>
+    <string name="settings_save_details_to_logcat">Zapisuj szczegóły kodeków i systemów DRM w Logcat</string>
+    <string name="settings_export_drm_identifiers">Dołączaj identyfikatory i statystyki DRM do eksportowanych danych</string>
+
+    <string name="settings_category_sorting_filtering">Sortowanie i filtrowanie</string>
+    <string name="settings_filter_codec">Filtruj kodeki</string>
+    <string name="settings_sort_codecs">Sortuj kodeki</string>
+    <string name="settings_show_aliases">Pokaż aliasy kodeków</string>
+    <string name="settings_show_hw_codecs_only">Pokaż tylko kodeki sprzętowe</string>
+
+    <string name="export_device">Urządzenie</string>
+    <string name="export_device_summary">%1$s %2$s (Android %3$s, API %4$s)</string>
+    <string name="export_label_format">%1$s:</string>
+    <string name="export_title_with_name_format">%1$s: %2$s</string>
+    <string name="export_codec_and_drm_list_format">%1$s i %2$s</string>
+    <plurals name="export_selection">
+        <item quantity="one">%1$d zaznaczony element</item>
+        <item quantity="few">%1$d zaznaczone elementy</item>
+        <item quantity="many">%1$d zaznaczonych elementów</item>
+        <item quantity="other">%1$d zaznaczonego elementu</item>
+    </plurals>
+</resources>

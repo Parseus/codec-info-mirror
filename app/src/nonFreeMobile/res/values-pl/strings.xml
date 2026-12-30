@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_flexible_complete">Pobrano aktualizację.</string>
+    <string name="update_flexible_restart">Uruchom ponownie</string>
+    <string name="update_failed">Wystąpił błąd podczas aktualizacji aplikacji.</string>
+    <string name="wear_export_notification_channel_name">Eksporty z zegarka</string>
+    <string name="wear_export_notification_channel_desc">Powiadomienia o odebraniu danych wyeksportowanych z zegarka z Wear OS</string>
+</resources>

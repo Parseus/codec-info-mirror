@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_popup_ask_title">Podoba Ci się aplikacja?</string>
+    <string name="rate_popup_ask_message">Czy lubisz korzystać z tej aplikacji?</string>
+    <string name="rate_popup_ask_ok">Tak</string>
+    <string name="rate_popup_ask_no">Niespecjalnie</string>
+
+    <string name="rate_popup_title">Oceń aplikację</string>
+    <string name="rate_popup_message">Czy możesz poświęcić chwilę na ocenę aplikacji? Zajmie to najwyżej minutę. Dziękuję za wsparcie!</string>
+    <string name="rate_popup_ok">Oceń teraz</string>
+    <string name="rate_popup_later">Przypomnij później</string>
+    <string name="rate_popup_no">Nie, dziękuję</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_codecs_label">Kodeki</string>
+    <string name="tile_drms_label">Systemy DRM</string>
+    <string name="tile_launch_app">Uruchom aplikację</string>
+    <string name="widget_description">Liczba dostępnych kodeków i systemów DRM</string>
+
+    <string name="more_options">Więcej opcji</string>
+
+    <string name="action_send_to_phone">Wyślij na telefon</string>
+    <string name="wear_export_sent_to_phone">Wysłano na telefon</string>
+    <string name="wear_export_send_failed">Nie udało się wysłać na telefon</string>
+    <string name="wear_export_format_button">Format: %1$s</string>
+    <string name="wear_export_choose_action">Wyślij lub udostępnij</string>
+
+    <string name="wear_physical_buttons_header">Przyciski fizyczne</string>
+    <string name="wear_button_shortcut_hint">Skrót: %1$s</string>
+    <string name="wear_button_location_top">Górny przycisk</string>
+    <string name="wear_button_location_bottom">Dolny przycisk</string>
+    <string name="wear_button_location_top_right">Prawy górny przycisk</string>
+    <string name="wear_button_location_top_left">Lewy górny przycisk</string>
+    <string name="wear_button_location_bottom_right">Prawy dolny przycisk</string>
+    <string name="wear_button_location_bottom_left">Lewy dolny przycisk</string>
+    <string name="wear_button_location_center_right">Prawy środkowy przycisk</string>
+    <string name="wear_button_location_center_left">Lewy środkowy przycisk</string>
+    <string name="wear_button_location_left_top">Górny przycisk po lewej stronie</string>
+    <string name="wear_button_location_left_bottom">Dolny przycisk po lewej stronie</string>
+    <string name="wear_button_location_right_top">Górny przycisk po prawej stronie</string>
+    <string name="wear_button_location_right_bottom">Dolny przycisk po prawej stronie</string>
+    <string name="wear_button_location_side">Przycisk boczny</string>
+</resources>

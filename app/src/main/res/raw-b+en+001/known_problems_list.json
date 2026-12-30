@@ -1,0 +1,368 @@
+[
+  {
+    "id": 1,
+    "codec_name": "OMX.MTK.AUDIO.DECODER.DSPAC3",
+    "description": "MTK E-AC3 decoder doesn't support decoding JOC streams in 2-D.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/blob/c40d1c6620afa33134dc15195fe97ac800c95437/library/core/src/main/java/com/google/android/exoplayer2/mediacodec/MediaCodecUtil.java#L516"
+    ]
+  },
+  {
+    "id": 2,
+    "codec_name": "OMX.MTK.VIDEO.DECODER.HEVC",
+    "description": "HEVC codec on LG Q7 inaccurately reports capabilities for playing vertical videos.",
+    "devices": [
+      {
+        "op": "equals",
+        "value": "mcv5a"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/6612"
+    ]
+  },
+  {
+    "id": 3,
+    "codec_name": "OMX.google.raw.decoder",
+    "description": "This device does not list a generic raw audio decoder, yet it can be instantiated by name.",
+    "versions": [
+      {
+        "op": "<",
+        "value": 26
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "R9"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/5782"
+    ]
+  },
+  {
+    "id": 4,
+    "codec_name": "OMX.rk.video_decoder.avc",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 25
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 5,
+    "codec_name": "OMX.broadcom.video_decoder.tunnel",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 6,
+    "codec_name": "OMX.broadcom.video_decoder.tunnel.secure",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 7,
+    "codec_name": "c2.android.aac.decoder",
+    "description": "This decoder is known to behave incorrectly if flushed prior to having output a <i>MediaFormat</i>.",
+    "versions": [
+      {
+        "op": "=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/4b4a9fe02215dc75ca671e4ea70612a5a4c5af10/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2383"
+    ]
+  },
+  {
+    "id": 8,
+    "codec_name": "c2.qti.video.decoder.hevc",
+    "description": "HEVC codec on Pixel and Pixel XL declares support for 10-bit videos despite not actually supporting them.",
+    "devices": [
+      {
+        "op": "equals",
+        "value": "marlin"
+      },
+      {
+        "op": "equals",
+        "value": "sailfish"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/3537"
+    ]
+  },
+  {
+    "id": 9,
+    "codec_name": "OMX.Exynos.AVC.Decoder.secure",
+    "description": "This decoder is known to turn off or reboot the device after while trying to play an adaptive stream.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 25
+      }
+    ],
+    "models": [
+      {
+        "op": "startsWith",
+        "value": "SM-T585"
+      },
+      {
+        "op": "startsWith",
+        "value": "SM-A510"
+      },
+      {
+        "op": "startsWith",
+        "value": "SM-A520"
+      },
+      {
+        "op": "startsWith",
+        "value": "SM-J700"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/3257"
+    ]
+  },
+  {
+    "id": 10,
+    "codec_name": "OMX.bcm.vdec.avc.tunnel",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 11,
+    "codec_name": "OMX.bcm.vdec.avc.tunnel.secure",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 12,
+    "codec_name": "OMX.bcm.vdec.hevc.tunnel",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 13,
+    "codec_name": "OMX.bcm.vdec.hevc.tunnel.secure",
+    "description": "This decoder is known to handle <i>BUFFER_FLAG_END_OF_STREAM</i> propagation incorrectly on the host device.",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 29
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/8c5e1974f28c105a6b9a6bcba5a716c22e29f4b2/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java#L2448"
+    ]
+  },
+  {
+    "id": 14,
+    "codec_name": "OMX.google.opus.decoder",
+    "description": "This decoder is known to output PCM samples in VORBIS order, which does not match the channel layout required by <i>AudioTrack</i>.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/8396#issuecomment-1833867901"
+    ]
+  },
+  {
+    "id": 15,
+    "codec_name": "c2.android.opus.decoder",
+    "description": "This decoder is known to output PCM samples in VORBIS order, which does not match the channel layout required by <i>AudioTrack</i>.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/8396#issuecomment-1833867901"
+    ]
+  },
+  {
+    "id": 16,
+    "codec_name": "OMX.google.vorbis.decoder",
+    "description": "This decoder is known to output PCM samples in VORBIS order, which does not match the channel layout required by <i>AudioTrack</i>.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/8396#issuecomment-1833867901"
+    ]
+  },
+  {
+    "id": 17,
+    "codec_name": "c2.android.vorbis.decoder",
+    "description": "This decoder is known to output PCM samples in VORBIS order, which does not match the channel layout required by <i>AudioTrack</i>.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/8396#issuecomment-1833867901"
+    ]
+  },
+  {
+    "id": 18,
+    "codec_name": "OMX.google.h264.decoder",
+    "description": "This decoder is known to produce incorrect colours on this device.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "ANE-LX1"
+      },
+      {
+        "op": "equals",
+        "value": "MHA-L29"
+      },
+      {
+        "op": "equals",
+        "value": "COR-L29"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/7b08bedf2c3fdcc0ead9edf2451e418f95f8b388/libraries/transformer/src/androidTest/java/androidx/media3/transformer/SequenceEffectTestUtil.java#L178"
+    ]
+  },
+  {
+    "id": 19,
+    "codec_name": "OMX.qti.audio.decoder.flac",
+    "description": "This decoder is known to fail at decoding some valid FLAC bitstreams.",
+    "versions": [
+      {
+        "op": "<",
+        "value": 32
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/commit/7e5d6debccc1406de14a353934b3659e52bfe1eb",
+      "https://github.com/google/ExoPlayer/issues/9349"
+    ]
+  },
+  {
+    "id": 20,
+    "codec_name": "c2.mtk.avc.decoder",
+    "description": "Flushing a c2.mtk decoder that outputs to a SurfaceTexture often fails and leaves the SurfaceTexture's BufferQueue in an unrecoverable state. Release the codec instead.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/commit/910b6ab88401a3efcd226cdbbfdb0936bddbb65b"
+    ]
+  },
+  {
+    "id": 21,
+    "codec_name": "c2.mtk.hevc.decoder",
+    "description": "Flushing a c2.mtk decoder that outputs to a SurfaceTexture often fails and leaves the SurfaceTexture's BufferQueue in an unrecoverable state. Release the codec instead.",
+    "versions": [
+      {
+        "op": "all"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/commit/910b6ab88401a3efcd226cdbbfdb0936bddbb65b"
+    ]
+  },
+  {
+    "id": 22,
+    "codec_name": "omx.amlogic.hevc.decoder.awesome",
+    "description": "Fire TV 3's Amlogic HEVC decoder doesn't produce any output frames without setting the magic <b>vdec-lowlatency</b> <i>MediaFormat</i> option.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "AFTN"
+      }
+    ],
+    "urls": [
+      "https://github.com/moonlight-stream/moonlight-android/commit/6aac8e6be6ab78671ca90cd49fefd3943736df36"
+    ]
+  },
+  {
+    "id": 23,
+    "codec_name": "omx.amlogic.hevc.decoder.awesome",
+    "description": "Fire TV 3's Amlogic HEVC decoder hangs when receiving a stream with 16 reference frames.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "AFTN"
+      }
+    ],
+    "urls": [
+      "https://github.com/moonlight-stream/moonlight-android/commit/b0144a3256ddda54def93a25b65181f309dacb4a"
+    ]
+  },
+  {
+    "id": 24,
+    "codec_name": "OMX.Nvidia.hevc.decoder",
+    "description": "Pixel C's Nvidia HEVC decoder hangs when receiving a stream with 16 reference frames.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "Pixel C"
+      }
+    ],
+    "urls": [
+      "https://github.com/moonlight-stream/moonlight-android/commit/b0144a3256ddda54def93a25b65181f309dacb4a"
+    ]
+  }
+]

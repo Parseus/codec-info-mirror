@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.Browser
 import androidx.activity.ComponentActivity
 import androidx.annotation.ColorInt
 import androidx.annotation.OptIn
@@ -354,6 +356,12 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
 
         if (currentSession == null) {
             cachedPackageName?.let { customTabsIntent.intent.setPackage(it) }
+        }
+        context.getPerAppLanguageTag()?.let { languageTag ->
+            customTabsIntent.intent.putExtra(
+                Browser.EXTRA_HEADERS,
+                Bundle(1).apply { putString("Accept-Language", languageTag) },
+            )
         }
 
         return try {

@@ -115,12 +115,14 @@ private fun addParameterCapabilities(
     }
 
     addParameterCapabilities(
+        context.decimalSeparator,
         context.getString(R.string.picture_parameters),
         pictureParameters,
         manager,
         propertyList,
     )
     addParameterCapabilities(
+        context.decimalSeparator,
         context.getString(R.string.sound_parameters),
         soundParameters,
         manager,
@@ -130,6 +132,7 @@ private fun addParameterCapabilities(
 
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 private fun addParameterCapabilities(
+    separator: String,
     title: String,
     parameters: List<String>,
     manager: MediaQualityManager,
@@ -145,7 +148,7 @@ private fun addParameterCapabilities(
             DetailsProperty(
                 propertyList.size.toLong(),
                 title,
-                capabilities.joinToString("\n") { formatCapability(it) },
+                capabilities.joinToString("\n") { formatCapability(it, separator) },
             )
         )
     }
@@ -165,15 +168,15 @@ private fun addProcessingState(
                 R.string.super_resolution to queryOrNull { manager.isSuperResolutionEnabled },
                 R.string.ambient_backlight to queryOrNull { manager.isAmbientBacklightEnabled },
             )
-            .filter { (_, isEnabled) -> isEnabled != null }
+            .mapNotNull { (name, isEnabled) ->
+                isEnabled?.let { "${context.getString(name)}: ${context.getBooleanString(it)}" }
+            }
     if (states.isNotEmpty()) {
         propertyList.add(
             DetailsProperty(
                 propertyList.size.toLong(),
                 context.getString(R.string.media_quality_processing),
-                states.joinToString("\n") { (name, isEnabled) ->
-                    "${context.getString(name)}: $isEnabled"
-                },
+                states.joinToString("\n"),
             )
         )
     }
@@ -228,7 +231,7 @@ private fun formatProfile(
         append("\n${context.getString(R.string.media_quality_profile_input)}: $inputId")
     }
     parameters.keySet().sorted().forEach { key ->
-        append("\n$key: ${formatValue(parameters.getValue(key))}")
+        append("\n$key: ${formatValue(context, parameters.getValue(key))}")
     }
 }
 
@@ -251,12 +254,12 @@ private fun getReadableProfileName(context: Context, name: String) =
     }
 
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-private fun formatCapability(capability: ParameterCapability): String {
+private fun formatCapability(capability: ParameterCapability, separator: String): String {
     val bounds = capability.capabilities
     val min = bounds.getValue(ParameterCapability.CAPABILITY_MIN)
     val max = bounds.getValue(ParameterCapability.CAPABILITY_MAX)
     return if (min != null && max != null) {
-        "${capability.parameterName}: $min – $max"
+        "${capability.parameterName}: ${min.toParameterString(separator)} – ${max.toParameterString(separator)}"
     } else {
         capability.parameterName
     }
@@ -265,13 +268,15 @@ private fun formatCapability(capability: ParameterCapability): String {
 // Value types depend on the parameter and the vendor, so there's no typed getter to use here.
 @Suppress("DEPRECATION") private fun BaseBundle.getValue(key: String): Any? = get(key)
 
-private fun formatValue(value: Any?): String =
+private fun formatValue(context: Context, value: Any?): String =
     when (value) {
         is IntArray -> value.joinToString()
         is LongArray -> value.joinToString()
-        is DoubleArray -> value.joinToString()
-        is BooleanArray -> value.joinToString()
-        is Array<*> -> value.joinToString()
+        is Boolean -> context.getBooleanString(value)
+        is BooleanArray -> value.joinToString { context.getBooleanString(it) }
+        is Array<*> -> value.joinToString { it.toParameterString(context.decimalSeparator) }
+        is Double, is Float, is DoubleArray, is FloatArray ->
+            value.toParameterString(context.decimalSeparator)
         else -> value.toString()
     }
 

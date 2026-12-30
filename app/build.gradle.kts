@@ -57,7 +57,17 @@ android {
 
     androidResources {
         @Suppress("UnstableApiUsage")
-        localeFilters += listOf("en")
+        generateLocaleConfig = true
+
+        @Suppress("UnstableApiUsage")
+        localeFilters += listOf("en", "b+en+001", "pl")
+    }
+
+    bundle {
+        language {
+            @Suppress("UnstableApiUsage")
+            enableSplit = false
+        }
     }
 
     flavorDimensions += listOf("app", "platform")

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_all">Wszystkie</string>
+    <string name="filter_decoders">Dekodery</string>
+    <string name="filter_encoders">Enkodery</string>
+    <string name="filter_hardware_only">Sprzętowe</string>
+
+    <string name="action_back">Wstecz</string>
+    <string name="action_voice_search">Wyszukiwanie głosowe</string>
+    <string name="action_save_to_file">Zapisz do pliku</string>
+
+    <string name="known_issue_desc_header">Opis:</string>
+    <string name="known_issue_sources_header">Źródła:</string>
+
+    <string name="no_email_apps_clipboard">Żadna aplikacja nie może wykonać tej czynności. Adres e-mail skopiowano do schowka.</string>
+    <string name="about_send_feedback">Wyślij opinię</string>
+    <string name="about_rate_app">Oceń aplikację</string>
+
+    <string name="settings_category_help_feedback">Pomoc i opinie</string>
+    <string name="settings_about_title">O aplikacji Codec Info…</string>
+
+    <string name="context_menu_copy_codec_name">Kopiuj nazwę kodeka</string>
+    <string name="context_menu_copy_codec_details">Kopiuj szczegóły kodeka</string>
+    <string name="context_menu_copy_drm_name">Kopiuj nazwę systemu DRM</string>
+    <string name="context_menu_copy_drm_details">Kopiuj szczegóły systemu DRM</string>
+    <string name="context_menu_copy_property_value">Kopiuj wartość właściwości</string>
+    <string name="context_menu_copy_property_full">Kopiuj nazwę i wartość właściwości</string>
+
+    <string name="export_format_label">Format</string>
+    <string name="export_saved_success">Zapisano eksport</string>
+    <string name="export_saved_error">Nie udało się zapisać eksportu</string>
+</resources>

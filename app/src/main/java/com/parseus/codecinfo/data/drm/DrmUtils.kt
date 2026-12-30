@@ -14,7 +14,9 @@ import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.settingsRepository
+import com.parseus.codecinfo.utils.decimalSeparator
 import com.parseus.codecinfo.utils.toHexString
+import com.parseus.codecinfo.utils.toParameterString
 import java.text.DateFormat
 import java.util.*
 
@@ -486,6 +488,7 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
     context: Context,
     metrics: PersistableBundle,
 ) {
+    val separator = context.decimalSeparator
     val frameworkMetricLabels = getFrameworkMetricLabels()
     val frameworkLines = mutableListOf<String>()
     frameworkMetricLabels.forEach { [key, labelResId] ->
@@ -504,7 +507,9 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
             .filterNot { it in knownKeys }
             .sorted()
             .partition { metrics.getMetric(it) is PersistableBundle }
-    unknownKeys.mapTo(frameworkLines) { "$it: ${metrics.getMetric(it).toMetricString()}" }
+    unknownKeys.mapTo(frameworkLines) {
+        "$it: ${metrics.getMetric(it).toMetricString(separator)}"
+    }
 
     if (frameworkLines.isNotEmpty()) {
         add(
@@ -519,7 +524,7 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
 
     vendorKeys.forEach { vendor ->
         val vendorLines = mutableListOf<String>()
-        (metrics.getMetric(vendor) as PersistableBundle).appendVendorMetrics("", vendorLines)
+        (metrics.getMetric(vendor) as PersistableBundle).appendVendorMetrics("", vendorLines, separator)
         if (vendorLines.isNotEmpty()) {
             add(
                 DetailsProperty(
@@ -541,7 +546,7 @@ private fun getFrameworkMetricValue(context: Context, key: String, value: Any?):
             if (value is Long) {
                 context.getString(R.string.drm_metric_time_ms, value / MICROS_PER_MILLI)
             } else {
-                value.toMetricString()
+                value.toMetricString(context.decimalSeparator)
             }
         MetricsConstants.SESSION_START_TIMES_MS,
         MetricsConstants.SESSION_END_TIMES_MS ->
@@ -550,11 +555,12 @@ private fun getFrameworkMetricValue(context: Context, key: String, value: Any?):
                 value.keySet().sorted().joinToString { sessionId ->
                     val time = value.getMetric(sessionId)
                     val timeString =
-                        if (time is Long) dateFormat.format(Date(time)) else time.toMetricString()
+                        if (time is Long) dateFormat.format(Date(time))
+                        else time.toMetricString(context.decimalSeparator)
                     "$sessionId = $timeString"
                 }
             } else {
-                value.toMetricString()
+                value.toMetricString(context.decimalSeparator)
             }
         MetricsConstants.OPEN_SESSION_ERROR_LIST,
         MetricsConstants.CLOSE_SESSION_ERROR_LIST,
@@ -566,9 +572,9 @@ private fun getFrameworkMetricValue(context: Context, key: String, value: Any?):
             if (value is LongArray) {
                 value.joinToString { code -> getErrorName(code)?.let { "$code ($it)" } ?: "$code" }
             } else {
-                value.toMetricString()
+                value.toMetricString(context.decimalSeparator)
             }
-        else -> value.toMetricString()
+        else -> value.toMetricString(context.decimalSeparator)
     }
 
 private fun getErrorName(code: Long): String? =
@@ -602,7 +608,11 @@ private fun getErrorName(code: Long): String? =
  * values and "attributes", to one line per entry. The layout is vendor-specific, so nothing besides
  * that is assumed about it.
  */
-private fun PersistableBundle.appendVendorMetrics(path: String, lines: MutableList<String>) {
+private fun PersistableBundle.appendVendorMetrics(
+    path: String,
+    lines: MutableList<String>,
+    separator: String,
+) {
     val [nestedKeys, valueKeys] =
         keySet().sortedWith(compareBy({ it.toMetricIndex() ?: -1 }, { it })).partition {
             getMetric(it) is PersistableBundle
@@ -612,12 +622,12 @@ private fun PersistableBundle.appendVendorMetrics(path: String, lines: MutableLi
             bundle.keySet().none { bundle.getMetric(it) is PersistableBundle }
         }
 
-    val attributesString = attributes?.joinMetrics(attributes.keySet().sorted()).orEmpty()
+    val attributesString = attributes?.joinMetrics(attributes.keySet().sorted(), separator).orEmpty()
     val valuesString =
         if (valueKeys.singleOrNull() == "value") {
-            getMetric("value").toMetricString()
+            getMetric("value").toMetricString(separator)
         } else {
-            joinMetrics(valueKeys)
+            joinMetrics(valueKeys, separator)
         }
     if (attributesString.isNotEmpty() || valuesString.isNotEmpty()) {
         val label =
@@ -635,28 +645,26 @@ private fun PersistableBundle.appendVendorMetrics(path: String, lines: MutableLi
                 path.isEmpty() -> key
                 else -> "$path / $key"
             }
-        (getMetric(key) as PersistableBundle).appendVendorMetrics(nestedPath, lines)
+        (getMetric(key) as PersistableBundle).appendVendorMetrics(nestedPath, lines, separator)
     }
 }
 
-private fun PersistableBundle.joinMetrics(keys: List<String>): String = keys.joinToString {
-    "$it = ${getMetric(it).toMetricString()}"
-}
+private fun PersistableBundle.joinMetrics(keys: List<String>, separator: String): String =
+    keys.joinToString { "$it = ${getMetric(it).toMetricString(separator)}" }
 
 private fun String.toMetricIndex(): Int? =
     METRIC_INDEX_REGEX.matchEntire(this)?.groupValues?.get(1)?.toIntOrNull()
 
 @Suppress("DEPRECATION") private fun PersistableBundle.getMetric(key: String): Any? = get(key)
 
-private fun Any?.toMetricString(): String =
+private fun Any?.toMetricString(separator: String): String =
     when (this) {
         is IntArray -> joinToString()
         is LongArray -> joinToString()
-        is DoubleArray -> joinToString()
         is BooleanArray -> joinToString()
-        is Array<*> -> joinToString()
-        is PersistableBundle -> joinMetrics(keySet().sorted())
-        else -> toString()
+        is Array<*> -> joinToString { it.toParameterString(separator) }
+        is PersistableBundle -> joinMetrics(keySet().sorted(), separator)
+        else -> toParameterString(separator)
     }
 
 private fun getHashFunctionDescriptionForWidevine(context: Context, value: String): String {

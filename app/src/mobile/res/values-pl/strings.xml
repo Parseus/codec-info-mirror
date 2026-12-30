@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_close">Zamknij</string>
+    <string name="action_more_options">Więcej opcji</string>
+    <string name="action_expand_nav_rail">Rozwiń pasek nawigacji</string>
+    <string name="action_collapse_nav_rail">Zwiń pasek nawigacji</string>
+
+    <string name="keyboard_shortcut_select_all">Zaznacz wszystkie elementy listy</string>
+    <string name="keyboard_shortcut_zoom_in">Powiększ</string>
+    <string name="keyboard_shortcut_zoom_out">Pomniejsz</string>
+    <string name="keyboard_shortcut_reset_zoom">Przywróć domyślne powiększenie</string>
+
+    <string name="shortcut_video_codecs">Kodeki wideo</string>
+    <string name="codec_not_available">Na liście kodeków nie ma pozycji %1$s.</string>
+    <string name="drm_not_available">Na liście systemów DRM nie ma pozycji %1$s.</string>
+
+    <string name="choose_share">Wybierz informacje do udostępnienia</string>
+
+    <string name="app_theme_light">Jasny</string>
+    <string name="app_theme_dark">Ciemny</string>
+    <string name="app_theme_battery_saver">Zgodny z trybem oszczędzania baterii</string>
+    <string name="app_theme_system_default">Domyślny systemowy</string>
+
+    <string name="action_show_actions">Pokaż działania</string>
+
+    <string name="settings_app_theme">Motyw aplikacji</string>
+    <string name="settings_immersive_mode">Tryb immersyjny</string>
+    <string name="settings_open_external_links">Preferowany sposób otwierania linków zewnętrznych</string>
+
+    <string name="update_flexible_progress_description">Pobieranie aktualizacji aplikacji</string>
+
+    <string name="no_item_selected">Wybierz element, aby zobaczyć szczegóły.</string>
+
+    <string name="tooltip_hw_acceleration_description">Ten kodek korzysta z akceleracji sprzętowej zapewnianej przez dedykowany układ urządzenia.</string>
+    <string name="tooltip_known_issue_description">Na tym urządzeniu występują znane problemy ze zgodnością lub stabilnością tego kodeka. Otwórz szczegóły, aby dowiedzieć się więcej.</string>
+
+    <string name="action_more_item_actions">Więcej działań dla elementu</string>
+
+    <string name="action_print">Drukuj</string>
+    <string name="print_job_name">Codec Info – %1$s</string>
+    <string name="print_page_footer">Codec Info — strona %1$d z %2$d</string>
+    <string name="context_menu_open_in_new_window">Otwórz w nowym oknie</string>
+    <string name="action_enter_fullscreen">Włącz tryb pełnoekranowy</string>
+    <string name="action_exit_fullscreen">Wyłącz tryb pełnoekranowy</string>
+    <string name="fullscreen_error">Nie udało się włączyć trybu pełnoekranowego.</string>
+
+    <string name="print_error">Nie udało się rozpocząć drukowania.</string>
+    <string name="print_device_summary">%1$s %2$s • Android %3$s (API %4$s)</string>
+
+    <string name="wear_export_received_title">Odebrano eksport z zegarka</string>
+    <string name="wear_export_received_message">Plik: %1$s</string>
+    <string name="wear_export_enable_notifications">Włącz powiadomienia o kolejnych eksportach z zegarka</string>
+
+    <string name="settings_category_wear">Wear OS</string>
+    <string name="settings_wear_export_notifications">Powiadomienia o eksportach z zegarka</string>
+    <string name="settings_wear_export_notifications_enabled">Włączone — dotknij, aby zarządzać nimi w ustawieniach systemu</string>
+    <string name="settings_wear_export_notifications_disabled">Wyłączone — dotknij, aby włączyć powiadomienia o eksportach z zegarka</string>
+
+    <string name="widget_description">Liczba dostępnych kodeków i systemów DRM</string>
+    <string name="widget_codecs_label">Kodeki</string>
+    <string name="widget_drms_label">Systemy DRM</string>
+    <string name="widget_hw_count">Sprzętowe: %1$d</string>
+    <string name="widget_counter_content_description">%1$s: %2$d</string>
+    <string name="widget_counter_hw_content_description">%1$s: %2$d, w tym z akceleracją sprzętową: %3$d</string>
+    <string name="widget_error_message">Nie udało się wczytać zawartości widżetu</string>
+    <string name="settings_add_widget">Dodaj widżet do ekranu głównego</string>
+    <string name="settings_add_widget_summary">Przypnij podsumowanie dostępnych kodeków i systemów DRM do ekranu głównego</string>
+
+    <string name="action_share_selected_count">Udostępnij (%1$d)</string>
+
+    <string name="about_license_notice_title">Informacje prawne dotyczące:</string>
+    <string name="about_support">Pomoc</string>
+    <string name="about_version_header">Wersja</string>
+    <string name="codec_details_selected">Szczegóły wybranego kodeka</string>
+    <string name="drm_details_selected">Szczegóły wybranego systemu DRM</string>
+    <string name="known_issue_detected">Wykryto znany problem!</string>
+    <string name="loading_changelog_content_description">Wczytywanie listy zmian</string>
+    <string name="loading_search_results_content_description">Wczytywanie wyników wyszukiwania</string>
+    <string name="no_email_apps">Żadna aplikacja nie może wykonać tej czynności. Nie udało się skopiować adresu e-mail do schowka.</string>
+    <string name="settings_feedback_title">Wyślij opinię</string>
+    <string name="settings_feedback_summary">Zgłoś problemy techniczne lub zaproponuj nowe funkcje</string>
+</resources>

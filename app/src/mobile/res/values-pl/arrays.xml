@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string-array name="settings_open_external_links_titles">
+        <item>Karty niestandardowe</item>
+        <item>Zewnętrzna przeglądarka</item>
+        <item>WebView</item>
+    </string-array>
+
+</resources>

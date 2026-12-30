@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codec_drm_list">Lista wszystkich kodeków i systemów DRM</string>
+    <string name="action_show_qr_code">Pokaż kod QR</string>
+    <string name="qr_code">Kod QR</string>
+    <string name="qr_code_hint">Zeskanuj kod telefonem, aby uzyskać te informacje w formie tekstu. Naciśnij Wstecz, aby zamknąć.</string>
+    <string name="more_info">Wybierz, aby dowiedzieć się więcej…</string>
+    <string name="export_no_options_available">Na tym urządzeniu nie ma aplikacji do udostępniania ani menedżera plików.</string>
+    <string name="action_copy_to_clipboard">Kopiuj do schowka</string>
+    <string name="action_remove_from_history">Usuń z historii wyszukiwania</string>
+    <string name="remote_shortcuts">Pilot</string>
+    <string name="remote_key_menu">Menu</string>
+    <string name="remote_key_info">Informacje</string>
+    <string name="remote_key_search">Szukaj</string>
+    <string name="remote_key_guide_bookmark">Przewodnik / zakładka</string>
+</resources>

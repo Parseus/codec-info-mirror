@@ -75,12 +75,12 @@ private fun addSpatializerInfo(
         val isAvailable = spatializer.isAvailable
 
         val spatializerValue = buildString {
-            append("${context.getString(R.string.spatializer_available)}: $isAvailable, ")
-            append("${context.getString(R.string.spatializer_enabled)}: $isEnabled")
+            append("${context.getString(R.string.spatializer_available)}: ${context.getBooleanString(isAvailable)}, ")
+            append("${context.getString(R.string.spatializer_enabled)}: ${context.getBooleanString(isEnabled)}")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 append('\n')
                 append(
-                    "${context.getString(R.string.spatializer_head_tracker_available)}: ${spatializer.isHeadTrackerAvailable}"
+                    "${context.getString(R.string.spatializer_head_tracker_available)}: ${context.getBooleanString(spatializer.isHeadTrackerAvailable)}"
                 )
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -215,7 +215,7 @@ private fun addFixedVolumeInfo(
         DetailsProperty(
             propertyList.size.toLong(),
             context.getString(R.string.volume_fixed),
-            audioManager.isVolumeFixed.toString(),
+            context.getBooleanString(audioManager.isVolumeFixed),
         )
     )
 }
@@ -227,9 +227,11 @@ private fun addDisplayModesInfo(
 ) {
     val modes = display.supportedModes
     if (modes.isNotEmpty()) {
+        val separator = context.decimalSeparator
         val modesString =
             modes.joinToString("\n") { mode ->
-                "${mode.physicalWidth}x${mode.physicalHeight} @ ${"%.2f".format(Locale.US, mode.refreshRate)} Hz"
+                val refreshRate = "%.2f".format(Locale.ROOT, mode.refreshRate).replace(".", separator)
+                "${mode.physicalWidth}x${mode.physicalHeight} @ $refreshRate Hz"
             }
         propertyList.add(
             DetailsProperty(
@@ -247,7 +249,7 @@ private fun addDisplayModesInfo(
                     DetailsProperty(
                         propertyList.size.toLong(),
                         context.getString(R.string.minimal_post_processing),
-                        true.toString(),
+                        context.getBooleanString(true),
                     )
                 )
             }
@@ -332,7 +334,7 @@ private fun addWideColorGamutInfo(
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val isWideColorGamut = display.isWideColorGamut
-        var wcgValue = isWideColorGamut.toString()
+        var wcgValue = context.getBooleanString(isWideColorGamut)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isWideColorGamut) {
             display.preferredWideGamutColorSpace?.let { colorSpace ->

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string-array name="settings_show_resolutions_titles">
+        <item>Skrót (np. 720p)</item>
+        <item>Pełna rozdzielczość (np. 1280×720)</item>
+    </string-array>
+
+    <string-array name="settings_show_for_known_titles">
+        <item>Nie pokazuj</item>
+        <item>Jako liczby szesnastkowe</item>
+        <item>Jako liczby całkowite</item>
+    </string-array>
+
+    <string-array name="settings_filter_type_titles">
+        <item>Tylko dekodery</item>
+        <item>Tylko enkodery</item>
+        <item>Dekodery i enkodery</item>
+    </string-array>
+
+    <string-array name="settings_sort_codecs_titles">
+        <item>Według typu MIME (rosnąco)</item>
+        <item>Według typu MIME (malejąco)</item>
+        <item>Według nazwy (rosnąco)</item>
+        <item>Według nazwy (malejąco)</item>
+    </string-array>
+
+</resources>

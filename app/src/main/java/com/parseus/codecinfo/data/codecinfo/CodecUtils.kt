@@ -473,7 +473,7 @@ suspend fun getDetailedCodecInfo(
                 DetailsProperty(
                     propertyList.size.toLong(),
                     context.getString(R.string.hardware_acceleration),
-                    isHardwareAccelerated(mediaCodecInfo, isAudio).toString(),
+                    context.getBooleanString(isHardwareAccelerated(mediaCodecInfo, isAudio)),
                 )
             )
         } else {
@@ -481,7 +481,7 @@ suspend fun getDetailedCodecInfo(
                 DetailsProperty(
                     propertyList.size.toLong(),
                     context.getString(R.string.hardware_acceleration),
-                    (!isSoftwareOnly).toString(),
+                    context.getBooleanString(!isSoftwareOnly),
                 )
             )
         }
@@ -489,7 +489,7 @@ suspend fun getDetailedCodecInfo(
             DetailsProperty(
                 propertyList.size.toLong(),
                 context.getString(R.string.software_only),
-                isSoftwareOnly.toString(),
+                context.getBooleanString(isSoftwareOnly),
             )
         )
 
@@ -679,17 +679,20 @@ suspend fun getDetailedCodecInfo(
 
             val encoderCapabilities = if (isEncoder) capabilities.encoderCapabilities else null
             if (encoderCapabilities != null) {
+                fun bitrateModeSupport(mode: Int) =
+                    context.getBooleanString(encoderCapabilities.isBitrateModeSupported(mode))
+
                 var bitrateModesString =
                     "${context.getString(R.string.cbr)}: " +
-                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)}" +
+                        bitrateModeSupport(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) +
                         "\n${context.getString(R.string.cq)}: " +
-                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)}" +
+                        bitrateModeSupport(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ) +
                         "\n${context.getString(R.string.vbr)}: " +
-                        "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)}"
+                        bitrateModeSupport(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
                 if (SDK_INT >= Build.VERSION_CODES.S) {
                     bitrateModesString +=
                         "\n${context.getString(R.string.cbr_fd)}: " +
-                            "${encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)}"
+                            bitrateModeSupport(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)
                 }
                 propertyList.add(
                     DetailsProperty(
@@ -812,7 +815,7 @@ private fun enrichCodecDetailsWithVendorParams(
                     else R.string.feature_low_latency_vendor_supported_decoder
                 context.getString(supportStringResId, vendorLowLatencyKey)
             } else {
-                false.toString()
+                context.getBooleanString(false)
             }
         val lowLatencyResId =
             if (isEncoder) R.string.low_latency_encoder else R.string.low_latency_decoder
@@ -1206,19 +1209,22 @@ private fun getAudioCapabilities(
         )
     )
 
+    val separator = context.decimalSeparator
+    fun Int.formatKiloHertz() = toKiloHertz().toString().removeSuffix(".0")
+
+    fun sampleRateString(rates: String) =
+        context.getString(R.string.unit_khz, rates.replace(".", separator))
+
     val sampleRates = audioCapabilities.supportedSampleRateRanges
     val sampleRatesString =
         when {
             // Source: https://github.com/macosforge/alac/blob/master/ReadMe.txt
             codecId.contains("alac") ->
-                context.rangeString(
-                    context.getString(R.string.unit_khz, "1"),
-                    context.getString(R.string.unit_khz, "384"),
-                )
+                context.rangeString(sampleRateString("1"), sampleRateString("384"))
 
             // Source: http://www.3gpp.org/ftp/Specs/html-info/26290.htm
             codecId == "audio/amr-wb-plus" -> {
-                context.getString(R.string.unit_khz, "16.0, 24.0, 32.0, 48.0")
+                sampleRateString("16 · 24 · 32 · 48")
             }
 
             // Source:
@@ -1226,36 +1232,22 @@ private fun getAudioCapabilities(
             codecId.contains("wma") ->
                 when {
                     codecId.endsWith("wma-voice") || codecName.contains("wmsVoice", true) ->
-                        context.getString(R.string.unit_khz, "8.0, 11.025, 12.0, 16.0, 22.05")
+                        sampleRateString("8 · 11.025 · 12 · 16 · 22.05")
                     codecName.endsWith("wma10Pro", true) ||
                         codecName.contains("WMAPRODecoder", true) ||
                         codecId.endsWith("wma-pro") ||
-                        codecId.endsWith("wmapro") ->
-                        context.getString(
-                            R.string.unit_khz,
-                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0",
-                        )
-                    codecName.endsWith("wmaLossLess", true) || codecId.endsWith("wma-lossless") ->
-                        context.getString(
-                            R.string.unit_khz,
-                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0, 88.2, 96.0",
+                        codecId.endsWith("wmapro") ||
+                        codecName.endsWith("wmaLossLess", true) ||
+                        codecId.endsWith("wma-lossless") ->
+                        sampleRateString(
+                            "8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48 · 88.2 · 96",
                         )
                     else ->
-                        context.getString(
-                            R.string.unit_khz,
-                            "8.0, 11.025, 12.0, 16.0, 22.05, 24.0, 32.0, 44.1, 48.0",
-                        )
+                        sampleRateString("8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48")
                 }
 
-            sampleRates.size > 1 -> {
-                val rates = StringBuilder(sampleRates[0].upper.toKiloHertz().toString())
-
-                for (rate in 1 until sampleRates.size) {
-                    rates.append(", ").append(sampleRates[rate].upper.toKiloHertz())
-                }
-
-                context.getString(R.string.unit_khz, rates.toString())
-            }
+            sampleRates.size > 1 ->
+                sampleRateString(sampleRates.joinToString(" · ") { it.upper.formatKiloHertz() })
 
             else -> {
                 var lower = sampleRates[0].lower
@@ -1268,11 +1260,11 @@ private fun getAudioCapabilities(
                     upper = min(upper, AC3_MAX_SAMPLE_RATE)
                 }
                 if (lower == upper) {
-                    context.getString(R.string.unit_khz, upper.toKiloHertz().toString())
+                    sampleRateString(upper.formatKiloHertz())
                 } else {
                     context.rangeString(
-                        context.getString(R.string.unit_khz, lower.toKiloHertz().toString()),
-                        context.getString(R.string.unit_khz, upper.toKiloHertz().toString()),
+                        sampleRateString(lower.formatKiloHertz()),
+                        sampleRateString(upper.formatKiloHertz()),
                     )
                 }
             }
@@ -1625,6 +1617,8 @@ private fun getFrameRatePerResolutions(
     val capabilities = StringBuilder()
     var maxFrameRate: Double
     val fpsString = context.getString(R.string.frames_per_second)
+    val separator = context.decimalSeparator
+    fun frameRateString(rate: Double) = "%.1f".format(Locale.ROOT, rate).replace(".", separator)
     val settings = context.settingsRepository.getSettingsSync()
     val option = settings.knownResolutions.toInt()
     if (maxResolution.isEmpty()) return ""
@@ -1655,7 +1649,7 @@ private fun getFrameRatePerResolutions(
                             " " +
                                 context.getString(
                                     R.string.achievable_frame_rate_format,
-                                    "${"%.1f".format(Locale.US, achievableMax)} $fpsString",
+                                    "${frameRateString(achievableMax)} $fpsString",
                                 )
                     }
                 } catch (_: Throwable) {}
@@ -1673,7 +1667,7 @@ private fun getFrameRatePerResolutions(
                     }
 
                 capabilities.append(
-                    "$resolutionPrefix: ${"%.1f".format(Locale.US, maxFrameRate)} $fpsString$achievableString\n"
+                    "$resolutionPrefix: ${frameRateString(maxFrameRate)} $fpsString$achievableString\n"
                 )
             }
         } catch (_: Throwable) {}
@@ -1929,11 +1923,11 @@ private fun MutableObjectList<DetailsProperty>.addFeature(
         if (featureSupported) {
             context.getString(
                 R.string.feature_support_format,
-                true.toString(),
-                capabilities.isFeatureRequired(capability).toString(),
+                context.getBooleanString(true),
+                context.getBooleanString(capabilities.isFeatureRequired(capability)),
             )
         } else {
-            false.toString()
+            context.getBooleanString(false)
         }
     add(DetailsProperty(size.toLong(), context.getString(featureResId), featureValue))
 }

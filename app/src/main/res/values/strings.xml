@@ -40,6 +40,8 @@
     <string name="unit_gbps">%1$s Gbps</string>
     <string name="unit_khz">%1$s kHz</string>
 
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
     <string name="unknown">Unknown</string>
     <string name="unknown_or_not_supported">Unknown or not supported</string>
 
@@ -71,8 +73,8 @@
     <string name="color_format">Color format</string>
 
     <string name="feature_support_format">%1$s (required: %2$s)</string>
-    <string name="feature_low_latency_vendor_supported_decoder">true (enabled by setting the %s key to 1 in decoder\'s MediaFormat)</string>
-    <string name="feature_low_latency_vendor_supported_encoder">true (enabled by setting the %s key to 1 in encoder\'s MediaFormat)</string>
+    <string name="feature_low_latency_vendor_supported_decoder">Yes (enabled by setting the %s key to 1 in decoder\'s MediaFormat)</string>
+    <string name="feature_low_latency_vendor_supported_encoder">Yes (enabled by setting the %s key to 1 in encoder\'s MediaFormat)</string>
     <string name="adaptive_playback">Adaptive playback</string>
     <string name="dynamic_timestamp">Dynamic timestamp</string>
     <string name="intra_refresh">Intra refresh</string>

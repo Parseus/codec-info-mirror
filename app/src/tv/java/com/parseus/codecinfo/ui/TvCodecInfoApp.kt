@@ -340,6 +340,9 @@ private fun SearchRoute(
                         resources.getString(R.string.search_hint),
                     )
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    context.getPerAppLanguageTag()?.let {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, it)
+                    }
                 }
             try {
                 voiceSearchLauncher.launch(intent)

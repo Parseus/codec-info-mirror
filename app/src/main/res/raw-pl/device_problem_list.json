@@ -1,0 +1,857 @@
+[
+  {
+    "id": 1,
+    "description": "Kodeki dostarczone przez producentów wielu urządzeń z Androidem 8.0 lub starszym, w tym tego urządzenia, nieprawidłowo implementują metodę MediaCodec#setOutputSurface(Surface).",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 28
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "aquaman"
+      },
+      {
+        "op": "equals",
+        "value": "dangal"
+      },
+      {
+        "op": "equals",
+        "value": "dangalUHD"
+      },
+      {
+        "op": "equals",
+        "value": "dangalFHD"
+      },
+      {
+        "op": "equals",
+        "value": "magnolia"
+      },
+      {
+        "op": "equals",
+        "value": "machuca"
+      },
+      {
+        "op": "equals",
+        "value": "once"
+      },
+      {
+        "op": "equals",
+        "value": "oneday"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/5169",
+      "https://github.com/google/ExoPlayer/issues/6899",
+      "https://github.com/google/ExoPlayer/issues/8014",
+      "https://github.com/google/ExoPlayer/issues/8329",
+      "https://github.com/google/ExoPlayer/issues/9710"
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Kodeki dostarczone przez producenta Huawei P20 nieprawidłowo implementują metodę MediaCodec#setOutputSurface(Surface).",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 27
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "HWEML"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/4468#issuecomment-459291645"
+    ]
+  },
+  {
+    "id": 3,
+    "description": "Kodeki dostarczone przez producenta niektórych urządzeń Fire TV nieprawidłowo implementują metodę MediaCodec#setOutputSurface(Surface).",
+    "models": [
+      {
+        "op": "equals",
+        "value": "AFTA"
+      },
+      {
+        "op": "equals",
+        "value": "AFTN"
+      },
+      {
+        "op": "equals",
+        "value": "AFTR"
+      },
+      {
+        "op": "equals",
+        "value": "AFTEU011"
+      },
+      {
+        "op": "equals",
+        "value": "AFTEU014"
+      },
+      {
+        "op": "equals",
+        "value": "AFTEUFF014"
+      },
+      {
+        "op": "equals",
+        "value": "AFTJMST12"
+      },
+      {
+        "op": "equals",
+        "value": "AFTKMST12"
+      },
+      {
+        "op": "equals",
+        "value": "AFTSO001"
+      }
+    ],
+    "urls": [
+      "https://github.com/amzn/exoplayer-amazon-port/commit/b77015591c0873d1d02796a45ecd2ed8ee8eca10"
+    ]
+  },
+  {
+    "id": 4,
+    "description": "Kodeki dostarczone przez producenta urządzeń MiTV i MiBox nieprawidłowo implementują metodę MediaCodec#setOutputSurface(Surface).",
+    "versions": [
+      {
+        "op": "<=",
+        "value": 26
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "Aura_Note_2"
+      },
+      {
+        "op": "equals",
+        "value": "b5"
+      },
+      {
+        "op": "equals",
+        "value": "BRAVIA_ATV2"
+      },
+      {
+        "op": "equals",
+        "value": "BRAVIA_ATV3_4K"
+      },
+      {
+        "op": "equals",
+        "value": "ComioS1"
+      },
+      {
+        "op": "equals",
+        "value": "CPH1715"
+      },
+      {
+        "op": "equals",
+        "value": "cv3"
+      },
+      {
+        "op": "equals",
+        "value": "DM-01K"
+      },
+      {
+        "op": "equals",
+        "value": "E5643"
+      },
+      {
+        "op": "equals",
+        "value": "ELUGA_A3_Pro"
+      },
+      {
+        "op": "equals",
+        "value": "EverStar_S"
+      },
+      {
+        "op": "equals",
+        "value": "F01J"
+      },
+      {
+        "op": "equals",
+        "value": "F02H"
+      },
+      {
+        "op": "equals",
+        "value": "F03H"
+      },
+      {
+        "op": "equals",
+        "value": "F04H"
+      },
+      {
+        "op": "equals",
+        "value": "F3111"
+      },
+      {
+        "op": "equals",
+        "value": "F3113"
+      },
+      {
+        "op": "equals",
+        "value": "F3116"
+      },
+      {
+        "op": "equals",
+        "value": "F3211"
+      },
+      {
+        "op": "equals",
+        "value": "F3213"
+      },
+      {
+        "op": "equals",
+        "value": "F3215"
+      },
+      {
+        "op": "equals",
+        "value": "fugu"
+      },
+      {
+        "op": "equals",
+        "value": "GIONEE_GBL7360"
+      },
+      {
+        "op": "equals",
+        "value": "GIONEE_SWW1631"
+      },
+      {
+        "op": "equals",
+        "value": "GIONEE_WBL7365"
+      },
+      {
+        "op": "equals",
+        "value": "GIONEE_WBL7519"
+      },
+      {
+        "op": "equals",
+        "value": "griffin"
+      },
+      {
+        "op": "equals",
+        "value": "HWBLN-H"
+      },
+      {
+        "op": "equals",
+        "value": "HWCAM-H"
+      },
+      {
+        "op": "equals",
+        "value": "HWVNS-H"
+      },
+      {
+        "op": "equals",
+        "value": "HWWAS-H"
+      },
+      {
+        "op": "equals",
+        "value": "Infinix-X572"
+      },
+      {
+        "op": "equals",
+        "value": "iris60"
+      },
+      {
+        "op": "equals",
+        "value": "itel_S41"
+      },
+      {
+        "op": "equals",
+        "value": "M04"
+      },
+      {
+        "op": "equals",
+        "value": "M5c"
+      },
+      {
+        "op": "equals",
+        "value": "manning"
+      },
+      {
+        "op": "equals",
+        "value": "marino_f"
+      },
+      {
+        "op": "equals",
+        "value": "mh"
+      },
+      {
+        "op": "equals",
+        "value": "mido"
+      },
+      {
+        "op": "equals",
+        "value": "MX6"
+      },
+      {
+        "op": "equals",
+        "value": "namath"
+      },
+      {
+        "op": "equals",
+        "value": "nicklaus_f"
+      },
+      {
+        "op": "equals",
+        "value": "OnePlus5T"
+      },
+      {
+        "op": "equals",
+        "value": "p212"
+      },
+      {
+        "op": "equals",
+        "value": "pacificrim"
+      },
+      {
+        "op": "equals",
+        "value": "panell_d"
+      },
+      {
+        "op": "equals",
+        "value": "panell_dl"
+      },
+      {
+        "op": "equals",
+        "value": "panell_ds"
+      },
+      {
+        "op": "equals",
+        "value": "panell_dt"
+      },
+      {
+        "op": "equals",
+        "value": "Pixi5-10_4G"
+      },
+      {
+        "op": "equals",
+        "value": "PLE"
+      },
+      {
+        "op": "equals",
+        "value": "PRO7S"
+      },
+      {
+        "op": "equals",
+        "value": "Q4310"
+      },
+      {
+        "op": "equals",
+        "value": "Q5"
+      },
+      {
+        "op": "equals",
+        "value": "QM16XE_U"
+      },
+      {
+        "op": "equals",
+        "value": "QX1"
+      },
+      {
+        "op": "equals",
+        "value": "RAIJIN"
+      },
+      {
+        "op": "equals",
+        "value": "santoni"
+      },
+      {
+        "op": "equals",
+        "value": "s905x018"
+      },
+      {
+        "op": "equals",
+        "value": "tcl_eu"
+      },
+      {
+        "op": "equals",
+        "value": "vernee_M5"
+      },
+      {
+        "op": "equals",
+        "value": "watson"
+      },
+      {
+        "op": "equals",
+        "value": "whyred"
+      },
+      {
+        "op": "equals",
+        "value": "woods_f"
+      },
+      {
+        "op": "equals",
+        "value": "woods_fn"
+      },
+      {
+        "op": "equals",
+        "value": "XT1663"
+      },
+      {
+        "op": "equals",
+        "value": "Z12_PRO"
+      },
+      {
+        "op": "equals",
+        "value": "Z80"
+      }
+    ],
+    "models": [
+      {
+        "op": "equals",
+        "value": "JSN-L21"
+      }
+    ],
+    "urls": [
+      "https://github.com/google/ExoPlayer/issues/3355",
+      "https://github.com/google/ExoPlayer/issues/3439",
+      "https://github.com/google/ExoPlayer/issues/4006",
+      "https://github.com/google/ExoPlayer/issues/4084",
+      "https://github.com/google/ExoPlayer/issues/4104",
+      "https://github.com/google/ExoPlayer/issues/4134",
+      "https://github.com/google/ExoPlayer/issues/4315",
+      "https://github.com/google/ExoPlayer/issues/4419",
+      "https://github.com/google/ExoPlayer/issues/4468",
+      "https://github.com/google/ExoPlayer/issues/5312",
+      "https://github.com/google/ExoPlayer/issues/6503",
+      "https://github.com/google/ExoPlayer/issues/8014",
+      "https://github.com/google/ExoPlayer/pull/8030"
+    ]
+  },
+  {
+    "id": 5,
+    "description": "Urządzenia Nvidia stosują dodatkowe przetwarzanie, które może powodować problemy z niektórymi bibliotekami do odtwarzania multimediów.",
+    "manufacturers": [
+      {
+        "op": "equals",
+        "value": "NVIDIA"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/commit/9a5096ee6459411267d61277244306cb86e97634"
+    ]
+  },
+  {
+    "id": 6,
+    "description": "Wszystkie urządzenia Huawei z procesorem hi6210sft lub hi6250 zawieszają się natychmiast po wywołaniu MediaCodec.setOutputSurface(). Na Huawei P9 lite wielokrotne wywołanie SetSurface prowadzi również do nieprawidłowego działania dekodera.",
+    "hardwares": [
+      {
+        "op": "equals",
+        "value": "hi6210sft"
+      },
+      {
+        "op": "equals",
+        "value": "hi6250"
+      }
+    ],
+    "urls": [
+      "https://issues.chromium.org/issues/40502699"
+    ]
+  },
+  {
+    "id": 7,
+    "description": "Enkoder H.264/AVC na tym urządzeniu po wybraniu profilu High generuje klatki B nawet wtedy, gdy wyłączono je w konfiguracji.",
+    "versions": [
+      {
+        "op": "=",
+        "value": 27
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "ASUS_X00T_3"
+      },
+      {
+        "op": "equals",
+        "value": "TC77"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/4d7b23f0d117a67df33f5cab25d5971a72dc8017/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java#L682"
+    ]
+  },
+  {
+    "id": 8,
+    "description": "Ustawienie szybkości pracy bliskiej Integer.MAX_VALUE na tym urządzeniu powoduje zgłoszenie wyjątku podczas konfiguracji enkodera. Wartość 1000 zapewnia bezpieczny odstęp od granicy przepełnienia liczby całkowitej, a jednocześnie przekracza maksymalną osiągalną szybkość pracy.",
+    "versions": [
+      {
+        "op": "between",
+        "value": 31,
+        "value2": 34
+      }
+    ],
+    "socModels": [
+      {
+        "op": "equals",
+        "value": "SM8550"
+      },
+      {
+        "op": "equals",
+        "value": "SM7450"
+      },
+      {
+        "op": "equals",
+        "value": "SM6450"
+      },
+      {
+        "op": "equals",
+        "value": "SC9863A"
+      },
+      {
+        "op": "equals",
+        "value": "T612"
+      },
+      {
+        "op": "equals",
+        "value": "T606"
+      },
+      {
+        "op": "equals",
+        "value": "T603"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/a4f5f67d7eb30ae25f90802f4c032e1c7148885c/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java#L660"
+    ]
+  },
+  {
+    "id": 9,
+    "description": "Dekodery i enkodery w Redmi Note 9 Pro przestają działać po ustawieniu zbyt dużej wartości KEY_FRAME_RATE.",
+    "versions": [
+      {
+        "op": "<",
+        "value": 30
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "joyeuse"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/commit/8b38b34b9f02c3648d2988c4cdaca005fbf8f1cd"
+    ]
+  },
+  {
+    "id": 10,
+    "description": "Według <i>MediaCodecInfo</i> maksymalna rozdzielczość dla <i>video/mp4v-es</i> na tym urządzeniu to 174×174, choć <i>CamcorderProfile</i> wskazuje obsługę 1280×720 i 640×480.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "Nokia 1"
+      },
+      {
+        "op": "equals",
+        "value": "moto c"
+      },
+      {
+        "op": "equals",
+        "value": "infinix x650"
+      },
+      {
+        "op": "equals",
+        "value": "LG-X230"
+      },
+      {
+        "op": "equals",
+        "value": "twist 2 pro"
+      }
+    ],
+    "urls": [
+      "https://android.googlesource.com/platform/frameworks/support/+/3add9d80bc564c9473d34d8fbe536ced30cbd76a/camera/camera-video/src/main/java/androidx/camera/video/internal/compat/quirk/MediaCodecInfoReportIncorrectInfoQuirk.java#47"
+    ]
+  },
+  {
+    "id": 11,
+    "description": "Obiekt <i>MediaCodecInfo</i> na tym urządzeniu nie zgłasza obsługi rozdzielczości 3840×2160 (4K), choć <i>CamcorderProfile</i> ją wskazuje.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "mha-l29"
+      },
+      {
+        "op": "equals",
+        "value": "Redmi Note 8 Pro"
+      }
+    ],
+    "urls": [
+      "https://android.googlesource.com/platform/frameworks/support/+/3add9d80bc564c9473d34d8fbe536ced30cbd76a/camera/camera-video/src/main/java/androidx/camera/video/internal/compat/quirk/MediaCodecInfoReportIncorrectInfoQuirk.java#67",
+      "https://android.googlesource.com/platform/frameworks/support/+/3add9d80bc564c9473d34d8fbe536ced30cbd76a/camera/camera-video/src/main/java/androidx/camera/video/internal/compat/quirk/MediaCodecInfoReportIncorrectInfoQuirk.java#78"
+    ]
+  },
+  {
+    "id": 12,
+    "description": "Według <i>MediaCodecInfo</i> maksymalna rozdzielczość dla <i>video/avc</i> na tym urządzeniu to 1920×1072, choć <i>CamcorderProfile</i> wskazuje obsługę 1920×1080.",
+    "models": [
+      {
+        "op": "equals",
+        "value": "lg-k430"
+      },
+      {
+        "op": "equals",
+        "value": "redmi note 4"
+      },
+      {
+        "op": "equals",
+        "value": "m2003j15sc"
+      },
+      {
+        "op": "equals",
+        "value": "m2004j19c"
+      },
+      {
+        "op": "equals",
+        "value": "rmx3231"
+      },
+      {
+        "op": "equals",
+        "value": "v2117"
+      },
+      {
+        "op": "equals",
+        "value": "sm-a032f"
+      },
+      {
+        "op": "equals",
+        "value": "moto g(20)"
+      },
+      {
+        "op": "equals",
+        "value": "sm-a035m"
+      },
+      {
+        "op": "equals",
+        "value": "v2204"
+      },
+      {
+        "op": "equals",
+        "value": "23078pnd5g"
+      },
+      {
+        "op": "equals",
+        "value": "pht110"
+      }
+    ],
+    "urls": [
+      "https://android.googlesource.com/platform/frameworks/support/+/3add9d80bc564c9473d34d8fbe536ced30cbd76a/camera/camera-video/src/main/java/androidx/camera/video/internal/compat/quirk/MediaCodecInfoReportIncorrectInfoQuirk.java#84"
+    ]
+  },
+  {
+    "id": 13,
+    "description": "Na urządzeniach Xiaomi, Oppo, Realme, Motorola i Lenovo w trybie odłączonej powierzchni występują problemy, w tym migotanie ekranu.",
+    "versions": [
+      {
+        "op": ">=",
+        "value": 35
+      }
+    ],
+    "manufacturers": [
+      {
+        "op": "equals",
+        "value": "Xiaomi"
+      },
+      {
+        "op": "equals",
+        "value": "OPPO"
+      },
+      {
+        "op": "equals",
+        "value": "realme"
+      },
+      {
+        "op": "equals",
+        "value": "motorola"
+      },
+      {
+        "op": "equals",
+        "value": "lenovo"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/issues/2059"
+    ]
+  },
+  {
+    "id": 14,
+    "description": "Na urządzeniach z układem Samsung Exynos 1380 lub Qualcomm SA8155P konfiguracja dekodera kończy się błędem, jeśli ustawiono <i>KEY_OPERATING_RATE</i> bez ustawienia <i>KEY_PRIORITY</i>.",
+    "versions": [
+      {
+        "op": ">=",
+        "value": 31
+      }
+    ],
+    "socModels": [
+      {
+        "op": "equals",
+        "value": "s5e8835"
+      },
+      {
+        "op": "equals",
+        "value": "SA8155P"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/a4f5f67d7eb30ae25f90802f4c032e1c7148885c/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java#L424"
+    ]
+  },
+  {
+    "id": 15,
+    "description": "Niektóre urządzenia Samsung Galaxy Z Fold i Tab S8 zgłaszają obsługę mapowania tonów HLG, choć funkcja działa tylko w przypadku PQ.",
+    "models": [
+      {
+        "op": "startsWith",
+        "value": "SM-F936"
+      },
+      {
+        "op": "startsWith",
+        "value": "SM-F916"
+      },
+      {
+        "op": "startsWith",
+        "value": "SM-F721"
+      },
+      {
+        "op": "equals",
+        "value": "SM-X900"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/a4f5f67d7eb30ae25f90802f4c032e1c7148885c/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java#L448"
+    ]
+  },
+  {
+    "id": 16,
+    "description": "Wtyczka kodeka HDR10 do mapowania tonów w telefonie Samsung Galaxy Fold 4 ustawia nieprawidłowe parametry przycinania w Androidzie 13 i starszych wersjach.",
+    "versions": [
+      {
+        "op": "<",
+        "value": 34
+      }
+    ],
+    "models": [
+      {
+        "op": "startsWith",
+        "value": "SM-F936"
+      }
+    ],
+    "urls": [
+      "https://github.com/androidx/media/blob/a4f5f67d7eb30ae25f90802f4c032e1c7148885c/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java#L457"
+    ]
+  },
+  {
+    "id": 17,
+    "description": "Kodeki na tym urządzeniu zgłaszają obsługę tunelowanego odtwarzania wideo, choć funkcja ta działa nieprawidłowo. Podczas odtwarzania może pojawić się czarny ekran, obraz może się zacinać, a aplikacja może nawet ulec awarii.",
+    "versions": [
+      {
+        "op": "=",
+        "value": 24
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "Hi3798MV200"
+      },
+      {
+        "op": "equals",
+        "value": "cvt_mt5886_eu_1g"
+      }
+    ],
+    "urls": [
+      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
+    ]
+  },
+  {
+    "id": 18,
+    "description": "Kodeki na tym urządzeniu zgłaszają obsługę tunelowanego odtwarzania wideo, choć funkcja ta działa nieprawidłowo. Podczas odtwarzania może pojawić się czarny ekran, obraz może się zacinać, a aplikacja może nawet ulec awarii.",
+    "versions": [
+      {
+        "op": "=",
+        "value": 25
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "RealtekATV"
+      }
+    ],
+    "urls": [
+      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
+    ]
+  },
+  {
+    "id": 19,
+    "description": "Kodeki na tym urządzeniu zgłaszają obsługę tunelowanego odtwarzania wideo, choć funkcja ta działa nieprawidłowo. Podczas odtwarzania może pojawić się czarny ekran, obraz może się zacinać, a aplikacja może nawet ulec awarii.",
+    "versions": [
+      {
+        "op": ">=",
+        "value": 26
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "PH7M_EU_5596"
+      }
+    ],
+    "urls": [
+      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
+    ]
+  },
+  {
+    "id": 20,
+    "description": "Kodeki na tym urządzeniu zgłaszają obsługę tunelowanego odtwarzania wideo, choć funkcja ta działa nieprawidłowo. Podczas odtwarzania może pojawić się czarny ekran, obraz może się zacinać, a aplikacja może nawet ulec awarii.",
+    "versions": [
+      {
+        "op": "=",
+        "value": 29
+      }
+    ],
+    "devices": [
+      {
+        "op": "equals",
+        "value": "BRAVIA_VH1"
+      },
+      {
+        "op": "equals",
+        "value": "BRAVIA_VH2"
+      }
+    ],
+    "urls": [
+      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
+    ]
+  },
+  {
+    "id": 21,
+    "description": "Kodeki na tym urządzeniu zgłaszają obsługę tunelowanego odtwarzania wideo, choć funkcja ta działa nieprawidłowo. Podczas odtwarzania może pojawić się czarny ekran, obraz może się zacinać, a aplikacja może nawet ulec awarii.",
+    "devices": [
+      {
+        "op": "equals",
+        "value": "BRAVIA_ATV2"
+      },
+      {
+        "op": "equals",
+        "value": "BRAVIA_ATV3_4K"
+      },
+      {
+        "op": "equals",
+        "value": "TX_50JXW834"
+      },
+      {
+        "op": "equals",
+        "value": "HMB9213NW"
+      }
+    ],
+    "urls": [
+      "https://github.com/TeamNewPipe/NewPipe/blob/22a709d53b21cf7bed8487f6974786f60e831046/app/src/main/java/org/schabi/newpipe/util/DeviceUtils.java#L325"
+    ]
+  }
+]
