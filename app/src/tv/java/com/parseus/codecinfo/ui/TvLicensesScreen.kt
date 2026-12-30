@@ -77,7 +77,7 @@ private fun TvLicenseListItem(
         supportingContent = {
             Text(
                 text = library.url,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },

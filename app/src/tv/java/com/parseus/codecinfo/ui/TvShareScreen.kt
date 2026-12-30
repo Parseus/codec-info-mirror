@@ -418,7 +418,7 @@ fun TvShareScreenContent(
                                 )
                             },
                             headlineContent = {
-                                Text(stringResource(R.string.context_menu_copy_property_value))
+                                Text(stringResource(R.string.action_copy_to_clipboard))
                             },
                         )
                     }

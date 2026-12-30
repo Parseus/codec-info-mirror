@@ -6,4 +6,11 @@
     <string name="qr_code_hint">Scan the code with your phone to get this info as text. Press Back to close.</string>
     <string name="more_info">Select for more info…</string>
     <string name="export_no_options_available">No sharing or file manager apps are available on this device.</string>
+    <string name="action_copy_to_clipboard">Copy to clipboard</string>
+    <string name="action_remove_from_history">Remove from search history</string>
+    <string name="remote_shortcuts">Remote control</string>
+    <string name="remote_key_menu">Menu</string>
+    <string name="remote_key_info">Info</string>
+    <string name="remote_key_search">Search</string>
+    <string name="remote_key_guide_bookmark">Guide / Bookmark</string>
 </resources>
