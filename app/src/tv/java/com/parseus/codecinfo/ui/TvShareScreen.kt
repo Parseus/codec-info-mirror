@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -39,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.ListItemScale
@@ -269,11 +270,12 @@ fun TvShareScreenContent(
         Row(
             modifier = Modifier.padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_share),
                 contentDescription = null,
-                modifier = Modifier.size(32.dp).padding(end = 16.dp),
+                modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -286,7 +288,7 @@ fun TvShareScreenContent(
         }
 
         Row(
-            modifier = Modifier.padding(bottom = 16.dp),
+            modifier = Modifier.padding(bottom = 16.dp).selectableGroup().focusRestorer(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -296,17 +298,17 @@ fun TvShareScreenContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ExportFormat.entries.forEach { format ->
-                FilterChip(
+                TvFilterChip(
                     selected = selectedFormat == format,
+                    label = stringResource(format.labelResId),
                     onClick = { onFormatSelected(format) },
-                ) {
-                    Text(text = stringResource(format.labelResId))
-                }
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                )
             }
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().testTag("ShareList"),
+            modifier = Modifier.fillMaxWidth().focusRestorer().testTag("ShareList"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (initialScope == null) {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -345,7 +348,9 @@ private fun ListPreference(
     )
 
     if (showDialog) {
+        val selectedFocusRequester = remember { FocusRequester() }
         Dialog(onDismissRequest = { showDialog = false }) {
+            LaunchedEffect(Unit) { runCatching { selectedFocusRequester.requestFocus() } }
             Surface(
                 modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
                 shape = MaterialTheme.shapes.extraLarge,
@@ -368,7 +373,9 @@ private fun ListPreference(
                             Modifier.selectableGroup().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        options.forEach { (label, optionValue) ->
+                        options.forEach { option ->
+                            val label = option.first
+                            val optionValue = option.second
                             val isSelected = optionValue == value
                             ListItem(
                                 selected = isSelected,
@@ -377,6 +384,15 @@ private fun ListPreference(
                                     showDialog = false
                                 },
                                 scale = ListItemScale.None,
+                                modifier =
+                                    Modifier.then(
+                                            if (isSelected) {
+                                                Modifier.focusRequester(selectedFocusRequester)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .semantics { role = Role.RadioButton },
                                 headlineContent = { Text(label) },
                                 leadingContent = {
                                     RadioButton(selected = isSelected, onClick = null)

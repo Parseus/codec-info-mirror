@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -26,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -48,7 +54,7 @@ fun TvQrCodeDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        TvQrCodeDialogContent(qrCode = qrCode, title = title)
+        TvQrCodeDialogContent(qrCode = qrCode, title = title, onDismiss = onDismiss)
     }
 }
 
@@ -57,9 +63,13 @@ private fun TvQrCodeDialogContent(
     qrCode: QrCode,
     title: String,
     modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = {},
 ) {
+    val closeFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { closeFocusRequester.requestFocus() } }
+
     Surface(
-        modifier = modifier.padding(vertical = 28.dp),
+        modifier = modifier.padding(horizontal = 48.dp, vertical = 28.dp),
         shape = MaterialTheme.shapes.medium,
         colors =
             SurfaceDefaults.colors(
@@ -71,7 +81,8 @@ private fun TvQrCodeDialogContent(
             val qrCodeDescription = stringResource(R.string.qr_code)
             Spacer(
                 modifier =
-                    Modifier.fillMaxHeight()
+                    Modifier.weight(1f, fill = false)
+                        .fillMaxHeight()
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                         .semantics {
                             contentDescription = qrCodeDescription
@@ -80,7 +91,10 @@ private fun TvQrCodeDialogContent(
                         .drawQrCode(qrCode)
             )
             Column(
-                modifier = Modifier.width(280.dp).padding(24.dp),
+                modifier =
+                    Modifier.widthIn(min = 240.dp, max = 320.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
@@ -93,6 +107,12 @@ private fun TvQrCodeDialogContent(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.focusRequester(closeFocusRequester),
+                ) {
+                    Text(text = stringResource(android.R.string.ok))
+                }
             }
         }
     }
