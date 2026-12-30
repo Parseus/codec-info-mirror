@@ -83,6 +83,7 @@ private fun TvAboutListItem(
     ListItem(
         selected = false,
         onClick = onClick,
+        scale = ListItemScale.None,
         modifier = Modifier.focusRequester(focusRequester),
         headlineContent = {
             Text(text = title)

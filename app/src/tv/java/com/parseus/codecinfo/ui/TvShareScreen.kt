@@ -31,7 +31,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
@@ -321,6 +324,8 @@ fun TvShareScreenContent(
                     ListItem(
                         selected = activeScope == scope,
                         onClick = { onScopeSelected(scope) },
+                        scale = ListItemScale.None,
+                        modifier = Modifier.semantics { role = Role.RadioButton },
                         leadingContent = {
                             RadioButton(
                                 selected = activeScope == scope,
@@ -341,6 +346,7 @@ fun TvShareScreenContent(
                     ListItem(
                         selected = false,
                         onClick = onSaveToFile,
+                        scale = ListItemScale.None,
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_save),
@@ -357,6 +363,7 @@ fun TvShareScreenContent(
                     ListItem(
                         selected = false,
                         onClick = onShare,
+                        scale = ListItemScale.None,
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
@@ -373,6 +380,7 @@ fun TvShareScreenContent(
                     ListItem(
                         selected = false,
                         onClick = onShowQrCode,
+                        scale = ListItemScale.None,
                         leadingContent = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_qr_code),
@@ -400,6 +408,7 @@ fun TvShareScreenContent(
                         ListItem(
                             selected = false,
                             onClick = onCopyToClipboard,
+                            scale = ListItemScale.None,
                             leadingContent = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_copy),
@@ -418,6 +427,7 @@ fun TvShareScreenContent(
                 ListItem(
                     selected = false,
                     onClick = onCancel,
+                    scale = ListItemScale.None,
                     headlineContent = { Text(stringResource(android.R.string.cancel)) },
                 )
             }

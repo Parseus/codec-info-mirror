@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -53,6 +54,7 @@ fun TvKeyboardShortcutsScreen(
                 ListItem(
                     selected = false,
                     onClick = onDismiss,
+                    scale = ListItemScale.None,
                     headlineContent = {
                         Text(
                             text = stringResource(android.R.string.ok),

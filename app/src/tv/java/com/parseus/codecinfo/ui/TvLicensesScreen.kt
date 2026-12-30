@@ -70,6 +70,7 @@ private fun TvLicenseListItem(
     ListItem(
         selected = false,
         onClick = onClick,
+        scale = ListItemScale.None,
         headlineContent = {
             Text(text = library.name)
         },
