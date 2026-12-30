@@ -177,6 +177,7 @@ fun CodecItem(
     count: Int = 1,
     isSelected: Boolean = false,
     isSelectedProvider: (() -> Boolean)? = null,
+    isActiveDetailProvider: (() -> Boolean)? = null,
     searchQuery: String = "",
     warningPainter: Painter? = null,
     hardwarePainter: Painter? = null,
@@ -381,6 +382,7 @@ fun CodecItem(
             AnchoredItemActionMenu(
                 anchorOffset = menuAnchorOffset,
                 isDrm = false,
+                showShortcutHints = isActiveDetailProvider?.invoke() == true,
                 onDismissRequest = { showMenu = false },
                 onCopyName = {
                     onCopyName()
@@ -419,6 +421,7 @@ fun DrmItem(
     count: Int = 1,
     isSelected: Boolean = false,
     isSelectedProvider: (() -> Boolean)? = null,
+    isActiveDetailProvider: (() -> Boolean)? = null,
     searchQuery: String = "",
     chevronPainter: Painter? = null,
     textMeasurer: TextMeasurer = rememberTextMeasurer(cacheSize = 0),
@@ -558,6 +561,7 @@ fun DrmItem(
             AnchoredItemActionMenu(
                 anchorOffset = menuAnchorOffset,
                 isDrm = true,
+                showShortcutHints = isActiveDetailProvider?.invoke() == true,
                 onDismissRequest = { showMenu = false },
                 onCopyName = {
                     onCopyName()
@@ -742,6 +746,7 @@ private fun RowChevron(chevronPainter: Painter?) {
 private fun BoxScope.AnchoredItemActionMenu(
     anchorOffset: IntOffset?,
     isDrm: Boolean,
+    showShortcutHints: Boolean,
     onDismissRequest: () -> Unit,
     onCopyName: () -> Unit,
     onCopyDetails: () -> Unit,
@@ -753,6 +758,7 @@ private fun BoxScope.AnchoredItemActionMenu(
             ItemActionMenu(
                 expanded = true,
                 isDrm = isDrm,
+                showShortcutHints = showShortcutHints,
                 onDismissRequest = onDismissRequest,
                 onCopyName = onCopyName,
                 onCopyDetails = onCopyDetails,
@@ -764,6 +770,7 @@ private fun BoxScope.AnchoredItemActionMenu(
         ItemActionMenu(
             expanded = true,
             isDrm = isDrm,
+            showShortcutHints = showShortcutHints,
             onDismissRequest = onDismissRequest,
             onCopyName = onCopyName,
             onCopyDetails = onCopyDetails,

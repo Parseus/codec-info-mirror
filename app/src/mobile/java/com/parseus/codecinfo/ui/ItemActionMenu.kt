@@ -31,13 +31,15 @@ fun ItemActionMenu(
     onCopyDetails: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    showShortcutHints: Boolean = false,
     onOpenInNewWindow: (() -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val hasPhysicalKeyboard =
         (configuration.keyboard == Configuration.KEYBOARD_QWERTY) &&
             (configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES)
-    val showKeyboardShortcuts = hasPhysicalKeyboard || LocalIsPrecisePointer.current
+    val showKeyboardShortcuts =
+        showShortcutHints && (hasPhysicalKeyboard || LocalIsPrecisePointer.current)
 
     DropdownMenuPopup(
         expanded = expanded,
