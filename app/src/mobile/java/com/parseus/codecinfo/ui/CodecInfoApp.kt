@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -528,14 +529,13 @@ fun CodecInfoApp(
                         true
                     } else if (
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                            event.type == KeyEventType.KeyDown &&
-                            event.key == Key.F11
+                            event.isBareKeyDown(Key.F11)
                     ) {
                         if (event.nativeKeyEvent.repeatCount == 0) {
                             onToggleFullscreen()
                         }
                         true
-                    } else if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+                    } else if (event.type == KeyEventType.KeyDown && event.isCtrlOnly) {
                         when (event.key) {
                             Key.F -> {
                                 returnToListOrListDetail()
@@ -599,14 +599,14 @@ fun CodecInfoApp(
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when {
-                        event.isCtrlPressed &&
+                        event.isCtrlOnly &&
                             event.key == Key.C &&
                             mainViewModel.currentDetailItem != null -> {
                             onCopyCurrentItem()
                             true
                         }
 
-                        event.isCtrlPressed && event.key == Key.V -> {
+                        event.isCtrlOnly && event.key == Key.V -> {
                             if (onPasteIntoSearch()) {
                                 returnToListOrListDetail()
                                 searchViewModel.requestExpand()
@@ -617,10 +617,7 @@ fun CodecInfoApp(
                         }
 
                         event.key == Key.Escape &&
-                            !event.isCtrlPressed &&
-                            !event.isAltPressed &&
-                            !event.isMetaPressed &&
-                            !event.isShiftPressed &&
+                            event.hasNoModifiers &&
                             event.nativeKeyEvent.repeatCount == 0 &&
                             (selection.items.isNotEmpty() ||
                                 backstack.size > 1 ||
@@ -1023,6 +1020,15 @@ private fun DetailsScreenWrapper(
         onLinkClicked = onLinkClicked,
     )
 }
+
+private val KeyEvent.isCtrlOnly: Boolean
+    get() = isCtrlPressed && !isAltPressed && !isMetaPressed && !isShiftPressed
+
+private val KeyEvent.hasNoModifiers: Boolean
+    get() = !isCtrlPressed && !isAltPressed && !isMetaPressed && !isShiftPressed
+
+private fun KeyEvent.isBareKeyDown(targetKey: Key): Boolean =
+    type == KeyEventType.KeyDown && hasNoModifiers && key == targetKey
 
 @Immutable
 private data class AppCapabilities(
