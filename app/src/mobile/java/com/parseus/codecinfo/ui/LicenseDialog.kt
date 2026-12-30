@@ -87,7 +87,10 @@ fun LicenseDialog(
                 Text(stringResource(android.R.string.ok))
             }
         },
-        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
+        modifier =
+            Modifier.safeDrawingPadding()
+                .widthIn(max = 560.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,

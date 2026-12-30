@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.rememberPagerState
@@ -851,7 +852,9 @@ fun CodecInfoApp(
                             } else {
                                 Box(
                                     modifier =
-                                        Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
+                                        Modifier.safeDrawingPadding()
+                                            .widthIn(max = 560.dp)
+                                            .padding(horizontal = 24.dp, vertical = 16.dp)
                                 ) {
                                     DeviceInfoScreen(
                                         properties = properties,
@@ -899,7 +902,9 @@ fun CodecInfoApp(
                             } else {
                                 Box(
                                     modifier =
-                                        Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp)
+                                        Modifier.safeDrawingPadding()
+                                            .widthIn(max = 560.dp)
+                                            .padding(horizontal = 24.dp, vertical = 16.dp)
                                 ) {
                                     DeviceIssuesScreen(
                                         deviceIssuesList = deviceIssuesList,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -73,7 +74,10 @@ fun KeyboardShortcutsDialog(onDismiss: () -> Unit) {
                 Text(stringResource(android.R.string.ok))
             }
         },
-        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
+        modifier =
+            Modifier.safeDrawingPadding()
+                .widthIn(max = 560.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -115,7 +116,10 @@ fun ShareSelectionDialog(
     val scrollState = rememberScrollState()
 
     Surface(
-        modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp),
+        modifier =
+            Modifier.safeDrawingPadding()
+                .widthIn(max = 560.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         shape = AlertDialogDefaults.shape,
         color = AlertDialogDefaults.containerColor,
     ) {
