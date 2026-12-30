@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui.externalLinks
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,6 +23,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
@@ -70,10 +75,25 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
             shape = if (isLargeDialog) AlertDialogDefaults.shape else RectangleShape,
             color = MaterialTheme.colorScheme.surface,
         ) {
+            var webViewRef by remember { mutableStateOf<FallbackHardenedWebView?>(null) }
+            var canGoBack by remember { mutableStateOf(false) }
+            var lastLoadedUrl by remember { mutableStateOf<String?>(null) }
+            val targetUrl = url.toString()
+
+            BackHandler(enabled = canGoBack) {
+                webViewRef?.let { webView ->
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        canGoBack = false
+                    }
+                }
+            }
+
             Column {
                 TopAppBar(
                     title = {
-                        Text(url.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(targetUrl, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     navigationIcon = {
                         TooltipIconButton(
@@ -106,10 +126,24 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
                             ),
                     factory = { context ->
                         FallbackHardenedWebView(context).apply {
-                            loadUrl(url.toString())
+                            onNavigationStateChanged = { canGoBack = it }
+                            webViewRef = this
+                            lastLoadedUrl = targetUrl
+                            loadUrl(targetUrl)
+                        }
+                    },
+                    update = { webView ->
+                        if (lastLoadedUrl != targetUrl) {
+                            lastLoadedUrl = targetUrl
+                            webView.loadUrl(targetUrl)
                         }
                     },
                     onRelease = { webView ->
+                        webView.onNavigationStateChanged = null
+                        if (webViewRef === webView) {
+                            webViewRef = null
+                        }
+                        canGoBack = false
                         webView.stopLoading()
                         webView.destroy()
                     },

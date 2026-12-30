@@ -15,6 +15,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.parseus.codecinfo.utils.HARDENED_FEATURE_POLICY
 import com.parseus.codecinfo.utils.hasRealActivityHandler
+import com.parseus.codecinfo.utils.isHttpWebUri
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -33,6 +34,7 @@ class FallbackHardenedWebView : HardenedWebView {
     ) : super(context, attrs, defStyleAttr)
 
     var allowedHosts: List<String> = DEFAULT_ALLOWED_HOSTS
+    var onNavigationStateChanged: ((Boolean) -> Unit)? = null
 
     // WebSettings should only be accessed on the UI thread, while requests are intercepted on a
     // background one.
@@ -73,6 +75,7 @@ class FallbackHardenedWebView : HardenedWebView {
     }
 
     private fun openExternally(context: Context, uri: Uri) {
+        if (!isHttpWebUri(uri)) return
         val intent =
             Intent(Intent.ACTION_VIEW, uri).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
@@ -85,6 +88,16 @@ class FallbackHardenedWebView : HardenedWebView {
     }
 
     private inner class HardenedUrlLoadingWebClient : WebViewClient() {
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            super.doUpdateVisitedHistory(view, url, isReload)
+            onNavigationStateChanged?.invoke(view.canGoBack())
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            super.onPageFinished(view, url)
+            onNavigationStateChanged?.invoke(view.canGoBack())
+        }
 
         // Called for link clicks and server-side redirects of the main frame.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
