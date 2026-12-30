@@ -480,11 +480,13 @@ private class CodecInfoPrintDocumentAdapter(
             }
             for ((label, value, isMonospace) in lines) {
                 if (isCancelled()) return null
-                val labelLayout = label?.let { buildLayout(it, labelPaint, contentWidth) }
-                val valuePaint = if (isMonospace) monoBodyPaint else bodyPaint
-                val valueLayout = buildLayout(value, valuePaint, contentWidth)
-                elements.add(
-                    PrintElement.PropertyBlock(labelLayout, valueLayout, spaceAfterPx = 6f)
+                appendPropertyBlocks(
+                    elements = elements,
+                    label = label,
+                    value = value,
+                    valuePaint = if (isMonospace) monoBodyPaint else bodyPaint,
+                    contentWidth = contentWidth,
+                    contentHeight = contentHeight,
                 )
             }
         }
@@ -495,6 +497,62 @@ private class CodecInfoPrintDocumentAdapter(
             pageHeightPt = pageHeightPt,
             pages = paginateElements(elements, contentHeight),
         )
+    }
+
+    private fun appendPropertyBlocks(
+        elements: MutableList<PrintElement>,
+        label: String?,
+        value: String,
+        valuePaint: TextPaint,
+        contentWidth: Int,
+        contentHeight: Float,
+    ) {
+        val labelLayout = label?.let { buildLayout(it, labelPaint, contentWidth) }
+        val fullValueLayout = buildLayout(value, valuePaint, contentWidth)
+        val labelOverhead = if (labelLayout != null) labelLayout.height + 2f else 0f
+        if (labelOverhead + fullValueLayout.height <= contentHeight || fullValueLayout.lineCount <= 1) {
+            elements.add(
+                PrintElement.PropertyBlock(labelLayout, fullValueLayout, spaceAfterPx = 6f)
+            )
+            return
+        }
+
+        var startLine = 0
+        var remainingLabel = labelLayout
+        while (startLine < fullValueLayout.lineCount) {
+            val overhead = if (remainingLabel != null) remainingLabel.height + 2f else 0f
+            val availableHeight = (contentHeight - overhead).coerceAtLeast(1f)
+            val endLine = findFittingEndLine(fullValueLayout, startLine, availableHeight)
+            val startChar = fullValueLayout.getLineStart(startLine)
+            val endChar = fullValueLayout.getLineEnd(endLine).coerceAtMost(value.length)
+            val sliceText = value.substring(startChar, endChar).trimEnd('\n')
+            val sliceLayout = buildLayout(sliceText, valuePaint, contentWidth)
+            val isLastSlice = endLine >= fullValueLayout.lineCount - 1
+            elements.add(
+                PrintElement.PropertyBlock(
+                    labelLayout = remainingLabel,
+                    valueLayout = sliceLayout,
+                    spaceAfterPx = if (isLastSlice) 6f else 0f,
+                )
+            )
+            remainingLabel = null
+            startLine = endLine + 1
+        }
+    }
+
+    private fun findFittingEndLine(
+        layout: StaticLayout,
+        startLine: Int,
+        availableHeight: Float,
+    ): Int {
+        val startTop = layout.getLineTop(startLine)
+        var endLine = startLine
+        while (endLine + 1 < layout.lineCount) {
+            val nextBottom = layout.getLineBottom(endLine + 1) - startTop
+            if (nextBottom > availableHeight) break
+            endLine++
+        }
+        return endLine
     }
 
     private fun paginateElements(
