@@ -1047,7 +1047,8 @@ internal fun UpdateDownloadProgress(updateStatusFlow: StateFlow<AppUpdateStatus>
     val updateStatus by updateStatusFlow.collectAsStateWithLifecycle()
     if (updateStatus is AppUpdateStatus.Downloading) {
         val label = stringResource(R.string.update_flexible_progress_description)
-        val progress = (updateStatus as AppUpdateStatus.Downloading).progress / 100f
+        val progress =
+            (updateStatus as AppUpdateStatus.Downloading).progress.coerceIn(0, 100) / 100f
         LinearWavyProgressIndicator(
             progress = { progress },
             modifier =
@@ -1056,7 +1057,7 @@ internal fun UpdateDownloadProgress(updateStatusFlow: StateFlow<AppUpdateStatus>
                     progressBarRangeInfo =
                         ProgressBarRangeInfo(
                             current = progress,
-                            range = 0f..100f,
+                            range = 0f..1f,
                         )
                 },
         )
