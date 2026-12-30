@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -168,7 +169,18 @@ fun SearchScreen(
 
     val showFilterChips = !state.isQueryEmpty && !state.isLoading && hasAnyRawResults
     val resultsList: @Composable (Modifier) -> Unit = { listModifier ->
-        if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
+        if (state.isLoading && areResultsEmpty) {
+            val loadingDescription =
+                stringResource(R.string.loading_search_results_content_description)
+            Box(
+                modifier = listModifier.padding(16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingIndicator(
+                    modifier = Modifier.semantics { contentDescription = loadingDescription }
+                )
+            }
+        } else if (areResultsEmpty && !state.isQueryEmpty && !state.isLoading) {
             Box(
                 modifier = listModifier.padding(16.dp),
                 contentAlignment = Alignment.TopCenter,

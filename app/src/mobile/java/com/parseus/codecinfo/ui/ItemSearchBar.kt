@@ -511,7 +511,7 @@ private fun SearchBarResults(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        } else if (!empty && resultState.query == query) {
+        } else if (!empty) {
             SearchScreen(
                 searchListState = searchListState,
                 state = resultState,

@@ -75,6 +75,7 @@
     <string name="drm_details_selected">Selected DRM details</string>
     <string name="known_issue_detected">Known issue detected!</string>
     <string name="loading_changelog_content_description">Loading changelog</string>
+    <string name="loading_search_results_content_description">Loading search results</string>
     <string name="no_email_apps">No apps can perform this action. Unable to copy the email address to the clipboard.</string>
     <string name="settings_feedback_title">Send feedback</string>
     <string name="settings_feedback_summary">Report technical issues or suggest new features</string>
