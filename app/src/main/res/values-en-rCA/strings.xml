@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="color_profiles">Colour profiles</string>
+    <string name="color_format">Colour format</string>
+    <string name="tunneled_playback">Tunnelled playback</string>
+    <string name="dynamic_color_aspects">Dynamic change of colour aspects</string>
+    <string name="drm_property_license_type">Licence type</string>
+    <string name="about_licenses">Licences</string>
+    <string name="wide_color_gamut">Wide colour gamut</string>
+    <string name="preferred_wide_color_gamut">Preferred wide colour gamut</string>
+    <string name="channel_out_back_center">Back centre</string>
+    <string name="channel_out_bottom_front_center">Bottom front centre</string>
+    <string name="channel_out_front_center">Front centre</string>
+    <string name="channel_out_front_left_of_center">Front left of centre</string>
+    <string name="channel_out_front_right_of_center">Front right of centre</string>
+    <string name="channel_out_top_back_center">Top back centre</string>
+    <string name="channel_out_top_center">Top centre</string>
+    <string name="channel_out_top_front_center">Top front centre</string>
+    <string name="settings_known_values_color_profiles">Show values for colour profiles</string>
+</resources>

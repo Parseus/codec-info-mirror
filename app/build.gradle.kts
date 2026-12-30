@@ -60,7 +60,7 @@ android {
         generateLocaleConfig = true
 
         @Suppress("UnstableApiUsage")
-        localeFilters += listOf("en", "b+en+001", "pl")
+        localeFilters += listOf("en", "b+en+001", "en-rCA", "pl")
     }
 
     bundle {
