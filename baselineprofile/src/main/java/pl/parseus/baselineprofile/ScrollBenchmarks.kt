@@ -16,7 +16,8 @@ import org.junit.runner.RunWith
 @LargeTest
 class ScrollBenchmarks {
 
-    @get:Rule val rule = MacrobenchmarkRule()
+    @get:Rule(order = 0) val rule = MacrobenchmarkRule()
+    @get:Rule(order = 1) val localeRule = AppLocaleRule()
 
     @Test
     fun scrollCodecListCompilationNone() = benchmark(CompilationMode.None()) { scrollMainList() }

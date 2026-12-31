@@ -12,7 +12,8 @@ import org.junit.runner.RunWith
 @LargeTest
 class TwoPaneBaselineProfileGenerator {
 
-    @get:Rule val rule = BaselineProfileRule()
+    @get:Rule(order = 0) val rule = BaselineProfileRule()
+    @get:Rule(order = 1) val localeRule = AppLocaleRule()
 
     @Test
     fun generateTwoPaneProfile() = rule.collectJourney {

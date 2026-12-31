@@ -15,7 +15,8 @@ import org.junit.runner.RunWith
 @LargeTest
 class StartupBenchmarks {
 
-    @get:Rule val rule = MacrobenchmarkRule()
+    @get:Rule(order = 0) val rule = MacrobenchmarkRule()
+    @get:Rule(order = 1) val localeRule = AppLocaleRule()
 
     @Test fun startupCompilationNone() = benchmark(CompilationMode.None())
 
