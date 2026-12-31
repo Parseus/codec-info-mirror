@@ -60,3 +60,13 @@
     public static boolean isPrecisionPointerComponentSizingEnabled return true;
     public static boolean isSnackbarStylingFixEnabled return true;
 }
+
+# Optional runtime classes referenced behind availability checks (e.g. Window Jetpack extensions,
+# plumber-android's Fragment hooks in standard* flavors, and Wear shared input library).
+-dontwarn androidx.window.extensions.**
+-dontwarn androidx.window.sidecar.**
+-dontwarn androidx.fragment.app.FragmentActivity
+-dontwarn androidx.fragment.app.FragmentManager
+-dontwarn androidx.fragment.app.FragmentManager$FragmentLifecycleCallbacks
+-dontwarn com.google.android.wearable.WearableSharedLib
+-dontwarn com.google.android.wearable.input.WearableInputDevice
