@@ -8,7 +8,7 @@
     <string name="action_back">Back</string>
     <string name="action_voice_search">Voice search</string>
     <string name="action_save_to_file">Save to file</string>
-    <string name="copyright" translatable="false">\u00A9 2018-2026 Parseus</string>
+    <string name="copyright" translatable="false">\u00A9 2018-2027 Parseus</string>
 
     <string name="known_issue_desc_header">Description:</string>
     <string name="known_issue_sources_header">Sources:</string>
