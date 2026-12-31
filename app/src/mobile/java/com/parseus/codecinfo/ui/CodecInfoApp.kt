@@ -53,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -274,13 +275,17 @@ fun CodecInfoApp(
             }
     }
 
-    val initialPage =
-        remember(mainViewModel) {
-            Snapshot.withoutReadObservation { mainViewModel.currentInfoType.tabPosition }
-        }
+    // PagerState retains hasLookaheadOccurred after leaving ListDetailPaneScaffold's LookaheadScope,
+    // which causes SinglePaneScene's non-lookahead measure passes to be ignored. Recreate per mode.
     val pagerState =
-        rememberPagerState(initialPage = initialPage) {
-            InfoType.INFO_TYPE_COUNT
+        key(isTwoPane) {
+            val initialPage =
+                remember(mainViewModel) {
+                    Snapshot.withoutReadObservation { mainViewModel.currentInfoType.tabPosition }
+                }
+            rememberPagerState(initialPage = initialPage) {
+                InfoType.INFO_TYPE_COUNT
+            }
         }
     val railState =
         rememberWideNavigationRailState(
