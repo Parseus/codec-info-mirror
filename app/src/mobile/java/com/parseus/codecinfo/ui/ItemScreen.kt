@@ -147,215 +147,219 @@ fun ItemScreen(
                                 .padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier.size(72.dp)
-                                    .background(
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = MaterialShapes.SoftBurst.toShape(),
-                                    ),
-                            contentAlignment = Alignment.Center,
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(infoType.tabIconResId),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(32.dp),
+                            Box(
+                                modifier =
+                                    Modifier.size(72.dp)
+                                        .background(
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            shape = MaterialShapes.SoftBurst.toShape(),
+                                        ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(infoType.tabIconResId),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(32.dp),
+                                )
+                            }
+                            Text(
+                                text =
+                                    stringResource(
+                                        if (infoType == InfoType.DRM) R.string.no_drms_available
+                                        else R.string.no_codecs_available
+                                    ),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
-                        Text(
-                            text =
-                                stringResource(
-                                    if (infoType == InfoType.DRM) R.string.no_drms_available
-                                    else R.string.no_codecs_available
-                                ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
                     }
-                }
-            } else {
-                val cacheWindow = remember {
-                    LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
-                }
-                TrackScrollState(listState, "ItemList")
-                val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
-                val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
-                LaunchedEffect(listState) {
-                    try {
-                        snapshotFlow { listState.isScrollInProgress }
+                } else {
+                    val cacheWindow = remember {
+                        LazyLayoutCacheWindow(ahead = 400.dp, behind = 200.dp)
+                    }
+                    TrackScrollState(listState, "ItemList")
+                    val currentOnScrollStateChanged by rememberUpdatedState(onScrollStateChanged)
+                    val currentOnVisibleItemsChanged by rememberUpdatedState(onVisibleItemsChanged)
+                    LaunchedEffect(listState) {
+                        try {
+                            snapshotFlow { listState.isScrollInProgress }
+                                .distinctUntilChanged()
+                                .collect { currentOnScrollStateChanged(it) }
+                        } finally {
+                            currentOnScrollStateChanged(false)
+                        }
+                    }
+                    LaunchedEffect(listState, isActivePage, activeList) {
+                        if (!isActivePage || activeList == null || activeList.isEmpty())
+                            return@LaunchedEffect
+                        snapshotFlow {
+                            if (listState.isScrollInProgress) {
+                                -1L
+                            } else {
+                                val visible = listState.layoutInfo.visibleItemsInfo
+                                if (visible.isEmpty()) -1L
+                                else packInts(visible.first().index, visible.last().index)
+                            }
+                        }
                             .distinctUntilChanged()
-                            .collect { currentOnScrollStateChanged(it) }
-                    } finally {
-                        currentOnScrollStateChanged(false)
-                    }
-                }
-                LaunchedEffect(listState, isActivePage, activeList) {
-                    if (!isActivePage || activeList == null || activeList.isEmpty())
-                        return@LaunchedEffect
-                    snapshotFlow {
-                        if (listState.isScrollInProgress) {
-                            -1L
-                        } else {
-                            val visible = listState.layoutInfo.visibleItemsInfo
-                            if (visible.isEmpty()) -1L
-                            else packInts(visible.first().index, visible.last().index)
-                        }
-                    }
-                        .distinctUntilChanged()
-                        .collectLatest { packedRange ->
-                            if (packedRange == -1L) return@collectLatest
-                            delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
-                            val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
-                            val endIndex =
-                                (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
-                                    .coerceAtMost(activeList.size - 1)
-                            if (startIndex <= endIndex) {
-                                val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
-                                for (i in startIndex..endIndex) {
-                                    visibleItems.add(activeList[i])
+                            .collectLatest { packedRange ->
+                                if (packedRange == -1L) return@collectLatest
+                                delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
+                                val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
+                                val endIndex =
+                                    (unpackInt2(packedRange) +
+                                            ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                                        .coerceAtMost(activeList.size - 1)
+                                if (startIndex <= endIndex) {
+                                    val visibleItems =
+                                        ArrayList<SimpleInfo>(endIndex - startIndex + 1)
+                                    for (i in startIndex..endIndex) {
+                                        visibleItems.add(activeList[i])
+                                    }
+                                    currentOnVisibleItemsChanged(visibleItems)
                                 }
-                                currentOnVisibleItemsChanged(visibleItems)
                             }
-                        }
-                }
-                val warningPainter =
-                    if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning) else null
-                val hardwarePainter =
-                    if (infoType != InfoType.DRM && showHwIcon)
-                        painterResource(R.drawable.ic_hardware)
-                    else null
-                val chevronPainter =
-                    if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
-                val resources = LocalResources.current
-                val activity = LocalActivity.current
-                val textMeasurer = rememberTextMeasurer(cacheSize = 0)
-                val codecRowResources =
-                    if (infoType != InfoType.DRM) rememberCodecRowResources(resources, activity)
-                    else null
-                val drmRowResources =
-                    if (infoType == InfoType.DRM) rememberDrmRowResources(resources, activity)
-                    else null
-                ExportSelectionActions(selection, exportItems)
-                LazyColumn(
-                    modifier =
-                        Modifier.weight(1f)
-                            .fillMaxWidth()
-                            .verticalInteractiveScrollbar(listState)
-                            .focusRestorer()
-                            .testTag("ItemList"),
-                    state = listState,
-                    contentPadding =
-                        PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = if (infoType == InfoType.DRM) 8.dp else 4.dp,
-                            bottom = 16.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                    cacheWindow = cacheWindow,
-                ) {
-                    if (infoType == InfoType.DRM) {
-                        drmList?.let { list ->
-                            val rowRes = checkNotNull(drmRowResources)
-                            items(
-                                count = list.size,
-                                key = { index -> list[index].id },
-                                contentType = { "drm" },
-                            ) { index ->
-                                val item = list[index]
-                                DrmItem(
-                                    modifier =
-                                        Modifier.selectForExport(selection, exportItems, item),
-                                    drm = item,
-                                    isTwoPane = isTwoPane,
-                                    index = index,
+                    }
+                    val warningPainter =
+                        if (infoType != InfoType.DRM) painterResource(R.drawable.ic_warning)
+                        else null
+                    val hardwarePainter =
+                        if (infoType != InfoType.DRM && showHwIcon)
+                            painterResource(R.drawable.ic_hardware)
+                        else null
+                    val chevronPainter =
+                        if (!isTwoPane) painterResource(R.drawable.ic_chevron_right) else null
+                    val resources = LocalResources.current
+                    val activity = LocalActivity.current
+                    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+                    val codecRowResources =
+                        if (infoType != InfoType.DRM) rememberCodecRowResources(resources, activity)
+                        else null
+                    val drmRowResources =
+                        if (infoType == InfoType.DRM) rememberDrmRowResources(resources, activity)
+                        else null
+                    ExportSelectionActions(selection, exportItems)
+                    LazyColumn(
+                        modifier =
+                            Modifier.weight(1f)
+                                .fillMaxWidth()
+                                .verticalInteractiveScrollbar(listState)
+                                .focusRestorer()
+                                .testTag("ItemList"),
+                        state = listState,
+                        contentPadding =
+                            PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = if (infoType == InfoType.DRM) 8.dp else 4.dp,
+                                bottom = 16.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                        cacheWindow = cacheWindow,
+                    ) {
+                        if (infoType == InfoType.DRM) {
+                            drmList?.let { list ->
+                                val rowRes = checkNotNull(drmRowResources)
+                                items(
                                     count = list.size,
-                                    isSelectedProvider = {
-                                        val selected = selection?.items
-                                        if (
-                                            !selected.isNullOrEmpty() &&
-                                                selection.source === exportItems
-                                        ) {
-                                            item in selected
-                                        } else {
-                                            isTwoPane && selectedItemProvider() == item
-                                        }
-                                    },
-                                    isActiveDetailProvider =
-                                        if (isTwoPane) {
-                                            { selectedItemProvider() == item }
-                                        } else {
-                                            null
+                                    key = { index -> list[index].id },
+                                    contentType = { "drm" },
+                                ) { index ->
+                                    val item = list[index]
+                                    DrmItem(
+                                        modifier =
+                                            Modifier.selectForExport(selection, exportItems, item),
+                                        drm = item,
+                                        isTwoPane = isTwoPane,
+                                        index = index,
+                                        count = list.size,
+                                        isSelectedProvider = {
+                                            val selected = selection?.items
+                                            if (
+                                                !selected.isNullOrEmpty() &&
+                                                    selection.source === exportItems
+                                            ) {
+                                                item in selected
+                                            } else {
+                                                isTwoPane && selectedItemProvider() == item
+                                            }
                                         },
-                                    chevronPainter = chevronPainter,
-                                    textMeasurer = textMeasurer,
-                                    resources = resources,
-                                    activity = activity,
-                                    rowResources = rowRes,
-                                    onClick = { onItemClick(item) },
-                                    onCopyName = { onCopyName(item) },
-                                    onCopyDetails = { onCopyDetails(item) },
-                                    onShare = { onShare(item) },
-                                )
+                                        isActiveDetailProvider =
+                                            if (isTwoPane) {
+                                                { selectedItemProvider() == item }
+                                            } else {
+                                                null
+                                            },
+                                        chevronPainter = chevronPainter,
+                                        textMeasurer = textMeasurer,
+                                        resources = resources,
+                                        activity = activity,
+                                        rowResources = rowRes,
+                                        onClick = { onItemClick(item) },
+                                        onCopyName = { onCopyName(item) },
+                                        onCopyDetails = { onCopyDetails(item) },
+                                        onShare = { onShare(item) },
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        codecList?.let { list ->
-                            val rowRes = checkNotNull(codecRowResources)
-                            items(
-                                count = list.size,
-                                key = { index -> list[index].id },
-                                contentType = { "codec" },
-                            ) { index ->
-                                val item = list[index]
-                                CodecItem(
-                                    modifier =
-                                        Modifier.animateItem().selectForExport(selection, exportItems, item),
-                                    codec = item,
-                                    showHwIcon = showHwIcon,
-                                    isTwoPane = isTwoPane,
-                                    index = index,
+                        } else {
+                            codecList?.let { list ->
+                                val rowRes = checkNotNull(codecRowResources)
+                                items(
                                     count = list.size,
-                                    isSelectedProvider = {
-                                        val selected = selection?.items
-                                        if (
-                                            !selected.isNullOrEmpty() &&
-                                                selection.source === exportItems
-                                        ) {
-                                            item in selected
-                                        } else {
-                                            isTwoPane && selectedItemProvider() == item
-                                        }
-                                    },
-                                    isActiveDetailProvider =
-                                        if (isTwoPane) {
-                                            { selectedItemProvider() == item }
-                                        } else {
-                                            null
+                                    key = { index -> list[index].id },
+                                    contentType = { "codec" },
+                                ) { index ->
+                                    val item = list[index]
+                                    CodecItem(
+                                        modifier =
+                                            Modifier.animateItem()
+                                                .selectForExport(selection, exportItems, item),
+                                        codec = item,
+                                        showHwIcon = showHwIcon,
+                                        isTwoPane = isTwoPane,
+                                        index = index,
+                                        count = list.size,
+                                        isSelectedProvider = {
+                                            val selected = selection?.items
+                                            if (
+                                                !selected.isNullOrEmpty() &&
+                                                    selection.source === exportItems
+                                            ) {
+                                                item in selected
+                                            } else {
+                                                isTwoPane && selectedItemProvider() == item
+                                            }
                                         },
-                                    warningPainter = warningPainter,
-                                    hardwarePainter = hardwarePainter,
-                                    chevronPainter = chevronPainter,
-                                    textMeasurer = textMeasurer,
-                                    resources = resources,
-                                    activity = activity,
-                                    rowResources = rowRes,
-                                    onClick = { onItemClick(item) },
-                                    onCopyName = { onCopyName(item) },
-                                    onCopyDetails = { onCopyDetails(item) },
-                                    onShare = { onShare(item) },
-                                )
+                                        isActiveDetailProvider =
+                                            if (isTwoPane) {
+                                                { selectedItemProvider() == item }
+                                            } else {
+                                                null
+                                            },
+                                        warningPainter = warningPainter,
+                                        hardwarePainter = hardwarePainter,
+                                        chevronPainter = chevronPainter,
+                                        textMeasurer = textMeasurer,
+                                        resources = resources,
+                                        activity = activity,
+                                        rowResources = rowRes,
+                                        onClick = { onItemClick(item) },
+                                        onCopyName = { onCopyName(item) },
+                                        onCopyDetails = { onCopyDetails(item) },
+                                        onShare = { onShare(item) },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -558,48 +562,48 @@ private fun ItemScreenSkeleton(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             userScrollEnabled = false,
         ) {
-        items(skeletonCount) { index ->
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = skeletonCount),
-                modifier = Modifier.fillMaxWidth(),
-                colors =
-                    ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    ),
-            ) {
-                Column(
+            items(skeletonCount) { index ->
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = skeletonCount),
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    colors =
+                        ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth(0.25f)
+                                        .height(12.dp)
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .shimmerEffect()
+                            )
+                            Box(
+                                modifier =
+                                    Modifier.size(48.dp, 18.dp)
+                                        .clip(MaterialTheme.shapes.small)
+                                        .shimmerEffect()
+                            )
+                        }
                         Box(
                             modifier =
-                                Modifier.fillMaxWidth(0.25f)
-                                    .height(12.dp)
-                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .shimmerEffect()
-                        )
-                        Box(
-                            modifier =
-                                Modifier.size(48.dp, 18.dp)
+                                Modifier.fillMaxWidth(0.65f)
+                                    .height(20.dp)
                                     .clip(MaterialTheme.shapes.small)
                                     .shimmerEffect()
                         )
                     }
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth(0.65f)
-                                .height(20.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .shimmerEffect()
-                    )
                 }
             }
         }
-    }
     }
 }

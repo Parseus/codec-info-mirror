@@ -5,8 +5,8 @@
 
     <string name="action_share">Share</string>
     <string name="action_settings">Settings</string>
-    <string name="about_app">About &app_name;…</string>
-    <string name="app_version">Version %s</string>
+    <string name="about_app" tools:ignore="UnusedResources">About &app_name;…</string>
+    <string name="app_version" tools:ignore="UnusedResources">Version %s</string>
     <string name="source_code_link" translatable="false">https://codeberg.org/Parseus/codecinfo</string>
 
     <string name="action_warning">Show device warnings</string>
@@ -226,7 +226,7 @@
     <string name="codec_row_hw_accelerated_with_issue_content_description">%1$s codec - %2$s: %3$s for %4$s. Hardware acceleration supported. Known issue detected!</string>
     <string name="drm_row_content_description">DRM: %s</string>
 
-    <string name="details_row_content_description">%1$s: %2$s</string>
+    <string name="details_row_content_description" tools:ignore="UnusedResources">%1$s: %2$s</string>
 
     <string name="known_issue_warning">Known issue(s) detected:</string>
 
@@ -359,7 +359,7 @@
     <string name="changelog_loading_error">Error loading changelog</string>
 
     <string name="settings_category_display">Display</string>
-    <string name="settings_dynamic_theme">Dynamic theme</string>
+    <string name="settings_dynamic_theme" tools:ignore="UnusedResources">Dynamic theme</string>
     <string name="settings_known_values_color_profiles">Show values for color profiles</string>
     <string name="settings_known_values_profile_levels">Show values for profile levels</string>
     <string name="settings_known_resolutions">Show supported resolutions</string>

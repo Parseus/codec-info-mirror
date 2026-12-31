@@ -88,7 +88,9 @@ class ToastCompat(context: Context) : Toast(context) {
 
             val inflate = context.getSystemService(LayoutInflater::class.java)
             val v = inflate.inflate(layoutId, null)
-            val tv = v.findViewById<TextView>(messageId) ?: return Toast.makeText(context, text, duration)
+            val tv =
+                v.findViewById<TextView>(messageId)
+                    ?: return Toast.makeText(context, text, duration)
             tv.text = text
 
             return ToastCompat(context).apply {

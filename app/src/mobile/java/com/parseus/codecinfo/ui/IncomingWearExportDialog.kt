@@ -43,6 +43,7 @@ fun IncomingWearExportDialog(
     onSaveToFile: () -> Unit,
     onEnableNotifications: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
 
@@ -56,7 +57,8 @@ fun IncomingWearExportDialog(
     ) {
         Surface(
             modifier =
-                Modifier.safeDrawingPadding()
+                modifier
+                    .safeDrawingPadding()
                     .widthIn(max = 560.dp)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             shape = AlertDialogDefaults.shape,

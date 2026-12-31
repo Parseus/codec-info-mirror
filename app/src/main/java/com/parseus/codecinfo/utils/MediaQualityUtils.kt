@@ -275,8 +275,10 @@ private fun formatValue(context: Context, value: Any?): String =
         is Boolean -> context.getBooleanString(value)
         is BooleanArray -> value.joinToString { context.getBooleanString(it) }
         is Array<*> -> value.joinToString { it.toParameterString(context.decimalSeparator) }
-        is Double, is Float, is DoubleArray, is FloatArray ->
-            value.toParameterString(context.decimalSeparator)
+        is Double,
+        is Float,
+        is DoubleArray,
+        is FloatArray -> value.toParameterString(context.decimalSeparator)
         else -> value.toString()
     }
 

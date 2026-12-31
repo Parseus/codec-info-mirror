@@ -43,7 +43,11 @@ import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
 
 @Composable
-fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
+fun FallbackWebBrowserDialog(
+    url: Uri,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val isLargeDialog =
         currentWindowAdaptiveInfoV2()
             .windowSizeClass
@@ -55,15 +59,17 @@ fun FallbackWebBrowserDialog(url: Uri, onDismissRequest: () -> Unit) {
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier =
-            if (isLargeDialog) {
-                Modifier.safeDrawingPadding()
-                    .padding(24.dp)
-                    .widthIn(max = 960.dp)
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.9f)
-            } else {
-                Modifier.fillMaxSize()
-            },
+            modifier.then(
+                if (isLargeDialog) {
+                    Modifier.safeDrawingPadding()
+                        .padding(24.dp)
+                        .widthIn(max = 960.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.9f)
+                } else {
+                    Modifier.fillMaxSize()
+                }
+            ),
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,

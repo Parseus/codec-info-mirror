@@ -30,7 +30,7 @@ class AppRatingViewModel(
     var debugForceOpenEnable: Boolean = false
 
     suspend fun monitor() {
-        settingsRepository.isLoaded.first { it }
+        settingsRepository.awaitLoaded()
         if (settingsRepository.installDays.first() == 0L) {
             settingsRepository.setInstallDays(System.currentTimeMillis())
         }
@@ -41,7 +41,7 @@ class AppRatingViewModel(
     suspend fun shouldShow(): Boolean {
         if (debugForceOpenEnable) return true
 
-        settingsRepository.isLoaded.first { it }
+        settingsRepository.awaitLoaded()
         if (!settingsRepository.isAgreeShowBottomSheet.first()) return false
 
         val now = System.currentTimeMillis()

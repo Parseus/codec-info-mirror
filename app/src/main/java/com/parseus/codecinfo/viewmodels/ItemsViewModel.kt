@@ -80,40 +80,39 @@ class ItemsViewModel : ViewModel() {
     fun loadData(context: Context) {
         if (_allAudioState.value != null || loadDataJob?.isActive == true) return
         val appContext = context.applicationContext
-        loadDataJob =
-            viewModelScope.launch {
-                appContext.settingsRepository.isLoaded.first { it }
+        loadDataJob = viewModelScope.launch {
+            appContext.settingsRepository.awaitLoaded()
 
-                val audioJob =
-                    launch(Dispatchers.IO) {
-                        trace("loadAudioCodecs") {
-                            _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
-                        }
-                    }
-                val videoJob =
-                    launch(Dispatchers.IO) {
-                        trace("loadVideoCodecs") {
-                            _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
-                        }
-                    }
+            val audioJob =
                 launch(Dispatchers.IO) {
-                    trace("loadDrmInfo") {
-                        _allDrmsState.update { getSimpleDrmInfoList(appContext) }
+                    trace("loadAudioCodecs") {
+                        _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
                     }
                 }
-
-                audioJob.join()
-                videoJob.join()
-
-                preCacheHotCodecs(appContext)
+            val videoJob =
+                launch(Dispatchers.IO) {
+                    trace("loadVideoCodecs") {
+                        _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
+                    }
+                }
+            launch(Dispatchers.IO) {
+                trace("loadDrmInfo") {
+                    _allDrmsState.update { getSimpleDrmInfoList(appContext) }
+                }
             }
+
+            audioJob.join()
+            videoJob.join()
+
+            preCacheHotCodecs(appContext)
+        }
     }
 
     fun refreshData(context: Context) =
         trace("refreshData") {
             val appContext = context.applicationContext
             viewModelScope.launch {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
 
                 preCacheJob?.cancel()
                 visiblePrefetchJob?.cancel()
@@ -151,7 +150,7 @@ class ItemsViewModel : ViewModel() {
         trace("refreshCodecs") {
             val appContext = context.applicationContext
             viewModelScope.launch {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
 
                 preCacheJob?.cancel()
                 visiblePrefetchJob?.cancel()
@@ -215,7 +214,7 @@ class ItemsViewModel : ViewModel() {
 
                     for (i in 0 until hotCodecs.size) {
                         if (!isActive || _isAmbientMode.value) break
-                        _activeScrollers.first { it.isEmpty() }
+                        _activeScrollers.first { it.isEmpty() }.let {}
                         val info = hotCodecs[i]
                         if (isDetailedCodecInfoCached(info.codecId, info.codecName)) continue
                         trace("preCache: ${info.codecName}") {
@@ -244,7 +243,7 @@ class ItemsViewModel : ViewModel() {
 
                     for (item in items) {
                         if (!isActive || _isAmbientMode.value) break
-                        _activeScrollers.first { it.isEmpty() }
+                        _activeScrollers.first { it.isEmpty() }.let {}
                         when (item) {
                             is CodecSimpleInfo -> {
                                 if (isDetailedCodecInfoCached(item.codecId, item.codecName))
@@ -288,7 +287,7 @@ class ItemsViewModel : ViewModel() {
             if (_allAudioState.value != null || loadDataJob?.isActive == true) return@trace
             val appContext = context.applicationContext
             viewModelScope.launch(Dispatchers.IO) {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
                 _allAudioState.update { getSimpleCodecInfoList(appContext, true) }
             }
         }
@@ -298,7 +297,7 @@ class ItemsViewModel : ViewModel() {
             if (_allVideoState.value != null || loadDataJob?.isActive == true) return@trace
             val appContext = context.applicationContext
             viewModelScope.launch(Dispatchers.IO) {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
                 _allVideoState.update { getSimpleCodecInfoList(appContext, false) }
             }
         }
@@ -308,7 +307,7 @@ class ItemsViewModel : ViewModel() {
             if (_allDrmsState.value != null || loadDataJob?.isActive == true) return@trace
             val appContext = context.applicationContext
             viewModelScope.launch(Dispatchers.IO) {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
                 _allDrmsState.update { getSimpleDrmInfoList(appContext) }
             }
         }
@@ -325,7 +324,7 @@ class ItemsViewModel : ViewModel() {
 
     fun selectTab(position: Int) {
         currentHomePage = position
-        _selectTabRequests.trySend(position)
+        _selectTabRequests.trySend(position).let {}
     }
 
     fun setAmbientMode(isAmbient: Boolean) {

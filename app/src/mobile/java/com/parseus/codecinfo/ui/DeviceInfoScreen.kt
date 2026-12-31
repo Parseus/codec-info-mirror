@@ -92,7 +92,8 @@ fun DeviceInfoScreen(
                 LazyColumn(
                     state = listState,
                     modifier =
-                        zoomModifier.fillMaxWidth()
+                        zoomModifier
+                            .fillMaxWidth()
                             .weight(1f, fill = isSidePane)
                             .verticalInteractiveScrollbar(listState)
                             .focusRestorer(),

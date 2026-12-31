@@ -98,6 +98,10 @@ class SettingsRepository(private val context: Context) {
     private val _isLoaded = MutableStateFlow(false)
     val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
+    suspend fun awaitLoaded() {
+        isLoaded.first { it }.let {}
+    }
+
     private val preferencesStateFlow: StateFlow<Preferences> =
         dataStore.data
             .catch { exception ->
@@ -219,12 +223,12 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setFilterType(value: String) {
         dataStore.edit { it[FILTER_TYPE] = value }
-        settingsStateFlow.first { it.filterType == value }
+        settingsStateFlow.first { it.filterType == value }.let {}
     }
 
     suspend fun setShowHwCodecsOnly(value: Boolean) {
         dataStore.edit { it[SHOW_HW_CODECS_ONLY] = value }
-        settingsStateFlow.first { it.showHwCodecsOnly == value }
+        settingsStateFlow.first { it.showHwCodecsOnly == value }.let {}
     }
 
     suspend fun setExportFormat(value: String) {

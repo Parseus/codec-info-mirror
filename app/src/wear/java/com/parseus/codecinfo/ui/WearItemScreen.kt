@@ -88,7 +88,8 @@ fun WearItemScreenContent(
                 -1L
             } else {
                 val visible = columnState.layoutInfo.visibleItems
-                if (visible.isEmpty()) -1L else packInts(visible.first().index, visible.last().index)
+                if (visible.isEmpty()) -1L
+                else packInts(visible.first().index, visible.last().index)
             }
         }
             .distinctUntilChanged()
@@ -97,9 +98,8 @@ fun WearItemScreenContent(
                 delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
                 val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
                 val endIndex =
-                    (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD).coerceAtMost(
-                        activeList.size - 1
-                    )
+                    (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                        .coerceAtMost(activeList.size - 1)
                 if (startIndex <= endIndex) {
                     val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)
                     for (i in startIndex..endIndex) {

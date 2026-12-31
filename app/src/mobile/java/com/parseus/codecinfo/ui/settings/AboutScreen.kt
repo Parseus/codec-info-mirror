@@ -1,6 +1,7 @@
 package com.parseus.codecinfo.ui.settings
 
 import android.content.res.Configuration
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,6 @@ import com.parseus.codecinfo.ui.LicenseDialog
 import com.parseus.codecinfo.ui.TooltipIconButton
 import com.parseus.codecinfo.ui.ZoomableContent
 import com.parseus.codecinfo.ui.exitUntilCollapsedIfScrollableBehavior
-import com.parseus.codecinfo.ui.externalLinks.ExternalLinksViewModel
 import com.parseus.codecinfo.ui.filterOwnProcessTextContextMenu
 import com.parseus.codecinfo.ui.rememberVerticalHingeSplit
 import com.parseus.codecinfo.ui.theme.CodecInfoTheme
@@ -91,8 +91,9 @@ fun AboutScreen(
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
     onRateAppClick: () -> Unit,
+    onPrefetchExternalLink: (Uri) -> Unit,
+    onLaunchExternalLink: (Uri) -> Unit,
     modifier: Modifier = Modifier,
-    externalLinksViewModel: ExternalLinksViewModel = viewModel(),
     aboutViewModel: AboutViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -106,8 +107,8 @@ fun AboutScreen(
 
     if (!hasPrefetched) {
         LaunchedEffect(Unit) {
-            externalLinksViewModel.setPrefetchedExternalLink(REPOSITORY_PAGE.toUri())
-            externalLinksViewModel.setPrefetchedExternalLink(ISSUE_PAGE.toUri())
+            onPrefetchExternalLink(REPOSITORY_PAGE.toUri())
+            onPrefetchExternalLink(ISSUE_PAGE.toUri())
             hasPrefetched = true
         }
     }
@@ -124,21 +125,16 @@ fun AboutScreen(
 
     val onChangelogClick = remember { { isChangelogVisible = true } }
     val onLicensesClick = remember { { showLicensesDialog = true } }
-    val onCodebergClick = remember {
-        {
-            externalLinksViewModel.setLaunchedExternalLink(REPOSITORY_PAGE.toUri())
+    val onCodebergClick =
+        remember(onLaunchExternalLink) {
+            { onLaunchExternalLink(REPOSITORY_PAGE.toUri()) }
         }
-    }
-    val onPrivacyPolicyClick = remember {
-        {
-            externalLinksViewModel.setLaunchedExternalLink(PRIVACY_POLICY_PAGE.toUri())
+    val onPrivacyPolicyClick =
+        remember(onLaunchExternalLink) {
+            { onLaunchExternalLink(PRIVACY_POLICY_PAGE.toUri()) }
         }
-    }
-    val onReportBugsClick = remember {
-        {
-            externalLinksViewModel.setLaunchedExternalLink(ISSUE_PAGE.toUri())
-        }
-    }
+    val onReportBugsClick =
+        remember(onLaunchExternalLink) { { onLaunchExternalLink(ISSUE_PAGE.toUri()) } }
     val onSendFeedbackClick =
         remember(context, snackbarHostState, coroutineScope) {
             {
@@ -196,7 +192,7 @@ fun AboutScreen(
                             .verticalInteractiveScrollbar(contentScrollState)
                             .verticalScroll(contentScrollState)
                             .focusRestorer()
-                            .padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                            .padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)
                 ) {
                     AboutMainActionsGroup(
                         onChangelogClick = onChangelogClick,
@@ -245,7 +241,7 @@ fun AboutScreen(
                                 .verticalInteractiveScrollbar(contentScrollState)
                                 .verticalScroll(contentScrollState)
                                 .focusRestorer()
-                                .padding(top = 8.dp, bottom = 16.dp),
+                                .padding(top = 8.dp, bottom = 16.dp)
                     ) {
                         AboutMainActionsGroup(
                             onChangelogClick = onChangelogClick,
@@ -273,7 +269,7 @@ fun AboutScreen(
                             .verticalInteractiveScrollbar(contentScrollState)
                             .verticalScroll(contentScrollState)
                             .focusRestorer()
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = 16.dp)
                 ) {
                     Card(
                         modifier =
@@ -324,7 +320,7 @@ fun AboutScreen(
             libraries = MOBILE_LIBRARIES,
             onDismiss = { showLicensesDialog = false },
             onLinkClicked = { url ->
-                externalLinksViewModel.setLaunchedExternalLink(url.toUri())
+                onLaunchExternalLink(url.toUri())
             },
         )
     }
@@ -538,7 +534,8 @@ private fun ChangelogBottomSheet(
             ZoomableContent { zoomModifier ->
                 Box(
                     modifier =
-                        zoomModifier.weight(1f, fill = false)
+                        zoomModifier
+                            .weight(1f, fill = false)
                             .verticalInteractiveScrollbar(changelogScrollState)
                             .verticalScroll(changelogScrollState)
                 ) {
@@ -600,7 +597,8 @@ private fun AboutScreenPreview() {
                 snackbarHostState = SnackbarHostState(),
                 onBackClick = {},
                 onRateAppClick = {},
-                externalLinksViewModel = viewModel<ExternalLinksViewModel>(),
+                onPrefetchExternalLink = {},
+                onLaunchExternalLink = {},
                 aboutViewModel = viewModel<AboutViewModel>(),
             )
         }

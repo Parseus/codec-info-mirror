@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.utils
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -75,8 +76,12 @@ private fun addSpatializerInfo(
         val isAvailable = spatializer.isAvailable
 
         val spatializerValue = buildString {
-            append("${context.getString(R.string.spatializer_available)}: ${context.getBooleanString(isAvailable)}, ")
-            append("${context.getString(R.string.spatializer_enabled)}: ${context.getBooleanString(isEnabled)}")
+            append(
+                "${context.getString(R.string.spatializer_available)}: ${context.getBooleanString(isAvailable)}, "
+            )
+            append(
+                "${context.getString(R.string.spatializer_enabled)}: ${context.getBooleanString(isEnabled)}"
+            )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 append('\n')
                 append(
@@ -230,7 +235,8 @@ private fun addDisplayModesInfo(
         val separator = context.decimalSeparator
         val modesString =
             modes.joinToString("\n") { mode ->
-                val refreshRate = "%.2f".format(Locale.ROOT, mode.refreshRate).replace(".", separator)
+                val refreshRate =
+                    "%.2f".format(Locale.ROOT, mode.refreshRate).replace(".", separator)
                 "${mode.physicalWidth}x${mode.physicalHeight} @ $refreshRate Hz"
             }
         propertyList.add(
@@ -327,6 +333,7 @@ private fun addDisplayHdrCapabilities(
     }
 }
 
+@SuppressLint("ObsoleteSdkInt") // Shared with minSdk 24 mobile/tv flavors.
 private fun addWideColorGamutInfo(
     context: Context,
     display: Display,

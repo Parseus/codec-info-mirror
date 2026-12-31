@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -46,7 +45,7 @@ fun ensureWearSurfaceUpdatesStarted(context: Context) {
 
 private suspend fun updateWearSurfacesOnSettingsChange(context: Context) {
     val settingsRepository = context.settingsRepository
-    settingsRepository.isLoaded.first { it }
+    settingsRepository.awaitLoaded()
     var previousSettings: WearSurfaceSettings? = null
     settingsRepository.settingsStateFlow
         .map {

@@ -125,7 +125,8 @@ val Context.decimalSeparator: String
 
 fun Any?.toParameterString(separator: String): String =
     when (this) {
-        is Double, is Float -> toString().replace(".", separator)
+        is Double,
+        is Float -> toString().replace(".", separator)
         is DoubleArray -> joinToString().replace(".", separator)
         is FloatArray -> joinToString().replace(".", separator)
         else -> toString()
@@ -324,7 +325,8 @@ fun Context.getPerAppLanguageTag(): String? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val locales = getSystemService<LocaleManager>()?.applicationLocales
     val tag = locales?.takeUnless { it.isEmpty }?.get(0)?.toLanguageTag()
-    // Map UN M.49 international English to en-GB for external apps/headers that don't recognize 001.
+    // Map UN M.49 international English to en-GB for external apps/headers that don't recognize
+    // 001.
     return if (tag.equals("en-001", ignoreCase = true)) "en-GB" else tag
 }
 

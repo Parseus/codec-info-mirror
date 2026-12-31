@@ -117,7 +117,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
                 )
             historyJob =
                 viewModelScope.launch(Dispatchers.IO) {
-                    appContext.settingsRepository.isLoaded.first { it }
+                    appContext.settingsRepository.awaitLoaded()
                     appContext.settingsRepository.searchHistory.collect { history ->
                         _suggestionState.update { it.copy(historySuggestions = history) }
                     }
@@ -138,7 +138,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
     private fun loadItems(appContext: Context) {
         loadItemsJob =
             viewModelScope.launch(Dispatchers.IO) {
-                appContext.settingsRepository.isLoaded.first { it }
+                appContext.settingsRepository.awaitLoaded()
 
                 try {
                     val audioDeferred = async {
@@ -178,7 +178,7 @@ class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
 
     fun requestExpand() {
         isSearchExpanded = true
-        _expandRequests.trySend(Unit)
+        _expandRequests.trySend(Unit).let {}
     }
 
     fun clearSearchQuery() {

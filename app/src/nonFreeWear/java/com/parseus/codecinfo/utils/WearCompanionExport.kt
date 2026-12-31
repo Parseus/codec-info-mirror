@@ -9,7 +9,7 @@ import com.google.android.gms.wearable.Wearable
 import com.parseus.codecinfo.data.ExportPayload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.nonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,7 +65,7 @@ suspend fun Context.sendExportToPhone(payload: ExportPayload): Boolean =
                     }
                     true
                 } finally {
-                    withContext(NonCancellable) {
+                    nonCancellable {
                         try {
                             channelClient.close(channel).await()
                         } catch (_: Exception) {}

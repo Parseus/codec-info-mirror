@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
@@ -63,6 +64,9 @@ private const val PRIVACY_POLICY_PAGE =
 private val SETTINGS_FLOW_DESTINATIONS =
     setOf(AppNavKey.Settings, AppNavKey.KeyboardShortcuts, AppNavKey.About)
 
+// Activity-scoped ViewModels are forwarded into Navigation 3 entries because each entry has its own
+// ViewModelStore.
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 fun TvCodecInfoApp(
     modifier: Modifier = Modifier,
@@ -240,7 +244,13 @@ fun TvCodecInfoApp(
                             )
                         }
                         entry<AppNavKey.DeviceInfo> {
-                            DeviceInfoRoute(mainViewModel)
+                            DeviceInfoRoute(
+                                onShareClick = {
+                                    mainViewModel.pushBackstack(
+                                        AppNavKey.Share(ExportScope.DeviceInfo)
+                                    )
+                                }
+                            )
                         }
                         entry<AppNavKey.DeviceIssues> {
                             DeviceIssuesRoute(
@@ -256,7 +266,11 @@ fun TvCodecInfoApp(
                         entry<AppNavKey.Details> { key ->
                             TvDetailsScreenWrapper(
                                 item = key.item,
-                                mainViewModel = mainViewModel,
+                                onShareClick = {
+                                    mainViewModel.pushBackstack(
+                                        AppNavKey.Share(ExportScope.fromItem(key.item))
+                                    )
+                                },
                                 onFallbackUrlChanged = externalLinksViewModel::setUrlOpened,
                             )
                         }
@@ -268,6 +282,7 @@ fun TvCodecInfoApp(
     }
 }
 
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 private fun ListRoute(
     mainViewModel: MainViewModel,
@@ -299,6 +314,7 @@ private fun ListRoute(
     )
 }
 
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 private fun SearchRoute(
     mainViewModel: MainViewModel,
@@ -421,7 +437,7 @@ private fun AboutRoute(
 }
 
 @Composable
-private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
+private fun DeviceInfoRoute(onShareClick: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val properties by
@@ -438,7 +454,7 @@ private fun DeviceInfoRoute(mainViewModel: MainViewModel) {
         onCopyFull = {
             context.copyToClipboard(resources.getString(R.string.app_name), it.toString())
         },
-        onShareClick = { mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.DeviceInfo)) },
+        onShareClick = onShareClick,
     )
 }
 
@@ -478,7 +494,7 @@ private fun DeviceIssuesRoute(onFallbackUrlChanged: (Uri?) -> Unit) {
 @Composable
 private fun TvDetailsScreenWrapper(
     item: SimpleInfo,
-    mainViewModel: MainViewModel,
+    onShareClick: () -> Unit,
     onFallbackUrlChanged: (Uri?) -> Unit,
     viewModel: DetailsViewModel = viewModel(),
 ) {
@@ -523,9 +539,7 @@ private fun TvDetailsScreenWrapper(
             onCopyFull = { property ->
                 context.copyToClipboard(resources.getString(R.string.app_name), property.toString())
             },
-            onShare = {
-                mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.fromItem(item)))
-            },
+            onShare = onShareClick,
             onOpenUrl = { url -> context.openUrlWithFallback(url) { fallbackUrl = it } },
         )
     }

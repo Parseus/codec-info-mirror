@@ -220,6 +220,7 @@ suspend fun getSimpleCodecInfoList(
                             return emptyObjectList()
                         }
 
+                    @SuppressLint("ObsoleteSdkInt") // Shared with minSdk 24 mobile/tv flavors.
                     val isOppoR9 = SDK_INT <= Build.VERSION_CODES.N_MR1 && Build.DEVICE == "R9"
                     if (
                         isOppoR9 &&
@@ -548,6 +549,7 @@ suspend fun getDetailedCodecInfo(
                         R.string.adaptive_playback,
                     )
 
+                    @SuppressLint("ObsoleteSdkInt") // Shared with minSdk 24 mobile/tv flavors.
                     if (SDK_INT >= Build.VERSION_CODES.O) {
                         propertyList.addFeature(
                             context,
@@ -692,7 +694,9 @@ suspend fun getDetailedCodecInfo(
                 if (SDK_INT >= Build.VERSION_CODES.S) {
                     bitrateModesString +=
                         "\n${context.getString(R.string.cbr_fd)}: " +
-                            bitrateModeSupport(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD)
+                            bitrateModeSupport(
+                                MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR_FD
+                            )
                 }
                 propertyList.add(
                     DetailsProperty(
@@ -885,6 +889,7 @@ private fun addDefaultFormatMetadata(
         )
     }
 
+    @SuppressLint("ObsoleteSdkInt") // Shared with minSdk 24 mobile/tv flavors.
     if (SDK_INT >= Build.VERSION_CODES.O && format.containsKey(MediaFormat.KEY_LATENCY)) {
         val latency = format.getInteger(MediaFormat.KEY_LATENCY)
         if (latency > 0) {
@@ -1240,10 +1245,9 @@ private fun getAudioCapabilities(
                         codecName.endsWith("wmaLossLess", true) ||
                         codecId.endsWith("wma-lossless") ->
                         sampleRateString(
-                            "8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48 · 88.2 · 96",
+                            "8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48 · 88.2 · 96"
                         )
-                    else ->
-                        sampleRateString("8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48")
+                    else -> sampleRateString("8 · 11.025 · 12 · 16 · 22.05 · 24 · 32 · 44.1 · 48")
                 }
 
             sampleRates.size > 1 ->

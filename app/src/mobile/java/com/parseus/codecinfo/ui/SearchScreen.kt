@@ -54,7 +54,8 @@ import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-class SearchListState internal constructor(
+class SearchListState
+internal constructor(
     val listState: LazyListState,
     val filterAudio: MutableState<Boolean>,
     val filterVideo: MutableState<Boolean>,
@@ -160,9 +161,10 @@ fun SearchScreen(
     val isVideoEmpty = videoResults.isEmpty()
     val isDrmEmpty = drmResults.isEmpty()
     val areResultsEmpty = isAudioEmpty && isVideoEmpty && isDrmEmpty
-    val exportItems = remember(filteredResults) {
-        audioResults.asList() + videoResults.asList() + drmResults.asList()
-    }
+    val exportItems =
+        remember(filteredResults) {
+            audioResults.asList() + videoResults.asList() + drmResults.asList()
+        }
     val selection = LocalExportSelection.current?.takeIf { it.searching }
     if (selection != null && !state.isLoading) {
         val key = "search:$filterAudio:$filterVideo:$filterDrm:$filterHwOnly:${state.query}"
@@ -197,8 +199,7 @@ fun SearchScreen(
             }
         } else {
             val warningPainter =
-                if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning)
-                else null
+                if (!isAudioEmpty || !isVideoEmpty) painterResource(R.drawable.ic_warning) else null
             val hardwarePainter =
                 if ((!isAudioEmpty || !isVideoEmpty) && resolvedShowHwIcon)
                     painterResource(R.drawable.ic_hardware)

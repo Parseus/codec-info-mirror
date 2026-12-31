@@ -80,8 +80,7 @@ fun TvKeyboardShortcutsScreen(
                     text = stringResource(R.string.keyboard_shortcuts),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier =
-                        Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
                 )
             }
             COMMON_KEYBOARD_SHORTCUTS.forEach { shortcut ->
@@ -114,9 +113,9 @@ private fun LazyListScope.shortcutItem(
         val isFocused by interactionSource.collectIsFocusedAsState()
         Surface(
             modifier =
-                Modifier.fillMaxWidth()
-                    .focusable(interactionSource = interactionSource)
-                    .semantics(mergeDescendants = true) {},
+                Modifier.fillMaxWidth().focusable(interactionSource = interactionSource).semantics(
+                    mergeDescendants = true
+                ) {},
             shape = MaterialTheme.shapes.medium,
             colors =
                 SurfaceDefaults.colors(

@@ -178,7 +178,8 @@ fun DetailsScreen(
                     columns = StaggeredGridCells.Adaptive(minSize = minColumnWidth),
                     state = gridState,
                     modifier =
-                        zoomModifier.weight(1f)
+                        zoomModifier
+                            .weight(1f)
                             .fillMaxWidth()
                             .verticalInteractiveScrollbar(gridState)
                             .focusRestorer()

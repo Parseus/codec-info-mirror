@@ -713,12 +713,10 @@ private fun SwitchPreference(
         onClick = { onCheckedChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier =
-            modifier
-                .pointerHoverIcon(PointerIcon.Hand)
-                .semantics {
-                    role = Role.Switch
-                    toggleableState = ToggleableState(checked)
-                },
+            modifier.pointerHoverIcon(PointerIcon.Hand).semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
         content = { Text(title) },
         supportingContent = subtitle?.let { { Text(text = it) } },
         leadingContent = iconResId?.let { { PreferenceIcon(it) } },

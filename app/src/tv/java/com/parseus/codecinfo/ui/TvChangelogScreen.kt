@@ -79,10 +79,11 @@ private fun TvChangelogScreenContent(
                             SurfaceDefaults.colors(
                                 containerColor =
                                     if (isFocused) MaterialTheme.colorScheme.surfaceVariant
-                                    else MaterialTheme.colorScheme.surface,
+                                    else MaterialTheme.colorScheme.surface
                             ),
                         modifier =
-                            Modifier.fillMaxWidth().focusable(interactionSource = interactionSource),
+                            Modifier.fillMaxWidth()
+                                .focusable(interactionSource = interactionSource),
                     ) {
                         Text(
                             text = stringResource(R.string.app_version, entry.version),
@@ -122,7 +123,7 @@ private fun ChangelogItem(change: String) {
             SurfaceDefaults.colors(
                 containerColor =
                     if (isFocused) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    else Color.Transparent,
+                    else Color.Transparent
             ),
         shape = RoundedCornerShape(4.dp),
         modifier = Modifier.fillMaxWidth().focusable(interactionSource = interactionSource),

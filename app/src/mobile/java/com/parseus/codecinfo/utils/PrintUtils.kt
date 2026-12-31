@@ -133,7 +133,8 @@ suspend fun buildPrintableReport(
                     )
                 )
             }
-            ExportScope.AllInfo, is ExportScope.Selection -> {
+            ExportScope.AllInfo,
+            is ExportScope.Selection -> {
                 title = getScopeShortLabel(context, scope)
                 val codecs = scope.reportCodecs(context)
                 for (codec in codecs) {
@@ -510,7 +511,10 @@ private class CodecInfoPrintDocumentAdapter(
         val labelLayout = label?.let { buildLayout(it, labelPaint, contentWidth) }
         val fullValueLayout = buildLayout(value, valuePaint, contentWidth)
         val labelOverhead = if (labelLayout != null) labelLayout.height + 2f else 0f
-        if (labelOverhead + fullValueLayout.height <= contentHeight || fullValueLayout.lineCount <= 1) {
+        if (
+            labelOverhead + fullValueLayout.height <= contentHeight ||
+                fullValueLayout.lineCount <= 1
+        ) {
             elements.add(
                 PrintElement.PropertyBlock(labelLayout, fullValueLayout, spaceAfterPx = 6f)
             )

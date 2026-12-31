@@ -144,8 +144,6 @@ android {
         ignoreWarnings = false
         warningsAsErrors = false
         lintConfig = rootProject.file("config/lint/lint.xml")
-        // Temporary: existing Slack Compose Lints errors only, to be burned down.
-        baseline = file("lint-baseline.xml")
     }
 }
 

@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.ObjectList
@@ -39,6 +40,7 @@ private data class DrawerItemData(
     val selected: Boolean = false,
 )
 
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 fun MainTvScreen(
     onItemClick: (SimpleInfo) -> Unit,
@@ -147,7 +149,9 @@ private fun MainTvScreenContent(
         isBackEnabled = drawerState.currentValue == DrawerValue.Open,
         onBackCompleted = {
             drawerState.setValue(DrawerValue.Closed)
-            runCatching { contentFocusRequester.requestFocus() }
+            try {
+                contentFocusRequester.requestFocus()
+            } catch (_: IllegalStateException) {}
         },
     )
 

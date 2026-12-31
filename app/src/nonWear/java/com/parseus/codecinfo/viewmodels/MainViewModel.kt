@@ -63,7 +63,7 @@ class MainViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     }
 
     fun requestExport(request: ExportRequest) {
-        _exportEvents.trySend(request)
+        _exportEvents.trySend(request).let {}
     }
 
     fun updateCurrentDetailItem(item: SimpleInfo?) {

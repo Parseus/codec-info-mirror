@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.annotation.SuppressLint
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnAfter
@@ -159,7 +160,7 @@ internal val PaneScaffoldDirective.hasTwoPanes: Boolean
 
 @Composable
 internal fun currentPaneDirective(
-    info: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
+    info: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 ): PaneScaffoldDirective {
     val size = LocalWindowInfo.current.containerDpSize
     val density = LocalDensity.current
@@ -214,6 +215,9 @@ private fun tabletopInsets(hinge: Rect): WindowInsets {
         .union(insets.only(WindowInsetsSides.Horizontal))
 }
 
+// Activity-scoped ViewModels are forwarded into Navigation 3 entries because each entry has its own
+// ViewModelStore.
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 fun CodecInfoApp(
     onSettingsClick: () -> Unit,
@@ -223,6 +227,7 @@ fun CodecInfoApp(
     onCopyCurrentItem: () -> Unit,
     onPasteIntoSearch: () -> Boolean,
     onToggleFullscreen: () -> Unit,
+    modifier: Modifier = Modifier,
     showFullscreenAction: Boolean = false,
     isFullscreenMode: Boolean = false,
     mainViewModel: MainViewModel = viewModel(),
@@ -262,9 +267,10 @@ fun CodecInfoApp(
     val focusManager = LocalFocusManager.current
     val hasChildFocus = remember { BooleanArray(1) }
 
-    val selection = rememberExportSelection(searchViewModel.isSearchExpanded) { items ->
-        mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
-    }
+    val selection =
+        rememberExportSelection(searchViewModel.isSearchExpanded) { items ->
+            mainViewModel.pushBackstack(AppNavKey.Share(ExportScope.Selection(items)))
+        }
     val searchListState = rememberSearchListState()
     LaunchedEffect(searchViewModel, searchListState) {
         snapshotFlow { searchViewModel.queryState.text.toString() }
@@ -275,7 +281,8 @@ fun CodecInfoApp(
             }
     }
 
-    // PagerState retains hasLookaheadOccurred after leaving ListDetailPaneScaffold's LookaheadScope,
+    // PagerState retains hasLookaheadOccurred after leaving ListDetailPaneScaffold's
+    // LookaheadScope,
     // which causes SinglePaneScene's non-lookahead measure passes to be ignored. Recreate per mode.
     val pagerState =
         key(isTwoPane) {
@@ -322,27 +329,31 @@ fun CodecInfoApp(
                 ListDetailPaneScaffoldDefaults.adaptStrategies(
                     listPaneAdaptStrategy =
                         if (tabletop) AdaptStrategy.Reflow(ListDetailPaneScaffoldRole.Detail)
-                        else AdaptStrategy.Hide,
+                        else AdaptStrategy.Hide
                 ),
             paneExpansionState = paneExpansionState,
             paneExpansionDragHandle =
                 if (splitAtHinge) null
-                else { state ->
-                    val interactionSource = remember { MutableInteractionSource() }
-                    VerticalDragHandle(
-                        modifier =
-                            Modifier.paneExpansionDraggable(
-                                    state = state,
-                                    minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
-                                    interactionSource = interactionSource,
-                                )
-                                .pointerHoverIcon(
-                                    PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
-                                )
-                                .testTag("PaneDragHandle"),
-                        interactionSource = interactionSource,
-                    )
-                },
+                else
+                    { state ->
+                        val interactionSource = remember { MutableInteractionSource() }
+                        VerticalDragHandle(
+                            modifier =
+                                Modifier.paneExpansionDraggable(
+                                        state = state,
+                                        minTouchTargetSize =
+                                            LocalMinimumInteractiveComponentSize.current,
+                                        interactionSource = interactionSource,
+                                    )
+                                    .pointerHoverIcon(
+                                        PointerIcon(
+                                            android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW
+                                        )
+                                    )
+                                    .testTag("PaneDragHandle"),
+                            interactionSource = interactionSource,
+                        )
+                    },
         )
 
     var needsRefresh by rememberSaveable { mutableStateOf(false) }
@@ -462,33 +473,32 @@ fun CodecInfoApp(
             currentDestination is AppNavKey.DeviceInfo ||
             currentDestination is AppNavKey.DeviceIssues
 
-    val searchBarContent: @Composable (SearchBarScrollBehavior?, Modifier) -> Unit = {
-        scrollBehavior,
-        searchModifier ->
-        CompositionLocalProvider(LocalExportSelection provides selection) {
-            ItemSearchBar(
-                viewModel = searchViewModel,
-                searchListState = searchListState,
-                modifier = searchModifier,
-                isWideScreen = isWideSearchBar,
-                showWarning = showWarning,
-                selectedItemProvider = selectedItemProvider,
-                scrollBehavior = scrollBehavior,
-                showFullscreenAction = showFullscreenAction,
-                isFullscreenMode = isFullscreenMode,
-                onItemClick = onItemClick,
-                onCopyName = onCopyName,
-                onCopyDetails = onCopyDetails,
-                onShare = onShare,
-                onSettingsClick = onSettingsClick,
-                onDeviceInfoClick = onDeviceInfoClick,
-                onDeviceIssuesClick = onDeviceIssuesClick,
-                onVoiceSearchClick = onVoiceSearchClick,
-                onShareDialogClick = onShareDetailed,
-                onToggleFullscreen = onToggleFullscreen,
-            )
+    val searchBarContent: @Composable (SearchBarScrollBehavior?, Modifier) -> Unit =
+        { scrollBehavior, searchModifier ->
+            CompositionLocalProvider(LocalExportSelection provides selection) {
+                ItemSearchBar(
+                    viewModel = searchViewModel,
+                    searchListState = searchListState,
+                    modifier = searchModifier,
+                    isWideScreen = isWideSearchBar,
+                    showWarning = showWarning,
+                    selectedItemProvider = selectedItemProvider,
+                    scrollBehavior = scrollBehavior,
+                    showFullscreenAction = showFullscreenAction,
+                    isFullscreenMode = isFullscreenMode,
+                    onItemClick = onItemClick,
+                    onCopyName = onCopyName,
+                    onCopyDetails = onCopyDetails,
+                    onShare = onShare,
+                    onSettingsClick = onSettingsClick,
+                    onDeviceInfoClick = onDeviceInfoClick,
+                    onDeviceIssuesClick = onDeviceIssuesClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onShareDialogClick = onShareDetailed,
+                    onToggleFullscreen = onToggleFullscreen,
+                )
+            }
         }
-    }
 
     val navigateBack: () -> Unit = {
         val poppedScreen = mainViewModel.popBackstack()
@@ -527,7 +537,8 @@ fun CodecInfoApp(
 
     Row(
         modifier =
-            Modifier.fillMaxSize()
+            modifier
+                .fillMaxSize()
                 // Exposes test tags as view IDs to UiAutomator for Baseline Profile generation.
                 .semantics { testTagsAsResourceId = true }
                 .onFocusChanged { hasChildFocus[0] = it.hasFocus }
@@ -679,7 +690,9 @@ fun CodecInfoApp(
                             WindowInsetsSides.End + WindowInsetsSides.Bottom
                         )
                     showFoldLayout && tabletop ->
-                        tabletopInsets(adaptiveInfo.windowPosture.separatingHorizontalHingeBounds.first())
+                        tabletopInsets(
+                            adaptiveInfo.windowPosture.separatingHorizontalHingeBounds.first()
+                        )
                     showFoldLayout || showOuterTopBar -> ScaffoldDefaults.contentWindowInsets
                     isCompactListScreen -> WindowInsets(0)
                     else ->
@@ -752,7 +765,11 @@ fun CodecInfoApp(
                                             Text(stringResource(R.string.no_item_selected))
                                         }
                                     }
-                                ) + ListDetailSceneStrategy.preferredPaneSize(width = 0.45f, height = 0.5f)
+                                ) +
+                                    ListDetailSceneStrategy.preferredPaneSize(
+                                        width = 0.45f,
+                                        height = 0.5f,
+                                    )
                         ) {
                             MainScreen(
                                 viewModel = itemsViewModel,
@@ -803,7 +820,10 @@ fun CodecInfoApp(
                                 snackbarHostState = snackbarHostState,
                                 onBackClick = { mainViewModel.popBackstack() },
                                 onRateAppClick = { launchStoreIntent(context) },
-                                externalLinksViewModel = externalLinksViewModel,
+                                onPrefetchExternalLink =
+                                    externalLinksViewModel::setPrefetchedExternalLink,
+                                onLaunchExternalLink =
+                                    externalLinksViewModel::setLaunchedExternalLink,
                             )
                         }
 
@@ -953,7 +973,9 @@ fun CodecInfoApp(
             ) {
                 NavDisplay(
                     modifier =
-                        Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+                        Modifier.fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding),
                     backStack = backstack,
                     entryDecorators = entryDecorators,
                     sceneStrategies = sceneStrategies,
@@ -1001,7 +1023,7 @@ private fun DetailsScreenWrapper(
     val isLoading = if (isMatchingState) uiState.isLoading else cachedDetails == null
 
     ReportDrawnAfter {
-        snapshotFlow { isLoading }.first { !it }
+        snapshotFlow { isLoading }.first { !it }.let {}
     }
 
     LaunchedEffect(key, refreshDetailsTrigger) {

@@ -524,7 +524,11 @@ private fun MutableObjectList<DetailsProperty>.addMetrics(
 
     vendorKeys.forEach { vendor ->
         val vendorLines = mutableListOf<String>()
-        (metrics.getMetric(vendor) as PersistableBundle).appendVendorMetrics("", vendorLines, separator)
+        (metrics.getMetric(vendor) as PersistableBundle).appendVendorMetrics(
+            "",
+            vendorLines,
+            separator,
+        )
         if (vendorLines.isNotEmpty()) {
             add(
                 DetailsProperty(
@@ -622,7 +626,8 @@ private fun PersistableBundle.appendVendorMetrics(
             bundle.keySet().none { bundle.getMetric(it) is PersistableBundle }
         }
 
-    val attributesString = attributes?.joinMetrics(attributes.keySet().sorted(), separator).orEmpty()
+    val attributesString =
+        attributes?.joinMetrics(attributes.keySet().sorted(), separator).orEmpty()
     val valuesString =
         if (valueKeys.singleOrNull() == "value") {
             getMetric("value").toMetricString(separator)
@@ -650,7 +655,9 @@ private fun PersistableBundle.appendVendorMetrics(
 }
 
 private fun PersistableBundle.joinMetrics(keys: List<String>, separator: String): String =
-    keys.joinToString { "$it = ${getMetric(it).toMetricString(separator)}" }
+    keys.joinToString {
+        "$it = ${getMetric(it).toMetricString(separator)}"
+    }
 
 private fun String.toMetricIndex(): Int? =
     METRIC_INDEX_REGEX.matchEntire(this)?.groupValues?.get(1)?.toIntOrNull()

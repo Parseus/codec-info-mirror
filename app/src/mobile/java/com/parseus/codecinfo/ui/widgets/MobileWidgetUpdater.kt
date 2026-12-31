@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -47,7 +46,7 @@ fun startMobileWidgetSettingsObserver(context: Context) {
 @Suppress("TooGenericExceptionCaught")
 private suspend fun updateMobileWidgetOnSettingsChange(context: Context) {
     val settingsRepository = context.settingsRepository
-    settingsRepository.isLoaded.first { it }
+    settingsRepository.awaitLoaded()
     var previousSnapshot: WidgetSettingsSnapshot? = null
     settingsRepository.settingsStateFlow
         .map {

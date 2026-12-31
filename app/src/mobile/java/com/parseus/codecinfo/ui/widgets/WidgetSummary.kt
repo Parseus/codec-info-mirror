@@ -11,7 +11,6 @@ import com.parseus.codecinfo.data.settingsRepository
 import com.parseus.codecinfo.utils.fastAny
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 data class WidgetSummary(
@@ -29,7 +28,7 @@ data class WidgetSummary(
 
 suspend fun loadWidgetSummary(context: Context): WidgetSummary =
     withContext(Dispatchers.IO) {
-        context.settingsRepository.isLoaded.first { it }
+        context.settingsRepository.awaitLoaded()
         val audioDeferred = async { getSimpleCodecInfoList(context, isAudio = true) }
         val videoDeferred = async { getSimpleCodecInfoList(context, isAudio = false) }
         val drmDeferred = async { getSimpleDrmInfoList(context) }

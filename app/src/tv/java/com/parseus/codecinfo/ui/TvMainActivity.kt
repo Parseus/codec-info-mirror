@@ -39,7 +39,6 @@ import com.parseus.codecinfo.viewmodels.AppRatingViewModel
 import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.MainViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class TvMainActivity : BaseCodecInfoActivity() {
@@ -59,7 +58,7 @@ class TvMainActivity : BaseCodecInfoActivity() {
             splashScreen.setKeepOnScreenCondition { !mainViewModel.isSettingsLoaded }
 
             lifecycleScope.launch {
-                settingsRepository.isLoaded.first { it }
+                settingsRepository.awaitLoaded()
                 mainViewModel.isSettingsLoaded = true
             }
 

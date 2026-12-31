@@ -343,7 +343,7 @@
     <string name="settings_known_resolutions">Pokaż obsługiwane rozdzielczości</string>
     <string name="settings_show_hw_icon">Oznacz kodeki sprzętowe</string>
     <string name="settings_save_details_to_logcat">Zapisuj szczegóły kodeków i systemów DRM w Logcat</string>
-    <string name="settings_export_drm_identifiers">Dołączaj identyfikatory i statystyki DRM do eksportowanych danych i logach</string>
+    <string name="settings_export_drm_identifiers">Dołączaj identyfikatory i statystyki DRM do eksportowanych danych i logów</string>
 
     <string name="settings_category_sorting_filtering">Sortowanie i filtrowanie</string>
     <string name="settings_filter_codec">Filtruj kodeki</string>

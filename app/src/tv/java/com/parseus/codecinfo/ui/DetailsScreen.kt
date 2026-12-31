@@ -229,8 +229,7 @@ private fun KnownProblemItem(
             if (problem.urls.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val linkStyles = rememberLinkStyles(MaterialTheme.colorScheme.primary)
-                val onLinkClick =
-                    remember(onOpenUrl) { { url: String -> onOpenUrl(url.toUri()) } }
+                val onLinkClick = remember(onOpenUrl) { { url: String -> onOpenUrl(url.toUri()) } }
                 problem.urls.forEach { url ->
                     val bulletedUrl = rememberBulletedUrl(url, linkStyles, onLinkClick)
                     Text(
@@ -570,7 +569,7 @@ private fun DetailsScreenSkeleton(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         colors =
                             SurfaceDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
                             ),
                         shape = MaterialTheme.shapes.medium,
                     ) {

@@ -60,7 +60,8 @@ fun LicenseDialog(
                 LazyColumn(
                     state = listState,
                     modifier =
-                        zoomModifier.fillMaxWidth()
+                        zoomModifier
+                            .fillMaxWidth()
                             .filterOwnProcessTextContextMenu(appName)
                             .verticalInteractiveScrollbar(listState),
                     contentPadding = PaddingValues(vertical = 8.dp),

@@ -101,8 +101,9 @@ private fun deviceMetadata(): DeviceMetadataDto =
 
 internal suspend fun ExportScope.reportCodecs(context: Context): List<CodecSimpleInfo> =
     if (this is ExportScope.Selection) items.filterIsInstance<CodecSimpleInfo>()
-    else getSimpleCodecInfoList(context, true).asList() +
-        getSimpleCodecInfoList(context, false).asList()
+    else
+        getSimpleCodecInfoList(context, true).asList() +
+            getSimpleCodecInfoList(context, false).asList()
 
 internal fun ExportScope.reportDrms(context: Context): List<DrmSimpleInfo> =
     if (this is ExportScope.Selection) items.filterIsInstance<DrmSimpleInfo>()
@@ -290,7 +291,8 @@ private suspend fun buildJsonContent(
                     drms = drms,
                 )
             }
-            ExportScope.AllInfo, is ExportScope.Selection -> {
+            ExportScope.AllInfo,
+            is ExportScope.Selection -> {
                 val simpleCodecs = scope.reportCodecs(context)
                 val codecs = simpleCodecs.map { info ->
                     val props =
@@ -442,7 +444,8 @@ private suspend fun buildMarkdownContent(
                 appendLine("- **${drm.drmName}** (`${drm.drmUuid}`)")
             }
         }
-        ExportScope.AllInfo, is ExportScope.Selection -> {
+        ExportScope.AllInfo,
+        is ExportScope.Selection -> {
             appendLine("# ${getScopeShortLabel(context, scope)}")
             appendLine()
             appendLine(deviceLine)

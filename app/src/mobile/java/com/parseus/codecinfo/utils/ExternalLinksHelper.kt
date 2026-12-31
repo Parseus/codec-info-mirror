@@ -101,7 +101,9 @@ class ExternalLinksHelper(context: Context, lifecycle: Lifecycle) : DefaultLifec
         customTabsBindJob?.cancel()
         customTabsBindJob = null
         customTabsConnection?.let {
-            runCatching { appContext.unbindService(it) }
+            try {
+                appContext.unbindService(it)
+            } catch (_: Exception) {}
             customTabsClient = null
             customTabsConnection = null
             customTabsSession = null

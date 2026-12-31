@@ -66,7 +66,11 @@ private fun TvQrCodeDialogContent(
     onDismiss: () -> Unit = {},
 ) {
     val closeFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { closeFocusRequester.requestFocus() } }
+    LaunchedEffect(Unit) {
+        try {
+            closeFocusRequester.requestFocus()
+        } catch (_: IllegalStateException) {}
+    }
 
     Surface(
         modifier = modifier.padding(horizontal = 48.dp, vertical = 28.dp),

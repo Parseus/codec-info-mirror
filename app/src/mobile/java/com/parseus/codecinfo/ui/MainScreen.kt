@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.annotation.SuppressLint
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.collection.mutableObjectListOf
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+// Forwards Activity-scoped ViewModels received from CodecInfoApp across Navigation 3 entries.
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 fun MainScreen(
     showTopBar: Boolean,
@@ -320,6 +323,7 @@ private fun MainScreenContent(
     }
 }
 
+@SuppressLint("ComposeViewModelForwarding")
 @Composable
 private fun MainPagerContent(
     page: Int,

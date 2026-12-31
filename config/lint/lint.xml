@@ -4,4 +4,19 @@
     <issue id="NewApi" severity="error" />
     <issue id="InlinedApi" severity="error" />
     <issue id="MissingPermission" severity="error" />
+
+    <!-- Android TV launcher banners intentionally ship only in drawable-xhdpi (320x180px). -->
+    <issue id="IconMissingDensityFolder">
+        <ignore regexp="src/tv.*/res" />
+    </issue>
+
+    <!-- Adaptive launcher icon folder in main/ is needed for minSdk 24 mobile/tv flavors. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore regexp="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+
+    <!-- LeakCanary / Plumber 3.0-alpha-9+ requires minSdk 26; mobile/tv flavors target minSdk 24. -->
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="com\.squareup\.leakcanary:(leakcanary|plumber)-android" />
+    </issue>
 </lint>

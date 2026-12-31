@@ -73,9 +73,13 @@ internal class ZoomState(initialZoom: Float = 1f) {
         }
 
         when (event.key) {
-            Key.Plus, Key.Equals, Key.NumPadAdd -> zoomIn()
-            Key.Minus, Key.NumPadSubtract -> zoomOut()
-            Key.Zero, Key.NumPad0 -> reset()
+            Key.Plus,
+            Key.Equals,
+            Key.NumPadAdd -> zoomIn()
+            Key.Minus,
+            Key.NumPadSubtract -> zoomOut()
+            Key.Zero,
+            Key.NumPad0 -> reset()
             else -> return false
         }
         return true
@@ -86,8 +90,7 @@ internal class ZoomState(initialZoom: Float = 1f) {
         private const val MAX_ZOOM = 3f
         private const val ZOOM_STEP = 1.1f
 
-        val Saver: Saver<ZoomState, Float> =
-            Saver(save = { it.zoom }, restore = { ZoomState(it) })
+        val Saver: Saver<ZoomState, Float> = Saver(save = { it.zoom }, restore = { ZoomState(it) })
     }
 }
 

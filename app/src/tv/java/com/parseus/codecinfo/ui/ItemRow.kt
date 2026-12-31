@@ -148,9 +148,7 @@ fun TvCodecItem(
             ) {
                 Text(
                     text =
-                        stringResource(
-                            if (codec.isEncoder) R.string.encoder else R.string.decoder
-                        ),
+                        stringResource(if (codec.isEncoder) R.string.encoder else R.string.decoder),
                     style = MaterialTheme.typography.labelMedium,
                     color = supportingColor,
                 )

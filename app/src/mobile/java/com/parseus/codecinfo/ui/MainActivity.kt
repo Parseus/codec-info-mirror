@@ -72,7 +72,6 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -224,9 +223,10 @@ class MainActivity : BaseCodecInfoActivity() {
 
                     val openedUrl by externalLinksViewModel.urlOpened.collectAsStateWithLifecycle()
                     openedUrl?.let {
-                        FallbackWebBrowserDialog(it) {
-                            externalLinksViewModel.setUrlOpened(null)
-                        }
+                        FallbackWebBrowserDialog(
+                            url = it,
+                            onDismissRequest = { externalLinksViewModel.setUrlOpened(null) },
+                        )
                     }
 
                     WearExportDialogHost(
@@ -634,7 +634,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 launch(Dispatchers.IO) {
                     applicationContext.isVoiceSearchAvailable()
                 }
-                settingsRepository.isLoaded.first { it }
+                settingsRepository.awaitLoaded()
                 mainViewModel.isSettingsLoaded = true
 
                 settingsRepository.settingsStateFlow
@@ -661,9 +661,7 @@ class MainActivity : BaseCodecInfoActivity() {
                 if (WearExportStore.pendingExport.value == null) {
                     cancelWearExportNotification(this@MainActivity)
                 }
-                mainViewModel.snackbarHostState.showSnackbar(
-                    getString(R.string.export_saved_error)
-                )
+                mainViewModel.snackbarHostState.showSnackbar(getString(R.string.export_saved_error))
                 return@launch
             }
             val shareIntent =

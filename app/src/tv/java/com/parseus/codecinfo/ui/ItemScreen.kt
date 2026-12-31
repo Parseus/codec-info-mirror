@@ -182,7 +182,8 @@ fun ItemScreen(
                             delay(ItemsViewModel.VISIBLE_PREFETCH_DEBOUNCE)
                             val startIndex = unpackInt1(packedRange).coerceAtLeast(0)
                             val endIndex =
-                                (unpackInt2(packedRange) + ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
+                                (unpackInt2(packedRange) +
+                                        ItemsViewModel.VISIBLE_PREFETCH_LOOKAHEAD)
                                     .coerceAtMost(activeList.size - 1)
                             if (startIndex <= endIndex) {
                                 val visibleItems = ArrayList<SimpleInfo>(endIndex - startIndex + 1)

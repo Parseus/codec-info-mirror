@@ -1,5 +1,6 @@
 package com.parseus.codecinfo.ui
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -38,6 +39,7 @@ import com.parseus.codecinfo.data.CodecSimpleInfo
 import com.parseus.codecinfo.data.DrmSimpleInfo
 import com.parseus.codecinfo.data.SimpleInfo
 
+@SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalExportSelection = staticCompositionLocalOf<ExportSelection?> { null }
 
 private val SimpleInfo.selectionKey: String
@@ -64,8 +66,10 @@ internal class ExportSelection(
 ) {
     var searching by mutableStateOf(searchExpanded)
         private set
+
     var source by mutableStateOf(emptyList<SimpleInfo>(), referentialEqualityPolicy())
         private set
+
     private var scope = ""
     private var anchor = ""
     private var selectedKeys by mutableStateOf(emptySet<String>())
@@ -144,15 +148,21 @@ internal class ExportSelection(
 
 internal fun Modifier.selectAllForExport(selection: ExportSelection?): Modifier =
     if (selection == null) this
-    else onPreviewKeyEvent { event ->
-        if (event.type == KeyEventType.KeyDown && event.key == Key.A && event.isCtrlPressed &&
-            !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed &&
-            selection.source.isNotEmpty()
-        ) {
-            selection.selectAll()
-            true
-        } else false
-    }
+    else
+        onPreviewKeyEvent { event ->
+            if (
+                event.type == KeyEventType.KeyDown &&
+                    event.key == Key.A &&
+                    event.isCtrlPressed &&
+                    !event.isAltPressed &&
+                    !event.isMetaPressed &&
+                    !event.isShiftPressed &&
+                    selection.source.isNotEmpty()
+            ) {
+                selection.selectAll()
+                true
+            } else false
+        }
 
 internal fun Modifier.selectForExport(
     selection: ExportSelection?,
@@ -160,26 +170,28 @@ internal fun Modifier.selectForExport(
     item: SimpleInfo,
 ): Modifier =
     if (selection == null) this
-    else pointerInput(selection, list, item) {
-        awaitEachGesture {
-            val down = awaitFirstDown(pass = PointerEventPass.Initial)
-            val keys = currentEvent.keyboardModifiers
-            val isAllowedPointer =
-                when (down.type) {
-                    PointerType.Mouse -> currentEvent.buttons.isPrimaryPressed
-                    PointerType.Touch,
-                    PointerType.Stylus -> true
-                    else -> false
+    else
+        pointerInput(selection, list, item) {
+            awaitEachGesture {
+                val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                val keys = currentEvent.keyboardModifiers
+                val isAllowedPointer =
+                    when (down.type) {
+                        PointerType.Mouse -> currentEvent.buttons.isPrimaryPressed
+                        PointerType.Touch,
+                        PointerType.Stylus -> true
+                        else -> false
+                    }
+                if (!isAllowedPointer || (!keys.isCtrlPressed && !keys.isShiftPressed)) {
+                    return@awaitEachGesture
                 }
-            if (!isAllowedPointer || (!keys.isCtrlPressed && !keys.isShiftPressed)) {
-                return@awaitEachGesture
+                down.consume()
+                val up =
+                    waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                up.consume()
+                selection.select(list, item, keys.isCtrlPressed, keys.isShiftPressed)
             }
-            down.consume()
-            val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
-            up.consume()
-            selection.select(list, item, keys.isCtrlPressed, keys.isShiftPressed)
         }
-    }
 
 @Composable
 internal fun ExportSelectionActions(selection: ExportSelection?, list: List<SimpleInfo>) {

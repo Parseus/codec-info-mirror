@@ -192,7 +192,8 @@ fun CodecItem(
 
     val isRowSelected =
         if (isSelectedProvider != null) {
-            val selected by remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
+            val selected by
+                remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
             selected
         } else {
             isSelected
@@ -266,7 +267,11 @@ fun CodecItem(
                     drawItemDragDecoration(
                         label =
                             selection?.dragGroup(codec)?.let {
-                                resources.getQuantityString(R.plurals.export_selection, it.size, it.size)
+                                resources.getQuantityString(
+                                    R.plurals.export_selection,
+                                    it.size,
+                                    it.size,
+                                )
                             } ?: codec.codecName,
                         textMeasurer = textMeasurer,
                         textStyle = dragTextStyle,
@@ -434,7 +439,8 @@ fun DrmItem(
 
     val isRowSelected =
         if (isSelectedProvider != null) {
-            val selected by remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
+            val selected by
+                remember(isSelectedProvider) { computedStateOf { isSelectedProvider() } }
             selected
         } else {
             isSelected
@@ -504,7 +510,11 @@ fun DrmItem(
                     drawItemDragDecoration(
                         label =
                             selection?.dragGroup(drm)?.let {
-                                resources.getQuantityString(R.plurals.export_selection, it.size, it.size)
+                                resources.getQuantityString(
+                                    R.plurals.export_selection,
+                                    it.size,
+                                    it.size,
+                                )
                             } ?: drm.drmName,
                         textMeasurer = textMeasurer,
                         textStyle = dragTextStyle,
@@ -514,7 +524,12 @@ fun DrmItem(
                     )
                 },
                 transferData = { _ ->
-                    createItemDragTransferData(drm, rowResources.drmCategoryLabel, activity, selection)
+                    createItemDragTransferData(
+                        drm,
+                        rowResources.drmCategoryLabel,
+                        activity,
+                        selection,
+                    )
                 },
             )
 
@@ -852,8 +867,9 @@ private fun DrawScope.drawItemDragDecoration(
     )
 }
 
-private fun ExportSelection.dragGroup(item: SimpleInfo): Set<SimpleInfo>? =
-    items.takeIf { it.size > 1 && item in it }
+private fun ExportSelection.dragGroup(item: SimpleInfo): Set<SimpleInfo>? = items.takeIf {
+    it.size > 1 && item in it
+}
 
 internal fun createItemDragTransferData(
     item: SimpleInfo,

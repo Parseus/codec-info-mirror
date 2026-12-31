@@ -62,7 +62,6 @@ import com.parseus.codecinfo.viewmodels.ItemsViewModel
 import com.parseus.codecinfo.viewmodels.SearchViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class WearMainActivity : BaseCodecInfoActivity() {
@@ -115,7 +114,7 @@ class WearMainActivity : BaseCodecInfoActivity() {
             splashScreen.setKeepOnScreenCondition { !isSettingsLoaded }
 
             lifecycleScope.launch {
-                settingsRepository.isLoaded.first { it }
+                settingsRepository.awaitLoaded()
                 isSettingsLoaded = true
             }
             ensureWearSurfaceUpdatesStarted(applicationContext)

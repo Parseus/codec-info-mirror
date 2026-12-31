@@ -60,6 +60,7 @@ fun ShareSelectionDialog(
     onFormatSelected: (ExportFormat) -> Unit,
     onActionSelected: (ExportRequest) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     initialScope: ExportScope? = null,
 ) {
     val context = LocalContext.current
@@ -117,7 +118,8 @@ fun ShareSelectionDialog(
 
     Surface(
         modifier =
-            Modifier.safeDrawingPadding()
+            modifier
+                .safeDrawingPadding()
                 .widthIn(max = 560.dp)
                 .padding(horizontal = 24.dp, vertical = 16.dp),
         shape = AlertDialogDefaults.shape,
