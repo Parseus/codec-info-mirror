@@ -51,6 +51,7 @@ val COMMON_LIBRARIES: ObjectList<Library> =
             LicenseType.APACHE2,
         ),
         Library("LeakCanary", "https://github.com/square/leakcanary", LicenseType.APACHE2),
+        Library("MaterialKolor", "https://github.com/jordond/materialkolor", LicenseType.MIT),
         Library("Okio", "https://github.com/lysine-dev/okio", LicenseType.APACHE2),
     )
 
