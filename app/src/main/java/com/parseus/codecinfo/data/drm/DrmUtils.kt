@@ -693,11 +693,17 @@ private fun saveToLogcat(
     val settings = context.settingsRepository.getSettingsSync()
     val saveDetailsToLogcat = settings.saveDetailsToLogcat
     if (saveDetailsToLogcat) {
+        val loggableDetails =
+            if (settings.exportDrmIdentifiers) {
+                detailsList
+            } else {
+                detailsList.withoutSensitiveProperties()
+            }
         if (drmVendor != null) {
             Log.i("DrmUtils", "DRM: ${drmVendor.getSimpleInfo(context)}")
         } else {
             Log.i("DrmUtils", "DRM UUID: $drmUUID")
         }
-        Log.i("DrmUtils", detailsList.joinToString("\n"))
+        Log.i("DrmUtils", loggableDetails.joinToString("\n"))
     }
 }
