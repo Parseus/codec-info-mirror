@@ -73,7 +73,13 @@ fun UiAutomatorTestScope.testSearch() {
     requireObjectByTag("SearchField").text = "avc"
     device.waitForIdle()
 
-    requireObjectByTag("SearchList").requireElement("Search result") { isCodecRow() }.click()
+    // SearchList may initially be empty during the query debounce or recreated after loading, so
+    // wait for a codec row inside the current SearchList rather than holding a single SearchList
+    // UiObject2 reference.
+    requireElement("Search result", 10000L) {
+            isCodecRow() && hasAncestor { hasTag("SearchList") }
+        }
+        .click()
     device.waitForIdle()
     requireDetailsList()
     closeDetails()

@@ -27,6 +27,15 @@ private const val SETTLED_INTERVAL_MS = 200L
 
 fun AccessibilityNodeInfo.hasTag(tag: String): Boolean = viewIdResourceName == tag
 
+fun AccessibilityNodeInfo.hasAncestor(block: AccessibilityNodeInfo.() -> Boolean): Boolean {
+    var current = parent
+    while (current != null) {
+        if (current.block()) return true
+        current = current.parent
+    }
+    return false
+}
+
 fun AccessibilityNodeInfo.hasDescription(description: String): Boolean =
     contentDescription?.toString() == description
 
