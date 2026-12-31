@@ -1,7 +1,11 @@
-<p><i>Codec Info</i> is a simple tool that provides detailed listing of multimedia encoders and decoders (codecs) that are available on your Android device.</p>
+<p><i>Codec Info</i> provides a detailed listing of multimedia encoders, decoders (codecs), DRM systems and multimedia capabilities available on your Android phone, tablet, Chromebook, TV or Wear OS watch.</p>
 <p><br><b>Features:</b></p><ul>
-<li>Get info about audio codecs (max supported instances, input channels, bitrate range, sample rates and tunneled playback)</li>
-<li>Get info about video codecs (max resolution, frame rate, color profiles, adaptive playback, secure decryption and more)</li>
-<li>Easily share codec info with others</li>
-<li>No ads!</li></ul>
+<li>Get info about audio codecs (max supported instances, input channels, bitrate range, sample rates, PCM encodings, latency and tunneled playback)</li>
+<li>Get info about video codecs (max resolution, frame rates, performance points, color formats, profile levels, adaptive playback, HDR editing, secure decryption and more)</li>
+<li>Get info about DRM systems supported by the device (including Widevine, PlayReady, ClearKey and WisePlay)</li>
+<li>View multimedia-specific device info (display HDR, wide color gamut, audio capabilities and media performance class)</li>
+<li>Search across codecs and DRMs, filter hardware-accelerated codecs, and sort results</li>
+<li>Export, share or print codec, DRM and device info in TXT, JSON or Markdown format</li>
+<li>Home screen widget, app shortcuts and adaptive layouts for large screens and foldables</li>
+<li>No ads, no analytics and no user accounts!</li></ul>
 <p><br><b>NOTE:</b> Available info may vary depending on a device and the Android version. Bluetooth codecs are NOT supported.</p>

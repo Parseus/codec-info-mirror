@@ -1,1 +1,1 @@
-detailierte Auflistung der auf dem Gerät verfügbaren Multimedia-Codecs
+Detaillierte Auflistung der Multimedia-Codecs und DRM-Systeme auf dem Gerät

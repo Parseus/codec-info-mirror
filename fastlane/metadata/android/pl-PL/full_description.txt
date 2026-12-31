@@ -1,0 +1,11 @@
+<p><i>Codec Info</i> udostępnia szczegółową listę enkoderów i dekoderów multimedialnych (kodeków), systemów DRM oraz możliwości multimedialnych Twojego telefonu, tabletu, Chromebooka, telewizora z Android TV lub zegarka z Wear OS.</p>
+<p><br><b>Funkcje:</b></p><ul>
+<li>Informacje o kodekach audio (maks. liczba instancji, kanały wejściowe, zakres przepływności, częstotliwości próbkowania, sposoby kodowania PCM, opóźnienie i odtwarzanie tunelowane)</li>
+<li>Informacje o kodekach wideo (maks. rozdzielczość, liczba klatek na sekundę, punkty wydajności, formaty kolorów, poziomy profili, odtwarzanie adaptacyjne, edycja HDR, bezpieczne odszyfrowywanie i inne)</li>
+<li>Informacje o systemach DRM obsługiwanych przez urządzenie (m.in. Widevine, PlayReady, ClearKey i WisePlay)</li>
+<li>Informacje multimedialne o urządzeniu (obsługa HDR ekranu, szeroka gama kolorów, funkcje audio i klasa wydajności multimedialnej)</li>
+<li>Wyszukiwanie wśród kodeków i systemów DRM, filtrowanie kodeków z akceleracją sprzętową oraz sortowanie wyników</li>
+<li>Eksportowanie, udostępnianie i drukowanie informacji o kodekach, systemach DRM i urządzeniu w formacie TXT, JSON lub Markdown</li>
+<li>Widżet na ekran główny, skróty do aplikacji oraz adaptacyjne układy dla dużych i składanych ekranów</li>
+<li>Bez reklam, analityki i kont użytkowników!</li></ul>
+<p><br><b>UWAGA:</b> Zakres dostępnych informacji może się różnić w zależności od urządzenia i wersji Androida. Kodeki Bluetooth NIE są obsługiwane.</p>
