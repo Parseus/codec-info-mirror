@@ -346,6 +346,21 @@ dependencies {
                 "core 1.20.0 merged core-ktx; align transitive core-ktx to avoid duplicate classes on the classpath"
             )
         }
+        implementation(libs.androidx.versionedparcelable) {
+            because(
+                "1.2.1 avoids class initialization during unparceling for non-VersionedParcelable classes"
+            )
+        }
+        implementation(libs.androidx.room.runtime) {
+            because(
+                "2.8.5 fixes Flow race conditions, auto-close deadlocks, and closed-database handling for WorkManager's WorkDatabase"
+            )
+        }
+        implementation(libs.androidx.work.runtime) {
+            because(
+                "2.12.0 reduces PackageManagerService lock contention during WorkManager startup and raises minSdk to 24"
+            )
+        }
         "nonFreeImplementation"(libs.androidx.fragment) {
             because(
                 "play-services-basement transitively requests fragment 1.1.0, which fails ActivityResult lint checks"
