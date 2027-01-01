@@ -135,8 +135,14 @@ fun UiAutomatorTestScope.swipeToTab(direction: Direction, targetTab: String) {
 }
 
 fun UiAutomatorTestScope.testSettingsRefresh() {
+    waitForStableInActiveWindow()
     requireObjectByTag("SettingsButton").click()
     device.waitForIdle()
+    if (findObjectByTag("SettingsList", 5000L) == null) {
+        waitForStableInActiveWindow()
+        findObjectByTag("SettingsButton")?.click()
+        device.waitForIdle()
+    }
 
     // Toggle "Show an indicator on hardware codecs"
     val setting =

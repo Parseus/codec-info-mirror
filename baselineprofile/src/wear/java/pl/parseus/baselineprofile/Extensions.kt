@@ -194,8 +194,23 @@ fun UiAutomatorTestScope.testSearch() {
     )
 
     requireObjectByTag("SearchList", 10000L)
-        .requireElement("Search result") { isCodecRow() }
-        .click()
+
+    // Results load asynchronously and may sit below the search and clear buttons on small
+    // watch screens, so poll and scroll down until a codec row is composed.
+    val deadline = SystemClock.uptimeMillis() + 10000L
+    var result: UiObject2? = null
+    while (result == null) {
+        result =
+            try {
+                findObjectByTag("SearchList", 1000L)
+                    ?.scrollToElementOrNullSafely(Direction.DOWN) { isCodecRow() }
+            } catch (_: StaleObjectException) {
+                null
+            }
+        if (result != null || SystemClock.uptimeMillis() >= deadline) break
+        SystemClock.sleep(200L)
+    }
+    checkNotNull(result) { "Search result not found" }.click()
     device.waitForIdle()
 
     scrollAndFlingDetails()
