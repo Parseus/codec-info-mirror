@@ -263,6 +263,14 @@
     <string name="spatializer_head_tracker_available">Dostępność śledzenia ruchów głowy</string>
     <string name="spatializer_channel_masks">Maski kanałów</string>
     <string name="direct_playback_info">Obsługa odtwarzania bezpośredniego (passthrough)</string>
+    <string name="hdmi_audio_max_channels">Maks. liczba kanałów: %1$d</string>
+    <string name="fire_os_audio_capabilities">Możliwości platformy audio Fire OS</string>
+    <string name="fire_os_audio_atmos">Dolby Atmos</string>
+    <string name="fire_os_audio_ddplus_mixing">Miksowanie Dolby Digital Plus</string>
+    <string name="fire_os_audio_pcm_mixing">Miksowanie PCM</string>
+    <string name="fire_os_audio_high_res_mixing">wysoka rozdzielczość</string>
+    <string name="fire_os_audio_continuous">Ciągły dźwięk</string>
+    <string name="fire_os_external_surround_sound">Zewnętrzny dźwięk przestrzenny włączony</string>
     <string name="wide_color_gamut">Szeroka gama kolorów</string>
     <string name="preferred_wide_color_gamut">Preferowana szeroka gama kolorów</string>
     <string name="display_modes">Obsługiwane tryby wyświetlania</string>

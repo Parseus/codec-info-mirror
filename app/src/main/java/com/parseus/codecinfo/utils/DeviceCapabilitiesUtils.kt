@@ -2,11 +2,13 @@ package com.parseus.codecinfo.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat.*
 import android.media.AudioManager
 import android.os.Build
+import android.provider.Settings
 import android.view.Display
 import androidx.collection.MutableObjectList
 import androidx.collection.ObjectList
@@ -17,6 +19,10 @@ import androidx.tracing.trace
 import com.parseus.codecinfo.R
 import com.parseus.codecinfo.data.DetailsProperty
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
 
 fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> =
     trace("getDeviceInfoCapabilities") {
@@ -34,6 +40,7 @@ fun getDeviceInfoCapabilities(context: Context): ObjectList<DetailsProperty> =
         addFixedVolumeInfo(context, audioManager, propertyList)
         addSpatializerInfo(context, audioManager, propertyList)
         addDirectPlaybackInfo(context, propertyList)
+        addFireOsAudioInfo(context, propertyList)
 
         propertyList
     }
@@ -173,9 +180,18 @@ private fun addDirectPlaybackInfo(
             mutableScatterMapOf<String, Int>().apply {
                 put("AC3", ENCODING_AC3)
                 put("E-AC3", ENCODING_E_AC3)
+                put("E-AC3 JOC (Dolby Atmos)", ENCODING_E_AC3_JOC)
+                put("AC-4", ENCODING_AC4)
                 put("DTS", ENCODING_DTS)
                 put("DTS-HD", ENCODING_DTS_HD)
                 put("TrueHD", ENCODING_DOLBY_TRUEHD)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    put("DTS-HD MA", ENCODING_DTS_HD_MA)
+                    put("DTS:X", ENCODING_DTS_UHD_P1)
+                    put("DTS:X Profile 2", ENCODING_DTS_UHD_P2)
+                } else {
+                    @Suppress("DEPRECATION") put("DTS:X", ENCODING_DTS_UHD)
+                }
             }
 
         val supportedFormats = mutableListOf<String>()
@@ -208,7 +224,176 @@ private fun addDirectPlaybackInfo(
                 )
             )
         }
+    } else {
+        // Fallback for API < 33 (including Fire OS 6-8) using sticky HDMI audio plug broadcast.
+        val hdmiIntent =
+            try {
+                context.registerReceiver(null, IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG))
+            } catch (_: Exception) {
+                null
+            }
+        if (
+            hdmiIntent != null &&
+                hdmiIntent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 0) == 1
+        ) {
+            val encodings = hdmiIntent.getIntArrayExtra(AudioManager.EXTRA_ENCODINGS)
+            val supportedFormats =
+                buildList {
+                        encodings?.forEach { encoding ->
+                            getReadableHdmiAudioEncoding(encoding)?.let(::add)
+                        }
+                    }
+                    .distinct()
+
+            if (supportedFormats.isNotEmpty()) {
+                val maxChannelCount =
+                    hdmiIntent.getIntExtra(AudioManager.EXTRA_MAX_CHANNEL_COUNT, 0)
+                val value = buildString {
+                    append(supportedFormats.joinToString(", "))
+                    if (maxChannelCount > 0) {
+                        append('\n')
+                        append(
+                            context.getString(
+                                R.string.hdmi_audio_max_channels,
+                                maxChannelCount,
+                            )
+                        )
+                    }
+                }
+                propertyList.add(
+                    DetailsProperty(
+                        propertyList.size.toLong(),
+                        context.getString(R.string.direct_playback_info),
+                        value,
+                    )
+                )
+            }
+        }
     }
+}
+
+@Suppress("DEPRECATION")
+private fun getReadableHdmiAudioEncoding(encoding: Int): String? =
+    when (encoding) {
+        ENCODING_AC3 -> "AC3"
+        ENCODING_E_AC3 -> "E-AC3"
+        ENCODING_DTS -> "DTS"
+        ENCODING_DTS_HD -> "DTS-HD"
+        ENCODING_IEC61937 -> "IEC61937"
+        else ->
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    encoding == ENCODING_E_AC3_JOC -> "E-AC3 JOC (Dolby Atmos)"
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && encoding == ENCODING_AC4 -> "AC-4"
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    encoding == ENCODING_DOLBY_TRUEHD -> "TrueHD"
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    encoding == ENCODING_DTS_UHD -> "DTS:X"
+                else -> null
+            }
+    }
+
+private fun addFireOsAudioInfo(
+    context: Context,
+    propertyList: MutableObjectList<DetailsProperty>,
+) {
+    val audioCapsJson =
+        try {
+            Settings.Global.getString(context.contentResolver, "audio_platform_capabilities")
+        } catch (_: Exception) {
+            null
+        }
+
+    if (!audioCapsJson.isNullOrBlank()) {
+        val formattedCaps = parseFireOsAudioPlatformCapabilities(context, audioCapsJson)
+        if (formattedCaps.isNotEmpty()) {
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.fire_os_audio_capabilities),
+                    formattedCaps,
+                )
+            )
+        }
+    }
+
+    val isAmazonDevice =
+        context.packageManager.hasSystemFeature(AMAZON_FEATURE_FIRE_TV) ||
+            Build.MANUFACTURER.equals("Amazon", ignoreCase = true)
+    if (isAmazonDevice) {
+        val externalSurround =
+            try {
+                Settings.Global.getInt(
+                    context.contentResolver,
+                    "external_surround_sound_enabled",
+                    -1,
+                )
+            } catch (_: Exception) {
+                -1
+            }
+        if (externalSurround >= 0) {
+            propertyList.add(
+                DetailsProperty(
+                    propertyList.size.toLong(),
+                    context.getString(R.string.fire_os_external_surround_sound),
+                    context.getBooleanString(externalSurround == 1),
+                )
+            )
+        }
+    }
+}
+
+private fun parseFireOsAudioPlatformCapabilities(context: Context, rawJson: String): String {
+    val audioCaps =
+        try {
+            jsonInstance.parseToJsonElement(rawJson).jsonObject["audiocaps"]?.jsonObject
+        } catch (_: Exception) {
+            null
+        } ?: return ""
+
+    fun JsonObject.booleanField(key: String): Boolean? {
+        val primitive = this[key] as? JsonPrimitive ?: return null
+        return primitive.booleanOrNull ?: primitive.content.toBooleanStrictOrNull()
+    }
+
+    val lines = mutableListOf<String>()
+
+    (audioCaps["atmos"] as? JsonObject)?.booleanField("enabled")?.let { enabled ->
+        lines.add(
+            "${context.getString(R.string.fire_os_audio_atmos)}: ${context.getBooleanString(enabled)}"
+        )
+    }
+
+    (audioCaps["ddplus"] as? JsonObject)?.booleanField("mixing")?.let { mixing ->
+        lines.add(
+            "${context.getString(R.string.fire_os_audio_ddplus_mixing)}: ${context.getBooleanString(mixing)}"
+        )
+    }
+
+    (audioCaps["pcm"] as? JsonObject)?.let { pcm ->
+        pcm.booleanField("mixing")?.let { mixing ->
+            val highRes = pcm.booleanField("highResMixing")
+            val value =
+                if (highRes == true) {
+                    "${context.getBooleanString(mixing)} (${context.getString(R.string.fire_os_audio_high_res_mixing)})"
+                } else {
+                    context.getBooleanString(mixing)
+                }
+            lines.add("${context.getString(R.string.fire_os_audio_pcm_mixing)}: $value")
+        }
+    }
+
+    audioCaps.booleanField("aaudio")?.let { aaudio ->
+        lines.add("AAudio: ${context.getBooleanString(aaudio)}")
+    }
+
+    audioCaps.booleanField("continuousAudio")?.let { continuous ->
+        lines.add(
+            "${context.getString(R.string.fire_os_audio_continuous)}: ${context.getBooleanString(continuous)}"
+        )
+    }
+
+    return lines.joinToString("\n")
 }
 
 private fun addFixedVolumeInfo(
@@ -275,10 +460,11 @@ private fun addTvSpecificInfo(context: Context, propertyList: MutableObjectList<
                     PackageManager.FEATURE_LIVE_TV to
                         context.getString(R.string.tv_feature_live_tv),
                     "android.hardware.hdmi.cec" to "HDMI-CEC",
+                    AMAZON_FEATURE_FIRE_TV to "Fire TV",
                 )
             val supportedFeatures =
                 features
-                    .filter { (feature, _) ->
+                    .filter { [feature, _] ->
                         context.packageManager.hasSystemFeature(feature)
                     }
                     .values

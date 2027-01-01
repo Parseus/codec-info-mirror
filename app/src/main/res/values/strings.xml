@@ -285,6 +285,14 @@
     <string name="spatializer_head_tracker_available">Head tracker available</string>
     <string name="spatializer_channel_masks">Channel masks</string>
     <string name="direct_playback_info">Direct playback (passthrough) support</string>
+    <string name="hdmi_audio_max_channels">Max channels: %1$d</string>
+    <string name="fire_os_audio_capabilities">Fire OS audio platform capabilities</string>
+    <string name="fire_os_audio_atmos">Dolby Atmos</string>
+    <string name="fire_os_audio_ddplus_mixing">Dolby Digital Plus mixing</string>
+    <string name="fire_os_audio_pcm_mixing">PCM mixing</string>
+    <string name="fire_os_audio_high_res_mixing">high-res</string>
+    <string name="fire_os_audio_continuous">Continuous audio</string>
+    <string name="fire_os_external_surround_sound">External surround sound enabled</string>
     <string name="wide_color_gamut">Wide color gamut</string>
     <string name="preferred_wide_color_gamut">Preferred wide color gamut</string>
     <string name="display_modes">Supported display modes</string>
