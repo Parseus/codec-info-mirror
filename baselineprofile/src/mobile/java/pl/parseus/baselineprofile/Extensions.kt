@@ -1,9 +1,14 @@
 package pl.parseus.baselineprofile
 
+import android.content.res.Resources
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiAutomatorTestScope
 import androidx.test.uiautomator.onElements
+import androidx.test.uiautomator.waitForStable
+
+// Slow enough to register as a pager drag rather than a tap on a list item when the device is busy.
+private const val PAGE_SWIPE_SPEED_DP = 1_500
 
 // The list stays next to the details on a two-pane layout, so back is pressed only on a single
 // pane.
@@ -13,6 +18,7 @@ private fun UiAutomatorTestScope.closeDetails() {
         pressBackKey()
         device.waitForIdle()
         requireObjectByTag("ItemList")
+        waitForStableInActiveWindow()
     }
 }
 
@@ -47,21 +53,31 @@ fun UiAutomatorTestScope.clickThroughCodecList() {
 
 fun UiAutomatorTestScope.clickThroughDrmList() {
     // 1. Click the first item
+    waitForStableInActiveWindow()
     requireObjectByTag("ItemList").requireElement("DRM row") { isDrmRow() }.click()
     device.waitForIdle()
     requireDetailsList()
     closeDetails()
 
     // 2. Scroll to Widevine, as it has enough info to make the details list scrollable
-    requireObjectByTag("ItemList")
-        .scrollToElementOrNullSafely(Direction.DOWN) { isDrmRow("Widevine") }
-        ?.let {
-            it.click()
-            device.waitForIdle()
+    val widevine =
+        try {
+            requireObjectByTag("ItemList").scrollToElementOrNullSafely(Direction.DOWN) {
+                isDrmRow("Widevine")
+            }
+        } catch (_: StaleObjectException) {
+            waitForStableInActiveWindow()
+            requireObjectByTag("ItemList").scrollToElementOrNullSafely(Direction.DOWN) {
+                isDrmRow("Widevine")
+            }
+        }
+    widevine?.let {
+        it.click()
+        device.waitForIdle()
 
-            scrollAndFlingDetails()
-            closeDetails()
-        } ?: logSkippedStep("Widevine details")
+        scrollAndFlingDetails()
+        closeDetails()
+    } ?: logSkippedStep("Widevine details")
 }
 
 fun UiAutomatorTestScope.testSearch() {
@@ -122,10 +138,19 @@ fun UiAutomatorTestScope.swipeToTab(direction: Direction, targetTab: String) {
     try {
         findObjectByTag("MainPager", 0L)?.apply {
             setGestureMargin(device.displayWidth / 5)
-            flingAndSettle(direction)
+            val speed = (PAGE_SWIPE_SPEED_DP * Resources.getSystem().displayMetrics.density).toInt()
+            swipe(Direction.reverse(direction), 1.0f, speed)
+            waitForStable()
         }
     } catch (_: StaleObjectException) {}
     device.waitForIdle()
+    clearAccessibilityCache()
+
+    // If a busy frame caused the pager swipe to register as a tap on an item, close the details
+    // pane before checking or clicking the tab bar.
+    if (hasElement { hasTag("DetailsList") }) {
+        closeDetails()
+    }
 
     if (onElementOrNull(2000L) { hasTag("Tab_$targetTab") && isSelected } != null) {
         requireTabContent(targetTab)
